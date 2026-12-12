@@ -106,3 +106,18 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
+
+# Bundle Visual C++ runtime DLLs alongside the executable for standalone Release builds
+set(VC_RUNTIME_DLLS
+  "C:/Windows/System32/vcruntime140.dll"
+  "C:/Windows/System32/vcruntime140_1.dll"
+  "C:/Windows/System32/msvcp140.dll"
+)
+foreach(dll_path ${VC_RUNTIME_DLLS})
+  if(EXISTS "${dll_path}")
+    install(FILES "${dll_path}"
+      DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+      CONFIGURATIONS Release
+      COMPONENT Runtime)
+  endif()
+endforeach()

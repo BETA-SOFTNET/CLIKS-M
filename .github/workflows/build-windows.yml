@@ -27,17 +27,47 @@ jobs:
           flutter --version
           flutter config --enable-windows-desktop
 
-      - name: Install dependencies
+      - name: Clean & Install Dependencies
         shell: pwsh
-        run: flutter pub get
+        run: |
+          flutter clean
+          flutter pub get
 
-      - name: Build Windows release
+      - name: Build Windows Release
         shell: pwsh
         run: flutter build windows --release
+
+      - name: Verify Bundled DLLs, Data Folder & Package Zip
+        shell: pwsh
+        run: |
+          $releaseDir = "build\windows\x64\runner\Release"
+          $required = @(
+            "cliks.exe",
+            "data",
+            "flutter_windows.dll",
+            "geolocator_windows_plugin.dll",
+            "file_selector_windows_plugin.dll",
+            "url_launcher_windows_plugin.dll",
+            "vcruntime140.dll",
+            "vcruntime140_1.dll",
+            "msvcp140.dll"
+          )
+          foreach ($item in $required) {
+            $target = Join-Path $releaseDir $item
+            if (-not (Test-Path $target)) {
+              Write-Error "Missing required release item: $target"
+              exit 1
+            }
+          }
+          if (Test-Path "b2auth_windows_release.zip") {
+            Remove-Item "b2auth_windows_release.zip" -Force
+          }
+          Compress-Archive -Path "$releaseDir\*" -DestinationPath "b2auth_windows_release.zip" -Force
+          Get-ChildItem $releaseDir
 
       - name: Upload Windows Release Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: windows-release-build
+          name: b2auth_windows_release
           path: cliks_business/build/windows/x64/runner/Release/
           if-no-files-found: error
