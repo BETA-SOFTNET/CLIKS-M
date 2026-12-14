@@ -1,6 +1,6 @@
 # Right-Side Bit Tool API Documentation & Analysis
 
-Scope: Complete technical analysis of all APIs backing the Right-Side Bit Tool Utility Rail (MacOSRightUtilityRail, BetaCalculator, bit_tool_provider.dart, and bit_tool_api_module).
+Scope: Complete technical analysis of all APIs backing the Right-Side Bit Tool Utility Rail (MacOSRightUtilityRail, BetaCalculator, bit_tool_provider.dart, and bit_tool_api_module)
 Project Impact: Read-only analysis document (no project source files modified).
 
 1. Architecture & Base URLs Summary

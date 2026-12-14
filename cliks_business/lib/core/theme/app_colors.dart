@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // ─── Core Exported Palette ───
   static const Color primaryGreen = Color(0xFF0F5B2E);
   static const Color darkGreen = Color(0xFF084421);
   static const Color accentGreen = Color(0xFF1F7A46);
