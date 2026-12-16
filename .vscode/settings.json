@@ -1,6 +1,7 @@
 {
   "dart.analysisExcludedFolders": [
     "exported_modules"
-  ]
+  ],
+  "cmake.sourceDirectory": "/Users/btrldev004/Desktop/CLIKS-M/cliks_business/linux"
 }
 
