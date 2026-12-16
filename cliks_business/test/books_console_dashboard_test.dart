@@ -1,0 +1,124 @@
+import 'package:clicks_business_frontend/features/dashboard/dashboard_page.dart';
+import 'package:clicks_business_frontend/features/dashboard/models/books_console_models.dart';
+import 'package:clicks_business_frontend/features/dashboard/repositories/books_console_repository.dart';
+import 'package:clicks_business_frontend/features/dashboard/viewmodels/books_console_view_model.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('Books Console Dashboard MVVM & UI', () {
+    Future<void> pumpDashboard(
+      WidgetTester tester, {
+      required Size size,
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(body: DashboardPage()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('renders Books Console matching screenshots on desktop', (
+      tester,
+    ) async {
+      await pumpDashboard(tester, size: const Size(1440, 900));
+
+      expect(find.text('Books Console'), findsOneWidget);
+      expect(
+        find.text('Monitor your personal finance & operational intelligence suite.'),
+        findsOneWidget,
+      );
+      expect(find.text('FY 2026-27'), findsOneWidget);
+      expect(find.text('Customise Dashboard'), findsOneWidget);
+
+      // 6 KPI cards
+      expect(find.text('TOTAL INCOME'), findsOneWidget);
+      expect(find.text('TOTAL EXPENSES'), findsOneWidget);
+      expect(find.text('NET BALANCE'), findsOneWidget);
+      expect(find.text('ACTIVE\nINVESTMENTS'), findsOneWidget);
+      expect(find.text('ACTIVE PEOPLE'), findsOneWidget);
+      expect(find.text('ACTIVE\nSEGREGATIONS'), findsOneWidget);
+      expect(find.text('0 Contacts'), findsOneWidget);
+      expect(find.text('0 Records'), findsOneWidget);
+
+      // Quick Action Center
+      expect(find.text('Quick Action Center'), findsOneWidget);
+      expect(find.text('Accounts'), findsOneWidget);
+      expect(find.text('Purchases'), findsOneWidget);
+      expect(find.text('Income'), findsOneWidget);
+      expect(find.text('Expense'), findsOneWidget);
+      expect(find.text('People'), findsOneWidget);
+      expect(find.text('Segregation'), findsOneWidget);
+      expect(find.text('Manage Shortcuts'), findsOneWidget);
+
+      // Financial Insights & Income vs Expense
+      expect(find.text('Financial Insights'), findsOneWidget);
+      expect(find.text('Add Cards'), findsOneWidget);
+      expect(find.text('Income vs Expense'), findsOneWidget);
+      expect(find.text('No matching transactions for 2026.'), findsOneWidget);
+      expect(find.text('2026'), findsOneWidget);
+      expect(find.text('Income and expenses'), findsOneWidget);
+
+      // Month labels & interactive tooltip on tap
+      expect(find.text('May'), findsOneWidget);
+      await tester.tap(find.text('May'));
+      await tester.pumpAndSettle();
+      expect(find.text('Inc: ₹0'), findsOneWidget);
+      expect(find.text('Exp: ₹0'), findsOneWidget);
+
+      // Fund Segregation
+      await tester.scrollUntilVisible(
+        find.text('Fund Segregation'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Fund Segregation'), findsOneWidget);
+      expect(find.text('Manage'), findsOneWidget);
+      expect(find.text('ACTIVE WALLETS'), findsOneWidget);
+      expect(find.text('0 Established'), findsOneWidget);
+      expect(find.text('TARGET SAVED'), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('renders cleanly on mobile without overflow', (tester) async {
+      await pumpDashboard(tester, size: const Size(390, 844));
+      expect(find.text('Books Console'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    test('BooksConsoleViewModel updates timeframe and year via repository', () async {
+      final container = ProviderContainer(
+        overrides: [
+          booksConsoleRepositoryProvider.overrideWithValue(
+            const HardcodedBooksConsoleRepository(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final initial = container.read(booksConsoleViewModelProvider);
+      expect(initial.timeframe, BooksConsoleTimeframe.fy2026_27);
+      expect(initial.selectedYear, 2026);
+      expect(initial.data.kpis.totalIncome, 0);
+
+      await container
+          .read(booksConsoleViewModelProvider.notifier)
+          .selectTimeframe(BooksConsoleTimeframe.allTime);
+      final updated = container.read(booksConsoleViewModelProvider);
+      expect(updated.timeframe, BooksConsoleTimeframe.allTime);
+      expect(updated.data.hasTransactionsForYear, isTrue);
+      expect(updated.data.kpis.totalIncome, greaterThan(0));
+    });
+  });
+}

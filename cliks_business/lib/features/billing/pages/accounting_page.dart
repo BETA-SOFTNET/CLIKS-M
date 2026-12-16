@@ -1410,7 +1410,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Track your income, fixed costs, and daily spending in one place.',
+                'Track your income, fixed costs, and daily spending in one place.', 
                 style: TextStyle(
                   fontSize: 12.5,
                   color: Color(0xFF64748B),
@@ -1522,7 +1522,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             if (isMobile) ...[
               _buildMyWalletCard(),
               const SizedBox(height: 16),
-              _buildBudgetPlannerCard(),
+             // _buildBudgetPlannerCard(),
             ] else ...[
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

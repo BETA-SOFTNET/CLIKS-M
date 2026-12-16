@@ -16,6 +16,7 @@ enum AppRoute {
   expenses,
   income,
   gst,
+  falc,
   sales,
   customers,
   returns,

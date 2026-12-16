@@ -3,8 +3,10 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  file_saver
   file_selector_windows
   geolocator_windows
+  printing
   url_launcher_windows
 )
 

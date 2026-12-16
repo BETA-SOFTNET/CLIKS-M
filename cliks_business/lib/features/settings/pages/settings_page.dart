@@ -1,2381 +1,1166 @@
-import 'dart:io';
-import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:image_picker/image_picker.dart';
-import '../../../core/navigation/navigation_provider.dart';
-import '../../../core/theme/app_colors.dart';
-import '../widgets/settings_form_widgets.dart';
-import '../../../widgets/app_ui_kit.dart';
-import '../../../widgets/bento/bento.dart';
+import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import './settings_models.dart';
+
+import 'settings_form_widgets.dart';
+
+export './settings_models.dart';
+
+/// Settings content only: mount inside the existing Cliks shell. No navbar,
+/// sidebar, bottom navigation, global theme, or Riverpod API is replaced here.
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({
+    super.key,
+    this.settings,
+    this.onSave,
+    this.onUploadProfileImage,
+    this.onUpgradePlan,
+    this.onVerifyIcai,
+    this.onOpenFinPro,
+    this.onBackup,
+    this.onRestore,
+    this.onExport,
+    this.onImport,
+    this.initialTab = 0,
+  }) : assert(initialTab >= 0 && initialTab < 8);
+
+  final SettingsSnapshot? settings;
+
+  /// Receives changed fields only. Await the real persistence handler; throw on
+  /// failure. No simulated success notification is displayed by this widget.
+  final Future<void> Function(Map<String, Object?> changes)? onSave;
+  final FutureOr<void> Function()? onUploadProfileImage;
+  final FutureOr<void> Function()? onUpgradePlan;
+  final FutureOr<void> Function()? onVerifyIcai;
+  final FutureOr<void> Function()? onOpenFinPro;
+  final FutureOr<void> Function()? onBackup;
+  final FutureOr<void> Function()? onRestore;
+  final FutureOr<void> Function()? onExport;
+  final FutureOr<void> Function()? onImport;
+  final int initialTab;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+class _SettingsPageState extends State<SettingsPage> {
+  static const _tabs = <(String, IconData)>[
+    ('Profile', LucideIcons.user),
+    ('General', LucideIcons.slidersHorizontal),
+    ('Security', LucideIcons.shield),
+    ('Notifications', LucideIcons.bell),
+    ('Appearance', LucideIcons.palette),
+    ('Billing', LucideIcons.creditCard),
+    ('Advanced', LucideIcons.terminal),
+    ('FIN-PRO', LucideIcons.zap),
+  ];
 
-  // Print Tab State
-  String _printerType = 'REGULAR';
-  bool _repeatHeader = true;
-  final TextEditingController _displayTitleController = TextEditingController(text: 'My Super Company');
-  String _pageDim = 'A4 Size';
-
-  // Taxes & GST State
-  bool _enableGstMode = true;
-  bool _forceHsnMandatory = true;
-  bool _applyReverseCharge = false;
-  bool _showPlaceOfSupply = true;
-
-  // Contacts State
-  bool _contactGroupClustering = false;
-  bool _loyaltyContribution = true;
-  bool _activeStatusBadging = false;
-  bool _autoReminders = true;
-
-  // Accounting State
-  bool _enableAccountingModule = false;
-
-  // Payment State
-  bool _instantUpiQr = true;
-  bool _cardPaymentSettlements = false;
-  bool _automatedReminders = true;
-
-  // FIN-PRO State
-  bool _multiCurrencyLedgers = false;
-  bool _aiCashflowProjections = true;
-  bool _smartAuditGstSync = false;
-
-  // Transaction Tab State
-  bool _invoiceBillNo = true;
-  bool _addTimeOnTransactions = false;
-  bool _cashSaleByDefault = false;
-  bool _billingNameOfContacts = false;
-  bool _customersPoDetails = false;
-
-  // Items Table State
-  bool _inclusiveTaxOnRate = true;
-  bool _displayPurchasePrice = true;
-  bool _showLast5SalePrice = false;
-  bool _showLast5PurchasePrice = false;
-  bool _freeItemQty = false;
-  bool _count = false;
-
-  // Taxes, Discount & Totals State
-  bool _transactionWiseTax = false;
-  bool _transactionWiseDiscount = false;
-  bool _roundOffTotal = true;
-
-  // More Transaction Features State
-  bool _ewayBillNo = false;
-  bool _quickEntry = false;
-  bool _doNotShowPreview = false;
-  bool _passcodeForEditDelete = false;
-  bool _discountDuringPayments = false;
-  bool _linkPaymentsToInvoices = false;
-  bool _dueDatesTerms = false;
-  bool _showProfitOnSale = false;
-
-  // Transaction Prefixes Controllers
-  final TextEditingController _salePrefixController = TextEditingController(text: 'INV-');
-  final TextEditingController _creditNotePrefixController = TextEditingController(text: 'CN-');
-  final TextEditingController _saleOrderPrefixController = TextEditingController(text: 'SO-');
-  final TextEditingController _purchaseOrderPrefixController = TextEditingController(text: 'PO-');
-  final TextEditingController _estimatePrefixController = TextEditingController(text: 'EST-');
-  final TextEditingController _proformaPrefixController = TextEditingController(text: 'PRO-');
-  final TextEditingController _deliveryChallanPrefixController = TextEditingController(text: 'DC-');
-  final TextEditingController _paymentInPrefixController = TextEditingController(text: 'PAY-');
-
-  // Billing Type
-  String _billingType = 'Full';
-
-  // General Tab State
-  bool _securityPasscode = false;
-  bool _preventNegativeInventory = false;
-  bool _lockContactGeneration = false;
-  bool _godownLinks = false;
-  bool _autoBackup = true;
-  bool _auditTrail = true;
-  bool _activateDeliveryChallans = true;
-  bool _reverseGoodsLogic = true;
-  bool _displayAmount = false;
-  bool _darkMode = false;
-  String _language = 'English (US)';
-  bool _pushNotifications = true;
-  bool _emailDigest = false;
-  bool _publicProfile = true;
-  bool _twoFactorAuth = true;
-  bool _dataAnalytics = false;
-
-  // Org Profile State
-  final TextEditingController _businessNameController = TextEditingController(text: 'Cliks Business');
-  final TextEditingController _phoneNumberController = TextEditingController(text: '9876543210');
-  final TextEditingController _gstinController = TextEditingController(text: '27AAAAA0000A1Z5');
-  final TextEditingController _emailController = TextEditingController(text: 'contact@cliks.business');
-  final TextEditingController _booksDateController = TextEditingController(text: '01-04-2026');
-  final TextEditingController _pincodeController = TextEditingController(text: '400001');
-  final TextEditingController _addressController = TextEditingController(text: '123 Business Park, Mumbai, Maharashtra');
-
-  String _businessVertical = 'Retail';
-  String _businessCategory = 'Grocery';
-  String _stateRegistered = 'Maharashtra';
-  String? _logoPath;
+  final _controllers = <String, TextEditingController>{};
+  final _draft = <String, Object?>{};
+  final _dirty = <String>{};
+  final _obscured = <String, bool>{};
+  final _tabKeys = List.generate(8, (_) => GlobalKey());
+  final _scrollController = ScrollController();
+  late int _tab;
+  bool _saving = false;
+  bool _actionRunning = false;
+  String? _error;
+  int _generation = 0;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 10, vsync: this);
-    _tabController.addListener(() {
-      if (mounted) setState(() {});
-    });
+    _tab = widget.initialTab;
+    _draft.addAll(widget.settings?.fields ?? {});
   }
 
   @override
-  void dispose() {
-    _tabController.dispose();
-    _displayTitleController.dispose();
-    
-    // Dispose transaction prefix controllers
-    _salePrefixController.dispose();
-    _creditNotePrefixController.dispose();
-    _saleOrderPrefixController.dispose();
-    _purchaseOrderPrefixController.dispose();
-    _estimatePrefixController.dispose();
-    _proformaPrefixController.dispose();
-    _deliveryChallanPrefixController.dispose();
-    _paymentInPrefixController.dispose();
-
-    // Dispose profile controllers
-    _businessNameController.dispose();
-    _phoneNumberController.dispose();
-    _gstinController.dispose();
-    _emailController.dispose();
-    _booksDateController.dispose();
-    _pincodeController.dispose();
-    _addressController.dispose();
-    
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isMobile = screenWidth < 950;
-    final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
-
-    return Scaffold(
-      backgroundColor: isMacOS ? const Color(0xFFF8F9FB) : Colors.white,
-      body: SafeArea(
-        child: NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) {
-            return [
-              SliverToBoxAdapter(
-                child: isMacOS
-                    ? Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _buildMacOsBentoHero(isMobile),
-                      )
-                    : Container(
-                        color: Colors.white,
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                IconButton(
-                                  icon: const Icon(LucideIcons.arrowLeft, color: AppColors.darkText),
-                                  onPressed: () => Navigator.of(context).maybePop(),
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(),
-                                ),
-                                const SizedBox(width: 12),
-                                const Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Advanced Engine Configuration',
-                                        style: TextStyle(
-                                          color: AppColors.darkText,
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      Text(
-                                        'Manage dynamic deployment switches and metadata',
-                                        style: TextStyle(
-                                          color: AppColors.secondaryText,
-                                          fontSize: 11,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            SizedBox(
-                              width: double.infinity,
-                              height: 40,
-                              child: ElevatedButton.icon(
-                                onPressed: () {
-                                  AppSnackbar.show(
-                                    context,
-                                    "Deployment successful! System preferences updated globally.",
-                                    type: SnackType.success,
-                                  );
-                                },
-                                icon: const Icon(LucideIcons.rocket, size: 16),
-                                label: const Text(
-                                  'DEPLOY CONFIGURATION',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                                ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primaryGreen,
-                                  foregroundColor: Colors.white,
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                        ),
-                      ),
-              ),
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _SliverAppBarDelegate(
-                  TabBar(
-                    controller: _tabController,
-                    isScrollable: true,
-                    labelPadding: const EdgeInsets.symmetric(horizontal: 20),
-                    indicatorColor: AppColors.primaryGreen,
-                    labelColor: AppColors.primaryGreen,
-                    unselectedLabelColor: AppColors.secondaryText,
-                    labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                    indicatorWeight: 3,
-                    tabs: const [
-                      Tab(text: 'Org Profile'),
-                      Tab(text: 'General'),
-                      Tab(text: 'Transaction'),
-                      Tab(text: 'Print'),
-                      Tab(text: 'Taxes & GST'),
-                      Tab(text: 'Contacts'),
-                      Tab(text: 'Accounting'),
-                      Tab(text: 'Payment'),
-                      Tab(text: 'FIN-PRO'),
-                      Tab(text: 'PLD'),
-                    ],
-                  ),
-                ),
-              ),
-            ];
-          },
-          body: TabBarView(
-            controller: _tabController,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [
-              _buildOrgProfileTab(),
-              _buildGeneralTab(),
-              _buildTransactionTab(),
-              _buildPrintTab(),
-              _buildTaxesGstTab(),
-              _buildContactsTab(),
-              _buildAccountingTab(),
-              _buildPaymentTab(),
-              _buildFinProTab(),
-              _buildBetaClubTab(),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  // MACOS SOFT UI BENTO HERO
-  // ═══════════════════════════════════════════════════════════════
-  Widget _buildMacOsBentoHero(bool isMobile) {
-    return MacOsSoftUiBentoHero(
-      title: 'Advanced System Configuration',
-      mainValue: 'Settings & Switches',
-      subtitle: 'Manage organization profile, transaction prefixes, GST modes & printing setup',
-      badgeText: 'PREFERENCES',
-      badgeIcon: LucideIcons.sliders,
-      isMobile: isMobile,
-      chips: [
-        MacOsBentoHeroChip(
-          label: 'GST Mode',
-          value: _enableGstMode ? 'Active' : 'Disabled',
-          icon: LucideIcons.shieldCheck,
-          accentColor: const Color(0xFF166534),
-        ),
-        MacOsBentoHeroChip(
-          label: 'Print Profile',
-          value: _pageDim,
-          icon: LucideIcons.printer,
-          accentColor: const Color(0xFF2563EB),
-        ),
-        MacOsBentoHeroChip(
-          label: 'Billing Style',
-          value: '$_billingType Mode',
-          icon: LucideIcons.receipt,
-          accentColor: const Color(0xFF7C3AED),
-        ),
-      ],
-      trailingAction: ElevatedButton.icon(
-        onPressed: () {
-          AppSnackbar.show(
-            context,
-            "Deployment successful! System preferences updated globally.",
-            type: SnackType.success,
-          );
-        },
-        icon: const Icon(LucideIcons.rocket, size: 13),
-        label: const Text('Deploy Config', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF166534),
-          foregroundColor: Colors.white,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTransactionTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          _buildTransactionHeaderSection(),
-          const SizedBox(height: 16),
-          _buildItemsTableSection(),
-          const SizedBox(height: 16),
-          _buildTaxesDiscountTotalsSection(),
-          const SizedBox(height: 16),
-          _buildMoreTransactionFeaturesSection(),
-          const SizedBox(height: 16),
-          _buildTransactionPrefixesSection(),
-          const SizedBox(height: 16),
-          _buildBillingTypeSection(),
-          const SizedBox(height: 32),
-        ],
-      ).animate().fadeIn(duration: 400.ms),
-    );
-  }
-
-  Widget _buildTransactionHeaderSection() {
-    return SettingsSectionCard(
-      title: 'Transaction Header',
-      icon: const Icon(LucideIcons.layoutPanelTop, size: 18, color: AppColors.primaryGreen),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SettingsCheckbox(
-            label: 'Invoice/Bill No.',
-            value: _invoiceBillNo,
-            onChanged: (v) {
-              setState(() {
-                _invoiceBillNo = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Add Time on Transactions',
-            value: _addTimeOnTransactions,
-            onChanged: (v) {
-              setState(() {
-                _addTimeOnTransactions = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Cash Sale by default',
-            value: _cashSaleByDefault,
-            onChanged: (v) {
-              setState(() {
-                _cashSaleByDefault = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Billing Name of Contacts',
-            value: _billingNameOfContacts,
-            onChanged: (v) {
-              setState(() {
-                _billingNameOfContacts = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Customers P.O. Details on Transactions',
-            value: _customersPoDetails,
-            onChanged: (v) {
-              setState(() {
-                _customersPoDetails = v ?? false;
-              });
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildItemsTableSection() {
-    return SettingsSectionCard(
-      title: 'Items Table',
-      icon: const Icon(LucideIcons.listTodo, size: 18, color: AppColors.primaryGreen),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SettingsCheckbox(
-            label: 'Inclusive/Exclusive Tax on Rate(Price/Unit)',
-            value: _inclusiveTaxOnRate,
-            onChanged: (v) {
-              setState(() {
-                _inclusiveTaxOnRate = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Display Purchase Price of Items',
-            value: _displayPurchasePrice,
-            onChanged: (v) {
-              setState(() {
-                _displayPurchasePrice = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Show last 5 Sale Price of Items',
-            value: _showLast5SalePrice,
-            onChanged: (v) {
-              setState(() {
-                _showLast5SalePrice = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Show last 5 Purchase Price of Items',
-            value: _showLast5PurchasePrice,
-            onChanged: (v) {
-              setState(() {
-                _showLast5PurchasePrice = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Free Item Quantity',
-            value: _freeItemQty,
-            onChanged: (v) {
-              setState(() {
-                _freeItemQty = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Count',
-            value: _count,
-            onChanged: (v) {
-              setState(() {
-                _count = v ?? false;
-              });
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTaxesDiscountTotalsSection() {
-    return SettingsSectionCard(
-      title: 'Taxes, Discount & Totals',
-      icon: const Icon(LucideIcons.calculator, size: 18, color: AppColors.primaryGreen),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SettingsCheckbox(
-            label: 'Transaction wise Tax',
-            value: _transactionWiseTax,
-            onChanged: (v) {
-              setState(() {
-                _transactionWiseTax = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Transaction wise Discount',
-            value: _transactionWiseDiscount,
-            onChanged: (v) {
-              setState(() {
-                _transactionWiseDiscount = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Round Off Total',
-            value: _roundOffTotal,
-            onChanged: (v) {
-              setState(() {
-                _roundOffTotal = v ?? false;
-              });
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMoreTransactionFeaturesSection() {
-    return SettingsSectionCard(
-      title: 'More Transaction Features',
-      icon: const Icon(LucideIcons.plusCircle, size: 18, color: AppColors.primaryGreen),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SettingsCheckbox(
-            label: 'E-way bill no',
-            value: _ewayBillNo,
-            onChanged: (v) {
-              setState(() {
-                _ewayBillNo = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Quick Entry',
-            value: _quickEntry,
-            onChanged: (v) {
-              setState(() {
-                _quickEntry = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Do not Show Invoice Preview',
-            value: _doNotShowPreview,
-            onChanged: (v) {
-              setState(() {
-                _doNotShowPreview = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Enable Passcode for transaction edit/delete',
-            value: _passcodeForEditDelete,
-            onChanged: (v) {
-              setState(() {
-                _passcodeForEditDelete = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Discount During Payments',
-            value: _discountDuringPayments,
-            onChanged: (v) {
-              setState(() {
-                _discountDuringPayments = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Link Payments to Invoices',
-            value: _linkPaymentsToInvoices,
-            onChanged: (v) {
-              setState(() {
-                _linkPaymentsToInvoices = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Due Dates and Payment Terms',
-            value: _dueDatesTerms,
-            onChanged: (v) {
-              setState(() {
-                _dueDatesTerms = v ?? false;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          SettingsCheckbox(
-            label: 'Show Profit while making Sale Invoice',
-            value: _showProfitOnSale,
-            onChanged: (v) {
-              setState(() {
-                _showProfitOnSale = v ?? false;
-              });
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTransactionPrefixesSection() {
-    return SettingsSectionCard(
-      title: 'Transaction Prefixes',
-      icon: const Icon(LucideIcons.edit, size: 18, color: AppColors.primaryGreen),
-      child: GridView.count(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisCount: 2,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 2.2,
-        children: [
-          SmallSettingsTextField(label: 'Sale', hint: 'INV-', controller: _salePrefixController),
-          SmallSettingsTextField(label: 'Credit Note', hint: 'CN-', controller: _creditNotePrefixController),
-          SmallSettingsTextField(label: 'Sale Order', hint: 'SO-', controller: _saleOrderPrefixController),
-          SmallSettingsTextField(label: 'Purchase Order', hint: 'PO-', controller: _purchaseOrderPrefixController),
-          SmallSettingsTextField(label: 'Estimate', hint: 'EST-', controller: _estimatePrefixController),
-          SmallSettingsTextField(label: 'Proforma Invoice', hint: 'PRO-', controller: _proformaPrefixController),
-          SmallSettingsTextField(label: 'Delivery Challan', hint: 'DC-', controller: _deliveryChallanPrefixController),
-          SmallSettingsTextField(label: 'Payment In', hint: 'PAY-', controller: _paymentInPrefixController),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBillingTypeSection() {
-    return SettingsSectionCard(
-      title: 'Billing Type',
-      icon: const Icon(LucideIcons.settings2, size: 18, color: AppColors.primaryGreen),
-      child: Row(
-        children: [
-          Expanded(
-            child: SettingsRadioTile<String>(
-              label: 'Lite Sale',
-              value: 'Lite',
-              groupValue: _billingType,
-              onChanged: (v) {
-                setState(() {
-                  _billingType = v ?? 'Lite';
-                });
-              },
-            ),
-          ),
-          Expanded(
-            child: SettingsRadioTile<String>(
-              label: 'Full Sale',
-              value: 'Full',
-              groupValue: _billingType,
-              onChanged: (v) {
-                setState(() {
-                  _billingType = v ?? 'Full';
-                });
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildGeneralTab() {
-    final isMobile = MediaQuery.of(context).size.width < 600;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          if (isMobile)
-            Column(
-              children: [
-                _buildApplicationCoreSection(),
-                const SizedBox(height: 16),
-                _buildWarehousingSection(),
-                const SizedBox(height: 16),
-                _buildOperationalFeaturesSection(),
-                const SizedBox(height: 16),
-                _buildIntegritySection(),
-                const SizedBox(height: 16),
-                _buildPreferencesSection(),
-                const SizedBox(height: 16),
-                _buildNotificationsSection(),
-                const SizedBox(height: 16),
-                _buildPrivacySecuritySection(),
-              ],
-            )
-          else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    children: [
-                      _buildApplicationCoreSection(),
-                      const SizedBox(height: 16),
-                      _buildOperationalFeaturesSection(),
-                      const SizedBox(height: 16),
-                      _buildPreferencesSection(),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    children: [
-                      _buildWarehousingSection(),
-                      const SizedBox(height: 16),
-                      _buildIntegritySection(),
-                      const SizedBox(height: 16),
-                      _buildNotificationsSection(),
-                      const SizedBox(height: 16),
-                      _buildPrivacySecuritySection(),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          const SizedBox(height: 32),
-        ],
-      ).animate().fadeIn(duration: 400.ms),
-    );
-  }
-
-  Widget _buildApplicationCoreSection() {
-    return SettingsSectionCard(
-      title: 'Application Core',
-      icon: const Icon(LucideIcons.cpu, size: 18, color: AppColors.primaryGreen),
-      child: Column(
-        children: [
-          SettingsSwitchTile(
-            title: 'Security Passcode',
-            subtitle: 'Validate auth tokens before destructive operations.',
-            value: _securityPasscode,
-            onChanged: (v) {
-              setState(() {
-                _securityPasscode = v;
-              });
-            },
-          ),
-          const Divider(height: 1, color: AppColors.border),
-          SettingsSwitchTile(
-            title: 'Prevent Negative Inventory',
-            subtitle: 'Restrict invoicing items when stock level <= 0.',
-            value: _preventNegativeInventory,
-            onChanged: (v) {
-              setState(() {
-                _preventNegativeInventory = v;
-              });
-            },
-          ),
-          const Divider(height: 1, color: AppColors.border),
-          SettingsSwitchTile(
-            title: 'Lock Contact Generation',
-            subtitle: 'Prevent new customer/supplier records within standard forms.',
-            value: _lockContactGeneration,
-            onChanged: (v) {
-              setState(() {
-                _lockContactGeneration = v;
-              });
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildWarehousingSection() {
-    return SettingsSectionCard(
-      title: 'Warehousing',
-      icon: const Icon(LucideIcons.repeat, size: 18, color: AppColors.primaryGreen),
-      child: Column(
-        children: [
-          SettingsSwitchTile(
-            title: 'Godown Links',
-            value: _godownLinks,
-            onChanged: (v) {
-              setState(() {
-                _godownLinks = v;
-              });
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildIntegritySection() {
-    return SettingsSectionCard(
-      title: 'Integrity',
-      icon: const Icon(LucideIcons.database, size: 18, color: AppColors.primaryGreen),
-      child: Column(
-        children: [
-          SettingsSwitchTile(
-            title: 'Auto Backup',
-            value: _autoBackup,
-            onChanged: (v) {
-              setState(() {
-                _autoBackup = v;
-              });
-            },
-          ),
-          const Divider(height: 1, color: AppColors.border),
-          SettingsSwitchTile(
-            title: 'Audit Trail',
-            value: _auditTrail,
-            onChanged: (v) {
-              setState(() {
-                _auditTrail = v;
-              });
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildOperationalFeaturesSection() {
-    return SettingsSectionCard(
-      title: 'Operational Features',
-      icon: const Icon(LucideIcons.package, size: 18, color: AppColors.primaryGreen),
-      child: Column(
-        children: [
-          SettingsSwitchTile(
-            title: 'Activate Delivery Challans',
-            value: _activateDeliveryChallans,
-            onChanged: (v) {
-              setState(() {
-                _activateDeliveryChallans = v;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Wrap(
-              spacing: 16,
-              runSpacing: 12,
-              children: [
-                SettingsCheckbox(
-                  label: 'Reverse Goods Logic',
-                  value: _reverseGoodsLogic,
-                  onChanged: (v) {
-                    setState(() {
-                      _reverseGoodsLogic = v ?? false;
-                    });
-                  },
-                ),
-                SettingsCheckbox(
-                  label: 'Display Amount',
-                  value: _displayAmount,
-                  onChanged: (v) {
-                    setState(() {
-                      _displayAmount = v ?? false;
-                    });
-                  },
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPreferencesSection() {
-    return SettingsSectionCard(
-      title: 'Preferences',
-      icon: const Icon(LucideIcons.globe, size: 18, color: AppColors.primaryGreen),
-      child: Column(
-        children: [
-          SettingsSwitchTile(
-            title: 'Dark Mode',
-            subtitle: 'Use a dark theme for the application interface.',
-            value: _darkMode,
-            onChanged: (v) {
-              setState(() {
-                _darkMode = v;
-              });
-            },
-          ),
-          const Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: 12),
-          SettingsDropdown(
-            label: 'Language',
-            items: const ['English (US)', 'Hindi', 'Marathi', 'Kannada'],
-            value: _language,
-            onChanged: (v) {
-              setState(() {
-                _language = v ?? 'English (US)';
-              });
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNotificationsSection() {
-    return SettingsSectionCard(
-      title: 'Notifications',
-      icon: const Icon(LucideIcons.bell, size: 18, color: AppColors.primaryGreen),
-      child: Column(
-        children: [
-          SettingsSwitchTile(
-            title: 'Push Notifications',
-            subtitle: 'Receive real-time alerts for updates and activities.',
-            value: _pushNotifications,
-            onChanged: (v) {
-              setState(() {
-                _pushNotifications = v;
-              });
-            },
-          ),
-          const Divider(height: 1, color: AppColors.border),
-          SettingsSwitchTile(
-            title: 'Email Digest',
-            subtitle: 'Receive a weekly summary of your financial activity.',
-            value: _emailDigest,
-            onChanged: (v) {
-              setState(() {
-                _emailDigest = v;
-              });
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPrivacySecuritySection() {
-    return SettingsSectionCard(
-      title: 'Privacy & Security',
-      icon: const Icon(LucideIcons.shield, size: 18, color: AppColors.primaryGreen),
-      child: Column(
-        children: [
-          SettingsSwitchTile(
-            title: 'Public Profile',
-            subtitle: 'Allow other users on the platform to find you.',
-            value: _publicProfile,
-            onChanged: (v) {
-              setState(() {
-                _publicProfile = v;
-              });
-            },
-          ),
-          const Divider(height: 1, color: AppColors.border),
-          SettingsSwitchTile(
-            title: 'Two-Factor Authentication',
-            subtitle: 'Add an extra layer of security to your account.',
-            value: _twoFactorAuth,
-            onChanged: (v) {
-              setState(() {
-                _twoFactorAuth = v;
-              });
-            },
-          ),
-          const Divider(height: 1, color: AppColors.border),
-          SettingsSwitchTile(
-            title: 'Data & Analytics',
-            subtitle: 'Allow usage data to be collected to improve experience.',
-            value: _dataAnalytics,
-            onChanged: (v) {
-              setState(() {
-                _dataAnalytics = v;
-              });
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildOrgProfileTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Branding Section
-          _buildBrandingSection(),
-          const SizedBox(height: 24),
-
-          // Business Details
-          SettingsSectionCard(
-            title: 'Business Details',
-            child: Column(
-              children: [
-                SettingsTextField(
-                  label: 'Business Name',
-                  isRequired: true,
-                  hint: 'Enter business name',
-                  prefixIcon: LucideIcons.building,
-                  controller: _businessNameController,
-                ),
-                const SizedBox(height: 16),
-                SettingsTextField(
-                  label: 'Phone Number',
-                  hint: 'Enter mobile no.',
-                  prefixIcon: LucideIcons.phone,
-                  controller: _phoneNumberController,
-                ),
-                const SizedBox(height: 16),
-                SettingsTextField(
-                  label: 'GSTIN Reference',
-                  hint: 'E.g. 27AAAAA0000A1Z5',
-                  prefixIcon: LucideIcons.fileDigit,
-                  controller: _gstinController,
-                ),
-                const SizedBox(height: 16),
-                SettingsTextField(
-                  label: 'Contact Email ID',
-                  hint: 'Enter email address',
-                  prefixIcon: LucideIcons.mail,
-                  controller: _emailController,
-                ),
-                const SizedBox(height: 16),
-                SettingsTextField(
-                  label: 'Books Beginning Date',
-                  hint: 'dd-mm-yyyy',
-                  prefixIcon: LucideIcons.calendar,
-                  controller: _booksDateController,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Localization
-          SettingsSectionCard(
-            title: 'Localization',
-            child: Column(
-              children: [
-                SettingsDropdown(
-                  label: 'Business Vertical Type',
-                  items: const ['Retail', 'Wholesale', 'Service', 'Manufacturing'],
-                  value: _businessVertical,
-                  onChanged: (v) {
-                    setState(() {
-                      _businessVertical = v ?? 'Retail';
-                    });
-                  },
-                ),
-                const SizedBox(height: 16),
-                SettingsDropdown(
-                  label: 'Business Category',
-                  items: const ['Grocery', 'Electronics', 'Fashion', 'Other'],
-                  value: _businessCategory,
-                  onChanged: (v) {
-                    setState(() {
-                      _businessCategory = v ?? 'Grocery';
-                    });
-                  },
-                ),
-                const SizedBox(height: 16),
-                SettingsDropdown(
-                  label: 'State Registered',
-                  items: const ['Maharashtra', 'Delhi', 'Karnataka', 'Tamil Nadu'],
-                  value: _stateRegistered,
-                  onChanged: (v) {
-                    setState(() {
-                      _stateRegistered = v ?? 'Maharashtra';
-                    });
-                  },
-                ),
-                const SizedBox(height: 16),
-                SettingsTextField(
-                  label: 'Pincode',
-                  hint: '6 digit code',
-                  prefixIcon: LucideIcons.mapPin,
-                  controller: _pincodeController,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Physical Presence
-          SettingsSectionCard(
-            title: 'Physical Presence',
-            child: SettingsTextField(
-              label: 'Full Registered Address',
-              hint: 'Enter detailed operating address...',
-              maxLines: 4,
-              controller: _addressController,
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Authorized E-Signature
-          _buildSignatureSection(),
-          const SizedBox(height: 32),
-        ],
-      ).animate().fadeIn(duration: 400.ms),
-    );
-  }
-
-  Future<void> _pickLogoImage() async {
-    try {
-      final picker = ImagePicker();
-      final pickedFile = await picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-      );
-      if (pickedFile != null) {
-        final pathLower = pickedFile.path.toLowerCase();
-        if (pathLower.endsWith('.pdf')) {
-          if (mounted) {
-            AppSnackbar.show(
-              context,
-              "Invalid file format: PDFs are not allowed. Please choose an image.",
-              type: SnackType.error,
-            );
-          }
-          return;
-        }
-        
-        setState(() {
-          _logoPath = pickedFile.path;
-        });
-        
-        if (mounted) {
-          AppSnackbar.show(
-            context,
-            "Logo updated successfully!",
-            type: SnackType.success,
-          );
-        }
+  void didUpdateWidget(SettingsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.settings?.accountKey != widget.settings?.accountKey) {
+      _generation++;
+      _saving = false;
+      _actionRunning = false;
+      _dirty.clear();
+      _draft.clear();
+      _error = null;
+      for (final controller in _controllers.values) {
+        controller.clear();
       }
-    } catch (e) {
-      debugPrint('Error picking logo: $e');
-      if (mounted) {
-        AppSnackbar.show(
-          context,
-          "Failed to access gallery: $e. Make sure to rebuild and re-run the app.",
-          type: SnackType.error,
-        );
+    }
+    if (!mapEquals(oldWidget.settings?.fields, widget.settings?.fields) ||
+        oldWidget.settings?.accountKey != widget.settings?.accountKey) {
+      final fields = widget.settings?.fields ?? <String, Object?>{};
+      final keys = {..._draft.keys, ...fields.keys};
+      for (final key in keys) {
+        if (_dirty.contains(key)) continue;
+        _draft[key] = fields[key];
+        final controller = _controllers[key];
+        final next = fields[key]?.toString() ?? '';
+        if (controller != null && controller.text != next) {
+          controller.text = next;
+        }
       }
     }
   }
 
-  Widget _buildBrandingSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Company Branding',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: AppColors.darkText,
-          ),
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  bool _editable(String key) =>
+      !_saving &&
+      widget.onSave != null &&
+      (widget.settings?.editableFields.contains(key) ?? false);
+
+  void _change(String key, Object? value) {
+    setState(() {
+      _draft[key] = value;
+      _dirty.add(key);
+      _error = null;
+    });
+  }
+
+  Future<void> _save() async {
+    if (_saving || _actionRunning || widget.onSave == null) return;
+    final changes = <String, Object?>{
+      for (final key in _dirty)
+        if (widget.settings?.editableFields.contains(key) ?? false)
+          key: _draft[key],
+    };
+    if (changes.isEmpty) return;
+
+    if (changes.containsKey(SettingField.email) &&
+        !RegExp(
+          r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+        ).hasMatch(changes[SettingField.email]?.toString() ?? '')) {
+      setState(() => _error = 'Enter a valid email address.');
+      return;
+    }
+    final password = _draft[SettingField.newPassword]?.toString() ?? '';
+    final confirmation = _draft[SettingField.confirmPassword]?.toString() ?? '';
+    if (password.isNotEmpty && password != confirmation) {
+      setState(() => _error = 'New password and confirm password must match.');
+      return;
+    }
+    final generation = _generation;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.onSave!(Map.unmodifiable(changes));
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _dirty.removeAll(changes.keys);
+        for (final key in [
+          SettingField.currentPassword,
+          SettingField.newPassword,
+          SettingField.confirmPassword,
+        ]) {
+          _draft.remove(key);
+          _controllers[key]?.clear();
+        }
+      });
+    } catch (_) {
+      if (mounted && generation == _generation) {
+        setState(
+          () => _error = 'Changes could not be saved. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted && generation == _generation) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _run(FutureOr<void> Function() action) async {
+    if (_actionRunning || _saving) return;
+    final generation = _generation;
+    setState(() {
+      _actionRunning = true;
+      _error = null;
+    });
+    try {
+      await action();
+    } catch (_) {
+      if (mounted && generation == _generation) {
+        setState(
+          () => _error = 'The action could not be completed. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted && generation == _generation) {
+        setState(() => _actionRunning = false);
+      }
+    }
+  }
+
+  VoidCallback? _action(FutureOr<void> Function()? handler) =>
+      handler == null || _actionRunning || _saving ? null : () => _run(handler);
+
+  void _select(int index) {
+    setState(() {
+      _tab = index;
+      _error = null;
+    });
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    final tabContext = _tabKeys[index].currentContext;
+    if (tabContext != null) {
+      Scrollable.ensureVisible(
+        tabContext,
+        duration: const Duration(milliseconds: 160),
+        alignment: 0.5,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = Theme.of(context);
+    final theme = base.copyWith(
+      textTheme: base.textTheme.apply(
+        fontFamily: 'Inter',
+        bodyColor: SettingsPalette.text,
+        displayColor: SettingsPalette.text,
+        letterSpacingFactor: 0,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 9,
         ),
-        const Text(
-          'This data will be used automatically on all official invoices and emails.',
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.secondaryText,
-          ),
+        hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12.5),
+        border: _border(),
+        enabledBorder: _border(),
+        disabledBorder: _border(),
+        focusedBorder: _border(SettingsPalette.green, 1.5),
+        hoverColor: const Color(0xFFF8FAFC),
+      ),
+    );
+
+    return Theme(
+      data: theme,
+      child: DefaultTextStyle(
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12.5,
+          color: SettingsPalette.text,
+          height: 1.4,
         ),
-        const SizedBox(height: 16),
-        Center(
-          child: GestureDetector(
-            onTap: _pickLogoImage,
-            child: Stack(
-              children: [
-                Container(
-                  width: 100,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white,
-                    border: Border.all(color: AppColors.tableBorder, width: 2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: _logoPath != null
-                      ? ClipOval(
-                          child: Image.file(
-                            File(_logoPath!),
-                            fit: BoxFit.cover,
-                            width: 100,
-                            height: 100,
-                          ),
-                        )
-                      : const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(LucideIcons.camera, color: AppColors.secondaryText, size: 28),
-                            SizedBox(height: 4),
-                            Text(
-                              'Add Logo',
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: AppColors.secondaryText,
-                                fontWeight: FontWeight.w600,
+        child: ColoredBox(
+          color: Colors.white,
+          child: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final inset = constraints.maxWidth < 600
+                    ? 16.0
+                    : constraints.maxWidth < 1000
+                    ? 24.0
+                    : 32.0;
+                return SingleChildScrollView(
+                  controller: _scrollController,
+                  child: Center(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(inset, 18, inset, 28),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1200),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _header(),
+                              const SizedBox(height: 16),
+                              _navigation(),
+                              const SizedBox(height: 16),
+                              if (_error != null) ...[
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    _error!,
+                                    style: const TextStyle(
+                                      color: Color(0xFFB91C1C),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                              KeyedSubtree(
+                                key: ValueKey(_tab),
+                                child: _content(),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                ),
-                Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: const BoxDecoration(
-                      color: AppColors.blue,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(LucideIcons.edit2, color: Colors.white, size: 14),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSignatureSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Authorized E-Signature',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: AppColors.darkText,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          width: double.infinity,
-          height: 120,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: AppColors.primaryGreen.withValues(alpha: 0.3),
-              width: 1,
-              style: BorderStyle.solid,
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(LucideIcons.uploadCloud, color: AppColors.primaryGreen.withValues(alpha: 0.5), size: 32),
-              const SizedBox(height: 8),
-              const Text(
-                'Upload Signature PNG',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.primaryGreen,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPrintTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          _buildPrinterMechanismSection(),
-          const SizedBox(height: 16),
-          _buildInfoOverridesSection(),
-          const SizedBox(height: 16),
-          _buildViewportPreviewSection(),
-          const SizedBox(height: 32),
-        ],
-      ).animate().fadeIn(duration: 400.ms),
-    );
-  }
-
-  Widget _buildPrinterMechanismSection() {
-    return SettingsSectionCard(
-      title: 'Printer Mechanism',
-      icon: const Icon(LucideIcons.printer, size: 18, color: AppColors.primaryGreen),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _buildTypeToggleItem('REGULAR'),
-                ),
-                Expanded(
-                  child: _buildTypeToggleItem('THERMAL'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          SettingsCheckbox(
-            label: 'Repeat header on multi-sheet outputs',
-            value: _repeatHeader,
-            onChanged: (v) {
-              setState(() {
-                _repeatHeader = v ?? false;
-              });
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTypeToggleItem(String type) {
-    bool isSelected = _printerType == type;
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _printerType = type;
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.purpleAccent : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          type,
-          style: TextStyle(
-            color: isSelected ? Colors.white : AppColors.secondaryText,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoOverridesSection() {
-    return SettingsSectionCard(
-      title: 'Info Overrides',
-      icon: const Icon(LucideIcons.edit3, size: 18, color: AppColors.primaryGreen),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Display Title for Print',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: AppColors.secondaryText,
-            ),
-          ),
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 44,
-            child: TextFormField(
-              controller: _displayTitleController,
-              onChanged: (v) => setState(() {}),
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(LucideIcons.building, size: 18, color: AppColors.secondaryText),
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              const Text(
-                'Page\nDim:',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.darkText,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Container(
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.tableBorder),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _pageDim,
-                      icon: const Icon(LucideIcons.chevronDown, size: 16),
-                      isExpanded: true,
-                      items: ['A4 Size', 'A5 Size', '3 Inch', '2 Inch'].map((String item) {
-                        return DropdownMenuItem<String>(
-                          value: item,
-                          child: Text(item, style: const TextStyle(fontSize: 13)),
-                        );
-                      }).toList(),
-                      onChanged: (v) {
-                        setState(() {
-                          _pageDim = v ?? 'A4 Size';
-                        });
-                      },
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildViewportPreviewSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Row(
-          children: [
-            Icon(LucideIcons.scanEye, size: 18, color: AppColors.purpleAccent),
-            SizedBox(width: 8),
-            Text(
-              'VIEWPORT PREVIEW',
+  OutlineInputBorder _border([
+    Color color = SettingsPalette.inputBorder,
+    double width = 1,
+  ]) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(8),
+    borderSide: BorderSide(color: color, width: width),
+  );
+
+  Widget _header() => LayoutBuilder(
+    builder: (context, constraints) {
+      final heading = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: const Text(
+              'Settings',
               style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: AppColors.darkText,
-                letterSpacing: 0.5,
+                color: SettingsPalette.heading,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                height: 1.2,
+                letterSpacing: -0.4,
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          width: double.infinity,
-          height: 180,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.tableBorder),
           ),
-          child: Stack(
-            children: [
-              Center(
-                child: Container(
-                  width: 140,
-                  height: 100,
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 10,
-                        spreadRadius: 2,
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              _displayTitleController.text,
-                              style: const TextStyle(fontSize: 8, fontWeight: FontWeight.bold),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const Text(
-                            'INV-001',
-                            style: TextStyle(fontSize: 6, color: AppColors.secondaryText),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Container(height: 4, width: double.infinity, color: const Color(0xFFE2E8F0)),
-                      const SizedBox(height: 4),
-                      Container(height: 4, width: 80, color: const Color(0xFFE2E8F0)),
-                      const SizedBox(height: 4),
-                      Container(height: 4, width: 100, color: const Color(0xFFE2E8F0)),
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 12,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Text(
-                    'ACTIVE DIMENSION: ${_pageDim.toUpperCase()}',
-                    style: const TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.secondaryText,
-                    ),
-                  ),
-                ),
+          const SizedBox(height: 3),
+          const Text(
+            'Manage your application preferences and system configuration.',
+            style: TextStyle(
+              color: Color(0xFF475569),
+              fontSize: 12,
+              height: 1.4,
+            ),
+          ),
+        ],
+      );
+      final button = SizedBox(
+        height: 36,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [SettingsPalette.save, Color(0xFF568B6B)],
+            ),
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x18609875),
+                blurRadius: 10,
+                offset: Offset(0, 4),
               ),
             ],
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTaxesGstTab() {
-    final isMobile = MediaQuery.of(context).size.width < 600;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          SettingsSectionCard(
-            title: 'GST Matrix',
-            icon: const Icon(LucideIcons.percent, size: 18, color: AppColors.primaryGreen),
-            child: Column(
-              children: [
-                if (isMobile) ...[
-                  SettingsSwitchTile(
-                    title: 'Enable GST Mode',
-                    value: _enableGstMode,
-                    onChanged: (v) {
-                      setState(() {
-                        _enableGstMode = v;
-                      });
-                    },
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4, bottom: 8),
-                    child: SettingsCheckbox(
-                      label: 'Apply Reverse Charge',
-                      value: _applyReverseCharge,
-                      onChanged: (v) {
-                        setState(() {
-                          _applyReverseCharge = v ?? false;
-                        });
-                      },
+          child: ElevatedButton.icon(
+            key: const Key('save-settings'),
+            onPressed: widget.onSave == null || _saving || _actionRunning
+                ? null
+                : _save,
+            icon: _saving
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
                     ),
-                  ),
-                  const Divider(height: 1, color: AppColors.border),
-                  SettingsSwitchTile(
-                    title: 'Force HSN Mandatory',
-                    value: _forceHsnMandatory,
-                    onChanged: (v) {
-                      setState(() {
-                        _forceHsnMandatory = v;
-                      });
-                    },
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4, bottom: 8),
-                    child: SettingsCheckbox(
-                      label: 'Show Place of Supply',
-                      value: _showPlaceOfSupply,
-                      onChanged: (v) {
-                        setState(() {
-                          _showPlaceOfSupply = v ?? false;
-                        });
-                      },
-                    ),
-                  ),
-                ] else ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SettingsSwitchTile(
-                          title: 'Enable GST Mode',
-                          value: _enableGstMode,
-                          onChanged: (v) {
-                            setState(() {
-                              _enableGstMode = v;
-                            });
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 24),
-                      Expanded(
-                        child: SettingsCheckbox(
-                          label: 'Apply Reverse Charge',
-                          value: _applyReverseCharge,
-                          onChanged: (v) {
-                            setState(() {
-                              _applyReverseCharge = v ?? false;
-                            });
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 1, color: AppColors.border),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SettingsSwitchTile(
-                          title: 'Force HSN Mandatory',
-                          value: _forceHsnMandatory,
-                          onChanged: (v) {
-                            setState(() {
-                              _forceHsnMandatory = v;
-                            });
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 24),
-                      Expanded(
-                        child: SettingsCheckbox(
-                          label: 'Show Place of Supply',
-                          value: _showPlaceOfSupply,
-                          onChanged: (v) {
-                            setState(() {
-                              _showPlaceOfSupply = v ?? false;
-                            });
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
+                  )
+                : const Icon(LucideIcons.save, size: 14),
+            label: Text(_saving ? 'Saving…' : 'Save Changes'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: Colors.white.withValues(alpha: 0.35),
+              disabledForegroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              textStyle: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+              elevation: 0,
+              shadowColor: const Color(0x20609875),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
           ),
-          const SizedBox(height: 32),
-        ],
-      ).animate().fadeIn(duration: 400.ms),
-    );
-  }
-
-  Widget _buildContactsTab() {
-    final isMobile = MediaQuery.of(context).size.width < 600;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
+        ),
+      );
+      if (constraints.maxWidth < 760) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [heading, const SizedBox(height: 14), button],
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SettingsSectionCard(
-            title: 'CRM Features',
-            icon: const Icon(LucideIcons.users, size: 18, color: AppColors.primaryGreen),
-            child: isMobile
-                ? Column(
+          Expanded(child: heading),
+          const SizedBox(width: 24),
+          button,
+        ],
+      );
+    },
+  );
+
+  Widget _navigation() => Align(
+    alignment: Alignment.centerLeft,
+    child: Container(
+      padding: const EdgeInsets.all(3.5),
+      decoration: BoxDecoration(
+        color: SettingsPalette.tabs,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE5EEEE)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(_tabs.length, (index) {
+            final active = index == _tab;
+            return Semantics(
+              selected: active,
+              child: Container(
+                key: _tabKeys[index],
+                decoration: BoxDecoration(
+                  color: active ? Colors.white : Colors.transparent,
+                  borderRadius: BorderRadius.circular(7.5),
+                  boxShadow: active
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x0A000000),
+                            blurRadius: 4,
+                            offset: Offset(0, 1),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: TextButton(
+                  key: Key('settings-tab-$index'),
+                  onPressed: () => _select(index),
+                  style: TextButton.styleFrom(
+                    foregroundColor: active
+                        ? SettingsPalette.heading
+                        : const Color(0xFF475F59),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    minimumSize: const Size(0, 30),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(7.5),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      SettingsSwitchTile(
-                        title: 'Contact Group Clustering',
-                        value: _contactGroupClustering,
-                        onChanged: (v) => setState(() => _contactGroupClustering = v),
-                      ),
-                      const Divider(height: 1, color: AppColors.border),
-                      SettingsSwitchTile(
-                        title: 'Loyalty Contribution',
-                        value: _loyaltyContribution,
-                        onChanged: (v) => setState(() => _loyaltyContribution = v),
-                      ),
-                      const Divider(height: 1, color: AppColors.border),
-                      SettingsSwitchTile(
-                        title: 'Active Status Badging',
-                        value: _activeStatusBadging,
-                        onChanged: (v) => setState(() => _activeStatusBadging = v),
-                      ),
-                      const Divider(height: 1, color: AppColors.border),
-                      SettingsSwitchTile(
-                        title: 'Auto Reminders',
-                        value: _autoReminders,
-                        onChanged: (v) => setState(() => _autoReminders = v),
-                      ),
-                    ],
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          children: [
-                            SettingsSwitchTile(
-                              title: 'Contact Group Clustering',
-                              value: _contactGroupClustering,
-                              onChanged: (v) => setState(() => _contactGroupClustering = v),
-                            ),
-                            const Divider(height: 1, color: AppColors.border),
-                            SettingsSwitchTile(
-                              title: 'Active Status Badging',
-                              value: _activeStatusBadging,
-                              onChanged: (v) => setState(() => _activeStatusBadging = v),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 32),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            SettingsSwitchTile(
-                              title: 'Loyalty Contribution',
-                              value: _loyaltyContribution,
-                              onChanged: (v) => setState(() => _loyaltyContribution = v),
-                            ),
-                            const Divider(height: 1, color: AppColors.border),
-                            SettingsSwitchTile(
-                              title: 'Auto Reminders',
-                              value: _autoReminders,
-                              onChanged: (v) => setState(() => _autoReminders = v),
-                            ),
-                          ],
+                      Icon(_tabs[index].$2, size: 13.5),
+                      const SizedBox(width: 6),
+                      Text(
+                        _tabs[index].$1,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          height: 1.2,
+                          fontWeight: active
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                         ),
                       ),
                     ],
                   ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ),
+    ),
+  );
+
+  Widget _text(
+    String label,
+    String key, {
+    bool password = false,
+    String? hint,
+    TextInputType? keyboard,
+  }) {
+    final controller = _controllers.putIfAbsent(
+      key,
+      () => TextEditingController(text: _draft[key]?.toString() ?? ''),
+    );
+    final hidden = password && (_obscured[key] ?? true);
+    return SettingsField(
+      label: label,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 36),
+        child: TextField(
+          key: ValueKey('field-$key'),
+          controller: controller,
+          readOnly: !_editable(key),
+          keyboardType: keyboard,
+          obscureText: hidden,
+          enableSuggestions: !password,
+          autocorrect: !password,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 12.5,
+            height: 1.25,
+            color: SettingsPalette.text,
           ),
-          const SizedBox(height: 32),
-        ],
-      ).animate().fadeIn(duration: 400.ms),
+          onChanged: (value) => _change(key, value),
+          decoration: InputDecoration(
+            hintText: hint ?? (password ? '••••••••' : null),
+            suffixIcon: password
+                ? IconButton(
+                    tooltip: hidden
+                        ? 'Show ${label.toLowerCase()}'
+                        : 'Hide ${label.toLowerCase()}',
+                    onPressed: () => setState(() => _obscured[key] = !hidden),
+                    icon: Icon(
+                      hidden ? LucideIcons.eye : LucideIcons.eyeOff,
+                      size: 16,
+                      color: const Color(0xFF737373),
+                    ),
+                  )
+                : null,
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _buildAccountingTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          SettingsSectionCard(
-            title: 'Double Entry Accounting',
-            icon: const Icon(LucideIcons.bookOpen, size: 18, color: AppColors.primaryGreen),
-            child: Column(
+  Widget _dropdown(String label, String key, {String? helper}) {
+    final value = _draft[key]?.toString();
+    final options = widget.settings?.options[key] ?? const <String>[];
+    final values = <String>{
+      if (value != null && value.isNotEmpty) value,
+      ...options,
+    }.toList();
+    return SettingsField(
+      label: label,
+      helper: helper,
+      child: DropdownButtonFormField<String>(
+        decoration: const InputDecoration(
+          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        ),
+        key: ValueKey('dropdown-$key-$value'),
+        initialValue: values.contains(value) ? value : null,
+        hint: const Text(
+          'Unavailable',
+          style: TextStyle(fontSize: 12.5, color: Color(0xFF737373)),
+        ),
+        isExpanded: true,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12.5,
+          color: SettingsPalette.text,
+        ),
+        icon: const Icon(LucideIcons.chevronDown, size: 14),
+        items: [
+          for (final option in values)
+            DropdownMenuItem(
+              value: option,
+              child: Text(option, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: _editable(key) && options.isNotEmpty
+            ? (next) {
+                if (next != null) _change(key, next);
+              }
+            : null,
+      ),
+    );
+  }
+
+  Widget _toggle(String title, String description, String key) =>
+      SettingsToggle(
+        title: title,
+        description: description,
+        value: _draft[key] as bool?,
+        onChanged: _editable(key) && _draft[key] is bool
+            ? (value) => _change(key, value)
+            : null,
+      );
+
+  Widget _content() => switch (_tab) {
+    0 => _profile(),
+    1 => _general(),
+    2 => _security(),
+    3 => _notifications(),
+    4 => _appearance(),
+    5 => _billing(),
+    6 => _advanced(),
+    _ => _finPro(),
+  };
+
+  Widget _profile() => Column(
+    children: [
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: SettingsPalette.border),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final image = ProfileImagePlaceholder(
+              image: widget.settings?.profileImage,
+              onUpload: _action(widget.onUploadProfileImage),
+            );
+            final copy = Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Enabling the accounting engine activates journal vouchers, ledger mapping, auto-balancing trial sheets, and real-time P&L generated directly from system debits and credits.',
+                  'Upload Profile Image',
                   style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.secondaryText,
-                    height: 1.5,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F172A),
                   ),
                 ),
-                const SizedBox(height: 20),
-                SettingsSwitchTile(
-                  title: 'Enable Full-Scale Accounting Module',
-                  subtitle: 'Unlock advanced balance sheet mechanics.',
-                  value: _enableAccountingModule,
-                  onChanged: (v) => setState(() => _enableAccountingModule = v),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 32),
-        ],
-      ).animate().fadeIn(duration: 400.ms),
-    );
-  }
-
-  Widget _buildPaymentTab() {
-    final isMobile = MediaQuery.of(context).size.width < 600;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          if (isMobile)
-            Column(
-              children: [
-                _buildPaymentIntegrationRules(),
-                const SizedBox(height: 16),
-                _buildRealtimePaymentPreview(),
-              ],
-            )
-          else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(flex: 3, child: _buildPaymentIntegrationRules()),
-                const SizedBox(width: 16),
-                Expanded(flex: 2, child: _buildRealtimePaymentPreview()),
-              ],
-            ),
-          const SizedBox(height: 32),
-        ],
-      ).animate().fadeIn(duration: 400.ms),
-    );
-  }
-
-  Widget _buildPaymentIntegrationRules() {
-    return SettingsSectionCard(
-      title: 'Payment Integration Rules',
-      icon: const Icon(LucideIcons.link2, size: 18, color: AppColors.primaryGreen),
-      child: Column(
-        children: [
-          SettingsSwitchTile(
-            title: 'Instant UPI Dynamic QR Generation',
-            subtitle: 'Embed auto-generated dynamic UPI QR codes on all invoices for instant customer scans.',
-            value: _instantUpiQr,
-            onChanged: (v) => setState(() => _instantUpiQr = v),
-          ),
-          const Divider(height: 24, color: AppColors.border),
-          SettingsSwitchTile(
-            title: 'Card Payment Settlements',
-            subtitle: 'Support direct credit/debit card transactions (Visa, Mastercard, RuPay) during billing checkout.',
-            value: _cardPaymentSettlements,
-            onChanged: (v) => setState(() => _cardPaymentSettlements = v),
-          ),
-          const Divider(height: 24, color: AppColors.border),
-          SettingsSwitchTile(
-            title: 'Automated Outstanding Reminders',
-            subtitle: 'Automatically ping customers via WhatsApp/SMS when invoice due date is near or elapsed.',
-            value: _automatedReminders,
-            onChanged: (v) => setState(() => _automatedReminders = v),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRealtimePaymentPreview() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Row(
-          children: [
-            Icon(LucideIcons.scanEye, size: 18, color: AppColors.blue),
-            SizedBox(width: 8),
-            Text(
-              'REALTIME PAYMENT PREVIEW',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: AppColors.darkText,
-                letterSpacing: 0.5,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.tableBorder),
-          ),
-          child: Column(
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.blue,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'MERCHANT ACCOUNT',
-                              style: TextStyle(color: Colors.white70, fontSize: 8, fontWeight: FontWeight.bold),
-                            ),
-                            Text(
-                              'ravikumarlaptop',
-                              style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        ),
-                        Icon(LucideIcons.nfc, color: Colors.white, size: 20),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    const Center(
-                      child: Column(
-                        children: [
-                          Text(
-                            'AMOUNT DUE',
-                            style: TextStyle(color: Colors.white70, fontSize: 9, fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                            '₹ 5,249.00',
-                            style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Center(
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          children: [
-                            Image.network(
-                              'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=UPIDemo',
-                              width: 100,
-                              height: 100,
-                              errorBuilder: (context, error, stackTrace) => const Icon(LucideIcons.qrCode, size: 100, color: AppColors.darkText),
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              'BHIM UPI SECURED',
-                              style: TextStyle(color: AppColors.primaryGreen, fontSize: 7, fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.circle, color: Colors.white54, size: 6),
-                            SizedBox(width: 4),
-                            Text('VISA/MC Card', style: TextStyle(color: Colors.white, fontSize: 8)),
-                          ],
-                        ),
-                        Row(
-                          children: [
-                            Icon(Icons.circle, color: AppColors.primaryGreen, size: 6),
-                            SizedBox(width: 4),
-                            Text('Auto SMS Reminders', style: TextStyle(color: Colors.white, fontSize: 8)),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFinProTab() {
-    final isMobile = MediaQuery.of(context).size.width < 600;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          if (isMobile)
-            Column(
-              children: [
-                _buildFinProVisibilitySection(),
-                const SizedBox(height: 16),
-                _buildProfessionalLedgerSection(),
-                const SizedBox(height: 16),
-                _buildFinProPlatinumSuiteCard(),
-              ],
-            )
-          else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: Column(
-                    children: [
-                      _buildFinProVisibilitySection(),
-                      const SizedBox(height: 16),
-                      _buildProfessionalLedgerSection(),
-                    ],
+                const SizedBox(height: 3),
+                const Text(
+                  'JPG, PNG or GIF · Max 2MB',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: SettingsPalette.secondary,
                   ),
                 ),
-                const SizedBox(width: 16),
-                Expanded(flex: 2, child: _buildFinProPlatinumSuiteCard()),
-              ],
-            ),
-          const SizedBox(height: 32),
-        ],
-      ).animate().fadeIn(duration: 400.ms),
-    );
-  }
-
-  Widget _buildFinProVisibilitySection() {
-    return SettingsSectionCard(
-      title: 'Top Navigation Bar Display',
-      icon: const Icon(LucideIcons.layoutPanelTop, size: 18, color: AppColors.primaryGreen),
-      child: Consumer(
-        builder: (context, ref, _) {
-          final isVisible = ref.watch(finProTopButtonVisibleProvider);
-          return SettingsSwitchTile(
-            title: 'FIN-PRO Visible / ON',
-            subtitle: 'Show the FIN-PRO button in the top right navigation bar. When switched off, the button will be hidden.',
-            value: isVisible,
-            onChanged: (val) {
-              ref.read(finProTopButtonVisibleProvider.notifier).state = val;
-            },
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildProfessionalLedgerSection() {
-    return SettingsSectionCard(
-      title: 'Professional Ledger & AI Analytics',
-      icon: const Icon(LucideIcons.sparkles, size: 18, color: AppColors.primaryGreen),
-      child: Column(
-        children: [
-          SettingsSwitchTile(
-            title: 'Multi-Currency Ledgers',
-            subtitle: 'Enable cross-border entries with real-time currency conversions and daily forex adjustments.',
-            value: _multiCurrencyLedgers,
-            onChanged: (v) => setState(() => _multiCurrencyLedgers = v),
-          ),
-          const Divider(height: 24, color: AppColors.border),
-          SettingsSwitchTile(
-            title: 'AI Predictive Cashflow Projections',
-            subtitle: 'Activate self-learning neural engines to forecast cash runways, collections, and burn rates.',
-            value: _aiCashflowProjections,
-            onChanged: (v) => setState(() => _aiCashflowProjections = v),
-          ),
-          const Divider(height: 24, color: AppColors.border),
-          SettingsSwitchTile(
-            title: 'Smart Audit Trail GST Sync',
-            subtitle: 'Maintain a cryptographically hashed log of every invoice action with instant tax node parity.',
-            value: _smartAuditGstSync,
-            onChanged: (v) => setState(() => _smartAuditGstSync = v),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFinProPlatinumSuiteCard() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Row(
-          children: [
-            Icon(LucideIcons.crown, size: 18, color: Color(0xFFFFD700)),
-            SizedBox(width: 8),
-            Text(
-              'FIN-PRO PLATINUM SUITE',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: AppColors.darkText,
-                letterSpacing: 0.5,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF1E1E2C), Color(0xFF111119)],
-            ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white10),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.3),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'ENTERPRISE LAYER',
-                              style: TextStyle(color: Colors.white38, fontSize: 8, fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                const Text(
-                                  'FIN-PRO',
-                                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFF2D55).withValues(alpha: 0.2),
-                                    borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(color: const Color(0xFFFF2D55).withValues(alpha: 0.5)),
-                                  ),
-                                  child: const Text(
-                                    'ACTIVE',
-                                    style: TextStyle(color: Color(0xFFFF2D55), fontSize: 8, fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const Icon(LucideIcons.zap, color: Color(0xFFFFD700), size: 24),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    _buildFinProStatusItem(LucideIcons.globe, 'Multi-Currency Ledger', 'LOCAL CURRENCY ONLY', Colors.white38),
-                    const SizedBox(height: 12),
-                    _buildFinProStatusItem(LucideIcons.brainCircuit, 'AI Cashflow Engine', 'PREDICTIVE ANALYSIS UP', const Color(0xFF4CD964)),
-                    const SizedBox(height: 12),
-                    _buildFinProStatusItem(LucideIcons.shieldCheck, 'Hashed GST Node Sync', 'OFFLINE', Colors.white24),
-                  ],
-                ),
-              ),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: const BoxDecoration(
-                  color: Colors.white10,
-                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'AI RUNAWAY PROJECTION (30 DAYS)',
-                      style: TextStyle(color: Colors.blueAccent, fontSize: 8, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        const Text(
-                          '₹ 14.8L Safe Reserve',
-                          style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            '+8.4% growth forecasted',
-                            style: TextStyle(color: const Color(0xFF4CD964).withValues(alpha: 0.8), fontSize: 9),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFinProStatusItem(IconData icon, String label, String status, Color statusColor) {
-    return Row(
-      children: [
-        Icon(icon, color: Colors.white38, size: 14),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(color: Colors.white60, fontSize: 11),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          status,
-          style: TextStyle(color: statusColor, fontSize: 9, fontWeight: FontWeight.bold),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildBetaClubTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Container(
-        width: double.infinity,
-        constraints: const BoxConstraints(minHeight: 400),
-        decoration: BoxDecoration(
-          color: const Color(0xFF1E1E2C),
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.2),
-              blurRadius: 30,
-              offset: const Offset(0, 15),
-            ),
-          ],
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              top: -50,
-              right: -50,
-              child: Container(
-                width: 200,
-                height: 200,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.03),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -30,
-              left: -30,
-              child: Container(
-                width: 150,
-                height: 150,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.02),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(LucideIcons.crown, color: Color(0xFFFFD700), size: 64)
-                      .animate(onPlay: (controller) => controller.repeat())
-                      .shimmer(duration: 2.seconds, color: Colors.white30)
-                      .moveY(begin: -5, end: 5, duration: 1500.ms, curve: Curves.easeInOutSine),
-                  const SizedBox(height: 32),
+                if (widget.onUploadProfileImage == null) ...[
+                  const SizedBox(height: 3),
                   const Text(
-                    'Partner launch Desk',
+                    'Preview only. Profile image upload is unavailable.',
                     style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Gain exclusive early access to experimental features, AI-powered insights, and advanced integrations before they roll out to the public.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white60,
-                      fontSize: 14,
-                      height: 1.6,
-                    ),
-                  ),
-                  const SizedBox(height: 40),
-                  SizedBox(
-                    height: 50,
-                    width: 200,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        AppSnackbar.show(
-                          context,
-                          "Application received! We'll notify you once your Partner launch Desk registration is verified.",
-                          type: SnackType.success,
-                        );
-                      },
-                      icon: const Icon(LucideIcons.partyPopper, size: 18),
-                      label: const Text(
-                        'APPLY FOR ACCESS',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFFD700),
-                        foregroundColor: const Color(0xFF1E1E2C),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
+                      fontSize: 11,
+                      color: Color(0xFF4B78A6),
                     ),
                   ),
                 ],
-              ),
+              ],
+            );
+            if (constraints.maxWidth < 520) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [image, const SizedBox(height: 16), copy],
+              );
+            }
+            return Row(
+              children: [
+                image,
+                const SizedBox(width: 22),
+                Expanded(child: copy),
+              ],
+            );
+          },
+        ),
+      ),
+      const SizedBox(height: 16),
+      SettingsCard(
+        title: 'Profile Information',
+        bottomPadding: 22,
+        child: SettingsGrid(
+          columns: 3,
+          children: [
+            _text(
+              'Full Name',
+              SettingField.fullName,
+              keyboard: TextInputType.name,
+            ),
+            _text(
+              'Email Address',
+              SettingField.email,
+              keyboard: TextInputType.emailAddress,
+            ),
+            _text(
+              'Phone Number',
+              SettingField.phone,
+              hint: 'Phone Number',
+              keyboard: TextInputType.phone,
             ),
           ],
         ),
-      ).animate().scale(begin: const Offset(0.95, 0.95), duration: 400.ms, curve: Curves.easeOutBack).fadeIn(),
+      ),
+    ],
+  );
+
+  Widget _general() => SettingsCard(
+    title: 'Application Settings',
+    bottomPadding: 22,
+    child: SettingsGrid(
+      children: [
+        _text('Application Name', SettingField.applicationName),
+        _dropdown('Default Currency', SettingField.currency),
+        _dropdown('Timezone', SettingField.timezone),
+        _dropdown('Language', SettingField.language),
+        _dropdown('Date Format', SettingField.dateFormat),
+        _dropdown('Number Format', SettingField.numberFormat),
+      ],
+    ),
+  );
+
+  Widget _security() => SettingsCard(
+    title: 'Security Settings',
+    bottomPadding: 22,
+    child: Column(
+      children: [
+        SettingsGrid(
+          children: [
+            _text(
+              'Current Password',
+              SettingField.currentPassword,
+              password: true,
+            ),
+            _text('New Password', SettingField.newPassword, password: true),
+            _text(
+              'Confirm Password',
+              SettingField.confirmPassword,
+              password: true,
+            ),
+            _dropdown(
+              'Session Timeout (Minutes)',
+              SettingField.sessionTimeout,
+              helper:
+                  widget
+                          .settings
+                          ?.options[SettingField.sessionTimeout]
+                          ?.isNotEmpty ==
+                      true
+                  ? null
+                  : 'The server has not provided a supported session timeout setting.',
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        _toggle(
+          'Enable Two-Factor Authentication',
+          'Require a verification code on each login.',
+          SettingField.twoFactor,
+        ),
+      ],
+    ),
+  );
+
+  Widget _notifications() => SettingsCard(
+    title: 'Notification Preferences',
+    bottomPadding: 18,
+    child: Column(
+      children: [
+        _toggle(
+          'Email Notifications',
+          'Receive important updates via email.',
+          SettingField.emailNotifications,
+        ),
+        _toggle(
+          'Push Notifications',
+          'Receive real-time alerts in the browser.',
+          SettingField.pushNotifications,
+        ),
+        _toggle(
+          'SMS Notifications',
+          'Receive critical alerts via SMS.',
+          SettingField.smsNotifications,
+        ),
+        _toggle(
+          'Weekly Reports',
+          'Receive a weekly summary of your activity.',
+          SettingField.weeklyReports,
+        ),
+        _toggle(
+          'Email Digest',
+          'Receive a daily digest of key metrics.',
+          SettingField.emailDigest,
+        ),
+      ],
+    ),
+  );
+
+  Widget _appearance() => SettingsCard(
+    title: 'Appearance & Theme',
+    bottomPadding: 22,
+    child: Column(
+      children: [
+        _toggle(
+          'Dark Mode',
+          'Switch the application to a dark theme.',
+          SettingField.darkMode,
+        ),
+        _toggle(
+          'Compact Mode',
+          'Reduce padding for a denser layout.',
+          SettingField.compactMode,
+        ),
+        const SizedBox(height: 14),
+        _dropdown('Font Size', SettingField.fontSize),
+      ],
+    ),
+  );
+
+  Widget _billing() => SettingsCard(
+    title: 'Billing & Subscription',
+    bottomPadding: 22,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SettingsGrid(
+          columns: 3,
+          children: [
+            _billingValue('Current Plan', widget.settings?.currentPlan),
+            _billingValue('Renewal Date', widget.settings?.renewalDate),
+            _billingValue(
+              'Subscription Status',
+              widget.settings?.subscriptionStatus,
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _greenButton('Upgrade Plan', _action(widget.onUpgradePlan)),
+      ],
+    ),
+  );
+
+  Widget _billingValue(String label, String? value) => Container(
+    constraints: const BoxConstraints(minHeight: 60),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    decoration: BoxDecoration(
+      color: SettingsPalette.soft,
+      border: Border.all(color: SettingsPalette.border),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: const TextStyle(
+            color: SettingsPalette.description,
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            height: 1.3,
+            letterSpacing: 0.3,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value ?? 'Unavailable',
+          style: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF0F172A),
+            height: 1.35,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _advanced() => SettingsCard(
+    title: 'Advanced Configuration',
+    bottomPadding: 22,
+    child: Column(
+      children: [
+        _toggle(
+          'Developer Mode',
+          'Enable detailed error logs and debug tools.',
+          SettingField.developerMode,
+        ),
+        const SizedBox(height: 16),
+        SettingsGrid(
+          children: [
+            SettingsActionTile(
+              title: 'Backup Settings',
+              description: 'Download a backup of your configuration.',
+              icon: LucideIcons.download,
+              onTap: _action(widget.onBackup),
+            ),
+            SettingsActionTile(
+              title: 'Restore Data',
+              description:
+                  'Full account restore requires backend support (Coming Soon).',
+              icon: LucideIcons.cloudUpload,
+              onTap: _action(widget.onRestore),
+            ),
+            SettingsActionTile(
+              title: 'Export Settings',
+              description: 'Export settings as a JSON file.',
+              icon: LucideIcons.download,
+              onTap: _action(widget.onExport),
+            ),
+            SettingsActionTile(
+              title: 'Import Settings',
+              description: 'Import settings from a JSON file.',
+              icon: LucideIcons.cloudUpload,
+              onTap: _action(widget.onImport),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _greenButton(String label, VoidCallback? onPressed) => ElevatedButton(
+    onPressed: onPressed,
+    style: ElevatedButton.styleFrom(
+      minimumSize: const Size(0, 36),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+      backgroundColor: SettingsPalette.green,
+      foregroundColor: Colors.white,
+      disabledBackgroundColor: SettingsPalette.green.withValues(alpha: 0.5),
+      disabledForegroundColor: Colors.white,
+      textStyle: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      elevation: 0,
+    ),
+    child: Text(label),
+  );
+
+  Widget _finPro() {
+    final verified = widget.settings?.finProVerified;
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFEFF6FF), Color(0xFFDBEAFE)],
+            ),
+            border: Border.all(color: const Color(0xFF3B82F6)),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final copy = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1D4ED8),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text(
+                      verified == true
+                          ? 'VERIFIED'
+                          : verified == false
+                          ? 'VERIFICATION REQUIRED'
+                          : 'VERIFICATION STATUS UNAVAILABLE',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Chartered Accountant (ICAI) Credential Gate',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      height: 1.3,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'FIN-PRO is exclusively accessible to certified Chartered Accountants with an active Certificate of Practice (COP). Only verified CA professionals can access this suite.',
+                    style: TextStyle(
+                      color: Color(0xFF475569),
+                      fontSize: 11.5,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              );
+              final verify = ElevatedButton.icon(
+                onPressed: verified == true
+                    ? null
+                    : _action(widget.onVerifyIcai),
+                icon: const Icon(LucideIcons.shieldCheck, size: 15),
+                label: const Text('Verify ICAI Credentials'),
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(0, 38),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 9,
+                  ),
+                  backgroundColor: const Color(0xFF2456E4),
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: const Color(0xFF93B4EE),
+                  disabledForegroundColor: Colors.white,
+                  textStyle: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  elevation: 3,
+                  shadowColor: const Color(0x282456E4),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                ),
+              );
+              final badge = Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2563EB),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Icon(
+                  LucideIcons.award,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              );
+              if (constraints.maxWidth < 900) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    badge,
+                    const SizedBox(height: 12),
+                    copy,
+                    const SizedBox(height: 16),
+                    verify,
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  badge,
+                  const SizedBox(width: 14),
+                  Expanded(child: copy),
+                  const SizedBox(width: 24),
+                  verify,
+                ],
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 16),
+        CustomPaint(
+          painter: const _DashedPanelPainter(),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 38),
+            child: Column(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF0FDF4),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    verified == true ? LucideIcons.lockOpen : LucideIcons.lock,
+                    color: const Color(0xFF52695E),
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  verified == true
+                      ? 'FIN-PRO Dashboard & Subscription'
+                      : 'FIN-PRO Dashboard & Subscription Locked',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: SettingsPalette.heading,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Text(
+                    verified == true
+                        ? 'Your ICAI credentials have been verified.'
+                        : 'To access FIN-PRO subscriptions and open the auditor dashboard, you must first verify your ICAI registration credentials above.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFF52645E),
+                      fontSize: 11.5,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _greenButton(
+                  verified == true
+                      ? 'Open FIN-PRO Dashboard'
+                      : 'Verify ICAI Credentials Now',
+                  _action(
+                    verified == true
+                        ? widget.onOpenFinPro
+                        : widget.onVerifyIcai,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
-  _SliverAppBarDelegate(this._tabBar);
-
-  final TabBar _tabBar;
-
+class _DashedPanelPainter extends CustomPainter {
+  const _DashedPanelPainter();
   @override
-  double get minExtent => _tabBar.preferredSize.height;
-  @override
-  double get maxExtent => _tabBar.preferredSize.height;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return Container(
-      color: Colors.white,
-      child: _tabBar,
-    );
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(0.5),
+          const Radius.circular(14),
+        ),
+      );
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = const Color(0xFFE8EEEE);
+    for (final metric in path.computeMetrics()) {
+      for (double position = 0; position < metric.length; position += 7) {
+        canvas.drawPath(metric.extractPath(position, position + 3), paint);
+      }
+    }
   }
 
   @override
-  bool shouldRebuild(_SliverAppBarDelegate oldDelegate) {
-    return false;
-  }
+  bool shouldRepaint(_DashedPanelPainter oldDelegate) => false;
 }

@@ -13,7 +13,6 @@ import 'widgets/sidebar.dart';
 import 'widgets/top_nav_bar.dart';
 import 'widgets/macos_right_utility_rail.dart';
 import 'widgets/macos_account_menu_card.dart';
-import 'widgets/macos_showroom_menu_card.dart';
 import '../billing/pages/billing_page.dart';
 import '../billing/pages/simple_billing_page.dart';
 import '../people/pages/people_page.dart';
@@ -71,7 +70,7 @@ import '../../widgets/modals/purchase_modals.dart';
 import '../../widgets/modals/inventory_modals.dart';
 import '../people/widgets/schedule_reminder_panel.dart';
 import '../billing/pages/income_page.dart';
-
+import '../falc/views/falc_page.dart';
 class ShellLayout extends ConsumerStatefulWidget {
   const ShellLayout({super.key});
 
@@ -108,9 +107,6 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
       if (prev != next) {
         if (ref.read(macosAccountMenuVisibleProvider)) {
           ref.read(macosAccountMenuVisibleProvider.notifier).state = false;
-        }
-        if (ref.read(macosShowroomMenuVisibleProvider)) {
-          ref.read(macosShowroomMenuVisibleProvider.notifier).state = false;
         }
       }
     });
@@ -555,9 +551,8 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                 ),
               ),
 
-              // macOS and Windows Top-Right Account Dropdown Menu Overlay
-              if (isDesktopPlatform &&
-                  ref.watch(macosAccountMenuVisibleProvider)) ...[
+              // Top-Right Account Settings Dropdown Menu Overlay (Desktop, Narrow & Mobile)
+              if (ref.watch(macosAccountMenuVisibleProvider)) ...[
                 Positioned.fill(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -570,30 +565,14 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                 ),
                 Positioned(
                   top: 68 + MediaQuery.of(context).padding.top,
-                  right: 24,
-                  child: const MacOSAccountMenuCard(),
-                ),
-              ],
-
-              // macOS and Windows Branch / Showroom Scope Dropdown Menu Overlay
-              if (isDesktopPlatform &&
-                  ref.watch(macosShowroomMenuVisibleProvider)) ...[
-                Positioned.fill(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      ref
-                              .read(macosShowroomMenuVisibleProvider.notifier)
-                              .state =
-                          false;
-                    },
-                    child: const ColoredBox(color: Colors.transparent),
+                  right: isDesktop ? 24 : 12,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width - 24,
+                      maxHeight: MediaQuery.sizeOf(context).height - 96,
+                    ),
+                    child: const MacOSAccountMenuCard(),
                   ),
-                ),
-                Positioned(
-                  top: 68 + MediaQuery.of(context).padding.top,
-                  left: 172,
-                  child: const MacOSShowroomMenuCard(),
                 ),
               ],
             ],
@@ -1048,6 +1027,9 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
         return const IncomePage();
       case AppRoute.expenses:
         return ExpensesPage(key: ValueKey(route));
+     case AppRoute.falc:
+  return const FalcPage();
+
       case AppRoute.gst:
         return GstPage(key: ValueKey(route));
       case AppRoute.sales:

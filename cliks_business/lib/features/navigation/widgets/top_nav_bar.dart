@@ -7,11 +7,14 @@ import '../../../core/navigation/navigation_provider.dart';
 import '../../billing/providers/mobile_pos_header_provider.dart';
 import 'macos_right_utility_rail.dart';
 import 'macos_account_menu_card.dart';
-import 'macos_showroom_menu_card.dart';
 import '../../../data/account_provider.dart';
 
 class TopNavBar extends ConsumerStatefulWidget {
-  const TopNavBar({super.key});
+  const TopNavBar({super.key, this.onGlobalSearch});
+
+  /// Optional hook to connect the global search field to your app's
+  /// existing search provider for records, documents and transactions.
+  final ValueChanged<String>? onGlobalSearch;
 
   @override
   ConsumerState<TopNavBar> createState() => _TopNavBarState();
@@ -20,6 +23,7 @@ class TopNavBar extends ConsumerStatefulWidget {
 class _TopNavBarState extends ConsumerState<TopNavBar> {
   bool _isSearchExpanded = false;
   final TextEditingController _searchController = TextEditingController();
+  TextEditingController? _compactSearchController;
 
   @override
   void dispose() {
@@ -43,636 +47,685 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
         ? AppColors.primaryGreen
         : AppColors.headerBackground;
 
-    if (isDesktopPlatform) {
+    if (isDesktopPlatform && isDesktop) {
       return _buildMacOSNavBar(context, ref, isDesktop, navigation);
     }
 
-    if (_isSearchExpanded && !isDesktop) {
-      return Container(
-        height: 64,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(color: headerColor),
-        child: Row(
-          children: [
-            IconButton(
-              icon: const Icon(
-                LucideIcons.arrowLeft,
-                color: Colors.white,
-                size: 24,
-              ),
-              onPressed: () => setState(() => _isSearchExpanded = false),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Container(
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.white24),
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  autofocus: true,
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
-                  cursorColor: Colors.white,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(
-                      LucideIcons.search,
-                      color: Colors.white70,
-                      size: 16,
-                    ),
-                    suffixIcon: IconButton(
-                      icon: const Icon(
-                        LucideIcons.x,
-                        color: Colors.white70,
-                        size: 16,
-                      ),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() => _isSearchExpanded = false);
-                      },
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                    ),
-                    hintText: 'Search transactions, bills...',
-                    hintStyle: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.55),
-                      fontSize: 13,
-                    ),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    filled: false,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
-        ),
-      );
-    }
+    // Width determines the compact layout on web AND narrow native windows.
+    // Desktop layout and all its features remain in _buildMacOSNavBar.
+    return _buildCompactTwoRowNavBar(context, ref, navigation, headerColor);
+  }
 
-    return Container(
-      height: 64,
-      padding: EdgeInsets.only(
-        left: isDesktop ? 16 : 8,
-        right: isDesktop ? 0 : 4,
-      ),
-      decoration: BoxDecoration(color: headerColor),
-      child: Row(
+  Widget _buildCompactTwoRowNavBar(
+    BuildContext context,
+    WidgetRef ref,
+    NavigationState navigation,
+    Color headerColor,
+  ) {
+    final width = MediaQuery.sizeOf(context).width;
+    final veryNarrow = width < 350;
+
+    return ColoredBox(
+      color: headerColor,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Logo and Menu section
-          Expanded(
-            child: Row(
-              children: [
-                if (!isDesktop && navigation.currentModule != AppModule.profile)
-                  Builder(
-                    builder: (ctx) => IconButton(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.all(4),
-                      constraints: const BoxConstraints(
-                        minWidth: 36,
-                        minHeight: 36,
+          // ROW 1 — existing menu access + Cliks brand + actions.
+          SizedBox(
+            height: 64,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: veryNarrow ? 5 : 10),
+              child: Row(
+                children: [
+                  if (navigation.currentModule != AppModule.profile)
+                    Builder(
+                      builder: (buttonContext) => IconButton(
+                        tooltip: 'Open menu',
+                        onPressed: () =>
+                            Scaffold.maybeOf(buttonContext)?.openDrawer(),
+                        constraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 38,
+                        ),
+                        padding: const EdgeInsets.all(4),
+                        icon: const Icon(
+                          LucideIcons.menu,
+                          color: Colors.white,
+                          size: 20,
+                        ),
                       ),
-                      icon: const Icon(
-                        LucideIcons.menu,
-                        color: Colors.white,
-                        size: 22,
-                      ),
-                      onPressed: () => Scaffold.of(ctx).openDrawer(),
                     ),
-                  ),
-                if (!isDesktop) const SizedBox(width: 2),
-                Flexible(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (navigation.currentRoute == AppRoute.dashboard) ...[
-                        InkWell(
-                          onTap: () => ref
-                              .read(navigationProvider.notifier)
-                              .setModuleAndRoute(
-                                AppModule.books,
-                                AppRoute.dashboard,
-                              ),
-                          borderRadius: BorderRadius.circular(7),
-                          child: Container(
-                            clipBehavior: Clip.antiAlias,
-                            padding: const EdgeInsets.all(2.5),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE8F5E9),
-                              borderRadius: BorderRadius.circular(7),
-                            ),
-                            child: Image.asset(
-                              'assets/cliks_logo.png',
-                              width: 22,
-                              height: 22,
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Image.asset(
-                                    'assets/images/icon.png',
-                                    width: 22,
-                                    height: 22,
-                                    fit: BoxFit.contain,
-                                  ),
-                            ),
+                  InkWell(
+                    onTap: () => ref.read(navigationProvider.notifier)
+                        .setModuleAndRoute(
+                          AppModule.books,
+                          AppRoute.dashboard,
+                        ),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: veryNarrow ? 25 : 29,
+                          height: veryNarrow ? 25 : 29,
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEAFAE3),
+                            borderRadius: BorderRadius.circular(7),
+                          ),
+                          child: Image.asset(
+                            'assets/cliks_logo.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Icon(Icons.verified_outlined,
+                                    color: Color(0xFF166534), size: 21),
                           ),
                         ),
                         const SizedBox(width: 6),
-                      ],
-                      if (!isDesktop && navigation.currentRoute == AppRoute.pos)
-                        Flexible(
-                          child: InkWell(
-                            onTap: () {
-                              final posHeader = ref.read(
-                                mobilePosHeaderProvider,
-                              );
-                              posHeader.onOpenWarehousePicker?.call();
-                            },
-                            borderRadius: BorderRadius.circular(6),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Text(
-                                  'Point of Sale (POS)',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: -0.4,
-                                  ),
-                                ),
-                                const SizedBox(height: 1),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 1,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.18),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          ref
-                                              .watch(mobilePosHeaderProvider)
-                                              .selectedWarehouse,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 9.5,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 2),
-                                      const Icon(
-                                        LucideIcons.chevronDown,
-                                        size: 10,
-                                        color: Colors.white,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      else
-                        Flexible(
-                          child: Text(
-                            () {
-                              switch (navigation.currentRoute) {
-                                case AppRoute.people:
-                                  return 'People';
-                                case AppRoute.wallet:
-                                  return 'Wallet';
-                                case AppRoute.transaction:
-                                  return 'Transaction';
-                                case AppRoute.segregation:
-                                  return 'Segregation';
-                                case AppRoute.splitCollect:
-                                  return 'Split and Collect';
-                                case AppRoute.planner:
-                                  return 'Planner';
-                                case AppRoute.cashFlowHeatmap:
-                                  return 'Books Console';
-                                case AppRoute.financialTools:
-                                case AppRoute.financialSimulator:
-                                case AppRoute.inflationCalculator:
-                                case AppRoute.retirementPlanner:
-                                case AppRoute.portfolioRebalancing:
-                                case AppRoute.sipCalculator:
-                                case AppRoute.personalDocumentVault:
-                                  return 'Financial Tools';
-                                case AppRoute.educationPlanner:
-                                  return 'Education Fee & Semester Planner';
-                                case AppRoute.track:
-                                  return 'Money Tracker';
-                                case AppRoute.goalBuckets:
-                                  return 'Goal Buckets';
-                                case AppRoute.documents:
-                                  return 'Document Vault';
-                                case AppRoute.subscriptionVault:
-                                  return 'Subscriptions';
-                                case AppRoute.accounting:
-                                  return 'Accounting';
-                                case AppRoute.income:
-                                  return 'Income';
-                                case AppRoute.expenses:
-                                  return 'Expenses';
-                                case AppRoute.gst:
-                                  return 'GST Compliance';
-                                case AppRoute.billing:
-                                  return 'Sales Invoice';
-                                case AppRoute.simpleBilling:
-                                  return 'Simple Billing';
-                                case AppRoute.sales:
-                                  return 'Sales Orders';
-                                case AppRoute.customers:
-                                  return 'Customers';
-                                case AppRoute.returns:
-                                  return 'Returns';
-                                case AppRoute.purchase:
-                                  return 'Purchase Invoice';
-                                case AppRoute.purchaseDetails:
-                                  return 'Purchase Details';
-                                case AppRoute.staffDetails:
-                                  return 'Staff Details';
-                                case AppRoute.suppliers:
-                                  return 'Suppliers';
-                                case AppRoute.products:
-                                  return 'Products';
-                                case AppRoute.stock:
-                                  return 'Stock & Inventory';
-                                case AppRoute.warehouse:
-                                  return 'Warehouse';
-                                case AppRoute.inventory:
-                                  return 'Inventory';
-                                case AppRoute.pos:
-                                  return 'Point of Sale (POS)';
-                                case AppRoute.reports:
-                                  return 'Reports & Analytics';
-                                case AppRoute.marketing:
-                                  return 'Marketing Hub';
-                                case AppRoute.barcodeGen:
-                                  return 'Barcode Generator';
-                                case AppRoute.auditHub:
-                                  return 'Audit Hub';
-                                case AppRoute.fintech:
-                                  return 'Fintech';
-                                case AppRoute.payroll:
-                                case AppRoute.allocateEmployeeLoan:
-                                case AppRoute.processMonthlyPayroll:
-                                  return 'Payroll';
-                                case AppRoute.attendance:
-                                case AppRoute.manualPunchEntry:
-                                case AppRoute.regularizeMissedPunch:
-                                  return 'Attendance';
-                                case AppRoute.staff:
-                                  return 'Staff';
-                                case AppRoute.hr:
-                                  return 'Human Resources';
-                                case AppRoute.betaClub:
-                                  return 'Partner Launch Desk';
-                                case AppRoute.tradingDocs:
-                                  return 'Trading Docs';
-                                case AppRoute.rewards:
-                                  return 'Rewards';
-                                case AppRoute.meetup:
-                                  return 'Meetup';
-                                case AppRoute.referral:
-                                  return 'Refer & Earn';
-                                case AppRoute.storage:
-                                  return 'Storage';
-                                case AppRoute.profile:
-                                  return 'cliks';
-                                default:
-                                  return 'cliks';
-                              }
-                            }(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: isDesktop ? 20 : 16.5,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: -0.5,
-                            ),
+                        Text(
+                          'Cliks',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: veryNarrow ? 15 : 18,
+                            letterSpacing: -0.4,
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  // Notifications: the same sample menu as the desktop bar.
+                  PopupMenuButton<String>(
+                    tooltip: 'Notifications',
+                    padding: EdgeInsets.zero,
+                    offset: const Offset(0, 38),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: _compactActionSurface(
+                      icon: LucideIcons.bell,
+                      badge: true,
+                      veryNarrow: veryNarrow,
+                    ),
+                    itemBuilder: (context) => [
+                      _buildNotificationItem(
+                        title: 'New Invoice Created',
+                        subtitle: 'INV-158091 was saved successfully.',
+                        time: '2 mins ago',
+                        icon: LucideIcons.fileCheck,
+                        iconColor: const Color(0xFF166534),
+                      ),
+                      _buildNotificationItem(
+                        title: 'Points Updated',
+                        subtitle: 'You collected 500 referral points!',
+                        time: '1 hour ago',
+                        icon: LucideIcons.sparkles,
+                        iconColor: const Color(0xFFF2C94C),
+                      ),
+                      _buildNotificationItem(
+                        title: 'Backup Successful',
+                        subtitle: 'Cloud reconciliation database synced.',
+                        time: 'Yesterday',
+                        icon: LucideIcons.database,
+                        iconColor: const Color(0xFF2F80ED),
+                      ),
                     ],
                   ),
-                ),
-              ],
+                  SizedBox(width: veryNarrow ? 2 : 5),
+                  Tooltip(
+                    message: 'FIN PRO',
+                    child: InkWell(
+                      key: const ValueKey('mobile-fin-pro'),
+                      onTap: () => ref.read(navigationProvider.notifier)
+                          .setModuleAndRoute(
+                            AppModule.books,
+                            AppRoute.auditHub,
+                          ),
+                      borderRadius: BorderRadius.circular(10),
+                      child: _compactActionSurface(
+                        icon: LucideIcons.briefcase,
+                        veryNarrow: veryNarrow,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: veryNarrow ? 2 : 5),
+                  Tooltip(
+                    message: 'Quick toolbar',
+                    child: InkWell(
+                      key: const ValueKey('mobile-quick-toolbar'),
+                      onTap: () => _showMobileQuickToolbar(
+                        context,
+                        ref,
+                        navigation.currentRoute,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                      child: _compactActionSurface(
+                        icon: LucideIcons.slidersHorizontal,
+                        veryNarrow: veryNarrow,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: veryNarrow ? 2 : 5),
+                  Tooltip(
+                    message: 'Account Settings',
+                    child: InkWell(
+                      key: const ValueKey('mobile-account-settings'),
+                      onTap: () {
+                        ref
+                            .read(macosAccountMenuVisibleProvider.notifier)
+                            .update((v) => !v);
+                      },
+                      borderRadius: BorderRadius.circular(10),
+                      child: _compactActionSurface(
+                        icon: LucideIcons.circleUser,
+                        veryNarrow: veryNarrow,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
 
-          if (isDesktop) ...[
-            const Spacer(),
-            // Central Animated Section (Search or Module Selector)
-            Expanded(
-              flex: _isSearchExpanded ? 8 : 0,
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
-                transitionBuilder: (Widget child, Animation<double> animation) {
-                  return FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0.1, 0),
-                        end: Offset.zero,
-                      ).animate(animation),
-                      child: child,
-                    ),
-                  );
-                },
-                child: _isSearchExpanded
-                    ? Container(
-                        key: const ValueKey('expanded_search'),
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.08),
-                          ),
-                        ),
-                        child: TextField(
-                          controller: _searchController,
-                          autofocus: true,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                          ),
-                          decoration: InputDecoration(
-                            hintText:
-                                'Search analytics, people or documents...',
-                            hintStyle: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.4),
-                            ),
-                            prefixIcon: const Icon(
-                              LucideIcons.search,
-                              color: Colors.white70,
-                              size: 18,
-                            ),
-                            suffixIcon: IconButton(
-                              icon: const Icon(
-                                LucideIcons.x,
-                                color: Colors.white70,
-                                size: 18,
-                              ),
-                              onPressed: () =>
-                                  setState(() => _isSearchExpanded = false),
-                            ),
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 10,
-                            ),
-                          ),
-                        ),
-                      )
-                    : Container(
-                        key: const ValueKey('module_selector'),
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _ModulePill(
-                              label: 'Books',
-                              isActive:
-                                  navigation.currentModule == AppModule.books,
-                              onTap: () => ref
-                                  .read(navigationProvider.notifier)
-                                  .setModuleAndRoute(
-                                    AppModule.books,
-                                    AppRoute.dashboard,
-                                  ),
-                            ),
-                            _ModulePill(
-                              label: 'Payments',
-                              isActive:
-                                  navigation.currentModule ==
-                                  AppModule.payments,
-                              onTap: () => ref
-                                  .read(navigationProvider.notifier)
-                                  .setModuleAndRoute(
-                                    AppModule.payments,
-                                    AppRoute.transaction,
-                                  ),
-                            ),
-                            _ModulePill(
-                              label: 'Social',
-                              isActive:
-                                  navigation.currentModule == AppModule.social,
-                              onTap: () => ref
-                                  .read(navigationProvider.notifier)
-                                  .setModuleAndRoute(
-                                    AppModule.social,
-                                    AppRoute.betaClub,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-              ),
+          // ROW 2 — Live Global Search (autocomplete, results overlay).
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              veryNarrow ? 8 : 12,
+              0,
+              veryNarrow ? 8 : 12,
+              12,
             ),
-            const Spacer(),
-          ] else ...[
-            const SizedBox(width: 4),
-          ],
-
-          // Right-side Action Buttons
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!_isSearchExpanded) ...[
-                // FIN PRO capsule tab - small & sleek, only on Dashboard
-                if (navigation.currentRoute == AppRoute.dashboard) ...[
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () {
-                        ref
-                            .read(navigationProvider.notifier)
-                            .setRoute(AppRoute.auditHub);
+            child: Autocomplete<_SearchFeature>(
+              key: const ValueKey('mobile-live-global-search'),
+              displayStringForOption: (feature) => feature.title,
+              optionsBuilder: _findSearchFeatures,
+              optionsViewOpenDirection: OptionsViewOpenDirection.down,
+              onSelected: (feature) {
+                // Selecting a page must switch its module as well as its route.
+                ref.read(navigationProvider.notifier)
+                    .setModuleAndRoute(feature.module, feature.route);
+                FocusScope.of(context).unfocus();
+                // RawAutocomplete puts the selected title in the input; clear
+                // it on the next frame so the next search starts empty.
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) _compactSearchController?.clear();
+                });
+              },
+              fieldViewBuilder: (
+                fieldContext,
+                fieldController,
+                fieldFocusNode,
+                onFieldSubmitted,
+              ) {
+                _compactSearchController = fieldController;
+                return ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: fieldController,
+                  builder: (fieldContext, current, _) => Container(
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.24),
+                      ),
+                    ),
+                    child: TextField(
+                      key: const ValueKey('mobile-global-search-field'),
+                      controller: fieldController,
+                      focusNode: fieldFocusNode,
+                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      cursorColor: Colors.white,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (value) {
+                        if (_findSearchFeatures(
+                          TextEditingValue(text: value),
+                        ).isNotEmpty) {
+                          onFieldSubmitted(); // Enter selects highlighted result.
+                        } else {
+                          _submitCompactSearch(context, ref, value);
+                        }
                       },
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3.5,
+                      decoration: InputDecoration(
+                        hintText: 'Global Search — pages, tools, features',
+                        hintStyle: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
                         ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.25),
-                            width: 0.8,
-                          ),
+                        prefixIcon: const Icon(
+                          LucideIcons.search,
+                          color: Colors.white70,
+                          size: 19,
                         ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              LucideIcons.landmark,
-                              color: Colors.white,
-                              size: 12,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              'FIN PRO',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.2,
+                        suffixIcon: current.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Clear search',
+                                onPressed: fieldController.clear,
+                                icon: const Icon(
+                                  LucideIcons.x,
+                                  color: Colors.white70,
+                                  size: 18,
+                                ),
                               ),
-                            ),
-                          ],
+                        isDense: true,
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 13,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 3),
-                ],
-                if (isDesktop) const _PointsChip(),
-                if (isDesktop) const SizedBox(width: 8),
-                if (!isDesktop && navigation.currentRoute == AppRoute.pos)
-                  _buildPosMobileHeaderActions(ref)
-                else
-                  IconButton(
-                    visualDensity: isDesktop
-                        ? VisualDensity.standard
-                        : VisualDensity.compact,
-                    padding: EdgeInsets.all(isDesktop ? 8 : 4),
-                    constraints: isDesktop
-                        ? const BoxConstraints()
-                        : const BoxConstraints(minWidth: 34, minHeight: 34),
-                    icon: Icon(
-                      LucideIcons.search,
-                      color: Colors.white,
-                      size: isDesktop ? 22 : 20,
-                    ),
-                    onPressed: () => setState(() => _isSearchExpanded = true),
-                    tooltip: 'Search',
+                );
+              },
+              optionsViewBuilder: (optionsContext, onPick, options) =>
+                  _buildSearchOptionsOverlay(
+                    optionsContext,
+                    onPick,
+                    options,
+                    popupWidth: MediaQuery.sizeOf(optionsContext).width -
+                        (veryNarrow ? 16 : 24),
                   ),
-              ],
-              const SizedBox(width: 2),
-              // Notification Button (Hidden on specific Finance/Sales/Inventory pages)
-              if (![
-                AppRoute.people,
-                AppRoute.wallet,
-                AppRoute.transaction,
-                AppRoute.segregation,
-                AppRoute.splitCollect,
-                AppRoute.planner,
-                AppRoute.accounting,
-                AppRoute.expenses,
-                AppRoute.gst,
-                AppRoute.billing,
-                AppRoute.simpleBilling,
-                AppRoute.sales,
-                AppRoute.customers,
-                AppRoute.returns,
-                AppRoute.purchase,
-                AppRoute.suppliers,
-                AppRoute.products,
-                AppRoute.stock,
-                AppRoute.warehouse,
-                AppRoute.inventory,
-                AppRoute.pos,
-                AppRoute.reports,
-                AppRoute.marketing,
-                AppRoute.barcodeGen,
-                AppRoute.auditHub,
-                AppRoute.payroll,
-                AppRoute.allocateEmployeeLoan,
-                AppRoute.processMonthlyPayroll,
-                AppRoute.attendance,
-                AppRoute.manualPunchEntry,
-                AppRoute.regularizeMissedPunch,
-                AppRoute.staff,
-                AppRoute.hr,
-              ].contains(navigation.currentRoute))
-                PopupMenuButton<String>(
-                  offset: const Offset(0, 48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  padding: EdgeInsets.all(isDesktop ? 8 : 4),
-                  constraints: isDesktop
-                      ? const BoxConstraints()
-                      : const BoxConstraints(minWidth: 34, minHeight: 34),
-                  icon: Stack(
-                    alignment: Alignment.topRight,
-                    children: [
-                      Icon(
-                        LucideIcons.bell,
-                        color: Colors.white,
-                        size: isDesktop ? 22 : 20,
-                      ),
-                      Positioned(
-                        right: 1,
-                        top: 1,
-                        child: Container(
-                          padding: const EdgeInsets.all(2.5),
-                          decoration: const BoxDecoration(
-                            color: Colors.redAccent,
-                            shape: BoxShape.circle,
-                          ),
-                          constraints: const BoxConstraints(
-                            minWidth: 7,
-                            minHeight: 7,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  itemBuilder: (context) => [
-                    _buildNotificationItem(
-                      title: 'New Invoice Created',
-                      subtitle: 'INV-158091 was saved successfully.',
-                      time: '2 mins ago',
-                      icon: LucideIcons.fileCheck,
-                      iconColor: AppColors.primaryGreen,
-                    ),
-                    _buildNotificationItem(
-                      title: 'Points Updated',
-                      subtitle: 'You collected 500 referral points!',
-                      time: '1 hour ago',
-                      icon: LucideIcons.sparkles,
-                      iconColor: const Color(0xFFF2C94C),
-                    ),
-                    _buildNotificationItem(
-                      title: 'Backup Successful',
-                      subtitle: 'Cloud reconciliation database synced.',
-                      time: 'Yesterday',
-                      icon: LucideIcons.database,
-                      iconColor: const Color(0xFF2F80ED),
-                    ),
-                  ],
-                ),
-              const SizedBox(width: 4),
-            ],
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSearchOptionsOverlay(
+    BuildContext optionsContext,
+    void Function(_SearchFeature) onPick,
+    Iterable<_SearchFeature> options, {
+    required double popupWidth,
+  }) {
+  final results = options.toList(growable: false);
+  final highlightedIndex =
+      AutocompleteHighlightedOption.of(optionsContext);
+  final viewportWidth = MediaQuery.sizeOf(optionsContext).width;
+  return Align(
+    alignment: Alignment.topLeft,
+    child: Material(
+      key: const ValueKey('global-search-results-panel'),
+      color: Colors.white,
+      elevation: 14,
+      shadowColor: const Color(0xFF064E3B)
+          .withValues(alpha: 0.14),
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        width: popupWidth,
+        constraints: BoxConstraints(
+          maxHeight: (MediaQuery.sizeOf(optionsContext).height *
+                  0.55)
+              .clamp(175.0, 430.0),
+        ),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: const Color(0xFFE2E8F0),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
+              child: Row(
+                children: [
+                  Text(
+                    '${results.length} Features found',
+                    style: const TextStyle(
+                      color: Color(0xFF334155),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (viewportWidth >= 480)
+                    const Text(
+                      '↑↓ Navigate  •  Enter Select  •  Esc Close',
+                      style: TextStyle(
+                        color: Color(0xFF94A3B8),
+                        fontSize: 10,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            Flexible(
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                shrinkWrap: true,
+                itemCount: results.length,
+                itemBuilder: (rowContext, index) {
+                  final feature = results[index];
+                  final isHighlighted =
+                      highlightedIndex == index;
+                  return Material(
+                    color: isHighlighted
+                        ? const Color(0xFFEDFDF4)
+                        : Colors.white,
+                    child: InkWell(
+                      key: ValueKey(
+                        'global-search-result-${feature.title}',
+                      ),
+                      onTap: () => onPick(feature),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          12, 10, 12, 10,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0FDF4),
+                                borderRadius:
+                                    BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                feature.icon,
+                                color: const Color(0xFF166534),
+                                size: 18,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  Wrap(
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: 6,
+                                    runSpacing: 3,
+                                    children: [
+                                      _searchResultTag(
+                                        feature.category,
+                                      ),
+                                      Text(
+                                        feature.kind,
+                                        style: const TextStyle(
+                                          color: Color(0xFF94A3B8),
+                                          fontSize: 10,
+                                          fontWeight:
+                                              FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    feature.title,
+                                    style: const TextStyle(
+                                      color: Color(0xFF0F172A),
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    feature.description,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color(0xFF64748B),
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  }
+
+  Widget _compactActionSurface({
+    IconData? icon,
+    bool badge = false,
+    required bool veryNarrow,
+  }) {
+    return Container(
+      width: veryNarrow ? 32 : 36,
+      height: 36,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.19)),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          if (icon != null) Icon(icon, color: Colors.white, size: 19),
+          if (badge)
+            const Positioned(
+              right: -3,
+              top: -3,
+              child: CircleAvatar(
+                backgroundColor: Colors.redAccent,
+                radius: 3.5,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Ranked, partial matches. Every word must be present somewhere in the
+  /// feature's title, description, category or search keywords.
+  Iterable<_SearchFeature> _findSearchFeatures(
+    TextEditingValue text,
+  ) {
+    final query = text.text.toLowerCase().trim().replaceAll(
+      RegExp(r'\s+'), ' ',
+    );
+    if (query.isEmpty) return const <_SearchFeature>[];
+    final words = query.split(' ');
+    final matches = <({int rank, int index, _SearchFeature feature})>[];
+    for (var i = 0; i < _searchFeatureCatalog.length; i++) {
+      final feature = _searchFeatureCatalog[i];
+      final title = feature.title.toLowerCase();
+      final searchable = ('$title ${feature.category} '
+          '${feature.description} ${feature.keywords}').toLowerCase();
+      if (!words.every(searchable.contains)) continue;
+      final rank = title.startsWith(query)
+          ? 0
+          : (title.contains(query) ? 1 : 2);
+      matches.add((rank: rank, index: i, feature: feature));
+    }
+    matches.sort((a, b) {
+      final byRank = a.rank.compareTo(b.rank);
+      return byRank != 0 ? byRank : a.index.compareTo(b.index);
+    });
+    return matches.take(8).map((match) => match.feature);
+  }
+
+  Widget _searchResultTag(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(
+        color: const Color(0xFFDCFCE7),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Color(0xFF166534),
+          fontWeight: FontWeight.w800,
+          fontSize: 9,
+        ),
+      ),
+    );
+  }
+
+  /// Navigate to supported pages when a full record-search service has not
+  /// been supplied. All cross-module routes must select their owning module.
+  void _submitCompactSearch(
+    BuildContext context,
+    WidgetRef ref,
+    String rawQuery,
+  ) {
+    final query = rawQuery.trim();
+    if (query.isEmpty) return;
+
+    // Defer to the application's complete global search when connected.
+    if (widget.onGlobalSearch != null) {
+      widget.onGlobalSearch!(query);
+      return;
+    }
+
+    const knownPages = <String, AppRoute>{
+      'dashboard': AppRoute.dashboard,
+      'home': AppRoute.dashboard,
+      'accounts': AppRoute.accounting,
+      'accounting': AppRoute.accounting,
+      'purchases': AppRoute.purchaseDetails,
+      'income': AppRoute.income,
+      'expense': AppRoute.expenses,
+      'expenses': AppRoute.expenses,
+      'falc': AppRoute.falc,
+      'reports': AppRoute.reports,
+      'report': AppRoute.reports,
+      'payments': AppRoute.transaction,
+      'payment': AppRoute.transaction,
+      'transaction': AppRoute.transaction,
+      'transactions': AppRoute.transaction,
+      'segregation': AppRoute.segregation,
+      'planner': AppRoute.planner,
+      'payment planner': AppRoute.planner,
+      'financial tools': AppRoute.financialTools,
+      'education planner': AppRoute.educationPlanner,
+      'education fee & semester planner': AppRoute.educationPlanner,
+      'split & collect': AppRoute.splitCollect,
+      'split and collect': AppRoute.splitCollect,
+      'people': AppRoute.people,
+      'trading docs': AppRoute.tradingDocs,
+      'partner launch desk': AppRoute.betaClub,
+      'settings': AppRoute.settings,
+      'help': AppRoute.help,
+      'help & support': AppRoute.help,
+      'refer & earn': AppRoute.referral,
+      'fin pro': AppRoute.auditHub,
+      'profile': AppRoute.profile,
+    };
+
+    final normalizedQuery = query.toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    final target = knownPages[normalizedQuery];
+    if (target != null) {
+      // setRoute alone may leave the previous module selected. Always update
+      // module and page together for cross-module search results.
+      final AppModule module;
+      if (target == AppRoute.transaction ||
+          target == AppRoute.segregation ||
+          target == AppRoute.planner ||
+          target == AppRoute.financialTools ||
+          target == AppRoute.educationPlanner ||
+          target == AppRoute.splitCollect ||
+          target == AppRoute.people) {
+        module = AppModule.payments;
+      } else if (target == AppRoute.tradingDocs ||
+          target == AppRoute.betaClub ||
+          target == AppRoute.referral) {
+        module = AppModule.social;
+      } else if (target == AppRoute.profile) {
+        module = AppModule.profile;
+      } else {
+        module = AppModule.books;
+      }
+
+      ref.read(navigationProvider.notifier).setModuleAndRoute(module, target);
+      FocusScope.of(context).unfocus();
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'No matching page. Try a menu name, or connect full Global Search to find records.',
+        ),
+        duration: Duration(seconds: 3),
+      ),
+    );
+  }
+
+  Future<void> _showMobileQuickToolbar(
+    BuildContext context,
+    WidgetRef ref,
+    AppRoute currentRoute,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        void navigate(AppRoute route) {
+          Navigator.of(sheetContext).pop();
+          ref.read(navigationProvider.notifier).setRoute(route);
+        }
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ListTile(
+                title: Text('Quick toolbar',
+                    style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+              ListTile(
+                leading: const Icon(LucideIcons.settings),
+                title: const Text('Settings'),
+                onTap: () => navigate(AppRoute.settings),
+              ),
+              ListTile(
+                leading: const Icon(LucideIcons.helpCircle),
+                title: const Text('Help & Support'),
+                onTap: () => navigate(AppRoute.help),
+              ),
+              ListTile(
+                leading: const Icon(LucideIcons.landmark),
+                title: const Text('FIN PRO'),
+                onTap: () => navigate(AppRoute.auditHub),
+              ),
+              if (currentRoute == AppRoute.pos)
+                ListTile(
+                  leading: const Icon(LucideIcons.settings),
+                  title: const Text('POS Settings'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    ref.read(mobilePosHeaderProvider).onOpenSettings?.call();
+                  },
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -742,88 +795,6 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                     ),
                   ],
                 ),
-              ),
-
-              // Showroom selector dropdown pill matching reference screenshot
-              const SizedBox(width: 14),
-              Consumer(
-                builder: (context, ref, _) {
-                  final isShowroomMenuOpen = ref.watch(
-                    macosShowroomMenuVisibleProvider,
-                  );
-                  final selectedScope = ref.watch(
-                    selectedShowroomScopeProvider,
-                  );
-                  final label = selectedScope == 'All Showrooms'
-                      ? 'All Showrooms (Consoli...'
-                      : '$selectedScope (MAIN-01)';
-
-                  return MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
-                      onTap: () {
-                        ref.read(macosBetaAppsVisibleProvider.notifier).state =
-                            false;
-                        ref
-                                .read(macosAccountMenuVisibleProvider.notifier)
-                                .state =
-                            false;
-                        ref
-                            .read(macosShowroomMenuVisibleProvider.notifier)
-                            .update((v) => !v);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        constraints: const BoxConstraints(maxWidth: 195),
-                        decoration: BoxDecoration(
-                          color: isShowroomMenuOpen
-                              ? Colors.white.withValues(alpha: 0.22)
-                              : Colors.white.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: isShowroomMenuOpen
-                                ? Colors.white.withValues(alpha: 0.35)
-                                : Colors.white.withValues(alpha: 0.2),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.circle,
-                              size: 8,
-                              color: Color(0xFF34D399),
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Icon(
-                              isShowroomMenuOpen
-                                  ? LucideIcons.chevronUp
-                                  : LucideIcons.chevronDown,
-                              color: Colors.white70,
-                              size: 13,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                },
               ),
 
               const Spacer(),
@@ -918,10 +889,6 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                       ref.read(macosBetaAppsVisibleProvider.notifier).state =
                           false;
                       ref
-                              .read(macosShowroomMenuVisibleProvider.notifier)
-                              .state =
-                          false;
-                      ref
                           .read(macosAccountMenuVisibleProvider.notifier)
                           .update((v) => !v);
                     },
@@ -966,10 +933,6 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                       ref.read(macosAccountMenuVisibleProvider.notifier).state =
                           false;
                       ref
-                              .read(macosShowroomMenuVisibleProvider.notifier)
-                              .state =
-                          false;
-                      ref
                           .read(macosBetaAppsVisibleProvider.notifier)
                           .update((v) => !v);
                     },
@@ -983,51 +946,89 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
           Align(
             alignment: Alignment.center,
             child: _isSearchExpanded
-                ? Container(
+                ? SizedBox(
                     width: 380,
                     height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      autofocus: true,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13.5,
-                      ),
-                      cursorColor: Colors.white,
-                      decoration: InputDecoration(
-                        hintText: 'Search analytics, people, documents...',
-                        hintStyle: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.5),
-                          fontSize: 13,
-                        ),
-                        prefixIcon: const Icon(
-                          LucideIcons.search,
-                          color: Colors.white70,
-                          size: 18,
-                        ),
-                        suffixIcon: IconButton(
-                          icon: const Icon(
-                            LucideIcons.x,
-                            color: Colors.white70,
-                            size: 18,
+                    child: Autocomplete<_SearchFeature>(
+                      key: const ValueKey('desktop-live-global-search'),
+                      displayStringForOption: (feature) => feature.title,
+                      optionsBuilder: _findSearchFeatures,
+                      optionsViewOpenDirection:
+                          OptionsViewOpenDirection.down,
+                      onSelected: (feature) {
+                        ref.read(navigationProvider.notifier)
+                            .setModuleAndRoute(feature.module, feature.route);
+                        FocusScope.of(context).unfocus();
+                        setState(() => _isSearchExpanded = false);
+                      },
+                      fieldViewBuilder: (
+                        fieldContext,
+                        fieldController,
+                        fieldFocusNode,
+                        onFieldSubmitted,
+                      ) => Container(
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.20),
                           ),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _isSearchExpanded = false);
-                          },
                         ),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 10,
+                        child: TextField(
+                          key: const ValueKey('desktop-global-search-field'),
+                          controller: fieldController,
+                          focusNode: fieldFocusNode,
+                          autofocus: true,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                          ),
+                          cursorColor: Colors.white,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: (value) {
+                            if (_findSearchFeatures(
+                              TextEditingValue(text: value),
+                            ).isNotEmpty) {
+                              onFieldSubmitted();
+                            } else {
+                              _submitCompactSearch(context, ref, value);
+                            }
+                          },
+                          decoration: InputDecoration(
+                            hintText: 'Search pages, features and tools...',
+                            hintStyle: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.5),
+                              fontSize: 13,
+                            ),
+                            prefixIcon: const Icon(
+                              LucideIcons.search,
+                              color: Colors.white70,
+                              size: 18,
+                            ),
+                            suffixIcon: IconButton(
+                              icon: const Icon(
+                                LucideIcons.x,
+                                color: Colors.white70,
+                                size: 18,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _isSearchExpanded = false),
+                            ),
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 10,
+                            ),
+                          ),
                         ),
                       ),
+                      optionsViewBuilder: (optionsContext, onPick, options) =>
+                          _buildSearchOptionsOverlay(
+                            optionsContext,
+                            onPick,
+                            options,
+                            popupWidth: 485,
+                          ),
                     ),
                   )
                 : Container(
@@ -1454,6 +1455,263 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
     );
   }
 }
+
+
+// The built-in app-page search catalog; no fabricated record search.
+class _SearchFeature {
+  final String title;
+  final String description;
+  final String category;
+  final String kind;
+  final String keywords;
+  final IconData icon;
+  final AppModule module;
+  final AppRoute route;
+
+  const _SearchFeature({
+    required this.title,
+    required this.description,
+    required this.category,
+    required this.kind,
+    required this.keywords,
+    required this.icon,
+    required this.module,
+    required this.route,
+  });
+}
+
+const _searchFeatureCatalog = <_SearchFeature>[
+  _SearchFeature(
+    title: 'Accounting & Ledger',
+    description: 'Double-entry general ledger, daybook & chart of accounts',
+    category: 'FINANCE',
+    kind: 'Page',
+    keywords: 'account accounts accounting ledger',
+    icon: LucideIcons.calculator,
+    module: AppModule.books,
+    route: AppRoute.accounting,
+  ),
+  _SearchFeature(
+    title: 'User Profile & KYC',
+    description: 'Profile details, business name, avatar and email',
+    category: 'SYSTEM',
+    kind: 'Page',
+    keywords: 'account user profile kyc',
+    icon: LucideIcons.userRound,
+    module: AppModule.profile,
+    route: AppRoute.profile,
+  ),
+  _SearchFeature(
+    title: 'Books Workspace',
+    description: 'Enterprise ERP, Invoicing & Accounts',
+    category: 'BOOKS',
+    kind: 'Module',
+    keywords: 'account books workspace dashboard',
+    icon: LucideIcons.bookOpen,
+    module: AppModule.books,
+    route: AppRoute.dashboard,
+  ),
+  _SearchFeature(
+    title: 'FIN-PRO CA Audit Hub',
+    description: 'Chartered Accountant portal, Section 43B(h) MSME & Form 3CD',
+    category: 'AUDIT',
+    kind: 'Page',
+    keywords: 'account ca auditor audit finance finpro fin pro',
+    icon: LucideIcons.briefcase,
+    module: AppModule.books,
+    route: AppRoute.auditHub,
+  ),
+  _SearchFeature(
+    title: 'Planner',
+    description: 'Plan scheduled and upcoming payments',
+    category: 'PAYMENTS',
+    kind: 'Page',
+    keywords: 'planner schedule reminder',
+    icon: LucideIcons.calendarDays,
+    module: AppModule.payments,
+    route: AppRoute.planner,
+  ),
+  _SearchFeature(
+    title: 'Education Fee & Semester Planner',
+    description: 'Plan education expenses and semester payments',
+    category: 'PAYMENTS',
+    kind: 'Page',
+    keywords: 'education fee semester planner college',
+    icon: LucideIcons.graduationCap,
+    module: AppModule.payments,
+    route: AppRoute.educationPlanner,
+  ),
+  _SearchFeature(
+    title: 'Dashboard',
+    description: 'Overview of your books and balances',
+    category: 'BOOKS',
+    kind: 'Page',
+    keywords: 'dashboard home overview',
+    icon: LucideIcons.layoutDashboard,
+    module: AppModule.books,
+    route: AppRoute.dashboard,
+  ),
+  _SearchFeature(
+    title: 'Falc',
+    description: 'Financial calculators for savings, loans and taxes',
+    category: 'FINANCE',
+    kind: 'Page',
+    keywords: 'falc emi calculator loan finance',
+    icon: LucideIcons.calculator,
+    module: AppModule.books,
+    route: AppRoute.falc,
+  ),
+  _SearchFeature(
+    title: 'Income',
+    description: 'Income and received payments',
+    category: 'BOOKS',
+    kind: 'Page',
+    keywords: 'income revenue',
+    icon: LucideIcons.banknote,
+    module: AppModule.books,
+    route: AppRoute.income,
+  ),
+  _SearchFeature(
+    title: 'Expenses',
+    description: 'Record and review your business expenses',
+    category: 'BOOKS',
+    kind: 'Page',
+    keywords: 'expense spending cost',
+    icon: LucideIcons.trendingDown,
+    module: AppModule.books,
+    route: AppRoute.expenses,
+  ),
+  _SearchFeature(
+    title: 'Purchases',
+    description: 'Purchase invoices and details',
+    category: 'BOOKS',
+    kind: 'Page',
+    keywords: 'purchase bills suppliers',
+    icon: LucideIcons.shoppingCart,
+    module: AppModule.books,
+    route: AppRoute.purchaseDetails,
+  ),
+  _SearchFeature(
+    title: 'Reports & Analytics',
+    description: 'Business reports and financial insights',
+    category: 'BOOKS',
+    kind: 'Page',
+    keywords: 'report analytics performance',
+    icon: LucideIcons.barChart3,
+    module: AppModule.books,
+    route: AppRoute.reports,
+  ),
+  _SearchFeature(
+    title: 'Payments Workspace',
+    description: 'Transactions, planning and finance tools',
+    category: 'PAYMENTS',
+    kind: 'Module',
+    keywords: 'payments workspace transactions',
+    icon: LucideIcons.wallet,
+    module: AppModule.payments,
+    route: AppRoute.transaction,
+  ),
+  _SearchFeature(
+    title: 'Transactions',
+    description: 'Review and manage payment transactions',
+    category: 'PAYMENTS',
+    kind: 'Page',
+    keywords: 'transaction payment history',
+    icon: LucideIcons.history,
+    module: AppModule.payments,
+    route: AppRoute.transaction,
+  ),
+  _SearchFeature(
+    title: 'Segregation',
+    description: 'Categorize and organize payments',
+    category: 'PAYMENTS',
+    kind: 'Page',
+    keywords: 'segregation categories',
+    icon: LucideIcons.split,
+    module: AppModule.payments,
+    route: AppRoute.segregation,
+  ),
+  _SearchFeature(
+    title: 'Split & Collect',
+    description: 'Split shared expenses and collect payments',
+    category: 'PAYMENTS',
+    kind: 'Page',
+    keywords: 'split collect share',
+    icon: LucideIcons.gitPullRequest,
+    module: AppModule.payments,
+    route: AppRoute.splitCollect,
+  ),
+  _SearchFeature(
+    title: 'Financial Tools',
+    description: 'Simulators, financial plans and investment tools',
+    category: 'PAYMENTS',
+    kind: 'Page',
+    keywords: 'financial tools calculator simulator',
+    icon: LucideIcons.calculator,
+    module: AppModule.payments,
+    route: AppRoute.financialTools,
+  ),
+  _SearchFeature(
+    title: 'People',
+    description: 'People, contacts and related records',
+    category: 'PAYMENTS',
+    kind: 'Page',
+    keywords: 'people contact directory',
+    icon: LucideIcons.users,
+    module: AppModule.payments,
+    route: AppRoute.people,
+  ),
+  _SearchFeature(
+    title: 'Trading Docs',
+    description: 'Financial learning and trading resources',
+    category: 'SOCIAL',
+    kind: 'Page',
+    keywords: 'trading documents lessons',
+    icon: LucideIcons.fileText,
+    module: AppModule.social,
+    route: AppRoute.tradingDocs,
+  ),
+  _SearchFeature(
+    title: 'Partner Launch Desk',
+    description: 'Partner Launch Desk — coming soon',
+    category: 'SOCIAL',
+    kind: 'Page',
+    keywords: 'partner launch desk pld',
+    icon: LucideIcons.userCheck,
+    module: AppModule.social,
+    route: AppRoute.betaClub,
+  ),
+  _SearchFeature(
+    title: 'Refer & Earn',
+    description: 'Invite and refer contacts',
+    category: 'SOCIAL',
+    kind: 'Page',
+    keywords: 'refer referrals rewards invite',
+    icon: LucideIcons.gift,
+    module: AppModule.social,
+    route: AppRoute.referral,
+  ),
+  _SearchFeature(
+    title: 'Settings',
+    description: 'Configure your application preferences',
+    category: 'SYSTEM',
+    kind: 'Page',
+    keywords: 'settings preferences config',
+    icon: LucideIcons.settings,
+    module: AppModule.books,
+    route: AppRoute.settings,
+  ),
+  _SearchFeature(
+    title: 'Help & Support',
+    description: 'Support and guidance',
+    category: 'SYSTEM',
+    kind: 'Page',
+    keywords: 'help support faq',
+    icon: LucideIcons.helpCircle,
+    module: AppModule.books,
+    route: AppRoute.help,
+  ),
+];
 
 class _ModulePill extends StatelessWidget {
   final String label;

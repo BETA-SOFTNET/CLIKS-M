@@ -41,7 +41,7 @@ void main() {
     expect(find.text('Manage Showrooms & Stock'), findsOneWidget);
   });
 
-  testWidgets('TopNavBar & ShellLayout show Showroom Card on macOS when tapped',
+  testWidgets('TopNavBar & ShellLayout do not show Showroom selector pill',
       (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     tester.view.physicalSize = const Size(1280, 800);
@@ -57,29 +57,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Showroom menu is initially closed
+      expect(find.text('All Showrooms (Consoli...'), findsNothing);
       expect(find.byType(MacOSShowroomMenuCard), findsNothing);
-
-      // Find and tap the showroom selector pill
-      final showroomPill = find.text('All Showrooms (Consoli...');
-      expect(showroomPill, findsOneWidget);
-      await tester.tap(showroomPill);
-      await tester.pumpAndSettle();
-
-      // Showroom menu is now open
-      expect(find.byType(MacOSShowroomMenuCard), findsOneWidget);
-      expect(find.text('BRANCH / SHOWROOM'), findsOneWidget);
-      expect(find.text('1'), findsOneWidget);
-      expect(find.text('REGISTERED'), findsOneWidget);
-      expect(find.text('Manage Showrooms & Stock'), findsOneWidget);
-
-      // Tap Main Showroom option
-      await tester.tap(find.text('Main Showroom'));
-      await tester.pumpAndSettle();
-
-      // Card is dismissed and pill reflects selected scope
-      expect(find.byType(MacOSShowroomMenuCard), findsNothing);
-      expect(find.text('Main Showroom (MAIN-01)'), findsOneWidget);
     } finally {
       debugDefaultTargetPlatformOverride = null;
       tester.view.resetPhysicalSize();

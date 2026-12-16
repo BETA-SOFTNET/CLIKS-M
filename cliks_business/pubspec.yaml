@@ -26,6 +26,9 @@ dependencies:
   file_picker: ^11.0.3
   url_launcher: ^6.3.3
   qr_flutter: ^4.1.0
+  file_saver: ^0.4.0
+  pdf: ^3.13.1
+  printing: ^5.15.1
 
 dev_dependencies:
   flutter_test:
@@ -73,3 +76,4 @@ flutter:
     - assets/beta_logo.png
     - assets/beta_logo.jpg
     - assets/icons_images_reference/
+    - assets/images/pld_rocket.webp

@@ -347,6 +347,21 @@ class Sidebar extends ConsumerWidget {
                           .setRoute(AppRoute.expenses);
                     },
                   ),
+
+                   _SidebarItem(
+                    icon: LucideIcons.calculator,
+                    label: 'Falc',
+                    isSelected: navigation.currentRoute == AppRoute.expenses,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.expenses);
+                    },
+                  ),
                   _SidebarItem(
                     icon: LucideIcons.barChart3,
                     label: 'Report',
@@ -478,20 +493,20 @@ class Sidebar extends ConsumerWidget {
                     },
                   ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
-                  _SidebarItem(
-                    icon: LucideIcons.userCheck,
-                    label: 'PARTNER LAUNCH DESK',
-                    isSelected: navigation.currentRoute == AppRoute.betaClub,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.betaClub);
-                    },
-                  ),
+                 _PartnerLaunchComingSoonItem(
+  isSelected: navigation.currentRoute == AppRoute.betaClub,
+  onTap: () {
+    final scaffold = Scaffold.maybeOf(context);
+
+    if (scaffold != null && scaffold.isDrawerOpen) {
+      Navigator.pop(context);
+    }
+
+    ref
+        .read(navigationProvider.notifier)
+        .setRoute(AppRoute.betaClub);
+  },
+),
                   _SidebarItem(
                     icon: LucideIcons.trendingUp,
                     label: 'Trading Docs',
@@ -718,6 +733,18 @@ class Sidebar extends ConsumerWidget {
                         .setRoute(AppRoute.expenses),
                   ),
 
+
+// Falc
+_buildMacOSItem(
+  icon: LucideIcons.calculator,
+  label: 'Falc',
+  isSelected: navigation.currentRoute == AppRoute.expenses,
+  onTap: () {
+    ref
+        .read(navigationProvider.notifier)
+        .setRoute(AppRoute.falc);
+  },
+),
                   // 6. Report
                   _buildMacOSItem(
                     icon: LucideIcons.barChart3,
@@ -788,14 +815,13 @@ class Sidebar extends ConsumerWidget {
                         .setRoute(AppRoute.people),
                   ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
-                  _buildMacOSItem(
-                    icon: LucideIcons.userCheck,
-                    label: 'Partner Launch Desk',
-                    isSelected: navigation.currentRoute == AppRoute.betaClub,
-                    onTap: () => ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.betaClub),
-                  ),
+                 _PartnerLaunchComingSoonItem(
+  desktop: true,
+  isSelected: navigation.currentRoute == AppRoute.betaClub,
+  onTap: () => ref
+      .read(navigationProvider.notifier)
+      .setRoute(AppRoute.betaClub),
+),
                   _buildMacOSItem(
                     icon: LucideIcons.fileText,
                     label: 'Trading Docs',
@@ -1170,6 +1196,118 @@ class Sidebar extends ConsumerWidget {
       onTap: onTap,
       margin: const EdgeInsets.symmetric(vertical: 2),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    );
+  }
+}
+
+// =============================================
+// PARTNER LAUNCH DESK - COMING SOON (BOTH LAYOUTS)
+// =============================================
+// Clickable menu entry; the badge indicates the destination is not launched yet.
+class _PartnerLaunchComingSoonItem extends StatelessWidget {
+  const _PartnerLaunchComingSoonItem({
+    this.desktop = false,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final bool desktop;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const green = Color(0xFF166534);
+    const radius = BorderRadius.all(Radius.circular(10));
+
+    return Semantics(
+      button: true,
+      label: 'Partner Launch Desk, coming soon',
+      child: Tooltip(
+        message: 'Partner Launch Desk — Coming Soon',
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: desktop ? 14 : 10,
+            vertical: desktop ? 2 : 1.5,
+          ),
+          child: Material(
+            color: isSelected
+                ? const Color(0xFFDCF2E4)
+                : Colors.transparent,
+            borderRadius: radius,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              mouseCursor: SystemMouseCursors.click,
+              borderRadius: radius,
+              hoverColor: green.withValues(alpha: 0.06),
+              splashColor: green.withValues(alpha: 0.12),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: desktop ? 12 : 10,
+                  vertical: desktop ? 8.5 : 9,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.userCheck,
+                      size: desktop ? 18 : 19,
+                      color: isSelected
+                          ? green
+                          : const Color(0xFF667085),
+                    ),
+                    SizedBox(width: desktop ? 12 : 10),
+                    Expanded(
+                      child: Text(
+                        'PARTNER LAUNCH DESK',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: isSelected
+                              ? green
+                              : const Color(0xFF667085),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    const _ComingSoonBadge(),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ComingSoonBadge extends StatelessWidget {
+  const _ComingSoonBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF7E8),
+        border: Border.all(color: const Color(0xFFF8E4B5)),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: const Text(
+        'Coming Soon',
+        maxLines: 1,
+        softWrap: false,
+        style: TextStyle(
+          color: Color(0xFFB7791F),
+          fontSize: 9,
+          fontWeight: FontWeight.w600,
+          height: 1.1,
+        ),
+      ),
     );
   }
 }

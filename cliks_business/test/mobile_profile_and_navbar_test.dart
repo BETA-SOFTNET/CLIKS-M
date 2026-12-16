@@ -253,21 +253,38 @@ void main() {
         // Active tab is Books by default, so text 'Books' is shown
         expect(find.text('Books'), findsWidgets);
 
-        // Other tabs show their icons
+        // Bottom bar has Books, Payments, Social, and Profile
         expect(find.byIcon(LucideIcons.wallet), findsWidgets);
         expect(find.byIcon(LucideIcons.messageCircle), findsWidgets);
-        expect(find.byIcon(LucideIcons.user), findsWidgets);
+        expect(find.byIcon(LucideIcons.user), findsOneWidget);
 
-        // Tap Profile tab in bottom bar
-        final profileTab = find.byIcon(LucideIcons.user).last;
-        await tester.tap(profileTab);
+        // Account Settings icon is in the TopNavBar after the quick toolbar icon
+        final quickBarFinder = find.byKey(const ValueKey('mobile-quick-toolbar'));
+        final accountSettingsFinder =
+            find.byKey(const ValueKey('mobile-account-settings'));
+        expect(quickBarFinder, findsOneWidget);
+        expect(accountSettingsFinder, findsOneWidget);
+        expect(
+          tester.getTopLeft(accountSettingsFinder).dx,
+          greaterThan(tester.getTopLeft(quickBarFinder).dx),
+        );
+
+        // Tap Account Settings in TopNavBar to open MacOSAccountMenuCard
+        await tester.tap(accountSettingsFinder);
+        await tester.pumpAndSettle();
+        expect(find.text('Manage your account'), findsOneWidget);
+
+        // Dismiss overlay and tap Profile tab in bottom bar
+        await tester.tapAt(const Offset(20, 400));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(LucideIcons.user));
         await tester.pumpAndSettle();
 
-        // Now Profile is active and its text is shown
-        expect(find.text('Profile'), findsWidgets);
+        expect(find.byType(ProfilePage), findsOneWidget);
 
         final err = tester.takeException();
         expect(err, isNull);
+        expect(overflowDetails, isNull);
       } finally {
         FlutterError.onError = originalOnError;
         debugDefaultTargetPlatformOverride = null;
