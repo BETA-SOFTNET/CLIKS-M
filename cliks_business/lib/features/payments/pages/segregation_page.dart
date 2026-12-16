@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../widgets/setup_target_wallet_dialog.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../widgets/bento/bento.dart';
 
 class SegregationPage extends StatefulWidget {
   const SegregationPage({super.key});
@@ -15,47 +13,19 @@ class SegregationPage extends StatefulWidget {
 }
 
 class _SegregationPageState extends State<SegregationPage> {
+  String _searchQuery = '';
+  bool _searchOpen = false;
   String _selectedFilter = 'all'; // 'all', 'growing', 'met', 'claimed'
 
-  final List<Map<String, dynamic>> _wallets = [
-    {
-      'id': '1',
-      'title': 'pen',
-      'status': 'TARGET MET',
-      'statusColor': const Color(0xFFE11D48),
-      'saved': 50000.0,
-      'target': 50000.0,
-      'notes': 'Dedicated supplies & stationery reserve',
-      'isClaimed': false,
-    },
-    {
-      'id': '2',
-      'title': 'future stock',
-      'status': 'FULLY CLAIMED',
-      'statusColor': const Color(0xFF3B82F6),
-      'saved': 50000.0,
-      'target': 50000.0,
-      'notes': 'Reserve pool to procure upcoming seasonal inventory',
-      'isClaimed': true,
-    },
-    {
-      'id': '3',
-      'title': 'Office Upgrade',
-      'status': 'IN PROGRESS',
-      'statusColor': const Color(0xFF059669),
-      'saved': 32000.0,
-      'target': 100000.0,
-      'notes': 'Ergonomic workstations and office improvement reserve',
-      'isClaimed': false,
-    },
-  ];
+  final List<Map<String, dynamic>> _wallets = [];
 
   /// Indian currency format helper (e.g. 451000 -> 4,51,000)
   String _formatCurrency(double val) {
     if (val == 0) return '0';
     final isNegative = val < 0;
-    final clampedVal =
-        val.abs() > 999999999999.99 ? 999999999999.99 : val.abs();
+    final clampedVal = val.abs() > 999999999999.99
+        ? 999999999999.99
+        : val.abs();
     final absVal = clampedVal.round();
     final s = absVal.toString();
     if (s.length <= 3) {
@@ -125,20 +95,32 @@ class _SegregationPageState extends State<SegregationPage> {
                 shape: BoxShape.circle,
                 border: Border.all(color: const Color(0xFFFEE2E8), width: 2),
               ),
-              child: const Icon(LucideIcons.trophy, color: Color(0xFFE11D48), size: 28),
+              child: const Icon(
+                LucideIcons.trophy,
+                color: Color(0xFFE11D48),
+                size: 28,
+              ),
             ),
             const SizedBox(height: 16),
 
             const Text(
               'Claim & Extract Goal',
-              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF0F172A),
+              ),
             ),
             const SizedBox(height: 10),
 
             Text(
               'Extract ₹$savedFormatted accumulated for "$title" and release it into active business reserves?',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B), height: 1.4),
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFF64748B),
+                height: 1.4,
+              ),
             ),
             const SizedBox(height: 26),
 
@@ -151,11 +133,17 @@ class _SegregationPageState extends State<SegregationPage> {
                     style: OutlinedButton.styleFrom(
                       side: const BorderSide(color: Color(0xFFCBD5E1)),
                       padding: const EdgeInsets.symmetric(vertical: 13),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                     child: const Text(
                       'Cancel',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF475569),
+                      ),
                     ),
                   ),
                 ),
@@ -178,14 +166,19 @@ class _SegregationPageState extends State<SegregationPage> {
                     icon: const Icon(LucideIcons.checkCircle2, size: 16),
                     label: const Text(
                       'Confirm Release',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.stylishDarkGreen,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 13),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                 ),
@@ -279,7 +272,11 @@ class _SegregationPageState extends State<SegregationPage> {
                         color: const Color(0xFFECFDF5),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(LucideIcons.plusCircle, color: Color(0xFF059669), size: 18),
+                      child: const Icon(
+                        LucideIcons.plusCircle,
+                        color: Color(0xFF059669),
+                        size: 18,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -288,12 +285,19 @@ class _SegregationPageState extends State<SegregationPage> {
                         children: [
                           Text(
                             'Add Cash to ${wallet['title']}',
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0F172A),
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
                             'Saved: ₹${_formatCurrency(currentSaved)} of ₹${_formatCurrency(target)}  •  Remaining: ₹${_formatCurrency(remaining)}',
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF64748B),
+                            ),
                           ),
                         ],
                       ),
@@ -310,14 +314,19 @@ class _SegregationPageState extends State<SegregationPage> {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: isOverCap ? const Color(0xFFE11D48) : const Color(0xFFCBD5E1),
+                      color: isOverCap
+                          ? const Color(0xFFE11D48)
+                          : const Color(0xFFCBD5E1),
                       width: isOverCap ? 1.5 : 1.0,
                     ),
                   ),
                   child: Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF1F5F9),
                           borderRadius: BorderRadius.circular(6),
@@ -336,9 +345,14 @@ class _SegregationPageState extends State<SegregationPage> {
                         child: TextFormField(
                           controller: controller,
                           autofocus: true,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           inputFormatters: [
-                            const CurrencyInputFormatter(integerDigits: 12, decimalDigits: 2),
+                            const CurrencyInputFormatter(
+                              integerDigits: 12,
+                              decimalDigits: 2,
+                            ),
                             LengthLimitingTextInputFormatter(15),
                           ],
                           onChanged: (_) => setSheetState(() {}),
@@ -348,7 +362,8 @@ class _SegregationPageState extends State<SegregationPage> {
                             fontWeight: FontWeight.w700,
                           ),
                           decoration: InputDecoration(
-                            hintText: 'Max deposit ₹${_formatCurrency(remaining)}',
+                            hintText:
+                                'Max deposit ₹${_formatCurrency(remaining)}',
                             hintStyle: const TextStyle(
                               color: Color(0xFF94A3B8),
                               fontSize: 14,
@@ -379,7 +394,10 @@ class _SegregationPageState extends State<SegregationPage> {
                       },
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFFEF2F2),
                           borderRadius: BorderRadius.circular(20),
@@ -388,7 +406,11 @@ class _SegregationPageState extends State<SegregationPage> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(LucideIcons.target, size: 12, color: Color(0xFFE11D48)),
+                            const Icon(
+                              LucideIcons.target,
+                              size: 12,
+                              color: Color(0xFFE11D48),
+                            ),
                             const SizedBox(width: 5),
                             Text(
                               'Fill Remaining (₹${_formatCurrency(remaining)})',
@@ -402,34 +424,45 @@ class _SegregationPageState extends State<SegregationPage> {
                         ),
                       ),
                     ),
-                    ...quickChips.where((chip) => (chip['val'] as double) <= remaining).map((chip) {
-                      return InkWell(
-                        onTap: () {
-                          setSheetState(() {
-                            final currentVal = double.tryParse(controller.text.trim()) ?? 0.0;
-                            final newVal = (currentVal + (chip['val'] as double)).clamp(0.0, remaining);
-                            controller.text = newVal.toInt().toString();
-                          });
-                        },
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
+                    ...quickChips
+                        .where((chip) => (chip['val'] as double) <= remaining)
+                        .map((chip) {
+                          return InkWell(
+                            onTap: () {
+                              setSheetState(() {
+                                final currentVal =
+                                    double.tryParse(controller.text.trim()) ??
+                                    0.0;
+                                final newVal =
+                                    (currentVal + (chip['val'] as double))
+                                        .clamp(0.0, remaining);
+                                controller.text = newVal.toInt().toString();
+                              });
+                            },
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: const Color(0xFFA7F3D0)),
-                          ),
-                          child: Text(
-                            chip['label'] as String,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF047857),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFECFDF5),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: const Color(0xFFA7F3D0),
+                                ),
+                              ),
+                              child: Text(
+                                chip['label'] as String,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF047857),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                      );
-                    }),
+                          );
+                        }),
                   ],
                 ),
 
@@ -437,7 +470,10 @@ class _SegregationPageState extends State<SegregationPage> {
                   const SizedBox(height: 12),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFEF2F2),
                       borderRadius: BorderRadius.circular(8),
@@ -445,12 +481,20 @@ class _SegregationPageState extends State<SegregationPage> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(LucideIcons.alertTriangle, size: 14, color: Color(0xFFE11D48)),
+                        const Icon(
+                          LucideIcons.alertTriangle,
+                          size: 14,
+                          color: Color(0xFFE11D48),
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Exceeds goal ceiling! You only need ₹${_formatCurrency(remaining)} to complete this goal.',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFE11D48)),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFE11D48),
+                            ),
                           ),
                         ),
                       ],
@@ -460,7 +504,10 @@ class _SegregationPageState extends State<SegregationPage> {
                   const SizedBox(height: 14),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(10),
@@ -471,14 +518,19 @@ class _SegregationPageState extends State<SegregationPage> {
                       children: [
                         const Text(
                           'Projected Balance After Deposit:',
-                          style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                          ),
                         ),
                         Text(
                           '₹${_formatCurrency(projectedTotal)}',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: projectedTotal >= target ? const Color(0xFF059669) : const Color(0xFF0F172A),
+                            color: projectedTotal >= target
+                                ? const Color(0xFF059669)
+                                : const Color(0xFF0F172A),
                           ),
                         ),
                       ],
@@ -498,9 +550,14 @@ class _SegregationPageState extends State<SegregationPage> {
                           foregroundColor: const Color(0xFF475569),
                           side: const BorderSide(color: Color(0xFFCBD5E1)),
                           padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                        child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w600)),
+                        child: const Text(
+                          'Cancel',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -510,7 +567,9 @@ class _SegregationPageState extends State<SegregationPage> {
                         onPressed: isOverCap
                             ? null
                             : () {
-                                final added = double.tryParse(controller.text.trim()) ?? 0;
+                                final added =
+                                    double.tryParse(controller.text.trim()) ??
+                                    0;
                                 if (added <= 0) {
                                   AppSnackbar.show(
                                     ctx,
@@ -536,12 +595,19 @@ class _SegregationPageState extends State<SegregationPage> {
                                   return;
                                 }
                                 setState(() {
-                                  final newSaved = (wallet['saved'] as double) + added;
+                                  final newSaved =
+                                      (wallet['saved'] as double) + added;
                                   final targetVal = wallet['target'] as double;
-                                  wallet['saved'] = newSaved.clamp(0.0, targetVal);
-                                  if (wallet['saved'] >= targetVal && wallet['isClaimed'] != true) {
+                                  wallet['saved'] = newSaved.clamp(
+                                    0.0,
+                                    targetVal,
+                                  );
+                                  if (wallet['saved'] >= targetVal &&
+                                      wallet['isClaimed'] != true) {
                                     wallet['status'] = 'TARGET MET';
-                                    wallet['statusColor'] = const Color(0xFFE11D48);
+                                    wallet['statusColor'] = const Color(
+                                      0xFFE11D48,
+                                    );
                                   }
                                 });
                                 Navigator.pop(ctx);
@@ -560,14 +626,19 @@ class _SegregationPageState extends State<SegregationPage> {
                                 }
                               },
                         icon: const Icon(LucideIcons.check, size: 16),
-                        label: const Text('Deposit Cash', style: TextStyle(fontWeight: FontWeight.bold)),
+                        label: const Text(
+                          'Deposit Cash',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF0F5B2E),
                           foregroundColor: Colors.white,
                           disabledBackgroundColor: Colors.grey.shade300,
                           disabledForegroundColor: Colors.grey.shade500,
                           padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
                       ),
                     ),
@@ -584,9 +655,15 @@ class _SegregationPageState extends State<SegregationPage> {
 
   void _openEditWalletDialog(int index) {
     final wallet = _wallets[index];
-    final titleController = TextEditingController(text: wallet['title'] as String);
-    final targetController = TextEditingController(text: (wallet['target'] as double).toInt().toString());
-    final notesController = TextEditingController(text: wallet['notes'] as String);
+    final titleController = TextEditingController(
+      text: wallet['title'] as String,
+    );
+    final targetController = TextEditingController(
+      text: (wallet['target'] as double).toInt().toString(),
+    );
+    final notesController = TextEditingController(
+      text: wallet['notes'] as String,
+    );
 
     showModalBottomSheet(
       context: context,
@@ -624,10 +701,18 @@ class _SegregationPageState extends State<SegregationPage> {
                 children: [
                   const Text(
                     'Edit Purpose Wallet',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF0F172A),
+                    ),
                   ),
                   IconButton(
-                    icon: const Icon(LucideIcons.x, size: 18, color: Color(0xFF64748B)),
+                    icon: const Icon(
+                      LucideIcons.x,
+                      size: 18,
+                      color: Color(0xFF64748B),
+                    ),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
@@ -635,42 +720,82 @@ class _SegregationPageState extends State<SegregationPage> {
               const Divider(height: 1, color: Color(0xFFE2E8F0)),
               const SizedBox(height: 18),
 
-              const Text('PURPOSE / CONTAINER NAME', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+              const Text(
+                'PURPOSE / CONTAINER NAME',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF475569),
+                ),
+              ),
               const SizedBox(height: 6),
               TextField(
                 controller: titleController,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF0F172A),
+                ),
                 decoration: InputDecoration(
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
 
-              const Text('TARGET CAP AMOUNT (INR)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+              const Text(
+                'TARGET CAP AMOUNT (INR)',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF475569),
+                ),
+              ),
               const SizedBox(height: 6),
               TextField(
                 controller: targetController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 inputFormatters: [
-                  const CurrencyInputFormatter(integerDigits: 12, decimalDigits: 2),
+                  const CurrencyInputFormatter(
+                    integerDigits: 12,
+                    decimalDigits: 2,
+                  ),
                   LengthLimitingTextInputFormatter(15),
                 ],
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF0F172A),
+                ),
                 decoration: InputDecoration(
                   prefixText: '₹ ',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
 
-              const Text('DESCRIPTIVE NOTES', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
+              const Text(
+                'DESCRIPTIVE NOTES',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF475569),
+                ),
+              ),
               const SizedBox(height: 6),
               TextField(
                 controller: notesController,
                 maxLines: 2,
                 style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
                 decoration: InputDecoration(
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
@@ -681,7 +806,9 @@ class _SegregationPageState extends State<SegregationPage> {
                 child: ElevatedButton(
                   onPressed: () {
                     final newTitle = titleController.text.trim();
-                    final newTarget = double.tryParse(targetController.text.trim()) ?? (wallet['target'] as double);
+                    final newTarget =
+                        double.tryParse(targetController.text.trim()) ??
+                        (wallet['target'] as double);
                     final newNotes = notesController.text.trim();
 
                     if (newTitle.isEmpty) {
@@ -742,9 +869,14 @@ class _SegregationPageState extends State<SegregationPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF0F5B2E),
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
-                  child: const Text('Save Changes', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                  child: const Text(
+                    'Save Changes',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
@@ -761,12 +893,20 @@ class _SegregationPageState extends State<SegregationPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Delete Purpose Wallet', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: Text("Are you sure you want to delete '$title'? This action cannot be undone."),
+        title: const Text(
+          'Delete Purpose Wallet',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          "Are you sure you want to delete '$title'? This action cannot be undone.",
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Color(0xFF64748B)),
+            ),
           ),
           ElevatedButton(
             onPressed: () {
@@ -783,9 +923,14 @@ class _SegregationPageState extends State<SegregationPage> {
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
-            child: const Text('Delete', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: const Text(
+              'Delete',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),
@@ -794,79 +939,311 @@ class _SegregationPageState extends State<SegregationPage> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isMobile = screenWidth < 950;
-    final paddingVal = isMobile ? 16.0 : 32.0;
-    final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
-
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FB),
-      floatingActionButton: isMobile
-          ? Padding(
-              padding: const EdgeInsets.only(bottom: 130),
-              child: FloatingActionButton.extended(
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (context) => SetupTargetWalletDialog(onWalletCreated: _addNewWallet),
-                  );
-                },
-                backgroundColor: const Color(0xFF0F5B2E),
-                foregroundColor: Colors.white,
-                elevation: 4,
-                icon: const Icon(LucideIcons.plus, size: 18),
-                label: const Text('Setup Purpose Wallet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-              ),
-            )
-          : null,
-      body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(paddingVal, isMobile ? 12 : 20, paddingVal, isMobile ? 80 : 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Hero Summary (Gradient Stats & Actions or Bento Hero)
-            isMacOS
-                ? _buildMacOsBentoHero(context, isMobile)
-                : _buildHeroSummary(context, isMobile).animate().fadeIn(duration: 400.ms).slideY(begin: -0.05, end: 0),
-            const SizedBox(height: 20),
-
-            // Quick Filter Tabs Bar
-            _buildFilterBar(isMobile),
-            const SizedBox(height: 18),
-
-            // Purpose Wallets List or Empty State
-            if (_filteredWallets.isEmpty)
-              _buildEmptyStateCard(context, isMobile).animate().fadeIn(duration: 500.ms, delay: 150.ms)
-            else
-              _buildWalletCardsSection(isMobile).animate().fadeIn(duration: 500.ms, delay: 150.ms),
-
-            const SizedBox(height: 28),
-
-            // Financial Goals Section
-            _buildFinancialGoalsCard(isMobile).animate().fadeIn(duration: 500.ms, delay: 200.ms),
-            const SizedBox(height: 32),
-          ],
-        ),
+      backgroundColor: const Color(0xFFF7FAF8),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isMobile = constraints.maxWidth < 760;
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              isMobile ? 16 : 24,
+              isMobile ? 16 : 20,
+              isMobile ? 16 : 24,
+              32,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildPageHeader(isMobile),
+                if (_searchOpen) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    autofocus: true,
+                    onChanged: (value) => setState(
+                      () => _searchQuery = value.trim().toLowerCase(),
+                    ),
+                    style: const TextStyle(fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: 'Search purpose wallets',
+                      hintStyle: const TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFF94A3B8),
+                      ),
+                      prefixIcon: const Icon(LucideIcons.search, size: 16),
+                      filled: true,
+                      fillColor: Colors.white,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: Color(0xFFE5ECE7)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: Color(0xFFE5ECE7)),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                _buildSummaryGrid(constraints.maxWidth - (isMobile ? 32 : 48)),
+                const SizedBox(height: 20),
+                _buildFilterBar(isMobile),
+                const SizedBox(height: 16),
+                if (_filteredWallets.isEmpty)
+                  _buildEmptyStateCard(context, isMobile)
+                else
+                  _buildWalletCardsSection(isMobile),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
 
-  List<Map<String, dynamic>> get _filteredWallets {
-    switch (_selectedFilter) {
-      case 'growing':
-        return _wallets.where((w) => (w['saved'] as double) < (w['target'] as double) && w['isClaimed'] != true).toList();
-      case 'met':
-        return _wallets.where((w) => (w['saved'] as double) >= (w['target'] as double) && w['isClaimed'] != true).toList();
-      case 'claimed':
-        return _wallets.where((w) => w['isClaimed'] == true).toList();
-      default:
-        return _wallets;
+  void _showSetupWallet() {
+    showDialog<void>(
+      context: context,
+      barrierColor: const Color(0x66064E3B),
+      builder: (_) => SetupTargetWalletDialog(onWalletCreated: _addNewWallet),
+    );
+  }
+
+  Widget _buildPageHeader(bool isMobile) {
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: const Color(0xFF17633D),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: const Icon(
+                LucideIcons.target,
+                color: Colors.white,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                'Segregation Wallets',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: isMobile ? 20 : 22,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF07543D),
+                  letterSpacing: -0.3,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: _searchOpen ? 'Close wallet search' : 'Search wallets',
+              onPressed: () => setState(() {
+                _searchOpen = !_searchOpen;
+                if (!_searchOpen) _searchQuery = '';
+              }),
+              visualDensity: VisualDensity.compact,
+              icon: Icon(
+                _searchOpen ? LucideIcons.x : LucideIcons.search,
+                color: const Color(0xFF64748B),
+                size: 16,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Create target-based wallets to isolate and secure funds for specific business needs.',
+          style: TextStyle(
+            fontSize: 12.5,
+            height: 1.4,
+            color: Color(0xFF64748B),
+          ),
+        ),
+      ],
+    );
+    final button = ElevatedButton.icon(
+      onPressed: _showSetupWallet,
+      icon: const Icon(LucideIcons.plus, size: 15),
+      label: const Text(
+        'Setup Purpose Wallet',
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xFF17633D),
+        foregroundColor: Colors.white,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+    if (isMobile) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [heading, const SizedBox(height: 14), button],
+      );
     }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(child: heading),
+        const SizedBox(width: 16),
+        button,
+      ],
+    );
+  }
+
+  Widget _buildSummaryGrid(double availableWidth) {
+    final saved = _wallets.fold<double>(
+      0,
+      (s, w) => s + (w['saved'] as double),
+    );
+    final target = _wallets.fold<double>(
+      0,
+      (s, w) => s + (w['target'] as double),
+    );
+    final progress = target > 0
+        ? ((saved / target).clamp(0.0, 1.0) * 100).toInt()
+        : 0;
+    final stats = <(String, String, IconData, Color, Color)>[
+      (
+        'TARGET WALLETS ACTIVE',
+        '${_wallets.length}',
+        LucideIcons.target,
+        const Color(0xFF17633D),
+        const Color(0xFFE8F7EE),
+      ),
+      (
+        'TOTAL ISOLATED FUNDS',
+        '₹${_formatCurrency(saved)}',
+        LucideIcons.indianRupee,
+        const Color(0xFF10B981),
+        const Color(0xFFDCFCE7),
+      ),
+      (
+        'GOAL COMPLETION TARGET',
+        '₹${_formatCurrency(target)}',
+        LucideIcons.trendingUp,
+        const Color(0xFF2563EB),
+        const Color(0xFFEFF6FF),
+      ),
+      (
+        'TARGET ACCOMPLISHMENT',
+        '$progress%',
+        LucideIcons.sparkles,
+        const Color(0xFFD97706),
+        const Color(0xFFFEF3C7),
+      ),
+    ];
+    final columns = availableWidth >= 1000
+        ? 4
+        : availableWidth >= 520
+        ? 2
+        : 1;
+    final width = (availableWidth - (columns - 1) * 14) / columns;
+    return Wrap(
+      spacing: 14,
+      runSpacing: 12,
+      children: stats
+          .map(
+            (s) => Container(
+              width: width,
+              constraints: const BoxConstraints(minHeight: 78),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE5ECE7)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.$1,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            height: 1.35,
+                            letterSpacing: 0.4,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          s.$2,
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: s.$5,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(s.$3, size: 18, color: s.$4),
+                  ),
+                ],
+              ),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  List<Map<String, dynamic>> get _filteredWallets {
+    return _wallets.where((w) {
+      final claimed = w['isClaimed'] == true;
+      final met = (w['saved'] as double) >= (w['target'] as double);
+      final matchesFilter = switch (_selectedFilter) {
+        'growing' => !met && !claimed,
+        'met' => met && !claimed,
+        'claimed' => claimed,
+        _ => true,
+      };
+      final matchesSearch =
+          _searchQuery.isEmpty ||
+          (w['title'] as String).toLowerCase().contains(_searchQuery) ||
+          (w['notes'] as String).toLowerCase().contains(_searchQuery);
+      return matchesFilter && matchesSearch;
+    }).toList();
   }
 
   Widget _buildFilterBar(bool isMobile) {
-    final growingCount = _wallets.where((w) => (w['saved'] as double) < (w['target'] as double) && w['isClaimed'] != true).length;
-    final metCount = _wallets.where((w) => (w['saved'] as double) >= (w['target'] as double) && w['isClaimed'] != true).length;
+    final growingCount = _wallets
+        .where(
+          (w) =>
+              (w['saved'] as double) < (w['target'] as double) &&
+              w['isClaimed'] != true,
+        )
+        .length;
+    final metCount = _wallets
+        .where(
+          (w) =>
+              (w['saved'] as double) >= (w['target'] as double) &&
+              w['isClaimed'] != true,
+        )
+        .length;
     final claimedCount = _wallets.where((w) => w['isClaimed'] == true).length;
 
     final filters = [
@@ -889,52 +1266,34 @@ class _SegregationPageState extends State<SegregationPage> {
                   _selectedFilter = f['id'] as String;
                 });
               },
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(24),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.stylishDarkGreen : Colors.white,
-                  borderRadius: BorderRadius.circular(10),
+                  color: isSelected ? const Color(0xFF17633D) : Colors.white,
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: isSelected ? AppColors.stylishDarkGreen : const Color(0xFFE2E8F0),
+                    color: isSelected
+                        ? const Color(0xFF17633D)
+                        : const Color(0xFFE2E8F0),
                   ),
-                  boxShadow: isSelected
-                      ? [
-                          BoxShadow(
-                            color: AppColors.heroShadowColor,
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
                 ),
                 child: Row(
                   children: [
                     Text(
-                      f['label'] as String,
+                      "${f['label']} [${f['count']}]",
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                        color: isSelected ? Colors.white : const Color(0xFF475569),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                      decoration: BoxDecoration(
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
                         color: isSelected
-                            ? Colors.white.withValues(alpha: 0.2)
-                            : const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '${f['count']}',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: isSelected ? Colors.white : const Color(0xFF64748B),
-                        ),
+                            ? Colors.white
+                            : const Color(0xFF475569),
                       ),
                     ),
                   ],
@@ -943,263 +1302,6 @@ class _SegregationPageState extends State<SegregationPage> {
             ),
           );
         }).toList(),
-      ),
-    );
-  }
-
-  Widget _buildMacOsBentoHero(BuildContext context, bool isMobile) {
-    final double totalSaved = _wallets.fold(0.0, (sum, item) => sum + (item['saved'] as double));
-    final double totalTarget = _wallets.fold(0.0, (sum, item) => sum + (item['target'] as double));
-    final int accomplishment = totalTarget > 0 ? ((totalSaved / totalTarget).clamp(0.0, 1.0) * 100).toInt() : 0;
-    final int targetMetCount = _wallets.where((w) => (w['saved'] as double) >= (w['target'] as double) && w['isClaimed'] != true).length;
-
-    return MacOsSoftUiBentoHero(
-      margin: EdgeInsets.zero,
-      title: 'Dedicated Purpose Wallets & Reserves',
-      mainValue: '₹ ${_formatCurrency(totalSaved)}',
-      subtitle: 'Target goal progress, isolated capital pools & ringfenced business funds',
-      badgeText: 'RINGFENCED FUNDS ACTIVE',
-      badgeIcon: LucideIcons.shieldCheck,
-      isMobile: isMobile,
-      chips: [
-        MacOsBentoHeroChip(
-          label: 'Cumulative Target',
-          value: '₹ ${_formatCurrency(totalTarget)}',
-          icon: LucideIcons.target,
-          accentColor: const Color(0xFF166534),
-        ),
-        MacOsBentoHeroChip(
-          label: 'Goals Met',
-          value: '$targetMetCount Goals',
-          icon: LucideIcons.trophy,
-          accentColor: const Color(0xFF2563EB),
-        ),
-        MacOsBentoHeroChip(
-          label: 'Overall Progress',
-          value: '$accomplishment% Funded',
-          icon: LucideIcons.trendingUp,
-          accentColor: const Color(0xFFD97706),
-        ),
-      ],
-      trailingAction: ElevatedButton.icon(
-        onPressed: () {
-          showDialog(
-            context: context,
-            builder: (context) => SetupTargetWalletDialog(onWalletCreated: _addNewWallet),
-          );
-        },
-        icon: const Icon(LucideIcons.plus, size: 14),
-        label: const Text('Setup Purpose Wallet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF166534),
-          foregroundColor: Colors.white,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeroSummary(BuildContext context, bool isMobile) {
-    final double totalSaved = _wallets.fold(0.0, (sum, item) => sum + (item['saved'] as double));
-    final double totalTarget = _wallets.fold(0.0, (sum, item) => sum + (item['target'] as double));
-    final int accomplishment = totalTarget > 0 ? ((totalSaved / totalTarget).clamp(0.0, 1.0) * 100).toInt() : 0;
-    final int targetMetCount = _wallets.where((w) => (w['saved'] as double) >= (w['target'] as double) && w['isClaimed'] != true).length;
-
-    final setupWalletBtn = ElevatedButton.icon(
-      onPressed: () {
-        showDialog(
-          context: context,
-          builder: (context) => SetupTargetWalletDialog(onWalletCreated: _addNewWallet),
-        );
-      },
-      icon: const Icon(LucideIcons.plus, size: 14),
-      label: const Text(
-        'Setup Purpose Wallet',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-      ),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.stylishDarkGreen,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        elevation: 0,
-      ),
-    );
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(isMobile ? 18 : 24),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: AppColors.heroGradientColors,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.heroShadowColor,
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Top Row: Tag badge + Action Button
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(LucideIcons.shieldCheck, color: Color(0xFFA7F3D0), size: 13),
-                    SizedBox(width: 6),
-                    Text(
-                      'PURPOSE-DRIVEN ISOLATION',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFFA7F3D0),
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (!isMobile) setupWalletBtn,
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Total Isolated Funds Figure
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                '₹ ${_formatCurrency(totalSaved)}',
-                style: TextStyle(
-                  fontSize: isMobile ? 30 : 38,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  letterSpacing: -1.2,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'INR',
-                style: TextStyle(
-                  fontSize: isMobile ? 12 : 14,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white.withValues(alpha: 0.6),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-
-          // Stat Chips in a responsive row
-          Row(
-            children: [
-              _buildHeroChip(
-                icon: LucideIcons.target,
-                label: 'Goal Target',
-                value: '₹ ${_formatCurrency(totalTarget)}',
-                isMobile: isMobile,
-              ),
-              const SizedBox(width: 8),
-              _buildHeroChip(
-                icon: LucideIcons.trendingUp,
-                label: 'Accomplishment',
-                value: '$accomplishment%',
-                isMobile: isMobile,
-              ),
-              const SizedBox(width: 8),
-              _buildHeroChip(
-                icon: LucideIcons.walletCards,
-                label: 'Active Containers',
-                value: '${_wallets.length}',
-                isMobile: isMobile,
-              ),
-              if (!isMobile) ...[
-                const SizedBox(width: 8),
-                _buildHeroChip(
-                  icon: LucideIcons.trophy,
-                  label: 'Ready to Claim',
-                  value: '$targetMetCount Goals',
-                  isMobile: isMobile,
-                ),
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeroChip({
-    required IconData icon,
-    required String label,
-    required String value,
-    required bool isMobile,
-  }) {
-    return Expanded(
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: isMobile ? 8 : 12, vertical: isMobile ? 8 : 10),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: isMobile ? 11 : 13, color: Colors.white.withValues(alpha: 0.7)),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    label,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: isMobile ? 9 : 10,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.65),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 3),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                value,
-                style: TextStyle(
-                  fontSize: isMobile ? 14 : 17,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -1270,7 +1372,9 @@ class _SegregationPageState extends State<SegregationPage> {
                   decoration: BoxDecoration(
                     color: statusBgColor,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: statusColor.withValues(alpha: 0.2)),
+                    border: Border.all(
+                      color: statusColor.withValues(alpha: 0.2),
+                    ),
                   ),
                   child: Icon(statusIcon, color: statusColor, size: 20),
                 ),
@@ -1291,7 +1395,10 @@ class _SegregationPageState extends State<SegregationPage> {
                       ),
                       const SizedBox(height: 3),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2.5,
+                        ),
                         decoration: BoxDecoration(
                           color: statusBgColor,
                           borderRadius: BorderRadius.circular(12),
@@ -1310,10 +1417,16 @@ class _SegregationPageState extends State<SegregationPage> {
                   ),
                 ),
                 PopupMenuButton<String>(
-                  icon: const Icon(LucideIcons.moreVertical, size: 18, color: Color(0xFF64748B)),
+                  icon: const Icon(
+                    LucideIcons.moreVertical,
+                    size: 18,
+                    color: Color(0xFF64748B),
+                  ),
                   color: Colors.white,
                   elevation: 8,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   offset: const Offset(0, 40),
                   onSelected: (value) {
                     if (value == 'add') {
@@ -1332,9 +1445,20 @@ class _SegregationPageState extends State<SegregationPage> {
                         value: 'add',
                         child: Row(
                           children: [
-                            Icon(LucideIcons.plusCircle, size: 16, color: Color(0xFF059669)),
+                            Icon(
+                              LucideIcons.plusCircle,
+                              size: 16,
+                              color: Color(0xFF059669),
+                            ),
                             SizedBox(width: 12),
-                            Text('Deposit Cash', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+                            Text(
+                              'Deposit Cash',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -1343,9 +1467,20 @@ class _SegregationPageState extends State<SegregationPage> {
                         value: 'claim',
                         child: Row(
                           children: [
-                            Icon(LucideIcons.trophy, size: 16, color: Color(0xFFE11D48)),
+                            Icon(
+                              LucideIcons.trophy,
+                              size: 16,
+                              color: Color(0xFFE11D48),
+                            ),
                             SizedBox(width: 12),
-                            Text('Claim Goal', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFE11D48))),
+                            Text(
+                              'Claim Goal',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFFE11D48),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -1353,9 +1488,20 @@ class _SegregationPageState extends State<SegregationPage> {
                       value: 'edit',
                       child: Row(
                         children: [
-                          Icon(LucideIcons.pencil, size: 16, color: Color(0xFF3B82F6)),
+                          Icon(
+                            LucideIcons.pencil,
+                            size: 16,
+                            color: Color(0xFF3B82F6),
+                          ),
                           SizedBox(width: 12),
-                          Text('Edit Container', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A))),
+                          Text(
+                            'Edit Container',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -1365,7 +1511,14 @@ class _SegregationPageState extends State<SegregationPage> {
                         children: [
                           Icon(LucideIcons.trash2, size: 16, color: Colors.red),
                           SizedBox(width: 12),
-                          Text('Delete', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.red)),
+                          Text(
+                            'Delete',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.red,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -1378,7 +1531,11 @@ class _SegregationPageState extends State<SegregationPage> {
             // Notes / Rationale
             Text(
               w['notes'] as String,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.3),
+              style: const TextStyle(
+                fontSize: 12,
+                color: Color(0xFF64748B),
+                height: 1.3,
+              ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -1401,7 +1558,11 @@ class _SegregationPageState extends State<SegregationPage> {
                       children: [
                         const Text(
                           'Saved Allocated',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF64748B),
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -1427,7 +1588,11 @@ class _SegregationPageState extends State<SegregationPage> {
                       children: [
                         const Text(
                           'Target Ceiling',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF64748B),
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -1454,16 +1619,16 @@ class _SegregationPageState extends State<SegregationPage> {
                   isClaimed
                       ? 'Goal Extracted to Reserves'
                       : isTargetMet
-                          ? 'Target Achieved 🎉'
-                          : '₹${_formatCurrency(target - saved)} remaining',
+                      ? 'Target Achieved 🎉'
+                      : '₹${_formatCurrency(target - saved)} remaining',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: isClaimed
                         ? const Color(0xFF2563EB)
                         : isTargetMet
-                            ? const Color(0xFFE11D48)
-                            : const Color(0xFF64748B),
+                        ? const Color(0xFFE11D48)
+                        : const Color(0xFF64748B),
                   ),
                 ),
                 Text(
@@ -1502,7 +1667,11 @@ class _SegregationPageState extends State<SegregationPage> {
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(LucideIcons.checkCheck, size: 15, color: Color(0xFF2563EB)),
+                    Icon(
+                      LucideIcons.checkCheck,
+                      size: 15,
+                      color: Color(0xFF2563EB),
+                    ),
                     SizedBox(width: 7),
                     Text(
                       'Fully Claimed & Released to Reserves',
@@ -1524,14 +1693,19 @@ class _SegregationPageState extends State<SegregationPage> {
                   icon: const Icon(LucideIcons.trophy, size: 15),
                   label: Text(
                     'Claim Goal! (₹${_formatCurrency(saved)})',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFE11D48),
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 11),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
               ),
@@ -1544,7 +1718,10 @@ class _SegregationPageState extends State<SegregationPage> {
                       icon: const Icon(LucideIcons.plus, size: 14),
                       label: const Text(
                         'Add Cash',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFECFDF5),
@@ -1572,7 +1749,11 @@ class _SegregationPageState extends State<SegregationPage> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(LucideIcons.lock, size: 13, color: Color(0xFF94A3B8)),
+                          const Icon(
+                            LucideIcons.lock,
+                            size: 13,
+                            color: Color(0xFF94A3B8),
+                          ),
                           const SizedBox(width: 5),
                           Flexible(
                             child: Text(
@@ -1600,10 +1781,12 @@ class _SegregationPageState extends State<SegregationPage> {
     if (isMobile) {
       return Column(
         children: cardWidgets
-            .map((c) => Padding(
-                  padding: const EdgeInsets.only(bottom: 16.0),
-                  child: c,
-                ))
+            .map(
+              (c) => Padding(
+                padding: const EdgeInsets.only(bottom: 16.0),
+                child: c,
+              ),
+            )
             .toList(),
       );
     }
@@ -1615,137 +1798,66 @@ class _SegregationPageState extends State<SegregationPage> {
           spacing: 20,
           runSpacing: 20,
           children: cardWidgets
-              .map((c) => SizedBox(
-                    width: cardWidth,
-                    child: c,
-                  ))
+              .map((c) => SizedBox(width: cardWidth, child: c))
               .toList(),
         );
       },
     );
   }
 
-  Widget _buildFinancialGoalsCard(bool isMobile) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(isMobile ? 18 : 22),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.02),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF3E8FF),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE9D5FF)),
-            ),
-            child: const Icon(LucideIcons.sparkles, color: Color(0xFF9333EA), size: 22),
-          ),
-          const SizedBox(width: 16),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Automated Cash Segregation Insights',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
-                ),
-                SizedBox(height: 3),
-                Text(
-                  'Maintain separate reserves for GST liabilities, payroll safety nets, and capital equipment.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          ElevatedButton.icon(
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (context) => SetupTargetWalletDialog(onWalletCreated: _addNewWallet),
-              );
-            },
-            icon: const Icon(LucideIcons.plus, size: 14),
-            label: const Text('Add Goal', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFF3E8FF),
-              foregroundColor: const Color(0xFF7E22CE),
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildEmptyStateCard(BuildContext context, bool isMobile) {
+    final filtered = _wallets.isNotEmpty;
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(isMobile ? 24 : 48),
+      constraints: BoxConstraints(minHeight: isMobile ? 240 : 280),
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 20 : 32,
+        vertical: 44,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5ECE7)),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            padding: const EdgeInsets.all(20),
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
-              color: const Color(0xFFECFDF5),
-              shape: BoxShape.circle,
+              color: const Color(0xFFE8F7EE),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(LucideIcons.walletCards, color: Color(0xFF059669), size: 40),
+            child: const Icon(
+              LucideIcons.wallet,
+              color: Color(0xFF17633D),
+              size: 22,
+            ),
           ),
-          const SizedBox(height: 20),
-          const Text(
-            'No Purpose Wallets Found',
-            style: TextStyle(color: Color(0xFF0F172A), fontSize: 19, fontWeight: FontWeight.bold),
+          const SizedBox(height: 16),
+          Text(
+            filtered ? 'No Matching Wallets' : 'No Segregated Wallets',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF0F172A),
+            ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: const Text(
-              'No segregated containers match this filter. Create purpose-driven containers to ringfence money for tax deposits, equipment, or future inventory.',
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Text(
+              filtered
+                  ? 'No segregated wallets match this filter.'
+                  : 'Setup isolated purpose-driven buckets! For example, reserve money sequentially to buy future equipment, specialized stationery, or tax deposits.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF64748B), fontSize: 13, height: 1.5),
-            ),
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton.icon(
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (context) => SetupTargetWalletDialog(onWalletCreated: _addNewWallet),
-              );
-            },
-            icon: const Icon(LucideIcons.plus, size: 16),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF0F5B2E),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              elevation: 0,
-            ),
-            label: const Text(
-              'Create First Purpose Wallet',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              style: const TextStyle(
+                fontSize: 12.5,
+                height: 1.5,
+                color: Color(0xFF64748B),
+              ),
             ),
           ),
         ],
@@ -1753,4 +1865,3 @@ class _SegregationPageState extends State<SegregationPage> {
     );
   }
 }
-

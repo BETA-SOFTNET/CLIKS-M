@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:clicks_business_frontend/core/navigation/navigation_provider.dart';
 import 'package:clicks_business_frontend/features/bit_tool/client/bit_tool_api_client.dart';
 import 'package:clicks_business_frontend/features/bit_tool/providers/bit_tool_provider.dart';
 import 'package:clicks_business_frontend/features/bit_tool/services/bit_tool_api_services.dart';
@@ -661,6 +662,73 @@ void main() {
         await tester.tap(find.text('Save'));
         await tester.pumpAndSettle();
         expect(find.text('Add to Schedule'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'MacOSRightUtilityRail supports Edit Pins mode and bottom Settings navigation',
+      (tester) async {
+        final mockHttp = MockClient((req) async => http.Response('{}', 200));
+        final client = BitToolApiClient(
+          httpClient: mockHttp,
+          tokenReader: () async => 'jwt',
+        );
+
+        late ProviderContainer container;
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [bitToolApiClientProvider.overrideWithValue(client)],
+            child: MaterialApp(
+              home: Consumer(
+                builder: (context, ref, _) {
+                  container = ProviderScope.containerOf(context);
+                  return const Scaffold(
+                    body: Align(
+                      alignment: Alignment.centerRight,
+                      child: MacOSRightUtilityRail(),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byTooltip('Edit Pins'), findsOneWidget);
+        expect(find.byTooltip('Settings'), findsOneWidget);
+
+        // Enter Edit Pins mode and unpin Weather
+        await tester.tap(find.byTooltip('Edit Pins'));
+        await tester.pumpAndSettle();
+        expect(find.text('EDIT PINS'), findsOneWidget);
+        expect(find.byTooltip('Save Pins'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Weather'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Save Pins'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('EDIT PINS'), findsNothing);
+        expect(find.byTooltip('Weather'), findsNothing);
+
+        // Tap + to re-open Edit Pins and re-pin Weather
+        await tester.tap(find.byTooltip('Customize Pins'));
+        await tester.pumpAndSettle();
+        expect(find.text('EDIT PINS'), findsOneWidget);
+        await tester.tap(find.byTooltip('Weather'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Save Pins'));
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Weather'), findsOneWidget);
+
+        // Tap bottom Settings icon to navigate to Settings route
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pumpAndSettle();
+        expect(
+          container.read(navigationProvider).currentRoute,
+          AppRoute.settings,
+        );
       },
     );
 

@@ -6462,7 +6462,7 @@ class _MacOsStoragePageState extends ConsumerState<MacOsStoragePage> {
   ) {
     final clean = fileName.trim().replaceAll(' ', '');
     return Image.asset(
-      'assets/icons_images_reference/$clean',
+      'assets/$clean',
       width: width,
       height: height,
       fit: fit,
@@ -6471,7 +6471,7 @@ class _MacOsStoragePageState extends ConsumerState<MacOsStoragePage> {
       colorBlendMode: color != null ? BlendMode.srcIn : null,
       errorBuilder: (ctx, err, stack) {
         return Image.asset(
-          'assets/$clean',
+          'assets/images/$clean',
           width: width,
           height: height,
           fit: fit,
@@ -6480,7 +6480,7 @@ class _MacOsStoragePageState extends ConsumerState<MacOsStoragePage> {
           colorBlendMode: color != null ? BlendMode.srcIn : null,
           errorBuilder: (ctx2, err2, stack2) {
             return Image.asset(
-              'assets/images/$clean',
+              'assets/icons_images_reference/$clean',
               width: width,
               height: height,
               fit: fit,

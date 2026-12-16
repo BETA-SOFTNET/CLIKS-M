@@ -1,39 +1,66 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../widgets/app_ui_kit.dart';
+import '../models/people_models.dart';
+import '../providers/people_providers.dart';
 
-class EnrollContactDialog extends StatefulWidget {
+class EnrollContactDialog extends ConsumerStatefulWidget {
+  final PeopleContact? existingContact;
+  final ValueChanged<PeopleContact>? onSaved;
   final Function(Map<String, dynamic>)? onContactCreated;
-  const EnrollContactDialog({super.key, this.onContactCreated});
+
+  const EnrollContactDialog({
+    super.key,
+    this.existingContact,
+    this.onSaved,
+    this.onContactCreated,
+  });
 
   @override
-  State<EnrollContactDialog> createState() => _EnrollContactDialogState();
+  ConsumerState<EnrollContactDialog> createState() =>
+      _EnrollContactDialogState();
 }
 
-class _EnrollContactDialogState extends State<EnrollContactDialog> {
-  final _nameController = TextEditingController();
-  final _companyController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _pointsController = TextEditingController(text: '0');
+class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _phoneController;
+  late final TextEditingController _bnxmailController;
 
-  String _networkRole = 'Friend';
   String? _nameError;
   String? _phoneError;
   String? _emailError;
+  String? _submitError;
+  bool _isSubmitting = false;
+
+  bool get _isEditing => widget.existingContact != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingContact;
+    _nameController = TextEditingController(text: existing?.name ?? '');
+    _phoneController = TextEditingController(
+      text: (existing?.phone ?? '').replaceAll(RegExp(r'\D'), ''),
+    );
+    _bnxmailController = TextEditingController(
+      text: existing?.displayEmail ?? '',
+    );
+  }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _companyController.dispose();
     _phoneController.dispose();
-    _emailController.dispose();
-    _pointsController.dispose();
+    _bnxmailController.dispose();
     super.dispose();
   }
 
-  void _validateAndSubmit() {
+  Future<void> _validateAndSubmit() async {
+    if (_isSubmitting) return;
+
     bool isValid = true;
     String? nameErr;
     String? phoneErr;
@@ -57,10 +84,13 @@ class _EnrollContactDialogState extends State<EnrollContactDialog> {
       isValid = false;
     }
 
-    final rawEmail = _emailController.text.trim();
-    final emailRegex = RegExp(r'^[\w\.-]+@([\w-]+\.)+[\w-]{2,4}$');
-    if (rawEmail.isNotEmpty && !emailRegex.hasMatch(rawEmail)) {
-      emailErr = 'Enter a valid email address';
+    final rawEmail = _bnxmailController.text.trim();
+    final emailRegex = RegExp(r'^[\w\.-]+@([\w-]+\.)+[\w-]{2,}$');
+    if (rawEmail.isEmpty) {
+      emailErr = 'Bnxmail / email address is required';
+      isValid = false;
+    } else if (!emailRegex.hasMatch(rawEmail)) {
+      emailErr = 'Enter a valid email address (e.g. name@bnxmail.com)';
       isValid = false;
     }
 
@@ -68,34 +98,50 @@ class _EnrollContactDialogState extends State<EnrollContactDialog> {
       _nameError = nameErr;
       _phoneError = phoneErr;
       _emailError = emailErr;
+      _submitError = null;
     });
 
     if (!isValid) return;
 
-    final formattedPhone =
-        rawPhone.length == 10
-            ? '+91 ${rawPhone.substring(0, 5)} ${rawPhone.substring(5)}'
-            : rawPhone;
+    setState(() => _isSubmitting = true);
 
-    final newContact = {
-      'id': 'c_${DateTime.now().millisecondsSinceEpoch}',
-      'name': rawName,
-      'classification': _networkRole.toUpperCase(),
-      'company':
-          _companyController.text.trim().isEmpty
-              ? '-'
-              : _companyController.text.trim(),
-      'phone': formattedPhone,
-      'email': rawEmail.isEmpty ? '-' : rawEmail,
-      'ledgerStand': 0.0,
-      'transactions': <Map<String, dynamic>>[],
-      'repaymentAlerts': <Map<String, dynamic>>[],
-    };
+    try {
+      final mutation = ref.read(peopleMutationProvider);
+      final PeopleContact saved = _isEditing
+          ? await mutation.updatePerson(
+              personId: widget.existingContact!.id,
+              name: rawName,
+              phone: rawPhone,
+              bnxmail: rawEmail,
+            )
+          : await mutation.createPerson(
+              name: rawName,
+              phone: rawPhone,
+              bnxmail: rawEmail,
+            );
 
-    if (widget.onContactCreated != null) {
-      widget.onContactCreated!(newContact);
+      if (!mounted) return;
+      widget.onSaved?.call(saved);
+      widget.onContactCreated?.call(<String, dynamic>{
+        'id': saved.id,
+        'name': saved.name,
+        'phone': saved.phone ?? rawPhone,
+        'bnxmail': saved.displayEmail.isEmpty ? rawEmail : saved.displayEmail,
+      });
+      Navigator.of(context).pop(saved);
+    } on PeopleMutationException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _submitError = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _submitError = 'Failed to save contact. Please try again.';
+      });
     }
-    Navigator.pop(context);
   }
 
   @override
@@ -108,233 +154,190 @@ class _EnrollContactDialogState extends State<EnrollContactDialog> {
       backgroundColor: Colors.white,
       alignment: isMobile ? Alignment.bottomCenter : Alignment.center,
       shape: RoundedRectangleBorder(
-        borderRadius:
-            isMobile
-                ? const BorderRadius.only(
-                  topLeft: Radius.circular(32),
-                  topRight: Radius.circular(32),
-                )
-                : BorderRadius.circular(24),
+        borderRadius: isMobile
+            ? const BorderRadius.only(
+                topLeft: Radius.circular(28),
+                topRight: Radius.circular(28),
+              )
+            : BorderRadius.circular(20),
       ),
-      insetPadding:
-          isMobile
-              ? EdgeInsets.zero
-              : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+      insetPadding: isMobile
+          ? EdgeInsets.zero
+          : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: 500,
-          maxHeight: isMobile ? screenHeight * 0.75 : double.infinity,
+          maxWidth: isMobile ? double.infinity : 480,
+          maxHeight: screenHeight * 0.88,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (isMobile) ...[
-              // Drag Handle
-              Align(
-                alignment: Alignment.topCenter,
+            if (isMobile)
+              Center(
                 child: Container(
                   width: 40,
                   height: 4,
-                  margin: const EdgeInsets.only(top: 8, bottom: 4),
+                  margin: const EdgeInsets.only(top: 10, bottom: 4),
                   decoration: BoxDecoration(
                     color: Colors.grey.shade300,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
-            ],
-            // Header
             Padding(
-              padding: EdgeInsets.fromLTRB(20, isMobile ? 8 : 16, 12, 4),
+              padding: const EdgeInsets.fromLTRB(22, 18, 16, 12),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
-                    child: Text(
-                      'Enroll New Contact',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF084421),
-                      ),
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE8F7EE),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      LucideIcons.userPlus,
+                      size: 18,
+                      color: Color(0xFF17633D),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(
-                      LucideIcons.x,
-                      size: 16,
-                      color: AppColors.secondaryText,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _isEditing
+                              ? 'Update People Contact'
+                              : 'Add People Contact',
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF07543D),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Connect using their verified @bnxmail.com address.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
                     ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                  ),
+                  IconButton(
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    icon: const Icon(LucideIcons.x, size: 18),
+                    color: AppColors.secondaryText,
                   ),
                 ],
               ),
             ),
             const Divider(height: 1, color: AppColors.border),
-
-            // Form Content
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(22),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildLabel('Full Identity Name', isRequired: true),
+                    if (_submitError != null) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFFECACA)),
+                        ),
+                        child: Text(
+                          _submitError!,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFFB91C1C),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                    _buildFieldLabel('Full Name *'),
                     _buildTextField(
                       controller: _nameController,
-                      hint: 'e.g., Rahul Dev',
-                      inputFormatters: [
-                        LengthLimitingTextInputFormatter(50),
-                      ],
-                      textCapitalization: TextCapitalization.words,
+                      hint: 'e.g. Karthik',
                       errorText: _nameError,
-                      onChanged: (v) {
+                      onChanged: (_) {
                         if (_nameError != null) {
                           setState(() => _nameError = null);
                         }
                       },
                     ),
-                    const SizedBox(height: 14),
-
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildLabel('Network Role'),
-                              _buildDropdown(
-                                value: _networkRole,
-                                items: [
-                                  'Friend',
-                                  'Family',
-                                  'Colleague',
-                                  'Business',
-                                  'Other',
-                                ],
-                                onChanged:
-                                    (v) => setState(() => _networkRole = v!),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildLabel('Company Label'),
-                              _buildTextField(
-                                controller: _companyController,
-                                hint: 'Dunder Mifflin',
-                                inputFormatters: [
-                                  LengthLimitingTextInputFormatter(40),
-                                ],
-                                textCapitalization: TextCapitalization.words,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildLabel('Phone Contact', isRequired: true),
-                              _buildTextField(
-                                controller: _phoneController,
-                                hint: '9876543210',
-                                keyboardType: TextInputType.phone,
-                                prefixText: '+91 ',
-                                prefixStyle: const TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.darkText,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                  LengthLimitingTextInputFormatter(10),
-                                ],
-                                errorText: _phoneError,
-                                onChanged: (v) {
-                                  if (_phoneError != null) {
-                                    setState(() => _phoneError = null);
-                                  }
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildLabel('E-Mail Address'),
-                              _buildTextField(
-                                controller: _emailController,
-                                hint: 'name@example.com',
-                                keyboardType: TextInputType.emailAddress,
-                                inputFormatters: [
-                                  LengthLimitingTextInputFormatter(60),
-                                ],
-                                errorText: _emailError,
-                                onChanged: (v) {
-                                  if (_emailError != null) {
-                                    setState(() => _emailError = null);
-                                  }
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-
-                    _buildLabel('Initial Loyalty Points'),
+                    const SizedBox(height: 16),
+                    _buildFieldLabel('Mobile Number *'),
                     _buildTextField(
-                      controller: _pointsController,
-                      hint: '0',
-                      keyboardType: TextInputType.number,
+                      controller: _phoneController,
+                      hint: '10-digit mobile number',
+                      errorText: _phoneError,
+                      keyboardType: TextInputType.phone,
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(6),
+                        LengthLimitingTextInputFormatter(10),
                       ],
+                      onChanged: (_) {
+                        if (_phoneError != null) {
+                          setState(() => _phoneError = null);
+                        }
+                      },
                     ),
-                    const SizedBox(height: 24),
-
+                    const SizedBox(height: 16),
+                    _buildFieldLabel('Bnxmail / Email *'),
+                    _buildTextField(
+                      controller: _bnxmailController,
+                      hint: 'karthik@bnxmail.com',
+                      errorText: _emailError,
+                      keyboardType: TextInputType.emailAddress,
+                      onChanged: (_) {
+                        if (_emailError != null) {
+                          setState(() => _emailError = null);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 22),
                     SizedBox(
                       width: double.infinity,
-                      height: 42,
                       child: ElevatedButton(
-                        onPressed: _validateAndSubmit,
+                        onPressed: _isSubmitting ? null : _validateAndSubmit,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF084421),
+                          backgroundColor: const Color(0xFF17633D),
                           foregroundColor: Colors.white,
-                          elevation: 0,
+                          disabledBackgroundColor: const Color(
+                            0xFF17633D,
+                          ).withValues(alpha: 0.6),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(10),
                           ),
+                          elevation: 0,
                         ),
-                        child: const Text(
-                          'Create Contact Node',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        child: _isSubmitting
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Text(
+                                _isEditing ? 'Save Changes' : 'Add Contact',
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                       ),
                     ),
                   ],
@@ -347,25 +350,15 @@ class _EnrollContactDialogState extends State<EnrollContactDialog> {
     );
   }
 
-  Widget _buildLabel(String text, {bool isRequired = false}) {
+  Widget _buildFieldLabel(String text) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6.0, left: 4),
-      child: RichText(
-        text: TextSpan(
-          text: text,
-          style: const TextStyle(
-            fontSize: 9,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF5A7184),
-            letterSpacing: 0.5,
-          ),
-          children: [
-            if (isRequired)
-              const TextSpan(
-                text: ' *',
-                style: TextStyle(color: Colors.red),
-              ),
-          ],
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF334155),
         ),
       ),
     );
@@ -374,131 +367,70 @@ class _EnrollContactDialogState extends State<EnrollContactDialog> {
   Widget _buildTextField({
     required TextEditingController controller,
     required String hint,
-    int maxLines = 1,
-    TextInputType keyboardType = TextInputType.text,
-    List<TextInputFormatter>? inputFormatters,
     String? errorText,
-    String? prefixText,
-    TextStyle? prefixStyle,
+    TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
     ValueChanged<String>? onChanged,
-    TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
       children: [
-        TextFormField(
+        TextField(
           controller: controller,
-          maxLines: maxLines,
+          enabled: !_isSubmitting,
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,
           onChanged: onChanged,
-          textCapitalization: textCapitalization,
-          style: const TextStyle(
-            fontSize: 13,
-            color: AppColors.darkText,
-            fontWeight: FontWeight.w500,
-          ),
+          style: const TextStyle(fontSize: 13.5, color: AppColors.darkText),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(
-              color: Color(0xFFC1C7D0),
-              fontSize: 12,
-            ),
-            prefixText: prefixText,
-            prefixStyle: prefixStyle,
+            hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
             filled: true,
             fillColor: Colors.white,
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
+              horizontal: 14,
+              vertical: 12,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide(
-                color:
-                    errorText != null
-                        ? Colors.red
-                        : const Color(0xFFE5EAF4),
+                color: errorText != null
+                    ? const Color(0xFFEF4444)
+                    : AppColors.border,
               ),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide(
-                color:
-                    errorText != null
-                        ? Colors.red
-                        : const Color(0xFFE5EAF4),
+                color: errorText != null
+                    ? const Color(0xFFEF4444)
+                    : AppColors.border,
               ),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide(
-                color:
-                    errorText != null
-                        ? Colors.red
-                        : const Color(0xFF084421),
+                color: errorText != null
+                    ? const Color(0xFFEF4444)
+                    : const Color(0xFF17633D),
                 width: 1.5,
               ),
             ),
           ),
         ),
-        if (errorText != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, left: 4),
-            child: Text(
-              errorText,
-              style: const TextStyle(
-                fontSize: 10,
-                color: Colors.red,
-                fontWeight: FontWeight.w500,
-              ),
+        if (errorText != null) ...[
+          const SizedBox(height: 5),
+          Text(
+            errorText,
+            style: const TextStyle(
+              fontSize: 11.5,
+              color: Color(0xFFDC2626),
+              fontWeight: FontWeight.w500,
             ),
           ),
+        ],
       ],
-    );
-  }
-
-  Widget _buildDropdown({
-    required String value,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return Container(
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE5EAF4)),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: value,
-          isExpanded: true,
-          icon: const Icon(
-            LucideIcons.chevronDown,
-            size: 14,
-            color: Color(0xFF5A7184),
-          ),
-          items:
-              items.map((String item) {
-                return DropdownMenuItem<String>(
-                  value: item,
-                  child: Text(
-                    item,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.darkText,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                );
-              }).toList(),
-          onChanged: onChanged,
-        ),
-      ),
     );
   }
 }

@@ -3,8 +3,13 @@
 class ApiException implements Exception {
   final int statusCode;
   final String message;
+  final Map<String, dynamic>? responseBody;
 
-  const ApiException({required this.statusCode, required this.message});
+  const ApiException({
+    required this.statusCode,
+    required this.message,
+    this.responseBody,
+  });
 
   /// Whether this exception represents an expired / invalid token.
   bool get isAuthError => statusCode == 401;

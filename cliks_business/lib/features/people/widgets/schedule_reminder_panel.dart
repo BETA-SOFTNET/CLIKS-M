@@ -1,127 +1,548 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/navigation/navigation_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_ui_kit.dart';
+import '../../payments/models/transaction_models.dart';
+import '../models/people_models.dart';
+import '../providers/people_providers.dart';
 
 class ScheduleReturnReminderPanel extends ConsumerStatefulWidget {
-  const ScheduleReturnReminderPanel({super.key});
+  final int? initialPersonId;
+  final VoidCallback? onClose;
+
+  const ScheduleReturnReminderPanel({
+    super.key,
+    this.initialPersonId,
+    this.onClose,
+  });
 
   @override
-  ConsumerState<ScheduleReturnReminderPanel> createState() => _ScheduleReturnReminderPanelState();
+  ConsumerState<ScheduleReturnReminderPanel> createState() =>
+      _ScheduleReturnReminderPanelState();
 }
 
-class _ScheduleReturnReminderPanelState extends ConsumerState<ScheduleReturnReminderPanel> {
-  String _selectedContact = 'Select contact...';
-  final TextEditingController _titleController = TextEditingController(text: 'Repayment of Friendly Loan');
-  final TextEditingController _capValueController = TextEditingController(text: '0.00');
-  final TextEditingController _dateController = TextEditingController(text: '17-07-2026');
+class _ScheduleReturnReminderPanelState
+    extends ConsumerState<ScheduleReturnReminderPanel> {
+  int? _selectedPersonId;
+  final TextEditingController _noteController = TextEditingController();
+  final TextEditingController _amountController = TextEditingController();
+  DateTime _dueDate = DateTime.now().add(const Duration(days: 7));
+
+  String? _personError;
+  String? _amountError;
+  String? _noteError;
+  String? _submitError;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedPersonId = widget.initialPersonId;
+  }
 
   @override
   void dispose() {
-    _titleController.dispose();
-    _capValueController.dispose();
-    _dateController.dispose();
+    _noteController.dispose();
+    _amountController.dispose();
     super.dispose();
+  }
+
+  String _formatIsoDate(DateTime date) {
+    final y = date.year.toString().padLeft(4, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  void _close() {
+    if (widget.onClose != null) {
+      widget.onClose!();
+    } else {
+      ref.read(navigationProvider.notifier).setRoute(AppRoute.people);
+    }
+  }
+
+  Future<void> _submit(List<PeopleContact> contacts) async {
+    if (_isSubmitting) return;
+
+    String? personErr;
+    String? amountErr;
+    String? noteErr;
+
+    final personId = _selectedPersonId;
+    if (personId == null || !contacts.any((c) => c.id == personId)) {
+      personErr = 'Select a contact from your People directory';
+    }
+
+    final paise = MoneyAmount.tryParseInputToPaise(_amountController.text);
+    if (paise == null || paise <= 0) {
+      amountErr = 'Enter a valid amount greater than ₹0';
+    } else if (paise > MoneyAmount.maxAllowedPaise) {
+      amountErr = 'Amount exceeds maximum allowed limit';
+    }
+
+    final note = _noteController.text.trim();
+    if (note.isEmpty) {
+      noteErr = 'Enter a reminder memo or note';
+    }
+
+    setState(() {
+      _personError = personErr;
+      _amountError = amountErr;
+      _noteError = noteErr;
+      _submitError = null;
+    });
+
+    if (personErr != null ||
+        amountErr != null ||
+        noteErr != null ||
+        personId == null ||
+        paise == null) {
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+
+    try {
+      await ref
+          .read(peopleMutationProvider)
+          .createReminder(
+            personId: personId,
+            amountPaise: paise,
+            dueDate: _formatIsoDate(_dueDate),
+            note: note,
+          );
+      if (!mounted) return;
+      AppSnackbar.show(
+        context,
+        'Repayment alert scheduled successfully.',
+        type: SnackType.success,
+      );
+      _close();
+    } on PeopleMutationException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _submitError = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _submitError = 'Failed to schedule reminder. Please try again.';
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final contactsState = ref.watch(peopleContactsProvider);
+    final contacts = contactsState.items;
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
     final isMobile = screenWidth < 768;
-
     final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
+
+    final hasValidSelection =
+        _selectedPersonId != null &&
+        contacts.any((c) => c.id == _selectedPersonId);
+
     final panelContent = Container(
-          constraints: BoxConstraints(
-            maxWidth: isMobile ? double.infinity : 550,
-            maxHeight: isMobile ? screenHeight * 0.65 : 520,
+      constraints: BoxConstraints(
+        maxWidth: isMobile ? double.infinity : 540,
+        maxHeight: isMobile ? screenHeight * 0.78 : 560,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: isMobile
+            ? const BorderRadius.only(
+                topLeft: Radius.circular(28),
+                topRight: Radius.circular(28),
+              )
+            : BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black26,
+            blurRadius: 30,
+            offset: Offset(0, 10),
           ),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: isMobile
-                ? const BorderRadius.only(
-                    topLeft: Radius.circular(32),
-                    topRight: Radius.circular(32),
-                  )
-                : BorderRadius.circular(28),
-            boxShadow: const [
-              BoxShadow(color: Colors.black26, blurRadius: 30, offset: Offset(0, 10)),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (isMobile) _buildDragHandle(),
-              Padding(
-                padding: const EdgeInsets.only(left: 24, right: 24, top: 24, bottom: 8),
-                child: _buildHeader('Schedule Return Reminder'),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isMobile)
+            Align(
+              alignment: Alignment.topCenter,
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(top: 10, bottom: 4),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-              const Divider(height: 16, color: AppColors.border),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 18, 16, 10),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Schedule Return Reminder',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF07543D),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: _isSubmitting ? null : _close,
+                  icon: const Icon(
+                    LucideIcons.x,
+                    size: 18,
+                    color: AppColors.secondaryText,
+                  ),
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.grey.shade100,
+                    shape: const CircleBorder(),
+                    padding: const EdgeInsets.all(8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: AppColors.border),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_submitError != null) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFECACA)),
+                      ),
+                      child: Text(
+                        _submitError!,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: Color(0xFFB91C1C),
+                        ),
+                      ),
+                    ),
+                  ],
+                  _buildLabel('Target Contact *'),
+                  if (contactsState.status == PeopleDataStatus.loading)
+                    const LinearProgressIndicator(color: Color(0xFF17633D))
+                  else if (contactsState.status ==
+                      PeopleDataStatus.noAccountSelected)
+                    _buildInfoBanner('Select an account to choose a contact.')
+                  else if (contactsState.status == PeopleDataStatus.error)
+                    _buildInfoBanner(
+                      contactsState.errorMessage ?? 'Unable to load contacts.',
+                    )
+                  else if (contacts.isEmpty)
+                    _buildInfoBanner(
+                      'No contacts found. Add a People contact first.',
+                    )
+                  else
+                    DropdownButtonFormField<int>(
+                      value: hasValidSelection ? _selectedPersonId : null,
+                      hint: const Text(
+                        'Select contact...',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF94A3B8),
+                        ),
+                      ),
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(
+                            color: _personError != null
+                                ? const Color(0xFFEF4444)
+                                : AppColors.border,
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(
+                            color: _personError != null
+                                ? const Color(0xFFEF4444)
+                                : AppColors.border,
+                          ),
+                        ),
+                      ),
+                      items: contacts
+                          .map(
+                            (c) => DropdownMenuItem<int>(
+                              value: c.id,
+                              child: Text(
+                                c.name,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: _isSubmitting
+                          ? null
+                          : (val) => setState(() {
+                              _selectedPersonId = val;
+                              _personError = null;
+                            }),
+                    ),
+                  if (_personError != null) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      _personError!,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFFDC2626),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildLabel('Dispatch to Contact'),
-                      _buildDropdown(
-                        ['Select contact...', 'Acme Corp', 'Wayne Enterprises', 'Rahul Dev'],
-                        _selectedContact,
-                        (val) => setState(() => _selectedContact = val!),
+                      Expanded(
+                        flex: 3,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildLabel('Memo Label / Note *'),
+                            TextField(
+                              controller: _noteController,
+                              enabled: !_isSubmitting,
+                              onChanged: (_) {
+                                if (_noteError != null) {
+                                  setState(() => _noteError = null);
+                                }
+                              },
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.darkText,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'e.g. Follow up on advance',
+                                hintStyle: const TextStyle(
+                                  color: Colors.grey,
+                                  fontSize: 13,
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: _noteError != null
+                                        ? const Color(0xFFEF4444)
+                                        : AppColors.border,
+                                  ),
+                                ),
+                                isDense: true,
+                              ),
+                            ),
+                            if (_noteError != null) ...[
+                              const SizedBox(height: 5),
+                              Text(
+                                _noteError!,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: Color(0xFFDC2626),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 20),
-                      
-                      Row(
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildLabel('Claim Cap (₹) *'),
+                            TextField(
+                              controller: _amountController,
+                              enabled: !_isSubmitting,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              inputFormatters: [
+                                const CurrencyInputFormatter(
+                                  integerDigits: 12,
+                                  decimalDigits: 2,
+                                ),
+                                LengthLimitingTextInputFormatter(15),
+                              ],
+                              onChanged: (_) {
+                                if (_amountError != null) {
+                                  setState(() => _amountError = null);
+                                }
+                              },
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.darkText,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: '0.00',
+                                prefixText: '₹ ',
+                                hintStyle: const TextStyle(
+                                  color: Colors.grey,
+                                  fontSize: 13,
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: _amountError != null
+                                        ? const Color(0xFFEF4444)
+                                        : AppColors.border,
+                                  ),
+                                ),
+                                isDense: true,
+                              ),
+                            ),
+                            if (_amountError != null) ...[
+                              const SizedBox(height: 5),
+                              Text(
+                                _amountError!,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: Color(0xFFDC2626),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _buildLabel('Maturity / Due Date *'),
+                  InkWell(
+                    onTap: _isSubmitting
+                        ? null
+                        : () async {
+                            final picked = await showDatePicker(
+                              context: context,
+                              initialDate: _dueDate,
+                              firstDate: DateTime(2000),
+                              lastDate: DateTime(2100),
+                            );
+                            if (picked != null) {
+                              setState(() => _dueDate = picked);
+                            }
+                          },
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
                         children: [
                           Expanded(
-                            flex: 3,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _buildLabel('Reminder Title'),
-                                _buildTextField(_titleController, 'Reminder Title'),
-                              ],
+                            child: Text(
+                              _formatIsoDate(_dueDate),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.darkText,
+                              ),
                             ),
                           ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            flex: 2,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _buildLabel('Cap Value'),
-                                _buildTextField(
-                                  _capValueController,
-                                  '0.00',
-                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                  inputFormatters: [
-                                    const CurrencyInputFormatter(integerDigits: 12, decimalDigits: 2),
-                                    LengthLimitingTextInputFormatter(15),
-                                  ],
-                                ),
-                              ],
-                            ),
+                          const Icon(
+                            LucideIcons.calendar,
+                            size: 16,
+                            color: AppColors.secondaryText,
                           ),
                         ],
                       ),
-                      
-                      const SizedBox(height: 20),
-                      _buildLabel('Execution Maturity Date'),
-                      _buildDateField(_dateController, 'Select date...'),
-                      
-                      const SizedBox(height: 32),
-                      _buildActionButton('Commit Reminder Flow', AppColors.darkGreen),
-                    ],
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: (_isSubmitting || contacts.isEmpty)
+                          ? null
+                          : () => _submit(contacts),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF17633D),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: _isSubmitting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Dispatch Alert',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        );
+        ],
+      ),
+    );
+
+    if (widget.onClose != null) {
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: isMobile
+            ? EdgeInsets.zero
+            : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        alignment: isMobile ? Alignment.bottomCenter : Alignment.center,
+        child: panelContent,
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -129,182 +550,44 @@ class _ScheduleReturnReminderPanelState extends ConsumerState<ScheduleReturnRemi
         alignment: isMobile ? Alignment.bottomCenter : Alignment.center,
         child: isMacOS
             ? panelContent
-            : panelContent.animate().fadeIn(duration: 400.ms).scale(begin: const Offset(0.95, 0.95), end: const Offset(1.0, 1.0), duration: 400.ms),
+            : panelContent
+                  .animate()
+                  .fadeIn(duration: 300.ms)
+                  .scale(
+                    begin: const Offset(0.95, 0.95),
+                    end: const Offset(1.0, 1.0),
+                    duration: 300.ms,
+                  ),
       ),
-    );
-  }
-
-  Widget _buildDragHandle() {
-    return Align(
-      alignment: Alignment.topCenter,
-      child: Container(
-        width: 40,
-        height: 4,
-        margin: const EdgeInsets.only(top: 8, bottom: 4),
-        decoration: BoxDecoration(
-          color: Colors.grey.shade300,
-          borderRadius: BorderRadius.circular(2),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(String title) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 20, 
-              fontWeight: FontWeight.bold, 
-              color: Color(0xFF004D40),
-            ),
-          ),
-        ),
-        IconButton(
-          onPressed: () => ref.read(navigationProvider.notifier).setRoute(AppRoute.people),
-          icon: const Icon(LucideIcons.x, size: 18, color: AppColors.secondaryText),
-          style: IconButton.styleFrom(
-            backgroundColor: Colors.grey.shade100,
-            shape: const CircleBorder(),
-            padding: const EdgeInsets.all(8),
-          ),
-        ),
-      ],
     );
   }
 
   Widget _buildLabel(String text) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8, left: 4),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Text(
-        text.toUpperCase(),
-        style: TextStyle(
-          fontSize: 9, 
-          fontWeight: FontWeight.bold, 
-          color: Colors.grey.shade600, 
-          letterSpacing: 0.5,
+        text,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF334155),
         ),
       ),
     );
   }
 
-  Widget _buildDropdown(List<String> items, String value, ValueChanged<String?> onChanged) {
+  Widget _buildInfoBanner(String text) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: value,
-          items: items.map((String item) {
-            return DropdownMenuItem<String>(
-              value: item,
-              child: Text(item, style: const TextStyle(fontSize: 13, color: AppColors.darkText)),
-            );
-          }).toList(),
-          onChanged: onChanged,
-          icon: const Icon(LucideIcons.chevronDown, size: 16, color: AppColors.secondaryText),
-          isExpanded: true,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTextField(
-    TextEditingController controller,
-    String hint, {
-    TextInputType keyboardType = TextInputType.text,
-    List<TextInputFormatter>? inputFormatters,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: TextField(
-        controller: controller,
-        keyboardType: keyboardType,
-        inputFormatters: inputFormatters,
-        style: const TextStyle(fontSize: 13, color: AppColors.darkText),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: const TextStyle(color: Colors.grey, fontSize: 13),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          border: InputBorder.none,
-          isDense: true,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDateField(TextEditingController controller, String hint) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: TextField(
-        controller: controller,
-        readOnly: true,
-        onTap: () async {
-          final date = await showDatePicker(
-            context: context,
-            initialDate: DateTime.now(),
-            firstDate: DateTime(2000),
-            lastDate: DateTime(2100),
-          );
-          if (date != null) {
-            setState(() {
-              controller.text = '${date.day.toString().padLeft(2, '0')}-${date.month.toString().padLeft(2, '0')}-${date.year}';
-            });
-          }
-        },
-        style: const TextStyle(fontSize: 13, color: AppColors.darkText),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: const TextStyle(color: Colors.grey, fontSize: 13),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          border: InputBorder.none,
-          isDense: true,
-          suffixIcon: const Icon(LucideIcons.calendar, size: 16, color: AppColors.secondaryText),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildActionButton(String label, Color color) {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: () {
-          final val = double.tryParse(_capValueController.text.trim()) ?? 0.0;
-          if (val > kMaxAllowedAmount) {
-            AppSnackbar.show(
-              context,
-              'Cap Value cannot exceed $kMaxAllowedAmountText',
-              type: SnackType.warning,
-            );
-            return;
-          }
-          ref.read(navigationProvider.notifier).setRoute(AppRoute.people);
-        },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: color,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          elevation: 0,
-        ),
-        child: Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
       ),
     );
   }

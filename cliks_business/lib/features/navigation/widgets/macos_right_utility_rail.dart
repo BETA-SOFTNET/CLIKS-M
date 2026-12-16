@@ -18,11 +18,88 @@ class MacOSRightUtilityRail extends ConsumerStatefulWidget {
       _MacOSRightUtilityRailState();
 }
 
+class _RailToolSpec {
+  const _RailToolSpec({
+    required this.id,
+    required this.icon,
+    required this.tooltip,
+    required this.bgColor,
+    required this.iconColor,
+  });
+
+  final String id;
+  final IconData icon;
+  final String tooltip;
+  final Color bgColor;
+  final Color iconColor;
+}
+
 class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
   // Exact 7 tools per documentation:
   // 'beta', 'calendar', 'calculator', 'contacts', 'keyboard', 'notes', 'weather'
+  static const List<_RailToolSpec> _railToolSpecs = [
+    _RailToolSpec(
+      id: 'calendar',
+      icon: LucideIcons.calendar,
+      tooltip: 'Calendar',
+      bgColor: Color(0xFFFEF3C7),
+      iconColor: Color(0xFFD97706),
+    ),
+    _RailToolSpec(
+      id: 'calculator',
+      icon: LucideIcons.calculator,
+      tooltip: 'Calculator',
+      bgColor: Color(0xFFD1FAE5),
+      iconColor: Color(0xFF059669),
+    ),
+    _RailToolSpec(
+      id: 'contacts',
+      icon: LucideIcons.users,
+      tooltip: 'Contacts',
+      bgColor: Color(0xFFDBEAFE),
+      iconColor: Color(0xFF2563EB),
+    ),
+    _RailToolSpec(
+      id: 'keyboard',
+      icon: LucideIcons.keyboard,
+      tooltip: 'Keyboard',
+      bgColor: Color(0xFFF3E8FF),
+      iconColor: Color(0xFF7C3AED),
+    ),
+    _RailToolSpec(
+      id: 'notes',
+      icon: LucideIcons.squarePen,
+      tooltip: 'Notes',
+      bgColor: Color(0xFFFEF9C3),
+      iconColor: Color(0xFFCA8A04),
+    ),
+    _RailToolSpec(
+      id: 'weather',
+      icon: LucideIcons.cloudSun,
+      tooltip: 'Weather',
+      bgColor: Color(0xFFE0F2FE),
+      iconColor: Color(0xFF0284C7),
+    ),
+  ];
+
   String? _activeTool;
+  bool? _isEditingPins;
+  Set<String>? _pinnedTools;
   int _betaTab = 0; // 0 = FAVORITES, 1 = RECENT
+
+  static const Set<String> _defaultPinnedTools = {
+    'calendar',
+    'calculator',
+    'contacts',
+    'keyboard',
+    'notes',
+    'weather',
+  };
+
+  bool get _editingPins => _isEditingPins ?? false;
+
+  Set<String> get _activePinnedTools =>
+      _pinnedTools ??= Set<String>.from(_defaultPinnedTools);
   DateTime _selectedCalendarDate = DateTime.now();
 
   final TextEditingController _contactSearchController =
@@ -131,7 +208,7 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
   ) {
     final clean = fileName.trim().replaceAll(' ', '');
     return Image.asset(
-      'assets/icons_images_reference/$clean',
+      'assets/$clean',
       width: width,
       height: height,
       fit: fit,
@@ -140,7 +217,7 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
       colorBlendMode: color != null ? BlendMode.srcIn : null,
       errorBuilder: (ctx, err, stack) {
         return Image.asset(
-          'assets/$clean',
+          'assets/images/$clean',
           width: width,
           height: height,
           fit: fit,
@@ -149,7 +226,7 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
           colorBlendMode: color != null ? BlendMode.srcIn : null,
           errorBuilder: (ctx2, err2, stack2) {
             return Image.asset(
-              'assets/images/$clean',
+              'assets/icons_images_reference/$clean',
               width: width,
               height: height,
               fit: fit,
@@ -268,69 +345,119 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
 
               // 1. Beta Apps Button (HD Squircle Leaf)
               _buildBetaRailButton(),
+              if (_editingPins) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'EDIT PINS',
+                  style: TextStyle(
+                    fontSize: 8,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF64748B),
+                    letterSpacing: 0.4,
+                  ),
+                ),
+              ],
               const SizedBox(height: 10),
 
-              // 2. Calendar Button
-              _buildRailBoxBtn(
-                tool: 'calendar',
-                icon: LucideIcons.calendar,
-                tooltip: 'Calendar',
-                bgColor: const Color(0xFFFEF3C7),
-                iconColor: const Color(0xFFD97706),
+              // 2-7. Pinned Utility Tools + Add / Save Pins Control
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final spec in (_editingPins
+                          ? _railToolSpecs
+                          : _railToolSpecs.where(
+                              (t) => _activePinnedTools.contains(t.id),
+                            ))) ...[
+                        if (_editingPins)
+                          Builder(
+                            builder: (_) {
+                              final isPinned =
+                                  _activePinnedTools.contains(spec.id);
+                              return _buildRailBoxBtn(
+                                tool: spec.id,
+                                icon: spec.icon,
+                                tooltip: spec.tooltip,
+                                bgColor: isPinned
+                                    ? spec.bgColor
+                                    : const Color(0xFFF8FAFC),
+                                iconColor: isPinned
+                                    ? spec.iconColor
+                                    : const Color(0xFF94A3B8),
+                                border: Border.all(
+                                  color: isPinned
+                                      ? spec.iconColor
+                                      : const Color(0xFFE2E8F0),
+                                  width: isPinned ? 1.5 : 1,
+                                ),
+                                customTap: () => _toggleToolPin(spec.id),
+                              );
+                            },
+                          )
+                        else
+                          _buildRailBoxBtn(
+                            tool: spec.id,
+                            icon: spec.icon,
+                            tooltip: spec.tooltip,
+                            bgColor: spec.bgColor,
+                            iconColor: spec.iconColor,
+                          ),
+                        const SizedBox(height: 10),
+                      ],
+                      if (_editingPins)
+                        _buildRailActionBtn(
+                          icon: LucideIcons.check,
+                          tooltip: 'Save Pins',
+                          bgColor: const Color(0xFF10B981),
+                          iconColor: Colors.white,
+                          borderColor: const Color(0xFF10B981),
+                          onTap: () => setState(() => _isEditingPins = false),
+                        )
+                      else
+                        _buildRailActionBtn(
+                          icon: Icons.add,
+                          tooltip: 'Customize Pins',
+                          bgColor: Colors.white,
+                          iconColor: const Color(0xFF64748B),
+                          borderColor: const Color(0xFFE2E8F0),
+                          onTap: () => setState(() => _isEditingPins = true),
+                        ),
+                      const SizedBox(height: 8),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 10),
 
-              // 3. Calculator Button
-              _buildRailBoxBtn(
-                tool: 'calculator',
-                icon: LucideIcons.calculator,
-                tooltip: 'Calculator',
-                bgColor: const Color(0xFFD1FAE5),
-                iconColor: const Color(0xFF059669),
-              ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
 
-              // 4. Contacts Button
-              _buildRailBoxBtn(
-                tool: 'contacts',
-                icon: LucideIcons.users,
-                tooltip: 'Contacts',
-                bgColor: const Color(0xFFDBEAFE),
-                iconColor: const Color(0xFF2563EB),
-              ),
-              const SizedBox(height: 10),
-
-              // 5. On-Screen Keyboard Button (local only)
-              _buildRailBoxBtn(
-                tool: 'keyboard',
-                icon: LucideIcons.keyboard,
-                tooltip: 'Keyboard',
-                bgColor: const Color(0xFFF3E8FF),
-                iconColor: const Color(0xFF7C3AED),
-              ),
-              const SizedBox(height: 10),
-
-              // 6. Notes Button
-              _buildRailBoxBtn(
-                tool: 'notes',
+              // Bottom Edit Bit-Tools & Settings Icons
+              _buildRailActionBtn(
                 icon: LucideIcons.squarePen,
-                tooltip: 'Notes',
-                bgColor: const Color(0xFFFEF9C3),
-                iconColor: const Color(0xFFCA8A04),
+                tooltip: 'Edit Pins',
+                bgColor: _editingPins
+                    ? const Color(0xFFEFF6FF)
+                    : const Color(0xFFF8FAFC),
+                iconColor: _editingPins
+                    ? const Color(0xFF2563EB)
+                    : const Color(0xFF475569),
+                borderColor: _editingPins
+                    ? const Color(0xFF93C5FD)
+                    : const Color(0xFFE2E8F0),
+                onTap: () => setState(() => _isEditingPins = !_editingPins),
               ),
-              const SizedBox(height: 10),
-
-              // 7. Weather Button
-              _buildRailBoxBtn(
-                tool: 'weather',
-                icon: LucideIcons.cloudSun,
-                tooltip: 'Weather',
-                bgColor: const Color(0xFFE0F2FE),
-                iconColor: const Color(0xFF0284C7),
+              const SizedBox(height: 8),
+              _buildRailActionBtn(
+                icon: LucideIcons.slidersVertical,
+                tooltip: 'Settings',
+                bgColor: const Color(0xFFF8FAFC),
+                iconColor: const Color(0xFF475569),
+                borderColor: const Color(0xFFE2E8F0),
+                onTap: () => ref
+                    .read(navigationProvider.notifier)
+                    .setRoute(AppRoute.settings),
               ),
-
-              const Spacer(),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
             ],
           ),
         ),
@@ -345,7 +472,23 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
     double? height,
     BoxFit fit = BoxFit.contain,
   }) {
-    return _buildFallbackAsset('beta_logo.png', width, height, fit, null);
+    return Image.asset(
+      'assets/beta_logo.png',
+      width: width,
+      height: height,
+      fit: fit,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (ctx, err, stack) => const Center(
+        child: Text(
+          'B',
+          style: TextStyle(
+            color: Color(0xFF1D4ED8),
+            fontWeight: FontWeight.w900,
+            fontSize: 16,
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildBetaLogoHD({
@@ -353,13 +496,14 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
     double logoPadding = 4,
     bool isActive = false,
   }) {
+    final radius = size > 30 ? 10.0 : 7.0;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       width: size,
       height: size,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(size > 30 ? 10 : 7),
+        borderRadius: BorderRadius.circular(radius),
         border: Border.all(
           color: isActive ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
           width: isActive ? 1.8 : 1.0,
@@ -378,7 +522,7 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
       alignment: Alignment.center,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(size > 30 ? 6 : 4),
-        child: _buildBetaImageHD(),
+        child: _buildBetaImageHD(fit: BoxFit.contain),
       ),
     );
   }
@@ -391,7 +535,54 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
           onTap: () => _toggleTool('beta'),
-          child: _buildBetaLogoHD(size: 38, logoPadding: 5, isActive: isActive),
+          child: _buildBetaLogoHD(size: 38, logoPadding: 4, isActive: isActive),
+        ),
+      ),
+    );
+  }
+
+  void _toggleToolPin(String toolId) {
+    setState(() {
+      final pinned = _activePinnedTools;
+      if (pinned.contains(toolId)) {
+        if (pinned.length > 1) {
+          pinned.remove(toolId);
+          if (_activeTool == toolId) {
+            _activeTool = 'beta';
+          }
+        }
+      } else {
+        pinned.add(toolId);
+      }
+    });
+  }
+
+  Widget _buildRailActionBtn({
+    required IconData icon,
+    required String tooltip,
+    required Color bgColor,
+    required Color iconColor,
+    required Color borderColor,
+    required VoidCallback onTap,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: borderColor, width: 1),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, color: iconColor, size: 17),
+          ),
         ),
       ),
     );
@@ -719,8 +910,9 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
                         iconWidget: Container(
                           width: 46,
                           height: 46,
+                          clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: const Color(0xFFFEFCE8),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: const Color(0xFFE5E7EB)),
                             boxShadow: [
@@ -731,15 +923,20 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
                               ),
                             ],
                           ),
-                          alignment: Alignment.center,
-                          child: SizedBox(
-                            width: 26,
-                            height: 26,
-                            child: _buildLogoImage(
-                              'bit_tool_logo.png',
-                              width: 26,
-                              height: 26,
-                              fit: BoxFit.contain,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(11),
+                            child: Image.asset(
+                              'assets/images/bit_tool_icon.png',
+                              width: 46,
+                              height: 46,
+                              fit: BoxFit.cover,
+                              filterQuality: FilterQuality.high,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  const Icon(
+                                    LucideIcons.wrench,
+                                    color: Color(0xFFF59E0B),
+                                    size: 22,
+                                  ),
                             ),
                           ),
                         ),
@@ -765,10 +962,22 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
                             ],
                           ),
                           alignment: Alignment.center,
-                          child: const Icon(
-                            LucideIcons.shield,
-                            color: Color(0xFF374151),
-                            size: 22,
+                          child: SizedBox(
+                            width: 28,
+                            height: 28,
+                            child: Image.asset(
+                              'assets/images/b2auth_logo.png',
+                              width: 28,
+                              height: 28,
+                              fit: BoxFit.contain,
+                              filterQuality: FilterQuality.high,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  const Icon(
+                                    LucideIcons.shield,
+                                    color: Color(0xFF374151),
+                                    size: 22,
+                                  ),
+                            ),
                           ),
                         ),
                         onTap: () {
@@ -2369,9 +2578,9 @@ class _MacOSRightUtilityRailState extends ConsumerState<MacOSRightUtilityRail> {
                                             child: Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                horizontal: 5,
-                                                vertical: 1.5,
-                                              ),
+                                                    horizontal: 5,
+                                                    vertical: 1.5,
+                                                  ),
                                               decoration: BoxDecoration(
                                                 color: Colors.white.withValues(
                                                   alpha: 0.78,

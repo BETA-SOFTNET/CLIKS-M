@@ -76,4 +76,6 @@ flutter:
     - assets/beta_logo.png
     - assets/beta_logo.jpg
     - assets/icons_images_reference/
+    - assets/images/b2auth_logo.png
+    - assets/images/bit_tools_icon.png
     - assets/images/pld_rocket.webp

@@ -13,31 +13,12 @@ class PlannerPage extends StatefulWidget {
 }
 
 class _PlannerPageState extends State<PlannerPage> {
-  int _activeFilter = 0; // 0: All, 1: Send, 2: Receive
+  int _activeTab = 0; // 0: Payment Planner, 1: My Plans
+  int _activeFilter = 0; // 0: All, 1: Send, 2: Received
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
-  // State List of Scheduled Payments matching screenshot defaults
-  final List<Map<String, dynamic>> _schedules = [
-    {
-      'id': 'sched_1',
-      'name': 'rahul',
-      'amount': 1000.0,
-      'isSend': false, // TO RECEIVE
-      'date': '8/7/2026',
-      'status': 'PENDING',
-      'description': 'Freelance settlement',
-    },
-    {
-      'id': 'sched_2',
-      'name': 'Ravi',
-      'amount': 5000.0,
-      'isSend': true, // TO SEND
-      'date': '8/7/2026',
-      'status': 'PENDING',
-      'description': 'Vendor invoice payment',
-    },
-  ];
+  final List<Map<String, dynamic>> _schedules = [];
 
   @override
   void dispose() {
@@ -81,63 +62,456 @@ class _PlannerPageState extends State<PlannerPage> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isMobile = screenWidth < 950;
-    final paddingVal = isMobile ? 16.0 : 32.0;
-
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FB),
-      floatingActionButton: isMobile
-          ? Padding(
-              padding: const EdgeInsets.only(bottom: 130),
-              child: FloatingActionButton.extended(
-                onPressed: _openScheduleDialog,
-                backgroundColor: const Color(0xFF166534),
-                foregroundColor: Colors.white,
-                elevation: 4,
-                icon: const Icon(LucideIcons.plus, size: 18),
-                label: const Text(
-                  'Schedule',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+      backgroundColor: const Color(0xFFF7FAF8),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isMobile = constraints.maxWidth < 800;
+          final hPad = isMobile ? 16.0 : 24.0;
+          final availableWidth = constraints.maxWidth - (hPad * 2);
+
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(hPad, isMobile ? 16 : 20, hPad, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildPlannerHeader(isMobile),
+                const SizedBox(height: 14),
+                _buildTopTabToggle(),
+                const SizedBox(height: 16),
+                if (_activeTab == 0) ...[
+                  _buildKpiSummaryGrid(availableWidth),
+                  const SizedBox(height: 18),
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(isMobile ? 16 : 20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFE5ECE7)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildFilterAndSearchBar(isMobile),
+                        const SizedBox(height: 18),
+                        if (_filteredSchedules.isEmpty)
+                          _buildEmptyStateCard(context, isMobile)
+                        else
+                          _buildSchedulesList(context, isMobile),
+                      ],
+                    ),
+                  ),
+                ] else
+                  _buildMyPlansEmptyCard(),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildPlannerHeader(bool isMobile) {
+    final titleSection = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: const Color(0xFF17633D),
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: const Icon(
+            LucideIcons.calendar,
+            color: Colors.white,
+            size: 19,
+          ),
+        ),
+        const SizedBox(width: 12),
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Planner',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF07543D),
+                  letterSpacing: -0.3,
+                  height: 1.15,
                 ),
               ),
-            )
-          : null,
-      body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          paddingVal,
-          20,
-          paddingVal,
-          isMobile ? 90 : 32,
+              SizedBox(height: 4),
+              Text(
+                'Schedule and manage upcoming transfers and collections with ease.',
+                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              ),
+            ],
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      ],
+    );
+
+    final actionButton = ElevatedButton.icon(
+      onPressed: _openScheduleDialog,
+      icon: const Icon(LucideIcons.plus, size: 15),
+      label: const Text(
+        'Schedule Payment',
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xFF17633D),
+        foregroundColor: Colors.white,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+
+    if (isMobile) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [titleSection, const SizedBox(height: 12), actionButton],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(child: titleSection),
+        const SizedBox(width: 16),
+        actionButton,
+      ],
+    );
+  }
+
+  Widget _buildTopTabToggle() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE5ECE7)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildTopTabItem(
+            label: 'Payment Planner',
+            selected: _activeTab == 0,
+            onTap: () => setState(() => _activeTab = 0),
+          ),
+          const SizedBox(width: 4),
+          _buildTopTabItem(
+            label: 'My Plans',
+            selected: _activeTab == 1,
+            onTap: () => setState(() => _activeTab = 1),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopTabItem({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFF17633D) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            color: selected ? Colors.white : const Color(0xFF475569),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildKpiSummaryGrid(double availableWidth) {
+    final stats = <(String, String, IconData, Color, Color)>[
+      (
+        'TOTAL SCHEDULED',
+        '$_totalScheduled',
+        LucideIcons.calendar,
+        const Color(0xFF17633D),
+        const Color(0xFFE8F7EE),
+      ),
+      (
+        'TOTAL SENDED',
+        '₹${_fmt(_totalToSend)}',
+        LucideIcons.arrowUpRight,
+        const Color(0xFFEF4444),
+        const Color(0xFFFEECEE),
+      ),
+      (
+        'TOTAL RECEIVED',
+        '₹${_fmt(_totalToReceive)}',
+        LucideIcons.arrowDownRight,
+        const Color(0xFF16A34A),
+        const Color(0xFFDCFCE7),
+      ),
+      (
+        'PENDING TASK',
+        '$_pendingTasks',
+        LucideIcons.clock,
+        const Color(0xFFD97706),
+        const Color(0xFFFEF3C7),
+      ),
+    ];
+
+    final columns = availableWidth >= 960
+        ? 4
+        : availableWidth >= 500
+        ? 2
+        : 1;
+    final cardWidth = (availableWidth - (columns - 1) * 14) / columns;
+
+    return Wrap(
+      spacing: 14,
+      runSpacing: 12,
+      children: stats
+          .map(
+            (s) => Container(
+              width: cardWidth,
+              constraints: const BoxConstraints(minHeight: 78),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE5ECE7)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.$1,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          s.$2,
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: s.$5,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(s.$3, size: 18, color: s.$4),
+                  ),
+                ],
+              ),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  Widget _buildFilterAndSearchBar(bool isMobile) {
+    final allCount = _schedules.length;
+    final sendCount = _schedules.where((s) => s['isSend'] == true).length;
+    final receiveCount = _schedules.where((s) => s['isSend'] == false).length;
+
+    final filterStrip = Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F6F3),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _buildHeroSummary(
-              context,
-              isMobile,
-            ).animate().fadeIn(duration: 400.ms).slideY(begin: -0.05, end: 0),
-            const SizedBox(height: 24),
-
-            // Tabs and Search Row
-            _buildTabsAndSearchRow(
-              isMobile,
-            ).animate().fadeIn(duration: 400.ms, delay: 100.ms),
-            const SizedBox(height: 20),
-
-            // Scheduled Payment Cards List / Empty State
-            if (_filteredSchedules.isEmpty)
-              _buildEmptyStateCard(
-                context,
-                isMobile,
-              ).animate().fadeIn(duration: 450.ms)
-            else
-              _buildSchedulesList(
-                context,
-                isMobile,
-              ).animate().fadeIn(duration: 500.ms),
+            _buildFilterChip(
+              index: 0,
+              label: 'All',
+              count: allCount,
+              icon: LucideIcons.filter,
+              iconColor: const Color(0xFF17633D),
+              badgeBg: const Color(0xFFE8F7EE),
+              badgeText: const Color(0xFF17633D),
+            ),
+            const SizedBox(width: 4),
+            _buildFilterChip(
+              index: 1,
+              label: 'Send',
+              count: sendCount,
+              icon: LucideIcons.arrowUpRight,
+              iconColor: const Color(0xFFEF4444),
+              badgeBg: const Color(0xFFFEE2E2),
+              badgeText: const Color(0xFFDC2626),
+            ),
+            const SizedBox(width: 4),
+            _buildFilterChip(
+              index: 2,
+              label: 'Received',
+              count: receiveCount,
+              icon: LucideIcons.arrowDownRight,
+              iconColor: const Color(0xFF16A34A),
+              badgeBg: const Color(0xFFDCFCE7),
+              badgeText: const Color(0xFF16A34A),
+            ),
           ],
         ),
+      ),
+    );
+
+    final searchBox = SizedBox(
+      width: isMobile ? double.infinity : 230,
+      height: 38,
+      child: TextField(
+        controller: _searchController,
+        onChanged: (val) => setState(() => _searchQuery = val),
+        style: const TextStyle(fontSize: 12.5),
+        decoration: InputDecoration(
+          hintText: 'Search schedules...',
+          hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+          prefixIcon: const Icon(
+            LucideIcons.search,
+            size: 15,
+            color: Color(0xFF94A3B8),
+          ),
+          filled: true,
+          fillColor: Colors.white,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 10,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+        ),
+      ),
+    );
+
+    if (isMobile) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [filterStrip, const SizedBox(height: 12), searchBox],
+      );
+    }
+
+    return Row(children: [filterStrip, const Spacer(), searchBox]);
+  }
+
+  Widget _buildFilterChip({
+    required int index,
+    required String label,
+    required int count,
+    required IconData icon,
+    required Color iconColor,
+    required Color badgeBg,
+    required Color badgeText,
+  }) {
+    final selected = _activeFilter == index;
+    return InkWell(
+      onTap: () => setState(() => _activeFilter = index),
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFF17633D) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: selected ? Colors.white : iconColor),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: selected ? Colors.white : const Color(0xFF475569),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(
+                color: selected
+                    ? Colors.white.withValues(alpha: 0.22)
+                    : badgeBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? Colors.white : badgeText,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMyPlansEmptyCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 64),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5ECE7)),
+      ),
+      child: const Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(LucideIcons.calendar, color: Color(0xFFCBD5E1), size: 34),
+          SizedBox(height: 12),
+          Text(
+            'No active plans found.',
+            style: TextStyle(
+              color: Color(0xFF94A3B8),
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1223,40 +1597,22 @@ class _PlannerPageState extends State<PlannerPage> {
   Widget _buildEmptyStateCard(BuildContext context, bool isMobile) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(isMobile ? 24 : 40),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.tableBorder),
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 20 : 32,
+        vertical: 56,
       ),
-      child: Column(
+      child: const Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(
-              color: AppColors.hoverBackground,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              LucideIcons.calendar,
-              color: AppColors.secondaryText,
-              size: 36,
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'No Scheduled Payments Found',
+          Icon(LucideIcons.calendar, color: Color(0xFFCBD5E1), size: 34),
+          SizedBox(height: 12),
+          Text(
+            'No scheduled payments found.',
             style: TextStyle(
-              color: AppColors.darkText,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
+              color: Color(0xFF94A3B8),
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
             ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Click + Schedule below to create your first scheduled transfer.',
-            style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
           ),
         ],
       ),

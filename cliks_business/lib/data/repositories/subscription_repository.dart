@@ -108,8 +108,10 @@ class SubscriptionRepository {
   }
 
   /// 6.1 Get Active Subscription (External API or Authoritative Cache)
-  /// GET https://cliks.beta-softnet.com/api/v1/business/subscription/{userEmail}
-  static Future<Map<String, dynamic>?> getBusinessSubscription(String userEmail) async {
+  /// GET https://api.cliksbusiness.com/api/v1/business/subscription/{userEmail}
+  static Future<Map<String, dynamic>?> getBusinessSubscription(
+    String userEmail,
+  ) async {
     final cleanEmail = userEmail.trim().toLowerCase();
     if (cleanEmail.isEmpty) return null;
 
@@ -119,7 +121,9 @@ class SubscriptionRepository {
     }
 
     try {
-      final uri = Uri.parse('https://cliks.beta-softnet.com/api/v1/business/subscription/$cleanEmail');
+      final uri = Uri.parse(
+        'https://api.cliksbusiness.com/api/v1/business/subscription/$cleanEmail',
+      );
       final res = await http.get(uri).timeout(const Duration(seconds: 10));
       if (res.statusCode >= 200 && res.statusCode < 300) {
         final decoded = jsonDecode(res.body);
@@ -135,4 +139,3 @@ class SubscriptionRepository {
     return null;
   }
 }
-

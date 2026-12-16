@@ -292,5 +292,49 @@ void main() {
         tester.view.resetDevicePixelRatio();
       }
     });
+
+    testWidgets('Desktop TopNavBar expanded search fits cleanly between brand and actions without overlap',
+        (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      tester.view.physicalSize = const Size(1120, 800);
+      tester.view.devicePixelRatio = 1.0;
+
+      try {
+        await tester.pumpWidget(
+          const ProviderScope(
+            child: MaterialApp(
+              home: ShellLayout(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final searchIconBtn = find.byTooltip('Search');
+        expect(searchIconBtn, findsOneWidget);
+        await tester.tap(searchIconBtn);
+        await tester.pumpAndSettle();
+
+        final searchFieldFinder =
+            find.byKey(const ValueKey('desktop-global-search-field'));
+        expect(searchFieldFinder, findsOneWidget);
+
+        final searchField = tester.widget<TextField>(searchFieldFinder);
+        expect(searchField.decoration?.filled, isFalse);
+
+        // Books | Payments | Social stay visible and do not overlap the search bar
+        final socialRect = tester.getRect(find.text('Social'));
+        final searchRect = tester.getRect(searchFieldFinder);
+        final bellRect = tester.getRect(find.byIcon(LucideIcons.bell));
+        expect(find.text('Books'), findsWidgets);
+        expect(find.text('Payments'), findsWidgets);
+        expect(searchRect.left, greaterThanOrEqualTo(socialRect.right));
+        expect(searchRect.right, lessThanOrEqualTo(bellRect.left));
+        expect(tester.takeException(), isNull);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      }
+    });
   });
 }

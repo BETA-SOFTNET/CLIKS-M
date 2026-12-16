@@ -2,13 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'api_exception.dart';
 import 'token_service.dart';
 
 /// Central HTTP Client for all BNX Mail & Cliks Business API calls.
-/// 
+///
 /// Communicates with:
 /// - Real live BNX API: https://api.bnxmail.com
 /// - Local developer backend: http://localhost:8080 (auto-detected when active)
@@ -16,7 +17,13 @@ import 'token_service.dart';
 ///   and resilient fallback when offline.
 class ApiClient {
   static const String _defaultRemoteBase = 'https://api.bnxmail.com';
+  static const String _defaultCliksPaymentsBase =
+      'https://api.cliksbusiness.com/api/v1';
+  static const String _envCliksApiUrl = String.fromEnvironment('CLIKS_API_URL');
+  static const String _envApiBaseUrl = String.fromEnvironment('API_BASE_URL');
+
   static String _activeBaseUrl = _defaultRemoteBase;
+  static String? _cliksPaymentsBaseOverride;
   static bool? _isLocalRunning;
   static DateTime? _lastLocalCheck;
 
@@ -24,6 +31,56 @@ class ApiClient {
 
   static void setBaseUrl(String url) {
     _activeBaseUrl = url.replaceAll(RegExp(r'/+$'), '');
+  }
+
+  /// Sets an optional override for the Cliks Business API base URL (e.g. in tests).
+  static void setCliksPaymentsBaseUrl(String? url) {
+    if (url == null || url.trim().isEmpty) {
+      _cliksPaymentsBaseOverride = null;
+    } else {
+      _cliksPaymentsBaseOverride = url.trim().replaceAll(RegExp(r'/+$'), '');
+    }
+  }
+
+  /// Resolves the Cliks Business API base URL from runtime override,
+  /// `--dart-define=CLIKS_API_URL` / `API_BASE_URL`, or the project's
+  /// existing Cliks Business backend host without duplicating `/api/v1`.
+  static String resolveCliksPaymentsBaseUrl() {
+    final candidate =
+        (_cliksPaymentsBaseOverride != null &&
+            _cliksPaymentsBaseOverride!.isNotEmpty)
+        ? _cliksPaymentsBaseOverride!
+        : (_envCliksApiUrl.trim().isNotEmpty
+              ? _envCliksApiUrl.trim()
+              : (_envApiBaseUrl.trim().isNotEmpty
+                    ? _envApiBaseUrl.trim()
+                    : _defaultCliksPaymentsBase));
+    return candidate.replaceAll(RegExp(r'/+$'), '');
+  }
+
+  /// Builds a URI under [resolveCliksPaymentsBaseUrl] without duplicating `/api/v1`.
+  static Uri buildCliksPaymentsUri(
+    String path, {
+    String? baseUrlOverride,
+    Map<String, String>? queryParams,
+  }) {
+    final rawBase =
+        (baseUrlOverride != null && baseUrlOverride.trim().isNotEmpty)
+        ? baseUrlOverride.trim().replaceAll(RegExp(r'/+$'), '')
+        : resolveCliksPaymentsBaseUrl();
+    var normalizedPath = path.trim();
+    if (!normalizedPath.startsWith('/')) {
+      normalizedPath = '/$normalizedPath';
+    }
+    if (rawBase.endsWith('/api/v1') && normalizedPath.startsWith('/api/v1/')) {
+      normalizedPath = normalizedPath.substring('/api/v1'.length);
+    } else if (rawBase.endsWith('/api/v1') && normalizedPath == '/api/v1') {
+      normalizedPath = '';
+    }
+    final uri = Uri.parse('$rawBase$normalizedPath');
+    return queryParams == null || queryParams.isEmpty
+        ? uri
+        : uri.replace(queryParameters: queryParams);
   }
 
   static const Duration _timeout = Duration(seconds: 15);
@@ -43,10 +100,7 @@ class ApiClient {
   ];
 
   static final List<Map<String, dynamic>> _blockedContacts = [
-    {
-      'email': 'spam@promotions-feed.com',
-      'blockedAt': '2026-02-10T14:30:00Z',
-    },
+    {'email': 'spam@promotions-feed.com', 'blockedAt': '2026-02-10T14:30:00Z'},
   ];
 
   static final List<Map<String, dynamic>> _sessions = [
@@ -81,7 +135,8 @@ class ApiClient {
     {
       'id': 'sig_1',
       'name': 'Default Business Signature',
-      'content': 'Warm Regards,\nRavi Kumar C\nExecutive Director | Cliks Business',
+      'content':
+          'Warm Regards,\nRavi Kumar C\nExecutive Director | Cliks Business',
       'isDefault': true,
     },
   ];
@@ -89,12 +144,14 @@ class ApiClient {
   /// Resolves the base URL, checking local backend port 8080 first if active,
   /// otherwise using the production BNX API.
   static Future<String> _resolveBaseUrl() async {
-    if (_activeBaseUrl != _defaultRemoteBase && _activeBaseUrl != 'http://localhost:8080') {
+    if (_activeBaseUrl != _defaultRemoteBase &&
+        _activeBaseUrl != 'http://localhost:8080') {
       return _activeBaseUrl;
     }
 
     final now = DateTime.now();
-    if (_lastLocalCheck == null || now.difference(_lastLocalCheck!).inSeconds > 30) {
+    if (_lastLocalCheck == null ||
+        now.difference(_lastLocalCheck!).inSeconds > 30) {
       _lastLocalCheck = now;
       try {
         final r = await http
@@ -146,7 +203,8 @@ class ApiClient {
 
   static ApiException _toException(http.Response r) {
     final body = _parseBody(r);
-    final msg = body['message']?.toString() ??
+    final msg =
+        body['message']?.toString() ??
         body['error']?.toString() ??
         (body['data'] is Map ? body['data']['message']?.toString() : null) ??
         'Request failed (${r.statusCode})';
@@ -189,6 +247,213 @@ class ApiClient {
       }
     } catch (_) {}
     return false;
+  }
+
+  /// Refreshes the active session access token using the stored refresh token.
+  static Future<bool> refreshSession() => _tryRefresh();
+
+  /// Executes an authenticated JSON request against the Cliks Business API
+  /// without falling back to offline mocks or retrying ambiguous timeouts.
+  static Future<Map<String, dynamic>> requestCliksJson({
+    required String method,
+    required String path,
+    Map<String, dynamic>? body,
+    Map<String, String>? queryParams,
+    String? baseUrlOverride,
+    http.Client? httpClient,
+    Future<String?> Function()? tokenReader,
+    Future<bool> Function()? refreshHandler,
+    Duration timeout = _timeout,
+  }) async {
+    final uri = buildCliksPaymentsUri(
+      path,
+      baseUrlOverride: baseUrlOverride,
+      queryParams: queryParams,
+    );
+    final client = httpClient ?? http.Client();
+    final ownsClient = httpClient == null;
+    final readToken = tokenReader ?? TokenService.getAccessToken;
+    final doRefresh = refreshHandler ?? _tryRefresh;
+
+    Future<Map<String, String>> headersWithToken() async {
+      final token = (await readToken())?.trim();
+      if (token == null || token.isEmpty) {
+        throw const ApiException(
+          statusCode: 401,
+          message: 'Authentication required. Please sign in again.',
+        );
+      }
+      return <String, String>{
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      };
+    }
+
+    final encodedBody = body != null ? json.encode(body) : null;
+
+    Future<http.Response> sendOnce(Map<String, String> headers) {
+      switch (method.toUpperCase()) {
+        case 'GET':
+          return client.get(uri, headers: headers).timeout(timeout);
+        case 'POST':
+          return client
+              .post(uri, headers: headers, body: encodedBody)
+              .timeout(timeout);
+        case 'PUT':
+          return client
+              .put(uri, headers: headers, body: encodedBody)
+              .timeout(timeout);
+        case 'PATCH':
+          return client
+              .patch(uri, headers: headers, body: encodedBody)
+              .timeout(timeout);
+        case 'DELETE':
+          return client.delete(uri, headers: headers).timeout(timeout);
+        default:
+          throw ApiException(
+            statusCode: 400,
+            message: 'Unsupported HTTP method: $method',
+          );
+      }
+    }
+
+    try {
+      var headers = await headersWithToken();
+      if (kDebugMode) {
+        debugPrint('[CLIKS API] ${method.toUpperCase()} $uri');
+      }
+      http.Response response;
+      try {
+        response = await sendOnce(headers);
+        if (kDebugMode) {
+          debugPrint(
+            '[CLIKS API] ${method.toUpperCase()} $uri -> ${response.statusCode}',
+          );
+        }
+      } on TimeoutException {
+        throw const ApiException(
+          statusCode: 408,
+          message:
+              'Request timed out. Please verify the status before trying again.',
+        );
+      } on SocketException {
+        throw const ApiException(
+          statusCode: 503,
+          message: 'Network unavailable. Could not reach Cliks server.',
+        );
+      } on http.ClientException catch (e) {
+        throw ApiException(
+          statusCode: 503,
+          message: e.message.isNotEmpty
+              ? e.message
+              : 'Network request failed. Please try again.',
+        );
+      }
+
+      if (response.statusCode == 401) {
+        final refreshed = await doRefresh();
+        if (refreshed) {
+          headers = await headersWithToken();
+          try {
+            response = await sendOnce(headers);
+          } on TimeoutException {
+            throw const ApiException(
+              statusCode: 408,
+              message:
+                  'Request timed out after refreshing session. Please verify status before retrying.',
+            );
+          } on SocketException {
+            throw const ApiException(
+              statusCode: 503,
+              message: 'Network unavailable. Could not reach Cliks server.',
+            );
+          }
+        }
+      }
+
+      final trimmed = response.body.trim();
+      Map<String, dynamic> decodedMap;
+      if (trimmed.isEmpty) {
+        decodedMap = <String, dynamic>{
+          'success': response.statusCode >= 200 && response.statusCode < 300,
+        };
+      } else {
+        dynamic decoded;
+        try {
+          decoded = json.decode(trimmed);
+        } catch (_) {
+          if (response.statusCode >= 200 && response.statusCode < 300) {
+            throw const ApiException(
+              statusCode: 502,
+              message: 'Invalid response format from server.',
+            );
+          }
+          throw ApiException(
+            statusCode: response.statusCode,
+            message: 'Request failed (${response.statusCode})',
+          );
+        }
+        if (decoded is Map<String, dynamic>) {
+          decodedMap = decoded;
+        } else if (decoded is Map) {
+          decodedMap = Map<String, dynamic>.from(decoded);
+        } else {
+          throw const ApiException(
+            statusCode: 502,
+            message: 'Unexpected response payload from server.',
+          );
+        }
+      }
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final msg =
+            _extractErrorMessage(decodedMap) ??
+            'Request failed (${response.statusCode})';
+        throw ApiException(
+          statusCode: response.statusCode,
+          message: msg,
+          responseBody: decodedMap,
+        );
+      }
+
+      if (decodedMap['success'] == false) {
+        final msg =
+            _extractErrorMessage(decodedMap) ??
+            'Operation was rejected by the server.';
+        throw ApiException(
+          statusCode: response.statusCode,
+          message: msg,
+          responseBody: decodedMap,
+        );
+      }
+
+      return decodedMap;
+    } finally {
+      if (ownsClient) {
+        client.close();
+      }
+    }
+  }
+
+  static String? _extractErrorMessage(Map<String, dynamic> body) {
+    final errObj = body['error'];
+    if (errObj is Map && errObj['message'] != null) {
+      final msg = errObj['message'].toString().trim();
+      if (msg.isNotEmpty) return msg;
+    }
+    final direct = body['message'] ?? body['error'] ?? body['msg'];
+    if (direct != null && direct.toString().trim().isNotEmpty) {
+      return direct.toString().trim();
+    }
+    final data = body['data'];
+    if (data is Map) {
+      final nested = data['message'] ?? data['error'];
+      if (nested != null && nested.toString().trim().isNotEmpty) {
+        return nested.toString().trim();
+      }
+    }
+    return null;
   }
 
   // ── Public HTTP Methods ───────────────────────────────────────────────────
@@ -265,7 +530,9 @@ class ApiClient {
       r = await http
           .post(uri, headers: headers, body: encodedBody)
           .timeout(_timeout);
-      print('[API RESPONSE] POST $uri | Status: ${r.statusCode} | Body: ${r.body}');
+      print(
+        '[API RESPONSE] POST $uri | Status: ${r.statusCode} | Body: ${r.body}',
+      );
     } on SocketException catch (_) {
       return await _postMockResponse(path, body, queryParams);
     } on TimeoutException catch (_) {
@@ -279,7 +546,9 @@ class ApiClient {
       if (refreshed) {
         final retryHeaders = await _buildHeaders(auth: true);
         try {
-          r = await http.post(uri, headers: retryHeaders, body: encodedBody).timeout(_timeout);
+          r = await http
+              .post(uri, headers: retryHeaders, body: encodedBody)
+              .timeout(_timeout);
         } catch (_) {}
       }
     }
@@ -333,7 +602,9 @@ class ApiClient {
       if (refreshed) {
         final retryHeaders = await _buildHeaders(auth: true);
         try {
-          r = await http.put(uri, headers: retryHeaders, body: encodedBody).timeout(_timeout);
+          r = await http
+              .put(uri, headers: retryHeaders, body: encodedBody)
+              .timeout(_timeout);
         } catch (_) {}
       }
     }
@@ -387,7 +658,9 @@ class ApiClient {
       if (refreshed) {
         final retryHeaders = await _buildHeaders(auth: true);
         try {
-          r = await http.patch(uri, headers: retryHeaders, body: encodedBody).timeout(_timeout);
+          r = await http
+              .patch(uri, headers: retryHeaders, body: encodedBody)
+              .timeout(_timeout);
         } catch (_) {}
       }
     }
@@ -468,7 +741,8 @@ class ApiClient {
       final request = http.MultipartRequest('POST', uri);
       request.headers.addAll(headers);
 
-      final resolvedFilename = filename ??
+      final resolvedFilename =
+          filename ??
           (filePath != null && filePath.contains('.')
               ? filePath.split(Platform.pathSeparator).last
               : 'avatar.png');
@@ -476,36 +750,47 @@ class ApiClient {
       final mediaType = MediaType('image', ext == 'png' ? 'png' : 'jpeg');
 
       if (bytes != null && bytes.isNotEmpty) {
-        request.files.add(http.MultipartFile.fromBytes(
-          'file',
-          bytes,
-          filename: resolvedFilename,
-          contentType: mediaType,
-        ));
-      } else if (filePath != null && filePath.isNotEmpty) {
-        if (filePath.startsWith('data:image/') || filePath.contains(';base64,')) {
-          final commaIndex = filePath.indexOf(',');
-          final base64Str = commaIndex != -1 ? filePath.substring(commaIndex + 1) : filePath;
-          request.files.add(http.MultipartFile.fromBytes(
+        request.files.add(
+          http.MultipartFile.fromBytes(
             'file',
-            base64Decode(base64Str.trim()),
+            bytes,
             filename: resolvedFilename,
             contentType: mediaType,
-          ));
+          ),
+        );
+      } else if (filePath != null && filePath.isNotEmpty) {
+        if (filePath.startsWith('data:image/') ||
+            filePath.contains(';base64,')) {
+          final commaIndex = filePath.indexOf(',');
+          final base64Str = commaIndex != -1
+              ? filePath.substring(commaIndex + 1)
+              : filePath;
+          request.files.add(
+            http.MultipartFile.fromBytes(
+              'file',
+              base64Decode(base64Str.trim()),
+              filename: resolvedFilename,
+              contentType: mediaType,
+            ),
+          );
         } else {
           final file = File(filePath);
           if (file.existsSync()) {
-            request.files.add(await http.MultipartFile.fromPath(
-              'file',
-              filePath,
-              filename: resolvedFilename,
-              contentType: mediaType,
-            ));
+            request.files.add(
+              await http.MultipartFile.fromPath(
+                'file',
+                filePath,
+                filename: resolvedFilename,
+                contentType: mediaType,
+              ),
+            );
           }
         }
       }
 
-      final streamedResponse = await request.send().timeout(const Duration(seconds: 30));
+      final streamedResponse = await request.send().timeout(
+        const Duration(seconds: 30),
+      );
       final response = await http.Response.fromStream(streamedResponse);
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return _parseBody(response);
@@ -520,10 +805,7 @@ class ApiClient {
       await TokenService.saveUserAvatar(email, base64Str);
       return {
         'success': true,
-        'data': {
-          'avatarUrl': base64Str,
-          'profilePictureUrl': base64Str,
-        },
+        'data': {'avatarUrl': base64Str, 'profilePictureUrl': base64Str},
       };
     }
     return {'success': true};
@@ -531,9 +813,13 @@ class ApiClient {
 
   // ── Offline / Fallback Mock Stores ─────────────────────────────────────────
 
-  static Future<dynamic> _getMockResponse(String path, Map<String, String>? queryParams) async {
+  static Future<dynamic> _getMockResponse(
+    String path,
+    Map<String, String>? queryParams,
+  ) async {
     final activeEmail = await TokenService.getUserEmail() ?? '';
-    final activeName = await TokenService.getUserName() ??
+    final activeName =
+        await TokenService.getUserName() ??
         (activeEmail.isNotEmpty ? activeEmail.split('@').first : 'User');
     final activeSettings = activeEmail.isNotEmpty
         ? await TokenService.getUserSettings(activeEmail) ?? {}
@@ -544,14 +830,16 @@ class ApiClient {
 
     if (path.contains('/emails/check-handle')) {
       final handle = queryParams?['handle'] ?? 'user';
-      final isAvailable = !handle.contains('admin') && !handle.contains('support');
+      final isAvailable =
+          !handle.contains('admin') && !handle.contains('support');
       return {
         'success': true,
         'data': {'available': isAvailable, 'handle': handle},
       };
     }
 
-    if (path.contains('/username-suggestions') || path.contains('/emails/suggestions')) {
+    if (path.contains('/username-suggestions') ||
+        path.contains('/emails/suggestions')) {
       final first = (queryParams?['firstName'] ?? 'user').toLowerCase();
       final last = (queryParams?['lastName'] ?? 'cliks').toLowerCase();
       final base7 = (first + last).padRight(7, 'x').substring(0, 7);
@@ -568,14 +856,12 @@ class ApiClient {
     if (path.contains('/business/status')) {
       return {
         'success': true,
-        'data': {
-          'isCompleted': false,
-          'shouldShowOnboarding': true,
-        },
+        'data': {'isCompleted': false, 'shouldShowOnboarding': true},
       };
     }
 
-    if (path.contains('/business/gstin-lookup') || path.contains('/auth/fetch-gstins')) {
+    if (path.contains('/business/gstin-lookup') ||
+        path.contains('/auth/fetch-gstins')) {
       final pan = queryParams?['pan'] ?? 'AAACB1234K';
       return {
         'success': true,
@@ -603,12 +889,19 @@ class ApiClient {
     if (path.contains('/users/me') ||
         path.contains('/users/settings') ||
         path.contains('/users/profile')) {
-      final firstName = activeSettings['firstName'] ??
+      final firstName =
+          activeSettings['firstName'] ??
           (activeName.contains(' ') ? activeName.split(' ').first : activeName);
-      final lastName = activeSettings['lastName'] ??
-          (activeName.contains(' ') ? activeName.split(' ').sublist(1).join(' ') : '');
-      final username = activeSettings['username'] ??
-          (activeEmail.contains('@') ? activeEmail.split('@').first : activeEmail);
+      final lastName =
+          activeSettings['lastName'] ??
+          (activeName.contains(' ')
+              ? activeName.split(' ').sublist(1).join(' ')
+              : '');
+      final username =
+          activeSettings['username'] ??
+          (activeEmail.contains('@')
+              ? activeEmail.split('@').first
+              : activeEmail);
 
       return {
         'success': true,
@@ -628,9 +921,11 @@ class ApiClient {
           'workAddress': activeSettings['workAddress'],
           'occupation': activeSettings['occupation'],
           'bio': activeSettings['bio'],
-          'profilePictureUrl': activeAvatar ?? activeSettings['profilePictureUrl'],
+          'profilePictureUrl':
+              activeAvatar ?? activeSettings['profilePictureUrl'],
           'avatarUrl': activeAvatar ?? activeSettings['avatarUrl'],
-          'phoneNumber': activeSettings['phoneNumber'] ?? activeSettings['phone'] ?? '',
+          'phoneNumber':
+              activeSettings['phoneNumber'] ?? activeSettings['phone'] ?? '',
           'recoveryEmail': activeSettings['recoveryEmail'] ?? '',
           'backupPhone': activeSettings['backupPhone'] ?? '',
           'twoFactorEnabled': activeSettings['twoFactorEnabled'] ?? false,
@@ -693,7 +988,11 @@ class ApiClient {
     }
 
     if (path.contains('/settings/language')) {
-      return {'success': true, 'data': {'language': 'en'}, 'language': 'en'};
+      return {
+        'success': true,
+        'data': {'language': 'en'},
+        'language': 'en',
+      };
     }
 
     if (path.contains('/settings/composing')) {
@@ -722,7 +1021,11 @@ class ApiClient {
     return {'success': true, 'data': {}};
   }
 
-  static Future<dynamic> _postMockResponse(String path, dynamic body, Map<String, String>? queryParams) async {
+  static Future<dynamic> _postMockResponse(
+    String path,
+    dynamic body,
+    Map<String, String>? queryParams,
+  ) async {
     if (path.contains('/auth/login') && body is Map<String, dynamic>) {
       final email = body['email']?.toString() ?? 'user@bnxmail.com';
       final username = email.contains('@') ? email.split('@').first : email;
@@ -734,8 +1037,10 @@ class ApiClient {
           'username': username,
           'email': email.contains('@') ? email : '$email@bnxmail.com',
           'accountType': 'BUSINESS',
-          'accessToken': 'offline_token_${DateTime.now().millisecondsSinceEpoch}',
-          'refreshToken': 'offline_refresh_${DateTime.now().millisecondsSinceEpoch}',
+          'accessToken':
+              'offline_token_${DateTime.now().millisecondsSinceEpoch}',
+          'refreshToken':
+              'offline_refresh_${DateTime.now().millisecondsSinceEpoch}',
           'user': {
             'userId': 100,
             'username': username,
@@ -790,7 +1095,8 @@ class ApiClient {
       return {'success': true, 'data': newSub};
     }
 
-    if (path.contains('/send-mobile-otp') || path.contains('/send-parent-otp')) {
+    if (path.contains('/send-mobile-otp') ||
+        path.contains('/send-parent-otp')) {
       return {
         'success': true,
         'message': 'OTP sent successfully',
@@ -798,7 +1104,8 @@ class ApiClient {
       };
     }
 
-    if (path.contains('/verify-mobile-otp') || path.contains('/verify-parent-otp')) {
+    if (path.contains('/verify-mobile-otp') ||
+        path.contains('/verify-parent-otp')) {
       return {
         'success': true,
         'message': 'OTP verified successfully',
@@ -820,7 +1127,8 @@ class ApiClient {
         'success': true,
         'data': {
           'secret': 'JBSWY3DPEHPK3PXP',
-          'otpauthUrl': 'otpauth://totp/CliksBusiness:$email?secret=JBSWY3DPEHPK3PXP&issuer=CliksBusiness',
+          'otpauthUrl':
+              'otpauth://totp/CliksBusiness:$email?secret=JBSWY3DPEHPK3PXP&issuer=CliksBusiness',
           'qrCode': '',
         },
       };

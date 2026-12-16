@@ -594,7 +594,18 @@ class _SidebarUtilityRailState extends ConsumerState<SidebarUtilityRail> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(app.$3, size: 18, color: AppColors.primaryGreen),
+                app.$1 == 'B2Auth'
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: Image.asset(
+                          'assets/images/B2Auth(1).png',
+                          width: 22,
+                          height: 22,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.high,
+                        ),
+                      )
+                    : Icon(app.$3, size: 18, color: AppColors.primaryGreen),
                 const SizedBox(height: 5),
                 Text(
                   app.$1,

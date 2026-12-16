@@ -348,10 +348,10 @@ class Sidebar extends ConsumerWidget {
                     },
                   ),
 
-                   _SidebarItem(
+                  _SidebarItem(
                     icon: LucideIcons.calculator,
                     label: 'Falc',
-                    isSelected: navigation.currentRoute == AppRoute.expenses,
+                    isSelected: navigation.currentRoute == AppRoute.falc,
                     onTap: () {
                       final scaffold = Scaffold.maybeOf(context);
                       if (scaffold != null && scaffold.isDrawerOpen) {
@@ -359,7 +359,7 @@ class Sidebar extends ConsumerWidget {
                       }
                       ref
                           .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.expenses);
+                          .setRoute(AppRoute.falc);
                     },
                   ),
                   _SidebarItem(
@@ -431,36 +431,6 @@ class Sidebar extends ConsumerWidget {
                       ref
                           .read(navigationProvider.notifier)
                           .setRoute(AppRoute.planner);
-                    },
-                  ),
-                  _SidebarItem(
-                    icon: LucideIcons.calculator,
-                    label: 'Financial Tools',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.financialTools,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.financialTools);
-                    },
-                  ),
-                  _SidebarItem(
-                    icon: LucideIcons.graduationCap,
-                    label: 'Education Fee & Semester Planner',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.educationPlanner,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.educationPlanner);
                     },
                   ),
                   _SidebarItem(
@@ -734,17 +704,17 @@ class Sidebar extends ConsumerWidget {
                   ),
 
 
-// Falc
-_buildMacOSItem(
-  icon: LucideIcons.calculator,
-  label: 'Falc',
-  isSelected: navigation.currentRoute == AppRoute.expenses,
-  onTap: () {
-    ref
-        .read(navigationProvider.notifier)
-        .setRoute(AppRoute.falc);
-  },
-),
+                  // Falc
+                  _buildMacOSItem(
+                    icon: LucideIcons.calculator,
+                    label: 'Falc',
+                    isSelected: navigation.currentRoute == AppRoute.falc,
+                    onTap: () {
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.falc);
+                    },
+                  ),
                   // 6. Report
                   _buildMacOSItem(
                     icon: LucideIcons.barChart3,
@@ -778,24 +748,6 @@ _buildMacOSItem(
                     onTap: () => ref
                         .read(navigationProvider.notifier)
                         .setRoute(AppRoute.planner),
-                  ),
-                  _buildMacOSItem(
-                    icon: LucideIcons.calculator,
-                    label: 'Financial Tools',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.financialTools,
-                    onTap: () => ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.financialTools),
-                  ),
-                  _buildMacOSItem(
-                    icon: LucideIcons.graduationCap,
-                    label: 'Education Fee & Semester Planner',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.educationPlanner,
-                    onTap: () => ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.educationPlanner),
                   ),
                   _buildMacOSItem(
                     icon: LucideIcons.gitPullRequest,

@@ -747,70 +747,233 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: const BoxDecoration(color: AppColors.headerBackground),
-      child: Stack(
-        alignment: Alignment.center,
+      child: Row(
         children: [
-          // Left and Right content row
-          Row(
-            children: [
-              // Left: Logo + Brand Name (strictly 'Cliks Business', no section titles)
-              InkWell(
-                onTap: () => ref
-                    .read(navigationProvider.notifier)
-                    .setModuleAndRoute(AppModule.books, AppRoute.dashboard),
-                borderRadius: BorderRadius.circular(8),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      clipBehavior: Clip.antiAlias,
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEAFAE3),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Image.asset(
-                        'assets/cliks_logo.png',
-                        width: 24,
-                        height: 24,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) =>
-                            Image.asset(
-                              'assets/images/icon.png',
-                              width: 24,
-                              height: 24,
-                              fit: BoxFit.contain,
+          // Left: Logo + Brand Name
+          InkWell(
+            onTap: () => ref
+                .read(navigationProvider.notifier)
+                .setModuleAndRoute(AppModule.books, AppRoute.dashboard),
+            borderRadius: BorderRadius.circular(8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  clipBehavior: Clip.antiAlias,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAFAE3),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Image.asset(
+                    'assets/cliks_logo.png',
+                    width: 24,
+                    height: 24,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) => Image.asset(
+                      'assets/images/icon.png',
+                      width: 24,
+                      height: 24,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Text(
+                  'Cliks',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(width: 16),
+
+          // Center: Keep Module Selector visible and expand Search inline to its right
+          Expanded(
+            child: Builder(
+              builder: (context) {
+                final moduleSelector = Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildMacOSModulePill(
+                        label: 'Books',
+                        isActive: navigation.currentModule == AppModule.books,
+                        onTap: () => ref
+                            .read(navigationProvider.notifier)
+                            .setModuleAndRoute(
+                              AppModule.books,
+                              AppRoute.dashboard,
                             ),
                       ),
+                      _buildMacOSModulePill(
+                        label: 'Payments',
+                        isActive:
+                            navigation.currentModule == AppModule.payments,
+                        onTap: () => ref
+                            .read(navigationProvider.notifier)
+                            .setModuleAndRoute(
+                              AppModule.payments,
+                              AppRoute.transaction,
+                            ),
+                      ),
+                      _buildMacOSModulePill(
+                        label: 'Social',
+                        isActive: navigation.currentModule == AppModule.social,
+                        onTap: () => ref
+                            .read(navigationProvider.notifier)
+                            .setModuleAndRoute(
+                              AppModule.social,
+                              AppRoute.betaClub,
+                            ),
+                      ),
+                    ],
+                  ),
+                );
+
+                final expandedSearchBar = ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: 340,
+                    maxHeight: 40,
+                  ),
+                  child: Autocomplete<_SearchFeature>(
+                    key: const ValueKey('desktop-live-global-search'),
+                    displayStringForOption: (feature) => feature.title,
+                    optionsBuilder: _findSearchFeatures,
+                    optionsViewOpenDirection: OptionsViewOpenDirection.down,
+                    onSelected: (feature) {
+                      ref.read(navigationProvider.notifier).setModuleAndRoute(
+                            feature.module,
+                            feature.route,
+                          );
+                      FocusScope.of(context).unfocus();
+                      setState(() => _isSearchExpanded = false);
+                    },
+                    fieldViewBuilder: (
+                      fieldContext,
+                      fieldController,
+                      fieldFocusNode,
+                      onFieldSubmitted,
+                    ) => Container(
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.24),
+                        ),
+                      ),
+                      child: TextField(
+                        key: const ValueKey('desktop-global-search-field'),
+                        controller: fieldController,
+                        focusNode: fieldFocusNode,
+                        autofocus: true,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13.5,
+                        ),
+                        cursorColor: Colors.white,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: (value) {
+                          if (_findSearchFeatures(
+                            TextEditingValue(text: value),
+                          ).isNotEmpty) {
+                            onFieldSubmitted();
+                          } else {
+                            _submitCompactSearch(context, ref, value);
+                          }
+                        },
+                        decoration: InputDecoration(
+                          hintText: 'Search pages, features and tools...',
+                          hintStyle: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.6),
+                            fontSize: 13,
+                          ),
+                          prefixIcon: const Icon(
+                            LucideIcons.search,
+                            color: Colors.white70,
+                            size: 18,
+                          ),
+                          suffixIcon: IconButton(
+                            tooltip: 'Close search',
+                            icon: const Icon(
+                              LucideIcons.x,
+                              color: Colors.white70,
+                              size: 18,
+                            ),
+                            onPressed: () =>
+                                setState(() => _isSearchExpanded = false),
+                          ),
+                          isDense: true,
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 11,
+                          ),
+                        ),
+                      ),
                     ),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'Cliks',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: -0.5,
+                    optionsViewBuilder: (optionsContext, onPick, options) {
+                      final available =
+                          MediaQuery.sizeOf(optionsContext).width - 32;
+                      return _buildSearchOptionsOverlay(
+                        optionsContext,
+                        onPick,
+                        options,
+                        popupWidth: available < 420 ? available : 420,
+                      );
+                    },
+                  ),
+                );
+
+                if (!_isSearchExpanded) {
+                  return Center(child: moduleSelector);
+                }
+
+                return Row(
+                  children: [
+                    moduleSelector,
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: expandedSearchBar,
                       ),
                     ),
                   ],
-                ),
-              ),
+                );
+              },
+            ),
+          ),
 
-              const Spacer(),
+          const SizedBox(width: 12),
 
-              // Right: Action items matching reference image
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // 1. Search button
-                  _buildMacOSCircleButton(
-                    icon: LucideIcons.search,
-                    tooltip: 'Search',
-                    onTap: () =>
-                        setState(() => _isSearchExpanded = !_isSearchExpanded),
-                  ),
-                  const SizedBox(width: 8),
+          // Right: Action items matching reference image
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+                  // 1. Search button (collapses into inline expanded search when active)
+                  if (!_isSearchExpanded) ...[
+                    _buildMacOSCircleButton(
+                      icon: LucideIcons.search,
+                      tooltip: 'Search',
+                      onTap: () => setState(() => _isSearchExpanded = true),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
 
                   // 2. Notifications Bell button
                   PopupMenuButton<String>(
@@ -922,7 +1085,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                   ),
                   const SizedBox(width: 8),
 
-                  // 5. Beta Apps View Button
+                  // 5. Bit-Tools Toolbar Button
                   _buildMacOSCircleButton(
                     icon: LucideIcons.slidersHorizontal,
                     tooltip: ref.watch(macosBetaAppsVisibleProvider)
@@ -936,146 +1099,19 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                           .read(macosBetaAppsVisibleProvider.notifier)
                           .update((v) => !v);
                     },
+                    child: Center(
+                      child: CustomPaint(
+                        size: const Size(18, 22),
+                        painter: _BitToolMarkPainter(
+                          color: ref.watch(macosBetaAppsVisibleProvider)
+                              ? const Color(0xFF166534)
+                              : Colors.white,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ],
-          ),
-
-          // Center: Module Selector (or expanded search input)
-          Align(
-            alignment: Alignment.center,
-            child: _isSearchExpanded
-                ? SizedBox(
-                    width: 380,
-                    height: 40,
-                    child: Autocomplete<_SearchFeature>(
-                      key: const ValueKey('desktop-live-global-search'),
-                      displayStringForOption: (feature) => feature.title,
-                      optionsBuilder: _findSearchFeatures,
-                      optionsViewOpenDirection:
-                          OptionsViewOpenDirection.down,
-                      onSelected: (feature) {
-                        ref.read(navigationProvider.notifier)
-                            .setModuleAndRoute(feature.module, feature.route);
-                        FocusScope.of(context).unfocus();
-                        setState(() => _isSearchExpanded = false);
-                      },
-                      fieldViewBuilder: (
-                        fieldContext,
-                        fieldController,
-                        fieldFocusNode,
-                        onFieldSubmitted,
-                      ) => Container(
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.20),
-                          ),
-                        ),
-                        child: TextField(
-                          key: const ValueKey('desktop-global-search-field'),
-                          controller: fieldController,
-                          focusNode: fieldFocusNode,
-                          autofocus: true,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13.5,
-                          ),
-                          cursorColor: Colors.white,
-                          textInputAction: TextInputAction.search,
-                          onSubmitted: (value) {
-                            if (_findSearchFeatures(
-                              TextEditingValue(text: value),
-                            ).isNotEmpty) {
-                              onFieldSubmitted();
-                            } else {
-                              _submitCompactSearch(context, ref, value);
-                            }
-                          },
-                          decoration: InputDecoration(
-                            hintText: 'Search pages, features and tools...',
-                            hintStyle: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.5),
-                              fontSize: 13,
-                            ),
-                            prefixIcon: const Icon(
-                              LucideIcons.search,
-                              color: Colors.white70,
-                              size: 18,
-                            ),
-                            suffixIcon: IconButton(
-                              icon: const Icon(
-                                LucideIcons.x,
-                                color: Colors.white70,
-                                size: 18,
-                              ),
-                              onPressed: () =>
-                                  setState(() => _isSearchExpanded = false),
-                            ),
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 10,
-                            ),
-                          ),
-                        ),
-                      ),
-                      optionsViewBuilder: (optionsContext, onPick, options) =>
-                          _buildSearchOptionsOverlay(
-                            optionsContext,
-                            onPick,
-                            options,
-                            popupWidth: 485,
-                          ),
-                    ),
-                  )
-                : Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _buildMacOSModulePill(
-                          label: 'Books',
-                          isActive: navigation.currentModule == AppModule.books,
-                          onTap: () => ref
-                              .read(navigationProvider.notifier)
-                              .setModuleAndRoute(
-                                AppModule.books,
-                                AppRoute.dashboard,
-                              ),
-                        ),
-                        _buildMacOSModulePill(
-                          label: 'Payments',
-                          isActive:
-                              navigation.currentModule == AppModule.payments,
-                          onTap: () => ref
-                              .read(navigationProvider.notifier)
-                              .setModuleAndRoute(
-                                AppModule.payments,
-                                AppRoute.transaction,
-                              ),
-                        ),
-                        _buildMacOSModulePill(
-                          label: 'Social',
-                          isActive:
-                              navigation.currentModule == AppModule.social,
-                          onTap: () => ref
-                              .read(navigationProvider.notifier)
-                              .setModuleAndRoute(
-                                AppModule.social,
-                                AppRoute.betaClub,
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-          ),
         ],
       ),
     );
@@ -1086,6 +1122,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
     String? tooltip,
     VoidCallback? onTap,
     bool isActive = false,
+    Widget? child,
   }) {
     final button = Material(
       color: Colors.transparent,
@@ -1108,11 +1145,12 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
               width: 1,
             ),
           ),
-          child: Icon(
-            icon,
-            color: isActive ? const Color(0xFF166534) : Colors.white,
-            size: 18,
-          ),
+          child: child ??
+              Icon(
+                icon,
+                color: isActive ? const Color(0xFF166534) : Colors.white,
+                size: 18,
+              ),
         ),
       ),
     );
@@ -1712,6 +1750,80 @@ const _searchFeatureCatalog = <_SearchFeature>[
     route: AppRoute.help,
   ),
 ];
+
+class _BitToolMarkPainter extends CustomPainter {
+  final Color color;
+
+  const _BitToolMarkPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final bw = w * 0.22;
+    final r = Radius.circular(bw / 2);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    final x1 = w * 0.18;
+    final x2 = w * 0.50;
+    final x3 = w * 0.82;
+
+    // Top-left and bottom-right dots
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(x1, h * 0.13), width: bw, height: h * 0.15),
+        r,
+      ),
+      paint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(x3, h * 0.87), width: bw, height: h * 0.15),
+        r,
+      ),
+      paint,
+    );
+
+    // Left, center, and right vertical bars
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(x1 - bw / 2, h * 0.28, x1 + bw / 2, h * 0.72),
+        r,
+      ),
+      paint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(x2 - bw / 2, h * 0.18, x2 + bw / 2, h * 0.82),
+        r,
+      ),
+      paint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(x3 - bw / 2, h * 0.28, x3 + bw / 2, h * 0.72),
+        r,
+      ),
+      paint,
+    );
+
+    // Connecting horizontal bridge
+    canvas.drawRect(
+      Rect.fromCenter(
+        center: Offset(w * 0.50, h * 0.50),
+        width: x3 - x1,
+        height: bw * 0.85,
+      ),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BitToolMarkPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
 
 class _ModulePill extends StatelessWidget {
   final String label;

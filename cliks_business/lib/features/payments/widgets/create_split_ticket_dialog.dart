@@ -1,5 +1,6 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../widgets/app_ui_kit.dart';
 
@@ -7,372 +8,471 @@ class CreateSplitTicketDialog extends StatefulWidget {
   const CreateSplitTicketDialog({super.key});
 
   @override
-  State<CreateSplitTicketDialog> createState() => _CreateSplitTicketDialogState();
+  State<CreateSplitTicketDialog> createState() =>
+      _CreateSplitTicketDialogState();
 }
 
 class _CreateSplitTicketDialogState extends State<CreateSplitTicketDialog> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _budgetController = TextEditingController();
-  final _participantController = TextEditingController();
-  String _selectedCurrency = 'INR';
-  final List<String> _participants = ['You', 'sri', 'monica', 'vincent', 'ashwin'];
+  final _participantNameController = TextEditingController();
+  final _participantEmailController = TextEditingController();
+
+  String _selectedCurrency = 'INR (₹)';
+  String _selectedRole = 'Edit Access';
+
+  final List<Map<String, String>> _participants = [
+    {'name': 'You', 'email': '', 'role': 'Owner & Admin'},
+  ];
 
   @override
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
-    _budgetController.dispose();
-    _participantController.dispose();
+    _participantNameController.dispose();
+    _participantEmailController.dispose();
     super.dispose();
   }
 
   void _addParticipant() {
-    final name = _participantController.text.trim();
-    if (name.isNotEmpty && !_participants.contains(name)) {
-      setState(() {
-        _participants.add(name);
-        _participantController.clear();
+    final name = _participantNameController.text.trim();
+    final email = _participantEmailController.text.trim();
+    if (name.isEmpty && email.isEmpty) return;
+
+    final displayName = name.isNotEmpty ? name : email.split('@').first;
+    setState(() {
+      _participants.add({
+        'name': displayName,
+        'email': email,
+        'role': _selectedRole,
       });
+      _participantNameController.clear();
+      _participantEmailController.clear();
+    });
+  }
+
+  void _submit() {
+    final title = _titleController.text.trim();
+    if (title.isEmpty) {
+      AppSnackbar.show(
+        context,
+        'Please enter a ticket title.',
+        type: SnackType.warning,
+      );
+      return;
     }
+
+    final currencyCode = _selectedCurrency.split(' ').first;
+    final names = _participants.map((p) => p['name'] ?? 'Member').toList();
+
+    Navigator.of(context).pop(<String, dynamic>{
+      'id': 'ticket_${DateTime.now().millisecondsSinceEpoch}',
+      'title': title,
+      'currency': currencyCode,
+      'description': _descriptionController.text.trim(),
+      'budget': 0.0,
+      'participants': names,
+      'expenses': <Map<String, dynamic>>[],
+      'settlements': <Map<String, dynamic>>[],
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isMobile = screenWidth < 600;
-
-    return Dialog(
-      backgroundColor: Colors.white,
-      alignment: Alignment.center,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-      ),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: isMobile ? double.infinity : 520,
-          maxHeight: MediaQuery.of(context).size.height * 0.85,
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    return BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+      child: Dialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        insetPadding: EdgeInsets.symmetric(
+          horizontal: compact ? 16 : 24,
+          vertical: 24,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 20, 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Create Split Ticket',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF064E3B),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(LucideIcons.x, size: 18, color: Color(0xFF64748B)),
-                    style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFFF1F5F9),
-                      shape: const CircleBorder(),
-                      padding: const EdgeInsets.all(6),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1, color: Color(0xFFE2E8F0)),
-            
-            // Form Content
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 460,
+            maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 20, 18, 14),
+                child: Row(
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          flex: 3,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildLabel('TICKET TITLE'),
-                              _buildTextField(
-                                controller: _titleController,
-                                hint: 'e.g. Goa Trip, Lunch',
-                              ),
-                            ],
-                          ),
+                    const Expanded(
+                      child: Text(
+                        'Create Split Ticket',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF07543D),
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          flex: 2,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildLabel('TRIP BUDGET (₹)'),
-                              _buildTextField(
-                                controller: _budgetController,
-                                hint: 'e.g. 10000',
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                inputFormatters: [
-                                  const CurrencyInputFormatter(integerDigits: 12, decimalDigits: 2),
-                                  LengthLimitingTextInputFormatter(15),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                    const SizedBox(height: 18),
-                    
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildLabel('GROUP CURRENCY'),
-                              _buildDropdown(
-                                value: _selectedCurrency,
-                                items: ['INR', 'USD', 'EUR', 'GBP'],
-                                onChanged: (v) => setState(() => _selectedCurrency = v!),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          flex: 3,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildLabel('DESCRIPTION'),
-                              _buildTextField(
-                                controller: _descriptionController,
-                                hint: 'Optional details',
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    
-                    _buildLabel('PARTICIPANTS (${_participants.length})'),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildTextField(
-                            controller: _participantController,
-                            hint: 'Add participant name...',
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        SizedBox(
-                          height: 44,
-                          child: ElevatedButton.icon(
-                            onPressed: _addParticipant,
-                            icon: const Icon(LucideIcons.userPlus, size: 15),
-                            label: const Text('Add', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: const Color(0xFF0E4D34),
-                              elevation: 0,
-                              side: const BorderSide(color: Color(0xFFCBD5E1)),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    
-                    // Participants List
                     Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
+                      width: 32,
+                      height: 32,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(9),
                       ),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: _participants.map((p) => _buildParticipantChip(p)).toList(),
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          final title = _titleController.text.trim();
-                          if (title.isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Please enter a ticket title')),
-                            );
-                            return;
-                          }
-                          final double budgetVal = double.tryParse(_budgetController.text.trim()) ?? 0.0;
-                          if (budgetVal > kMaxAllowedAmount) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Trip budget cannot exceed $kMaxAllowedAmountText')),
-                            );
-                            return;
-                          }
-                          final newTicket = {
-                            'id': 'ticket_${DateTime.now().millisecondsSinceEpoch}',
-                            'title': title,
-                            'currency': _selectedCurrency,
-                            'budget': budgetVal,
-                            'description': _descriptionController.text.trim().isEmpty
-                                ? 'No description'
-                                : _descriptionController.text.trim(),
-                            'participants': List<String>.from(_participants),
-                            'expenses': <Map<String, dynamic>>[],
-                            'settlements': <Map<String, dynamic>>[],
-                            'createdAt': DateTime.now(),
-                          };
-                          Navigator.pop(context, newTicket);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0E4D34),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        child: const Text(
-                          'Create Ticket',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                      child: IconButton(
+                        tooltip: 'Close',
+                        padding: EdgeInsets.zero,
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(
+                          LucideIcons.x,
+                          size: 16,
+                          color: Color(0xFF64748B),
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildParticipantChip(String name) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            name,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(22, 4, 22, 22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildLabel('TICKET TITLE'),
+                      TextField(
+                        controller: _titleController,
+                        style: const TextStyle(fontSize: 13),
+                        decoration: _inputDecoration(
+                          'e.g. Goa Trip, Office lunch split',
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildLabel('GROUP CURRENCY'),
+                                Container(
+                                  height: 42,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: const Color(0xFFE5E7EB),
+                                    ),
+                                  ),
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<String>(
+                                      value: _selectedCurrency,
+                                      isExpanded: true,
+                                      icon: const Icon(
+                                        LucideIcons.chevronDown,
+                                        size: 15,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        color: Color(0xFF0F172A),
+                                      ),
+                                      items: const [
+                                        DropdownMenuItem(
+                                          value: 'INR (₹)',
+                                          child: Text('INR (₹)'),
+                                        ),
+                                        DropdownMenuItem(
+                                          value: 'USD (\$)',
+                                          child: Text('USD (\$)'),
+                                        ),
+                                        DropdownMenuItem(
+                                          value: 'EUR (€)',
+                                          child: Text('EUR (€)'),
+                                        ),
+                                      ],
+                                      onChanged: (val) {
+                                        if (val != null) {
+                                          setState(
+                                            () => _selectedCurrency = val,
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildLabel('DESCRIPTION'),
+                                TextField(
+                                  controller: _descriptionController,
+                                  style: const TextStyle(fontSize: 13),
+                                  decoration: _inputDecoration(
+                                    'Optional details',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'PARTICIPANTS (${_participants.length})',
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.3,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          const Text(
+                            'Strictly @bnxmail.com',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF17633D),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _participantNameController,
+                        style: const TextStyle(fontSize: 13),
+                        decoration: _inputDecoration(
+                          'Participant Name (e.g. John Doe)',
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _participantEmailController,
+                              style: const TextStyle(fontSize: 12.5),
+                              decoration: _inputDecoration(
+                                'member@bnxmail.com',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            height: 40,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: const Color(0xFFE5E7EB),
+                              ),
+                            ),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<String>(
+                                value: _selectedRole,
+                                icon: const Icon(
+                                  LucideIcons.chevronDown,
+                                  size: 14,
+                                  color: Color(0xFF64748B),
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF334155),
+                                ),
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: 'Edit Access',
+                                    child: Text('Edit Access'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'View Only',
+                                    child: Text('View Only'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'Admin',
+                                    child: Text('Admin'),
+                                  ),
+                                ],
+                                onChanged: (val) {
+                                  if (val != null) {
+                                    setState(() => _selectedRole = val);
+                                  }
+                                },
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton(
+                            onPressed: _addParticipant,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFE8F7EE),
+                              foregroundColor: const Color(0xFF17633D),
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 11,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            child: const Text('+ Add'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      ...List<Widget>.generate(_participants.length, (i) {
+                        final p = _participants[i];
+                        final isOwner = i == 0;
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1FAF4),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFD1FAE5)),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  (p['email'] ?? '').isEmpty
+                                      ? p['name']!
+                                      : '${p['name']} (${p['email']})',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF17633D),
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isOwner
+                                      ? const Color(0xFF17633D)
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  p['role'] ?? 'Edit Access',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: isOwner
+                                        ? Colors.white
+                                        : const Color(0xFF475569),
+                                  ),
+                                ),
+                              ),
+                              if (!isOwner) ...[
+                                const SizedBox(width: 6),
+                                InkWell(
+                                  onTap: () =>
+                                      setState(() => _participants.removeAt(i)),
+                                  child: const Icon(
+                                    LucideIcons.x,
+                                    size: 14,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      }),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 44,
+                        child: ElevatedButton(
+                          onPressed: _submit,
+                          style: ElevatedButton.styleFrom(
+                            elevation: 0,
+                            backgroundColor: const Color(0xFF17633D),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: const Text(
+                            'Create Ticket',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-          if (name != 'You') ...[
-            const SizedBox(width: 6),
-            GestureDetector(
-              onTap: () => setState(() => _participants.remove(name)),
-              child: const Icon(LucideIcons.x, size: 12, color: Colors.red),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
 
   Widget _buildLabel(String text) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6.0, left: 2),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
         style: const TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          color: Color(0xFF64748B),
-          letterSpacing: 0.5,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.3,
+          color: Color(0xFF475569),
         ),
       ),
     );
   }
 
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String hint,
-    TextInputType? keyboardType,
-    List<TextInputFormatter>? inputFormatters,
-  }) {
-    return TextFormField(
-      controller: controller,
-      keyboardType: keyboardType,
-      inputFormatters: inputFormatters,
-      style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A), fontWeight: FontWeight.w500),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
-        filled: true,
-        fillColor: Colors.white,
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFF0E4D34), width: 1.5),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDropdown({
-    required String value,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
+  InputDecoration _inputDecoration(String hint) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF9CA3AF)),
+      filled: true,
+      fillColor: Colors.white,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
       ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: value,
-          isExpanded: true,
-          icon: const Icon(LucideIcons.chevronDown, size: 16, color: Color(0xFF64748B)),
-          items: items.map((String item) {
-            return DropdownMenuItem<String>(
-              value: item,
-              child: Text(item, style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A), fontWeight: FontWeight.w500)),
-            );
-          }).toList(),
-          onChanged: onChanged,
-        ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFF17633D), width: 1.5),
       ),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
     );
   }
 }
