@@ -10,7 +10,8 @@ class SetupTargetWalletDialog extends StatefulWidget {
   const SetupTargetWalletDialog({super.key, this.onWalletCreated});
 
   @override
-  State<SetupTargetWalletDialog> createState() => _SetupTargetWalletDialogState();
+  State<SetupTargetWalletDialog> createState() =>
+      _SetupTargetWalletDialogState();
 }
 
 class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
@@ -96,9 +97,7 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
     return Dialog(
       backgroundColor: Colors.white,
       alignment: Alignment.center,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       insetPadding: EdgeInsets.symmetric(
         horizontal: isMobile ? 16 : 40,
         vertical: 24,
@@ -157,7 +156,11 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(LucideIcons.x, size: 18, color: Color(0xFF64748B)),
+                    icon: const Icon(
+                      LucideIcons.x,
+                      size: 18,
+                      color: Color(0xFF64748B),
+                    ),
                     style: IconButton.styleFrom(
                       backgroundColor: const Color(0xFFF1F5F9),
                       shape: const CircleBorder(),
@@ -198,11 +201,16 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
                           },
                           borderRadius: BorderRadius.circular(20),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF1F5F9),
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                              ),
                             ),
                             child: Text(
                               '+ $preset',
@@ -231,16 +239,22 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
                         return InkWell(
                           onTap: () {
                             setState(() {
-                              _amountController.text = preset['value'] as String;
+                              _amountController.text =
+                                  preset['value'] as String;
                             });
                           },
                           borderRadius: BorderRadius.circular(20),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFECFDF5),
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: const Color(0xFFA7F3D0)),
+                              border: Border.all(
+                                color: const Color(0xFFA7F3D0),
+                              ),
                             ),
                             child: Text(
                               preset['label'] as String,
@@ -260,7 +274,8 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
                     _buildLabel('DESCRIPTIVE NOTES & MEMO'),
                     _buildTextField(
                       controller: _notesController,
-                      hint: 'Rationale or milestone conditions for this isolated reserve...',
+                      hint:
+                          'Rationale or milestone conditions for this isolated reserve...',
                       maxLines: 2,
                       prefixIcon: LucideIcons.fileText,
                     ),
@@ -283,7 +298,10 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
                             ),
                             child: const Text(
                               'Cancel',
-                              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                              ),
                             ),
                           ),
                         ),
@@ -292,10 +310,16 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
                           flex: 2,
                           child: ElevatedButton.icon(
                             onPressed: _submit,
-                            icon: const Icon(LucideIcons.checkCircle2, size: 16),
+                            icon: const Icon(
+                              LucideIcons.checkCircle2,
+                              size: 16,
+                            ),
                             label: const Text(
                               'Activate Purpose Wallet',
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.stylishDarkGreen,
@@ -368,9 +392,14 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
             child: TextFormField(
               controller: _amountController,
               autofocus: false,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               inputFormatters: [
-                const CurrencyInputFormatter(integerDigits: 12, decimalDigits: 2),
+                const CurrencyInputFormatter(
+                  integerDigits: 12,
+                  decimalDigits: 2,
+                ),
                 LengthLimitingTextInputFormatter(15),
               ],
               style: const TextStyle(
@@ -419,7 +448,10 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
         filled: true,
         fillColor: Colors.white,
         isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: Color(0xFFCBD5E1)),

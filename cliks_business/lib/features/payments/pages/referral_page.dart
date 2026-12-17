@@ -12,7 +12,8 @@ class ReferralPage extends StatefulWidget {
 }
 
 class _ReferralPageState extends State<ReferralPage> {
-  static const String _referralLink = 'https://cliksbusiness.com/join?ref=CLIK-BIZ99';
+  static const String _referralLink =
+      'https://cliksbusiness.com/join?ref=CLIK-BIZ99';
   static const String _referralCode = 'CLIK-BIZ99';
 
   bool _isLinkCopied = false;
@@ -39,8 +40,13 @@ class _ReferralPageState extends State<ReferralPage> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                isCode ? 'Referral code copied to clipboard!' : 'Referral link copied to clipboard!',
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                isCode
+                    ? 'Referral code copied to clipboard!'
+                    : 'Referral link copied to clipboard!',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
               ),
             ),
           ],
@@ -116,7 +122,9 @@ class _ReferralPageState extends State<ReferralPage> {
           backgroundColor: const Color(0xFF064E3B),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(milliseconds: 1200),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       );
     }
@@ -134,7 +142,9 @@ class _ReferralPageState extends State<ReferralPage> {
         backgroundColor: Colors.white,
         onRefresh: _handleRefresh,
         child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
           padding: EdgeInsets.fromLTRB(
             isMobile ? 16 : 28,
             isMobile ? 16 : 24,
@@ -162,27 +172,28 @@ class _ReferralPageState extends State<ReferralPage> {
                   const SizedBox(height: 20),
 
                   // 3. Main Referral Action Card (Link + Code + Copy)
-                  _buildReferralActionCard(isMobile)
-                      .animate()
-                      .fadeIn(duration: 450.ms, delay: 150.ms),
+                  _buildReferralActionCard(
+                    isMobile,
+                  ).animate().fadeIn(duration: 450.ms, delay: 150.ms),
                   const SizedBox(height: 20),
 
                   // 4. How It Works (3 Modern Steps)
-                  _buildHowItWorksSection(isMobile)
-                      .animate()
-                      .fadeIn(duration: 500.ms, delay: 200.ms),
+                  _buildHowItWorksSection(
+                    isMobile,
+                  ).animate().fadeIn(duration: 500.ms, delay: 200.ms),
                   const SizedBox(height: 20),
 
                   // 5. Direct Sharing Channels
-                  _buildDirectShareCard(isMobile)
-                      .animate()
-                      .fadeIn(duration: 550.ms, delay: 250.ms),
+                  _buildDirectShareCard(
+                    isMobile,
+                  ).animate().fadeIn(duration: 550.ms, delay: 250.ms),
                   const SizedBox(height: 16),
 
                   // 6. Assurance Footer Banner
-                  _buildAssuranceBanner()
-                      .animate()
-                      .fadeIn(duration: 600.ms, delay: 300.ms),
+                  _buildAssuranceBanner().animate().fadeIn(
+                    duration: 600.ms,
+                    delay: 300.ms,
+                  ),
                 ],
               ),
             ),
@@ -251,16 +262,25 @@ class _ReferralPageState extends State<ReferralPage> {
             children: [
               // Program Pill
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.2),
+                  ),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(LucideIcons.sparkles, size: 12, color: Color(0xFFFBBF24)),
+                    Icon(
+                      LucideIcons.sparkles,
+                      size: 12,
+                      color: Color(0xFFFBBF24),
+                    ),
                     SizedBox(width: 6),
                     Text(
                       'CLIKS PARTNER REWARDS',
@@ -295,7 +315,11 @@ class _ReferralPageState extends State<ReferralPage> {
                     ),
                   ],
                 ),
-                child: const Icon(LucideIcons.gift, color: Color(0xFF78350F), size: 32),
+                child: const Icon(
+                  LucideIcons.gift,
+                  color: Color(0xFF78350F),
+                  size: 32,
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -329,11 +353,16 @@ class _ReferralPageState extends State<ReferralPage> {
 
               // Reward Highlight Capsule (Wrap prevents any horizontal overflow on small screens)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF0F172A).withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFFBBF24).withValues(alpha: 0.45)),
+                  border: Border.all(
+                    color: const Color(0xFFFBBF24).withValues(alpha: 0.45),
+                  ),
                 ),
                 child: const Wrap(
                   alignment: WrapAlignment.center,
@@ -352,10 +381,7 @@ class _ReferralPageState extends State<ReferralPage> {
                     ),
                     Text(
                       'per activation',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: Colors.white, fontSize: 12),
                     ),
                   ],
                 ),
@@ -539,7 +565,11 @@ class _ReferralPageState extends State<ReferralPage> {
             ),
             child: Row(
               children: [
-                const Icon(LucideIcons.link, size: 16, color: Color(0xFF059669)),
+                const Icon(
+                  LucideIcons.link,
+                  size: 16,
+                  color: Color(0xFF059669),
+                ),
                 const SizedBox(width: 10),
                 const Expanded(
                   child: Text(
@@ -557,9 +587,14 @@ class _ReferralPageState extends State<ReferralPage> {
                   onTap: () => _copyToClipboard(_referralLink, isCode: false),
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
-                      color: _isLinkCopied ? const Color(0xFF059669) : const Color(0xFF0F172A),
+                      color: _isLinkCopied
+                          ? const Color(0xFF059669)
+                          : const Color(0xFF0F172A),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
@@ -631,13 +666,17 @@ class _ReferralPageState extends State<ReferralPage> {
                       Icon(
                         _isCodeCopied ? LucideIcons.check : LucideIcons.copy,
                         size: 12,
-                        color: _isCodeCopied ? const Color(0xFF059669) : const Color(0xFF2563EB),
+                        color: _isCodeCopied
+                            ? const Color(0xFF059669)
+                            : const Color(0xFF2563EB),
                       ),
                       const SizedBox(width: 4),
                       Text(
                         _isCodeCopied ? 'Copied' : 'Copy Code',
                         style: TextStyle(
-                          color: _isCodeCopied ? const Color(0xFF059669) : const Color(0xFF2563EB),
+                          color: _isCodeCopied
+                              ? const Color(0xFF059669)
+                              : const Color(0xFF2563EB),
                           fontSize: 11.5,
                           fontWeight: FontWeight.bold,
                         ),
@@ -655,10 +694,17 @@ class _ReferralPageState extends State<ReferralPage> {
               ? Column(
                   children: [
                     _buildPrimaryActionButton(
-                      label: _isLinkCopied ? 'Referral Link Copied!' : 'Copy Referral URL',
-                      icon: _isLinkCopied ? LucideIcons.check : LucideIcons.copy,
-                      bgColor: _isLinkCopied ? const Color(0xFF059669) : const Color(0xFF0F172A),
-                      onTap: () => _copyToClipboard(_referralLink, isCode: false),
+                      label: _isLinkCopied
+                          ? 'Referral Link Copied!'
+                          : 'Copy Referral URL',
+                      icon: _isLinkCopied
+                          ? LucideIcons.check
+                          : LucideIcons.copy,
+                      bgColor: _isLinkCopied
+                          ? const Color(0xFF059669)
+                          : const Color(0xFF0F172A),
+                      onTap: () =>
+                          _copyToClipboard(_referralLink, isCode: false),
                     ),
                     const SizedBox(height: 10),
                     _buildSecondaryActionButton(
@@ -672,10 +718,17 @@ class _ReferralPageState extends State<ReferralPage> {
                   children: [
                     Expanded(
                       child: _buildPrimaryActionButton(
-                        label: _isLinkCopied ? 'Link Copied!' : 'Copy Referral URL',
-                        icon: _isLinkCopied ? LucideIcons.check : LucideIcons.copy,
-                        bgColor: _isLinkCopied ? const Color(0xFF059669) : const Color(0xFF0F172A),
-                        onTap: () => _copyToClipboard(_referralLink, isCode: false),
+                        label: _isLinkCopied
+                            ? 'Link Copied!'
+                            : 'Copy Referral URL',
+                        icon: _isLinkCopied
+                            ? LucideIcons.check
+                            : LucideIcons.copy,
+                        bgColor: _isLinkCopied
+                            ? const Color(0xFF059669)
+                            : const Color(0xFF0F172A),
+                        onTap: () =>
+                            _copyToClipboard(_referralLink, isCode: false),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -813,31 +866,40 @@ class _ReferralPageState extends State<ReferralPage> {
           _buildStepRow(
             stepNumber: '01',
             title: 'Share your exclusive link or code',
-            subtitle: 'Send your referral link to friends, founders, and fellow businesses.',
+            subtitle:
+                'Send your referral link to friends, founders, and fellow businesses.',
             icon: LucideIcons.users,
             iconColor: const Color(0xFF2563EB),
             badgeBg: const Color(0xFFEFF6FF),
           ),
           const Padding(
             padding: EdgeInsets.only(left: 19),
-            child: SizedBox(height: 14, child: VerticalDivider(width: 2, color: Color(0xFFE2E8F0))),
+            child: SizedBox(
+              height: 14,
+              child: VerticalDivider(width: 2, color: Color(0xFFE2E8F0)),
+            ),
           ),
           _buildStepRow(
             stepNumber: '02',
             title: 'They join and initialize their account',
-            subtitle: 'Your referral signs up and sets up their business profile on CLIKS.',
+            subtitle:
+                'Your referral signs up and sets up their business profile on CLIKS.',
             icon: LucideIcons.rocket,
             iconColor: const Color(0xFFD97706),
             badgeBg: const Color(0xFFFFFBEB),
           ),
           const Padding(
             padding: EdgeInsets.only(left: 19),
-            child: SizedBox(height: 14, child: VerticalDivider(width: 2, color: Color(0xFFE2E8F0))),
+            child: SizedBox(
+              height: 14,
+              child: VerticalDivider(width: 2, color: Color(0xFFE2E8F0)),
+            ),
           ),
           _buildStepRow(
             stepNumber: '03',
             title: 'Collect 500 Points instantly in your wallet',
-            subtitle: 'Points are immediately credited to redeem for premium quotas and perks.',
+            subtitle:
+                'Points are immediately credited to redeem for premium quotas and perks.',
             icon: LucideIcons.sparkles,
             iconColor: const Color(0xFF059669),
             badgeBg: const Color(0xFFECFDF5),
@@ -877,7 +939,10 @@ class _ReferralPageState extends State<ReferralPage> {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(6),

@@ -391,6 +391,45 @@ class Sidebar extends ConsumerWidget {
                     },
                   ),
                 ] else if (navigation.currentModule == AppModule.payments) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          final scaffold = Scaffold.maybeOf(context);
+                          if (scaffold != null && scaffold.isDrawerOpen) {
+                            Navigator.pop(context);
+                          }
+                          showDialog(
+                            context: context,
+                            builder: (_) =>
+                                const AddTransactionModal.forTransactions(),
+                          );
+                        },
+                        icon: const Icon(LucideIcons.plus, size: 15),
+                        label: const Text(
+                          'Add Transaction',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF17633D),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                   _SidebarItem(
                     icon: LucideIcons.history,
                     label: 'Transaction',
@@ -463,20 +502,20 @@ class Sidebar extends ConsumerWidget {
                     },
                   ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
-                 _PartnerLaunchComingSoonItem(
-  isSelected: navigation.currentRoute == AppRoute.betaClub,
-  onTap: () {
-    final scaffold = Scaffold.maybeOf(context);
+                  _PartnerLaunchComingSoonItem(
+                    isSelected: navigation.currentRoute == AppRoute.betaClub,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
 
-    if (scaffold != null && scaffold.isDrawerOpen) {
-      Navigator.pop(context);
-    }
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
 
-    ref
-        .read(navigationProvider.notifier)
-        .setRoute(AppRoute.betaClub);
-  },
-),
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.betaClub);
+                    },
+                  ),
                   _SidebarItem(
                     icon: LucideIcons.trendingUp,
                     label: 'Trading Docs',
@@ -703,7 +742,6 @@ class Sidebar extends ConsumerWidget {
                         .setRoute(AppRoute.expenses),
                   ),
 
-
                   // Falc
                   _buildMacOSItem(
                     icon: LucideIcons.calculator,
@@ -725,6 +763,41 @@ class Sidebar extends ConsumerWidget {
                         .setRoute(AppRoute.reports),
                   ),
                 ] else if (navigation.currentModule == AppModule.payments) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            builder: (_) =>
+                                const AddTransactionModal.forTransactions(),
+                          );
+                        },
+                        icon: const Icon(LucideIcons.plus, size: 15),
+                        label: const Text(
+                          'Add Transaction',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF17633D),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                   _buildMacOSItem(
                     icon: LucideIcons.history,
                     label: 'Transaction',
@@ -767,13 +840,13 @@ class Sidebar extends ConsumerWidget {
                         .setRoute(AppRoute.people),
                   ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
-                 _PartnerLaunchComingSoonItem(
-  desktop: true,
-  isSelected: navigation.currentRoute == AppRoute.betaClub,
-  onTap: () => ref
-      .read(navigationProvider.notifier)
-      .setRoute(AppRoute.betaClub),
-),
+                  _PartnerLaunchComingSoonItem(
+                    desktop: true,
+                    isSelected: navigation.currentRoute == AppRoute.betaClub,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .setRoute(AppRoute.betaClub),
+                  ),
                   _buildMacOSItem(
                     icon: LucideIcons.fileText,
                     label: 'Trading Docs',
@@ -1183,9 +1256,7 @@ class _PartnerLaunchComingSoonItem extends StatelessWidget {
             vertical: desktop ? 2 : 1.5,
           ),
           child: Material(
-            color: isSelected
-                ? const Color(0xFFDCF2E4)
-                : Colors.transparent,
+            color: isSelected ? const Color(0xFFDCF2E4) : Colors.transparent,
             borderRadius: radius,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -1204,9 +1275,7 @@ class _PartnerLaunchComingSoonItem extends StatelessWidget {
                     Icon(
                       LucideIcons.userCheck,
                       size: desktop ? 18 : 19,
-                      color: isSelected
-                          ? green
-                          : const Color(0xFF667085),
+                      color: isSelected ? green : const Color(0xFF667085),
                     ),
                     SizedBox(width: desktop ? 12 : 10),
                     Expanded(
@@ -1218,9 +1287,7 @@ class _PartnerLaunchComingSoonItem extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
-                          color: isSelected
-                              ? green
-                              : const Color(0xFF667085),
+                          color: isSelected ? green : const Color(0xFF667085),
                         ),
                       ),
                     ),

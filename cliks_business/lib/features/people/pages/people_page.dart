@@ -1,8 +1,8 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../../payments/models/transaction_models.dart';
 import '../../payments/providers/transaction_providers.dart';
@@ -69,7 +69,16 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
 
     final result = await showDialog<PeopleContact>(
       context: context,
-      builder: (_) => EnrollContactDialog(existingContact: existing),
+      barrierColor: existing == null ? const Color(0x6007543D) : null,
+      builder: (_) {
+        final dialog = EnrollContactDialog(existingContact: existing);
+        return existing == null
+            ? BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                child: dialog,
+              )
+            : dialog;
+      },
     );
     if (result != null && mounted) {
       if (_selectedContact?.id == result.id) {
@@ -122,7 +131,11 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
 
     final created = await showDialog<FinancialGroup>(
       context: context,
-      builder: (_) => const CreateGroupDialog(),
+      barrierColor: const Color(0x6007543D),
+      builder: (_) => BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+        child: const CreateGroupDialog(),
+      ),
     );
     if (created != null && mounted) {
       AppSnackbar.show(
@@ -2483,12 +2496,29 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
   }
 
   Future<void> _openGroupTxDialog(FinancialGroup group) async {
+    final accountKey = ref
+        .read(transactionAccountContextProvider)
+        .userAccountKey;
+    final payers = {
+      for (final member in group.members)
+        if (member.id > 0) member.id: member.name,
+    };
+    if (payers.isEmpty) {
+      AppSnackbar.show(
+        context,
+        'Add a group member before recording an expense.',
+        type: SnackType.error,
+      );
+      return;
+    }
     final amountCtrl = TextEditingController();
     final descCtrl = TextEditingController();
-    final paidByCtrl = TextEditingController();
+    int? selectedPayer = payers.length == 1 ? payers.keys.single : null;
     String? err;
+    var isSubmitting = false;
 
-    await showDialog<void>(
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final route = DialogRoute<void>(
       context: context,
       builder: (dialogCtx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
@@ -2509,6 +2539,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 ),
               TextField(
                 controller: amountCtrl,
+                enabled: !isSubmitting,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
@@ -2522,62 +2553,116 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
               ),
               TextField(
                 controller: descCtrl,
+                enabled: !isSubmitting,
                 decoration: const InputDecoration(labelText: 'Description'),
               ),
-              TextField(
-                controller: paidByCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Paid By (name or ID)',
-                ),
+              DropdownButtonFormField<int>(
+                initialValue: selectedPayer,
+                decoration: const InputDecoration(labelText: 'Paid By'),
+                items: [
+                  for (final payer in payers.entries)
+                    DropdownMenuItem(
+                      value: payer.key,
+                      child: Text(payer.value),
+                    ),
+                ],
+                onChanged: isSubmitting
+                    ? null
+                    : (value) => setDialogState(() => selectedPayer = value),
               ),
             ],
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(),
+              onPressed: isSubmitting
+                  ? null
+                  : () => Navigator.of(dialogCtx).pop(),
               child: const Text('Cancel'),
             ),
             ElevatedButton(
-              onPressed: () async {
-                final paise = MoneyAmount.tryParseInputToPaise(amountCtrl.text);
-                if (paise == null || paise <= 0) {
-                  setDialogState(() => err = 'Enter a valid positive amount');
-                  return;
-                }
-                if (descCtrl.text.trim().isEmpty ||
-                    paidByCtrl.text.trim().isEmpty) {
-                  setDialogState(
-                    () => err = 'Description and Paid By are required',
-                  );
-                  return;
-                }
-                Navigator.of(dialogCtx).pop();
-                await _runBusyAction(
-                  'gtx_${group.id}',
-                  () => ref
-                      .read(peopleMutationProvider)
-                      .createGroupTransaction(
-                        groupId: group.id,
-                        amountPaise: paise,
-                        description: descCtrl.text.trim(),
-                        paidBy: paidByCtrl.text.trim(),
-                      ),
-                  successMessage: 'Group transaction added.',
-                );
-              },
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      final paise = MoneyAmount.tryParseInputToPaise(
+                        amountCtrl.text,
+                      );
+                      final description = descCtrl.text.trim();
+                      final payerId = selectedPayer;
+                      if (ref
+                              .read(transactionAccountContextProvider)
+                              .userAccountKey !=
+                          accountKey) {
+                        setDialogState(
+                          () => err =
+                              'The active account changed. Reopen this form to continue.',
+                        );
+                        return;
+                      }
+                      if (paise == null || paise <= 0) {
+                        setDialogState(
+                          () => err = 'Enter a valid positive amount',
+                        );
+                        return;
+                      }
+                      if (description.isEmpty || payerId == null) {
+                        setDialogState(
+                          () => err = 'Description and Paid By are required',
+                        );
+                        return;
+                      }
+                      setDialogState(() {
+                        isSubmitting = true;
+                        err = null;
+                      });
+                      try {
+                        await ref
+                            .read(peopleMutationProvider)
+                            .createGroupTransaction(
+                              groupId: group.id,
+                              amountPaise: paise,
+                              description: description,
+                              paidBy: payerId,
+                            );
+                        if (!dialogCtx.mounted ||
+                            ModalRoute.of(dialogCtx)?.isCurrent != true)
+                          return;
+                        Navigator.of(dialogCtx).pop();
+                        if (mounted) {
+                          AppSnackbar.show(
+                            context,
+                            'Group transaction added.',
+                            type: SnackType.success,
+                          );
+                        }
+                      } on PeopleMutationException catch (error) {
+                        if (!ctx.mounted) return;
+                        setDialogState(() {
+                          isSubmitting = false;
+                          err = error.message;
+                        });
+                      } catch (_) {
+                        if (!ctx.mounted) return;
+                        setDialogState(() {
+                          isSubmitting = false;
+                          err =
+                              'Could not add the group transaction. Please try again.';
+                        });
+                      }
+                    },
               style: ElevatedButton.styleFrom(
                 backgroundColor: _primaryGreen,
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Save'),
+              child: Text(isSubmitting ? 'Saving…' : 'Save'),
             ),
           ],
         ),
       ),
     );
+    await navigator.push(route);
+    await route.completed;
     amountCtrl.dispose();
     descCtrl.dispose();
-    paidByCtrl.dispose();
   }
 
   Widget _buildSelectAccountCard() {

@@ -7,7 +7,10 @@ import '../models/people_models.dart';
 import '../repositories/people_repository.dart';
 
 final peopleRepositoryProvider = Provider<PeopleRepository>((ref) {
-  return const PeopleRepository();
+  final accountKey = ref
+      .watch(transactionAccountContextProvider)
+      .userAccountKey;
+  return PeopleRepository(accountKey: accountKey);
 });
 
 enum PeopleDataStatus { noAccountSelected, loading, loaded, empty, error }
@@ -241,6 +244,8 @@ class PeopleMutationController {
 
   Future<PeopleContact> createPerson({
     required String name,
+    required String roleType,
+    String? company,
     required String phone,
     required String bnxmail,
   }) async {
@@ -249,6 +254,8 @@ class PeopleMutationController {
     try {
       final created = await repo.createPerson(
         name: name,
+        roleType: roleType,
+        company: company,
         phone: phone,
         bnxmail: bnxmail,
       );
@@ -262,6 +269,8 @@ class PeopleMutationController {
   Future<PeopleContact> updatePerson({
     required int personId,
     required String name,
+    required String roleType,
+    String? company,
     required String phone,
     required String bnxmail,
   }) async {
@@ -271,6 +280,8 @@ class PeopleMutationController {
       final updated = await repo.updatePerson(
         personId: personId,
         name: name,
+        roleType: roleType,
+        company: company,
         phone: phone,
         bnxmail: bnxmail,
       );
@@ -456,7 +467,7 @@ class PeopleMutationController {
     required int groupId,
     required int amountPaise,
     required String description,
-    required String paidBy,
+    required int paidBy,
   }) async {
     final ctx = _requireActiveContext();
     final repo = _ref.read(peopleRepositoryProvider);

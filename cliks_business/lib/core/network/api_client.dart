@@ -12,20 +12,24 @@ import 'token_service.dart';
 ///
 /// Communicates with:
 /// - Real live BNX API: https://api.bnxmail.com
-/// - Local developer backend: http://localhost:8080 (auto-detected when active)
+/// - Optional developer backend through the BNX_API_URL build setting
 /// - Provides automatic token refresh (401), uniform ApiException handling,
 ///   and resilient fallback when offline.
 class ApiClient {
   static const String _defaultRemoteBase = 'https://api.bnxmail.com';
+  static const String _envBnxApiUrl = String.fromEnvironment('BNX_API_URL');
   static const String _defaultCliksPaymentsBase =
       'https://api.cliksbusiness.com/api/v1';
-  static const String _envCliksApiUrl = String.fromEnvironment('CLIKS_API_URL');
-  static const String _envApiBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const String _envCliksApiUrl = String.fromEnvironment(
+    'CLIKS_API_URL',
+    defaultValue: String.fromEnvironment('VITE_API_URL'),
+  );
 
-  static String _activeBaseUrl = _defaultRemoteBase;
+  static String _activeBaseUrl = _envBnxApiUrl.trim().isEmpty
+      ? _defaultRemoteBase
+      : _envBnxApiUrl.trim().replaceAll(RegExp(r'/+$'), '');
   static String? _cliksPaymentsBaseOverride;
-  static bool? _isLocalRunning;
-  static DateTime? _lastLocalCheck;
+  static final _cliksExchanges = <(String, String, String), Future<String>>{};
 
   static String get baseUrl => _activeBaseUrl;
 
@@ -43,7 +47,7 @@ class ApiClient {
   }
 
   /// Resolves the Cliks Business API base URL from runtime override,
-  /// `--dart-define=CLIKS_API_URL` / `API_BASE_URL`, or the project's
+  /// `--dart-define=CLIKS_API_URL` (or `VITE_API_URL`), or the project's
   /// existing Cliks Business backend host without duplicating `/api/v1`.
   static String resolveCliksPaymentsBaseUrl() {
     final candidate =
@@ -52,9 +56,7 @@ class ApiClient {
         ? _cliksPaymentsBaseOverride!
         : (_envCliksApiUrl.trim().isNotEmpty
               ? _envCliksApiUrl.trim()
-              : (_envApiBaseUrl.trim().isNotEmpty
-                    ? _envApiBaseUrl.trim()
-                    : _defaultCliksPaymentsBase));
+              : _defaultCliksPaymentsBase);
     return candidate.replaceAll(RegExp(r'/+$'), '');
   }
 
@@ -141,33 +143,7 @@ class ApiClient {
     },
   ];
 
-  /// Resolves the base URL, checking local backend port 8080 first if active,
-  /// otherwise using the production BNX API.
-  static Future<String> _resolveBaseUrl() async {
-    if (_activeBaseUrl != _defaultRemoteBase &&
-        _activeBaseUrl != 'http://localhost:8080') {
-      return _activeBaseUrl;
-    }
-
-    final now = DateTime.now();
-    if (_lastLocalCheck == null ||
-        now.difference(_lastLocalCheck!).inSeconds > 30) {
-      _lastLocalCheck = now;
-      try {
-        final r = await http
-            .get(Uri.parse('http://localhost:8080/health'))
-            .timeout(const Duration(milliseconds: 400));
-        _isLocalRunning = (r.statusCode == 200);
-      } catch (_) {
-        _isLocalRunning = false;
-      }
-    }
-
-    _activeBaseUrl = (_isLocalRunning == true)
-        ? 'http://localhost:8080'
-        : _defaultRemoteBase;
-    return _activeBaseUrl;
-  }
+  static Future<String> _resolveBaseUrl() async => _activeBaseUrl;
 
   static Future<Map<String, String>> _buildHeaders({
     bool auth = true,
@@ -252,6 +228,186 @@ class ApiClient {
   /// Refreshes the active session access token using the stored refresh token.
   static Future<bool> refreshSession() => _tryRefresh();
 
+  static const _missingCliksSession = ApiException(
+    statusCode: 401,
+    message: 'Sign in to Cliks to use Payments.',
+  );
+
+  // A JWT's expiration can be checked locally. Signature verification and
+  // opaque token expiration still belong to the issuing server.
+  static bool _canUseCliksToken(String? token) {
+    if (!TokenService.isUsableSessionToken(token)) return false;
+    final value = token!.trim();
+    if (value.contains(RegExp(r'[\s\x00-\x1f\x7f]'))) return false;
+    final parts = value.split('.');
+    if (parts.length != 3) return true;
+    if (parts.any((part) => part.isEmpty)) return false;
+    try {
+      final header = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[0]))),
+      );
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+      if (header is! Map || payload is! Map) return false;
+      final expiresAt = payload['exp'];
+      return expiresAt == null ||
+          (expiresAt is num &&
+              expiresAt.isFinite &&
+              expiresAt * 1000 > DateTime.now().millisecondsSinceEpoch);
+    } on FormatException {
+      return false;
+    }
+  }
+
+  /// Resolves the account's Payments token for multipart requests.
+  static Future<String> cliksPaymentsAccessToken({
+    String? accountKey,
+    String? baseUrlOverride,
+    required http.Client client,
+  }) => _getCliksPaymentsToken(
+    accountKey: accountKey,
+    baseUrlOverride: baseUrlOverride,
+    client: client,
+    timeout: _timeout,
+  );
+
+  static Future<String> _getCliksPaymentsToken({
+    required String? accountKey,
+    required String? baseUrlOverride,
+    required http.Client client,
+    required Duration timeout,
+    String? rejectedToken,
+  }) async {
+    final account = (accountKey ?? await TokenService.getUserEmail())
+        ?.trim()
+        .toLowerCase();
+    if (account == null || account.isEmpty) throw _missingCliksSession;
+    final bnxToken = TokenService.activeBnxTokenForCliks(account);
+    if (bnxToken == null) throw _missingCliksSession;
+    if (!_canUseCliksToken(bnxToken)) {
+      throw const ApiException(
+        statusCode: 401,
+        message: 'Sign in to BNXMail again to renew your Cliks session.',
+      );
+    }
+
+    final uri = buildCliksPaymentsUri(
+      '/auth/sso',
+      baseUrlOverride: baseUrlOverride,
+    );
+    if (uri.origin != Uri.parse(_defaultCliksPaymentsBase).origin ||
+        uri.origin != buildCliksPaymentsUri('/auth/sso').origin) {
+      throw const ApiException(
+        statusCode: 400,
+        message:
+            'The Payments API host does not match the configured sign-in host.',
+      );
+    }
+
+    final cached = await TokenService.getCliksAccessToken(accountKey: account);
+    if (TokenService.activeBnxTokenForCliks(account) != bnxToken) {
+      throw _missingCliksSession;
+    }
+    if (cached != null &&
+        cached != rejectedToken &&
+        _canUseCliksToken(cached)) {
+      return cached;
+    }
+
+    final key = (uri.toString(), account, bnxToken);
+    final exchange = _cliksExchanges.putIfAbsent(
+      key,
+      () => _exchangeCliksToken(uri, client, timeout, account, bnxToken),
+    );
+    try {
+      final token = await exchange;
+      if (TokenService.activeBnxTokenForCliks(account) != bnxToken) {
+        throw _missingCliksSession;
+      }
+      return token;
+    } finally {
+      if (identical(_cliksExchanges[key], exchange))
+        _cliksExchanges.remove(key);
+    }
+  }
+
+  static Future<String> _exchangeCliksToken(
+    Uri uri,
+    http.Client client,
+    Duration timeout,
+    String account,
+    String bnxToken,
+  ) async {
+    try {
+      final request = http.Request('POST', uri)
+        ..followRedirects = false
+        ..headers.addAll({
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        })
+        ..body = json.encode({'bnxToken': bnxToken, 'appType': 'BUSINESS'});
+      final response = await client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(timeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw ApiException(
+          statusCode: response.statusCode,
+          message:
+              'Cliks Payments could not connect your session (${response.statusCode}).',
+        );
+      }
+      final decoded = json.decode(response.body);
+      final data = decoded is Map ? decoded['data'] ?? decoded : null;
+      final token = data is Map ? data['accessToken'] : null;
+      if (decoded is! Map ||
+          decoded['success'] == false ||
+          token is! String ||
+          !_canUseCliksToken(token)) {
+        throw const ApiException(
+          statusCode: 502,
+          message: 'Cliks Payments did not return a session token.',
+        );
+      }
+      final user = data is Map ? data['user'] : null;
+      final userEmail = user is Map ? user['email'] : null;
+      if (userEmail is String && userEmail.trim().toLowerCase() != account) {
+        throw const ApiException(
+          statusCode: 401,
+          message: 'Cliks Payments returned a session for a different account.',
+        );
+      }
+      final stored = await TokenService.saveCliksTokens(
+        accessToken: token,
+        accountKey: account,
+        expectedBnxAccessToken: bnxToken,
+      );
+      if (!stored) throw _missingCliksSession;
+      return token;
+    } on TimeoutException {
+      throw const ApiException(
+        statusCode: 408,
+        message: 'Cliks Payments sign-in timed out. Try again.',
+      );
+    } on IOException {
+      throw const ApiException(
+        statusCode: 503,
+        message: 'Could not reach Cliks Payments.',
+      );
+    } on http.ClientException {
+      throw const ApiException(
+        statusCode: 503,
+        message: 'Could not reach Cliks Payments.',
+      );
+    } on FormatException {
+      throw const ApiException(
+        statusCode: 502,
+        message: 'Cliks Payments returned an invalid sign-in response.',
+      );
+    }
+  }
+
   /// Executes an authenticated JSON request against the Cliks Business API
   /// without falling back to offline mocks or retrying ambiguous timeouts.
   static Future<Map<String, dynamic>> requestCliksJson({
@@ -259,6 +415,7 @@ class ApiClient {
     required String path,
     Map<String, dynamic>? body,
     Map<String, String>? queryParams,
+    String? accountKey,
     String? baseUrlOverride,
     http.Client? httpClient,
     Future<String?> Function()? tokenReader,
@@ -272,23 +429,29 @@ class ApiClient {
     );
     final client = httpClient ?? http.Client();
     final ownsClient = httpClient == null;
-    final readToken = tokenReader ?? TokenService.getAccessToken;
-    final doRefresh = refreshHandler ?? _tryRefresh;
-
-    Future<Map<String, String>> headersWithToken() async {
-      final token = (await readToken())?.trim();
+    Future<String> readToken({String? rejectedToken}) async {
+      final token =
+          (await (tokenReader == null
+                  ? _getCliksPaymentsToken(
+                      accountKey: accountKey,
+                      baseUrlOverride: baseUrlOverride,
+                      client: client,
+                      timeout: timeout,
+                      rejectedToken: rejectedToken,
+                    )
+                  : tokenReader()))
+              ?.trim();
       if (token == null || token.isEmpty) {
-        throw const ApiException(
-          statusCode: 401,
-          message: 'Authentication required. Please sign in again.',
-        );
+        throw _missingCliksSession;
       }
-      return <String, String>{
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Authorization': 'Bearer $token',
-      };
+      return token;
     }
+
+    Map<String, String> headersWithToken(String token) => <String, String>{
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'Authorization': 'Bearer $token',
+    };
 
     final encodedBody = body != null ? json.encode(body) : null;
 
@@ -318,31 +481,39 @@ class ApiClient {
       }
     }
 
-    try {
-      var headers = await headersWithToken();
-      if (kDebugMode) {
-        debugPrint('[CLIKS API] ${method.toUpperCase()} $uri');
-      }
-      http.Response response;
+    Future<http.Response> send(Map<String, String> headers) async {
       try {
-        response = await sendOnce(headers);
+        final response = await sendOnce(headers);
         if (kDebugMode) {
           debugPrint(
             '[CLIKS API] ${method.toUpperCase()} $uri -> ${response.statusCode}',
           );
         }
+        return response;
       } on TimeoutException {
-        throw const ApiException(
+        if (kDebugMode) {
+          debugPrint('[CLIKS API] TIMEOUT ${method.toUpperCase()} $uri');
+        }
+        throw ApiException(
           statusCode: 408,
-          message:
-              'Request timed out. Please verify the status before trying again.',
+          message: method.toUpperCase() == 'GET'
+              ? 'The server took too long to respond. Please try again.'
+              : 'The server took too long to respond. Check whether the operation completed before trying again.',
         );
       } on SocketException {
+        if (kDebugMode) {
+          debugPrint('[CLIKS API] SOCKET ERROR ${method.toUpperCase()} $uri');
+        }
         throw const ApiException(
           statusCode: 503,
           message: 'Network unavailable. Could not reach Cliks server.',
         );
       } on http.ClientException catch (e) {
+        if (kDebugMode) {
+          debugPrint(
+            '[CLIKS API] CLIENT ERROR ${method.toUpperCase()} $uri -> ${e.message}',
+          );
+        }
         throw ApiException(
           statusCode: 503,
           message: e.message.isNotEmpty
@@ -350,26 +521,37 @@ class ApiClient {
               : 'Network request failed. Please try again.',
         );
       }
+    }
 
-      if (response.statusCode == 401) {
-        final refreshed = await doRefresh();
-        if (refreshed) {
-          headers = await headersWithToken();
-          try {
-            response = await sendOnce(headers);
-          } on TimeoutException {
-            throw const ApiException(
-              statusCode: 408,
-              message:
-                  'Request timed out after refreshing session. Please verify status before retrying.',
-            );
-          } on SocketException {
-            throw const ApiException(
-              statusCode: 503,
-              message: 'Network unavailable. Could not reach Cliks server.',
+    try {
+      if (kDebugMode) {
+        debugPrint('[CLIKS API] ${method.toUpperCase()} $uri');
+      }
+      final token = await readToken();
+      var response = await send(headersWithToken(token));
+      if (response.statusCode == 401 && refreshHandler != null) {
+        var refreshed = false;
+        try {
+          refreshed = await refreshHandler();
+        } on Exception catch (error) {
+          if (kDebugMode) {
+            debugPrint(
+              '[CLIKS API] Session refresh failed: ${error.runtimeType}',
             );
           }
         }
+        if (refreshed) {
+          response = await send(headersWithToken(await readToken()));
+        }
+      } else if (response.statusCode == 401 && tokenReader == null) {
+        final refreshed = await readToken(rejectedToken: token);
+        response = await send(headersWithToken(refreshed));
+      }
+      if (response.statusCode == 401) {
+        throw const ApiException(
+          statusCode: 401,
+          message: 'Cliks Payments could not verify this session.',
+        );
       }
 
       final trimmed = response.body.trim();
@@ -515,6 +697,7 @@ class ApiClient {
     Map<String, String>? queryParams,
     bool auth = true,
     String? tempToken,
+    bool allowMockFallback = true,
   }) async {
     final base = await _resolveBaseUrl();
     final uri = path.startsWith('http')
@@ -523,21 +706,34 @@ class ApiClient {
 
     final headers = await _buildHeaders(auth: auth, tempToken: tempToken);
     final encodedBody = body != null ? json.encode(body) : null;
-    print('[API REQUEST] POST $uri | Body: $encodedBody');
+    if (kDebugMode) debugPrint('[API REQUEST] POST ${uri.path}');
 
     http.Response r;
     try {
       r = await http
           .post(uri, headers: headers, body: encodedBody)
           .timeout(_timeout);
-      print(
-        '[API RESPONSE] POST $uri | Status: ${r.statusCode} | Body: ${r.body}',
-      );
-    } on SocketException catch (_) {
+      if (kDebugMode) {
+        debugPrint('[API RESPONSE] POST ${uri.path} | Status: ${r.statusCode}');
+      }
+    } on SocketException {
+      if (!allowMockFallback) {
+        throw const ApiException(
+          statusCode: 503,
+          message: 'Network unavailable.',
+        );
+      }
       return await _postMockResponse(path, body, queryParams);
-    } on TimeoutException catch (_) {
+    } on TimeoutException {
+      if (!allowMockFallback) {
+        throw const ApiException(
+          statusCode: 408,
+          message: 'Request timed out.',
+        );
+      }
       return await _postMockResponse(path, body, queryParams);
     } catch (_) {
+      if (!allowMockFallback) rethrow;
       return await _postMockResponse(path, body, queryParams);
     }
 
@@ -557,7 +753,9 @@ class ApiClient {
       return _parseBody(r);
     }
 
-    if (r.statusCode == 404 || (r.statusCode == 400 && r.body.trim().isEmpty)) {
+    if (allowMockFallback &&
+        (r.statusCode == 404 ||
+            (r.statusCode == 400 && r.body.trim().isEmpty))) {
       final mock = await _postMockResponse(path, body, queryParams);
       if (mock['success'] == true) {
         return mock;

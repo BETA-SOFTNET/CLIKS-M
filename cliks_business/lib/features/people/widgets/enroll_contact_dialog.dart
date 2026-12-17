@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../widgets/app_ui_kit.dart';
 import '../models/people_models.dart';
 import '../providers/people_providers.dart';
 
@@ -25,10 +24,22 @@ class EnrollContactDialog extends ConsumerStatefulWidget {
 }
 
 class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
+  static const List<String> _roleOptions = <String>[
+    'Friend',
+    'Family',
+    'Colleague',
+    'Business Partner',
+    'Client',
+    'Vendor',
+    'Other',
+  ];
+
   late final TextEditingController _nameController;
+  late final TextEditingController _companyController;
   late final TextEditingController _phoneController;
   late final TextEditingController _bnxmailController;
 
+  late String _roleType;
   String? _nameError;
   String? _phoneError;
   String? _emailError;
@@ -42,17 +53,29 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
     super.initState();
     final existing = widget.existingContact;
     _nameController = TextEditingController(text: existing?.name ?? '');
+    _companyController = TextEditingController(text: existing?.company ?? '');
     _phoneController = TextEditingController(
       text: (existing?.phone ?? '').replaceAll(RegExp(r'\D'), ''),
     );
     _bnxmailController = TextEditingController(
       text: existing?.displayEmail ?? '',
     );
+    final existingRole = existing?.classification?.trim();
+    if (existingRole != null && existingRole.isNotEmpty) {
+      final matched = _roleOptions.firstWhere(
+        (r) => r.toLowerCase() == existingRole.toLowerCase(),
+        orElse: () => existingRole,
+      );
+      _roleType = matched;
+    } else {
+      _roleType = _roleOptions.first;
+    }
   }
 
   @override
   void dispose() {
     _nameController.dispose();
+    _companyController.dispose();
     _phoneController.dispose();
     _bnxmailController.dispose();
     super.dispose();
@@ -68,7 +91,7 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
 
     final rawName = _nameController.text.trim();
     if (rawName.isEmpty) {
-      nameErr = 'Full name is required';
+      nameErr = 'Full identity name is required';
       isValid = false;
     } else if (rawName.length < 2) {
       nameErr = 'Name must be at least 2 characters';
@@ -87,7 +110,7 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
     final rawEmail = _bnxmailController.text.trim();
     final emailRegex = RegExp(r'^[\w\.-]+@([\w-]+\.)+[\w-]{2,}$');
     if (rawEmail.isEmpty) {
-      emailErr = 'Bnxmail / email address is required';
+      emailErr = 'E-mail / @bnxmail.com address is required';
       isValid = false;
     } else if (!emailRegex.hasMatch(rawEmail)) {
       emailErr = 'Enter a valid email address (e.g. name@bnxmail.com)';
@@ -105,17 +128,22 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
 
     setState(() => _isSubmitting = true);
 
+    final rawCompany = _companyController.text.trim();
     try {
       final mutation = ref.read(peopleMutationProvider);
       final PeopleContact saved = _isEditing
           ? await mutation.updatePerson(
               personId: widget.existingContact!.id,
               name: rawName,
+              roleType: _roleType,
+              company: rawCompany.isEmpty ? null : rawCompany,
               phone: rawPhone,
               bnxmail: rawEmail,
             )
           : await mutation.createPerson(
               name: rawName,
+              roleType: _roleType,
+              company: rawCompany.isEmpty ? null : rawCompany,
               phone: rawPhone,
               bnxmail: rawEmail,
             );
@@ -125,6 +153,8 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
       widget.onContactCreated?.call(<String, dynamic>{
         'id': saved.id,
         'name': saved.name,
+        'role_type': _roleType,
+        'company': rawCompany,
         'phone': saved.phone ?? rawPhone,
         'bnxmail': saved.displayEmail.isEmpty ? rawEmail : saved.displayEmail,
       });
@@ -149,6 +179,9 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
     final isMobile = screenWidth < 600;
+    final roleItems = _roleOptions.contains(_roleType)
+        ? _roleOptions
+        : <String>[_roleType, ..._roleOptions];
 
     return Dialog(
       backgroundColor: Colors.white,
@@ -167,7 +200,7 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: isMobile ? double.infinity : 480,
-          maxHeight: screenHeight * 0.88,
+          maxHeight: screenHeight * 0.9,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -209,7 +242,7 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                         Text(
                           _isEditing
                               ? 'Update People Contact'
-                              : 'Add People Contact',
+                              : 'Enroll New Contact',
                           style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
@@ -264,7 +297,7 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                         ),
                       ),
                     ],
-                    _buildFieldLabel('Full Name *'),
+                    _buildFieldLabel('Full Identity Name *'),
                     _buildTextField(
                       controller: _nameController,
                       hint: 'e.g. Karthik',
@@ -275,8 +308,78 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                         }
                       },
                     ),
-                    const SizedBox(height: 16),
-                    _buildFieldLabel('Mobile Number *'),
+                    const SizedBox(height: 14),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildFieldLabel('Network Role *'),
+                              DropdownButtonFormField<String>(
+                                value: _roleType,
+                                isExpanded: true,
+                                decoration: InputDecoration(
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 11,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: const BorderSide(
+                                      color: AppColors.border,
+                                    ),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: const BorderSide(
+                                      color: AppColors.border,
+                                    ),
+                                  ),
+                                ),
+                                items: roleItems
+                                    .map(
+                                      (role) => DropdownMenuItem<String>(
+                                        value: role,
+                                        child: Text(
+                                          role,
+                                          style: const TextStyle(fontSize: 13),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: _isSubmitting
+                                    ? null
+                                    : (val) {
+                                        if (val != null) {
+                                          setState(() => _roleType = val);
+                                        }
+                                      },
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildFieldLabel('Company Label'),
+                              _buildTextField(
+                                controller: _companyController,
+                                hint: 'e.g. Dunder Mifflin',
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    _buildFieldLabel('Phone Contact *'),
                     _buildTextField(
                       controller: _phoneController,
                       hint: '10-digit mobile number',
@@ -292,8 +395,8 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                         }
                       },
                     ),
-                    const SizedBox(height: 16),
-                    _buildFieldLabel('Bnxmail / Email *'),
+                    const SizedBox(height: 14),
+                    _buildFieldLabel('E-Mail Address *'),
                     _buildTextField(
                       controller: _bnxmailController,
                       hint: 'karthik@bnxmail.com',

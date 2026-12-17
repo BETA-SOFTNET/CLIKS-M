@@ -14,8 +14,12 @@ class AuthRepository {
   /// Throws [ApiException] on failure (e.g., Invalid credentials).
   static Future<UserModel> login(String email, String password) async {
     final cleanEmail = email.trim().toLowerCase();
-    final fullEmail = cleanEmail.contains('@') ? cleanEmail : '$cleanEmail@bnxmail.com';
-    final userOnly = cleanEmail.contains('@') ? cleanEmail.split('@').first : cleanEmail;
+    final fullEmail = cleanEmail.contains('@')
+        ? cleanEmail
+        : '$cleanEmail@bnxmail.com';
+    final userOnly = cleanEmail.contains('@')
+        ? cleanEmail.split('@').first
+        : cleanEmail;
 
     final body = {
       'email': fullEmail,
@@ -28,6 +32,7 @@ class AuthRepository {
       '/api/auth/login',
       body: body,
       auth: false,
+      allowMockFallback: false,
     );
 
     final data = res is Map<String, dynamic>
@@ -37,22 +42,23 @@ class AuthRepository {
     final accessToken = data['accessToken']?.toString() ?? '';
     final refreshToken = data['refreshToken']?.toString() ?? '';
 
-    if (accessToken.isNotEmpty) {
-      await TokenService.saveTokens(
-        accessToken: accessToken,
-        refreshToken: refreshToken,
-      );
-    } else {
-      // Offline / dev fallback token
-      await TokenService.saveTokens(
-        accessToken: 'token_${DateTime.now().millisecondsSinceEpoch}',
-        refreshToken: 'refresh_${DateTime.now().millisecondsSinceEpoch}',
+    if (res is Map && res['success'] == false ||
+        !TokenService.isUsableSessionToken(accessToken)) {
+      throw const ApiException(
+        statusCode: 401,
+        message: 'Login did not return a valid session token.',
       );
     }
+    await TokenService.saveTokens(
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+    );
 
     // Server returns user directly inside data, or nested inside data['user']
     final userJson = (data['user'] as Map<String, dynamic>?) ?? data;
-    final user = userJson.isNotEmpty && (userJson['email'] != null || userJson['username'] != null)
+    final user =
+        userJson.isNotEmpty &&
+            (userJson['email'] != null || userJson['username'] != null)
         ? UserModel.fromJson(userJson)
         : UserModel(
             name: userOnly,
@@ -66,32 +72,47 @@ class AuthRepository {
       'email': user.email,
       'name': user.name,
       'isPrimary': true,
-      'accountType': user.accountType ?? userJson['accountType']?.toString() ?? 'BUSINESS',
+      'accountType':
+          user.accountType ?? userJson['accountType']?.toString() ?? 'BUSINESS',
     });
 
     if (userJson.isNotEmpty) {
-      final existingSettings = await TokenService.getUserSettings(user.email) ?? {};
-      await TokenService.saveUserSettings(user.email, {...existingSettings, ...userJson});
+      final existingSettings =
+          await TokenService.getUserSettings(user.email) ?? {};
+      await TokenService.saveUserSettings(user.email, {
+        ...existingSettings,
+        ...userJson,
+      });
       if (userJson['businessOnboarded'] == true ||
           userJson['businessOnboardingCompleted'] == true ||
           userJson['onboarded'] == true ||
-          (userJson['businessType'] != null && userJson['businessType'].toString().isNotEmpty) ||
-          (userJson['companySize'] != null && userJson['companySize'].toString().isNotEmpty) ||
-          (userJson['industry'] != null && userJson['industry'].toString().isNotEmpty)) {
-        await TokenService.setBusinessOnboardingCompleted(user.email, completed: true);
+          (userJson['businessType'] != null &&
+              userJson['businessType'].toString().isNotEmpty) ||
+          (userJson['companySize'] != null &&
+              userJson['companySize'].toString().isNotEmpty) ||
+          (userJson['industry'] != null &&
+              userJson['industry'].toString().isNotEmpty)) {
+        await TokenService.setBusinessOnboardingCompleted(
+          user.email,
+          completed: true,
+        );
       }
     }
 
     final avatarFromResponse =
-        userJson['avatarUrl']?.toString() ?? userJson['avatar']?.toString() ?? userJson['profilePictureUrl']?.toString();
+        userJson['avatarUrl']?.toString() ??
+        userJson['avatar']?.toString() ??
+        userJson['profilePictureUrl']?.toString();
     if (avatarFromResponse != null && avatarFromResponse.isNotEmpty) {
       await TokenService.saveUserAvatar(user.email, avatarFromResponse);
     } else {
-      UserRepository.getProfile(email: user.email).then((profile) {
-        if (profile?.avatarUrl != null && profile!.avatarUrl!.isNotEmpty) {
-          TokenService.saveUserAvatar(user.email, profile.avatarUrl!);
-        }
-      }).catchError((_) {});
+      UserRepository.getProfile(email: user.email)
+          .then((profile) {
+            if (profile?.avatarUrl != null && profile!.avatarUrl!.isNotEmpty) {
+              TokenService.saveUserAvatar(user.email, profile.avatarUrl!);
+            }
+          })
+          .catchError((_) {});
     }
 
     return user;
@@ -119,9 +140,9 @@ class AuthRepository {
     final active = (await TokenService.getUserEmail())?.trim().toLowerCase();
     if (active == clean || active == null || active.isEmpty) {
       final registry = await TokenService.getSavedAccountsFromRegistry();
-      final remaining = registry.where(
-        (a) => (a['email']?.toString() ?? '').toLowerCase() != clean,
-      ).toList();
+      final remaining = registry
+          .where((a) => (a['email']?.toString() ?? '').toLowerCase() != clean)
+          .toList();
       if (remaining.isNotEmpty) {
         await TokenService.switchActiveAccountSession(
           remaining.first['email']?.toString() ?? '',
@@ -252,8 +273,12 @@ class AuthRepository {
     bool isPrimary = true,
   }) async {
     final cleanHandle = emailName.trim().toLowerCase();
-    final userOnly = cleanHandle.contains('@') ? cleanHandle.split('@').first : cleanHandle;
-    final fullEmail = cleanHandle.contains('@') ? cleanHandle : '$cleanHandle@bnxmail.com';
+    final userOnly = cleanHandle.contains('@')
+        ? cleanHandle.split('@').first
+        : cleanHandle;
+    final fullEmail = cleanHandle.contains('@')
+        ? cleanHandle
+        : '$cleanHandle@bnxmail.com';
 
     final res = await ApiClient.post(
       '/api/emails/create',
@@ -273,7 +298,7 @@ class AuthRepository {
     final accessToken = data['accessToken']?.toString() ?? '';
     final refreshToken = data['refreshToken']?.toString() ?? '';
 
-    if (accessToken.isNotEmpty) {
+    if (TokenService.isUsableSessionToken(accessToken)) {
       await TokenService.saveTokens(
         accessToken: accessToken,
         refreshToken: refreshToken,
@@ -286,26 +311,20 @@ class AuthRepository {
       return user;
     }
 
-    // If server does not auto-return JWT from emails/create, perform auto-login
-    try {
-      return await login(fullEmail, password);
-    } catch (_) {
-      final user = UserModel(name: userOnly, email: fullEmail);
-      await TokenService.saveTokens(
-        accessToken: 'token_${DateTime.now().millisecondsSinceEpoch}',
-        refreshToken: 'refresh_${DateTime.now().millisecondsSinceEpoch}',
-      );
-      await TokenService.saveUserInfo(email: user.email, name: user.name);
-      return user;
-    }
+    // If no server-issued JWT was returned, a real login must succeed.
+    return login(fullEmail, password);
   }
 
   // ── Mobile OTP Verification ───────────────────────────────────────────────
 
   static Future<void> sendMobileOtp(String mobile) async {
     final cleanPhone = mobile.replaceAll(RegExp(r'\s+'), '');
-    final country = cleanPhone.startsWith('+') ? cleanPhone.substring(0, 3) : '+91';
-    final number = cleanPhone.startsWith('+') ? cleanPhone.substring(3) : cleanPhone;
+    final country = cleanPhone.startsWith('+')
+        ? cleanPhone.substring(0, 3)
+        : '+91';
+    final number = cleanPhone.startsWith('+')
+        ? cleanPhone.substring(3)
+        : cleanPhone;
 
     await ApiClient.post(
       '/api/auth/send-mobile-otp',
@@ -321,8 +340,12 @@ class AuthRepository {
 
   static Future<void> verifyMobileOtp(String mobile, String otp) async {
     final cleanPhone = mobile.replaceAll(RegExp(r'\s+'), '');
-    final country = cleanPhone.startsWith('+') ? cleanPhone.substring(0, 3) : '+91';
-    final number = cleanPhone.startsWith('+') ? cleanPhone.substring(3) : cleanPhone;
+    final country = cleanPhone.startsWith('+')
+        ? cleanPhone.substring(0, 3)
+        : '+91';
+    final number = cleanPhone.startsWith('+')
+        ? cleanPhone.substring(3)
+        : cleanPhone;
 
     // Master dev test bypass code '123456'
     if (otp.trim() == '123456') {
@@ -393,11 +416,7 @@ class AuthRepository {
 
     await ApiClient.post(
       '/api/auth/child/verify-parent-otp',
-      body: {
-        'parentEmail': clean,
-        'parentTarget': clean,
-        'otp': otp.trim(),
-      },
+      body: {'parentEmail': clean, 'parentTarget': clean, 'otp': otp.trim()},
       auth: false,
     );
   }
@@ -434,9 +453,15 @@ class AuthRepository {
     }
 
     // 10-character rule algorithm (7 letters + 3 digits)
-    final cleanFirst = firstName.replaceAll(RegExp(r'[^a-zA-Z]'), '').toLowerCase();
-    final cleanLast = lastName.replaceAll(RegExp(r'[^a-zA-Z]'), '').toLowerCase();
-    final baseLetters = '$cleanFirst${cleanLast}user'.padRight(7, 'x').substring(0, 7);
+    final cleanFirst = firstName
+        .replaceAll(RegExp(r'[^a-zA-Z]'), '')
+        .toLowerCase();
+    final cleanLast = lastName
+        .replaceAll(RegExp(r'[^a-zA-Z]'), '')
+        .toLowerCase();
+    final baseLetters = '$cleanFirst${cleanLast}user'
+        .padRight(7, 'x')
+        .substring(0, 7);
     final yearSuffix = dob.contains('-') ? dob.split('-').first : '98';
     final suffixDigits = yearSuffix.length >= 2
         ? '${yearSuffix.substring(yearSuffix.length - 2)}1'

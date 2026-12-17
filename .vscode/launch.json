@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Cliks Web (localhost:3000)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/cliks_business",
+      "deviceId": "chrome",
+      "toolArgs": ["--web-port=3000"]
+    }
+  ]
+}

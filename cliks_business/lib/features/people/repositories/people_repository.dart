@@ -16,7 +16,10 @@ class PeopleRepository {
   final PeopleTokenReader? _tokenReader;
   final PeopleRefreshHandler? _refreshHandler;
 
+  final String? accountKey;
+
   const PeopleRepository({
+    this.accountKey,
     http.Client? httpClient,
     String? baseUrlOverride,
     PeopleTokenReader? tokenReader,
@@ -39,6 +42,7 @@ class PeopleRepository {
       queryParams: queryParams,
       baseUrlOverride: _baseUrlOverride,
       httpClient: _httpClient,
+      accountKey: accountKey,
       tokenReader: _tokenReader,
       refreshHandler: _refreshHandler,
     );
@@ -132,6 +136,8 @@ class PeopleRepository {
 
   Future<PeopleContact> createPerson({
     required String name,
+    required String roleType,
+    String? company,
     required String phone,
     required String bnxmail,
   }) async {
@@ -140,6 +146,9 @@ class PeopleRepository {
       path: '/people',
       body: <String, dynamic>{
         'name': name.trim(),
+        'role_type': roleType.trim(),
+        if (company != null && company.trim().isNotEmpty)
+          'company': company.trim(),
         'phone': phone.trim(),
         'bnxmail': bnxmail.trim(),
       },
@@ -155,6 +164,8 @@ class PeopleRepository {
   Future<PeopleContact> updatePerson({
     required int personId,
     required String name,
+    required String roleType,
+    String? company,
     required String phone,
     required String bnxmail,
   }) async {
@@ -163,6 +174,9 @@ class PeopleRepository {
       path: '/people/$personId',
       body: <String, dynamic>{
         'name': name.trim(),
+        'role_type': roleType.trim(),
+        if (company != null && company.trim().isNotEmpty)
+          'company': company.trim(),
         'phone': phone.trim(),
         'bnxmail': bnxmail.trim(),
       },
@@ -446,15 +460,18 @@ class PeopleRepository {
     required int groupId,
     required int amountPaise,
     required String description,
-    required String paidBy,
+    required int paidBy,
   }) async {
+    if (paidBy <= 0) {
+      throw const ApiException(statusCode: 400, message: 'Select who paid.');
+    }
     await _request(
       method: 'POST',
       path: '/people/groups/$groupId/transactions',
       body: <String, dynamic>{
         'amount': MoneyAmount.toJsonNumber(amountPaise),
         'description': description.trim(),
-        'paid_by': paidBy.trim(),
+        'paid_by': paidBy,
       },
     );
   }

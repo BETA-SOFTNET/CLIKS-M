@@ -1,248 +1,90 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../widgets/setup_target_wallet_dialog.dart';
 import '../../../widgets/app_ui_kit.dart';
-import '../../../core/theme/app_colors.dart';
+import '../models/segregation_models.dart';
+import '../models/transaction_models.dart';
+import '../providers/segregation_providers.dart';
+import '../providers/transaction_providers.dart';
+import 'setup_target_wallet_dialog.dart';
 
-class SegregationPage extends StatefulWidget {
+class SegregationPage extends ConsumerStatefulWidget {
   const SegregationPage({super.key});
 
   @override
-  State<SegregationPage> createState() => _SegregationPageState();
+  ConsumerState<SegregationPage> createState() => _SegregationPageState();
 }
 
-class _SegregationPageState extends State<SegregationPage> {
+class _SegregationPageState extends ConsumerState<SegregationPage> {
   String _searchQuery = '';
   bool _searchOpen = false;
   String _selectedFilter = 'all'; // 'all', 'growing', 'met', 'claimed'
+  final Set<int> _busyWalletIds = <int>{};
 
-  final List<Map<String, dynamic>> _wallets = [];
-
-  /// Indian currency format helper (e.g. 451000 -> 4,51,000)
-  String _formatCurrency(double val) {
-    if (val == 0) return '0';
-    final isNegative = val < 0;
-    final clampedVal = val.abs() > 999999999999.99
-        ? 999999999999.99
-        : val.abs();
-    final absVal = clampedVal.round();
-    final s = absVal.toString();
-    if (s.length <= 3) {
-      return isNegative ? '-$s' : s;
-    }
-    final last3 = s.substring(s.length - 3);
-    final rest = s.substring(0, s.length - 3);
-    final formattedRest = rest.replaceAllMapped(
-      RegExp(r'(\d+?)(?=(\d{2})+$)'),
-      (m) => '${m[1]},',
-    );
-    final result = '$formattedRest,$last3';
-    return isNegative ? '-$result' : result;
+  @override
+  void initState() {
+    super.initState();
   }
 
-  void _addNewWallet(Map<String, dynamic> wallet) {
+  void _resetForContextSwitch() {
     setState(() {
-      _wallets.add(wallet);
+      _searchQuery = '';
+      _searchOpen = false;
+      _selectedFilter = 'all';
+      _busyWalletIds.clear();
     });
-    AppSnackbar.show(
-      context,
-      "New purpose wallet '${wallet['title']}' created successfully!",
-      type: SnackType.success,
-    );
   }
 
-  void _showConfirmClaimSheet(int index) {
-    final wallet = _wallets[index];
-    final title = wallet['title'] as String;
-    final savedFormatted = _formatCurrency(wallet['saved'] as double);
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(ctx).viewInsets.bottom,
-          left: 24,
-          right: 24,
-          top: 16,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Drag Handle Bar
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Warning Icon Badge
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
-                shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFFEE2E8), width: 2),
-              ),
-              child: const Icon(
-                LucideIcons.trophy,
-                color: Color(0xFFE11D48),
-                size: 28,
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            const Text(
-              'Claim & Extract Goal',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF0F172A),
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            Text(
-              'Extract ₹$savedFormatted accumulated for "$title" and release it into active business reserves?',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                color: Color(0xFF64748B),
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 26),
-
-            // Buttons (Cancel & Confirm)
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: const Text(
-                      'Cancel',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF475569),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      setState(() {
-                        wallet['isClaimed'] = true;
-                        wallet['status'] = 'FULLY CLAIMED';
-                        wallet['statusColor'] = const Color(0xFF3B82F6);
-                      });
-                      Navigator.pop(ctx);
-                      AppSnackbar.show(
-                        context,
-                        "Successfully extracted ₹$savedFormatted for \"$title\" into reserves!",
-                        type: SnackType.success,
-                      );
-                    },
-                    icon: const Icon(LucideIcons.checkCircle2, size: 16),
-                    label: const Text(
-                      'Confirm Release',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.stylishDarkGreen,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _openAddCashDialog(int index) {
-    final wallet = _wallets[index];
-    final isClaimed = wallet['isClaimed'] == true;
-    final currentSaved = wallet['saved'] as double;
-    final target = wallet['target'] as double;
-    final remaining = (target - currentSaved).clamp(0.0, double.infinity);
-
-    // Strict guard: Completed or Claimed goals cannot receive any more cash!
-    if (isClaimed) {
+  Future<void> _showSetupWallet() async {
+    final accountCtx = ref.read(transactionAccountContextProvider);
+    if (!accountCtx.isAccountSelected) {
       AppSnackbar.show(
         context,
-        "This goal has already been fully claimed and extracted to reserves.",
-        type: SnackType.info,
-      );
-      return;
-    }
-
-    if (remaining <= 0) {
-      AppSnackbar.show(
-        context,
-        "Target ceiling reached! This goal is completed. Please claim it.",
+        'Select an account first.',
         type: SnackType.warning,
       );
       return;
     }
 
-    // Starts completely empty - user can enter directly or tap quick fill!
-    final controller = TextEditingController();
-
-    final quickChips = [
-      {'label': '+₹1,000', 'val': 1000.0},
-      {'label': '+₹5,000', 'val': 5000.0},
-      {'label': '+₹10,000', 'val': 10000.0},
-      {'label': '+₹25,000', 'val': 25000.0},
-    ];
-
-    showModalBottomSheet(
+    final created = await showDialog<GoalWallet>(
       context: context,
+      barrierColor: const Color(0x66064E3B),
+      builder: (_) => const SetupTargetWalletDialog(),
+    );
+    if (created != null && mounted) {
+      AppSnackbar.show(
+        context,
+        "Wallet '${created.name}' created.",
+        type: SnackType.success,
+      );
+    }
+  }
+
+  Future<void> _openWalletTransactionModal(
+    GoalWallet wallet, {
+    required String type, // 'deposit' | 'withdraw'
+  }) async {
+    final accountKey = ref
+        .read(transactionAccountContextProvider)
+        .userAccountKey;
+    final amountCtrl = TextEditingController();
+    final notesCtrl = TextEditingController();
+    String? err;
+    bool isSubmitting = false;
+
+    final navigator = Navigator.of(context);
+    final route = ModalBottomSheetRoute<void>(
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setSheetState) {
-          final entered = double.tryParse(controller.text.trim()) ?? 0.0;
-          final projectedTotal = currentSaved + entered;
-          final isOverCap = entered > remaining;
-
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
           return Padding(
             padding: EdgeInsets.only(
-              bottom: MediaQuery.of(ctx).viewInsets.bottom,
+              bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 20,
               left: 22,
               right: 22,
               top: 16,
@@ -251,8 +93,7 @@ class _SegregationPageState extends State<SegregationPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Align(
-                  alignment: Alignment.topCenter,
+                Center(
                   child: Container(
                     width: 40,
                     height: 4,
@@ -263,687 +104,289 @@ class _SegregationPageState extends State<SegregationPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        LucideIcons.plusCircle,
-                        color: Color(0xFF059669),
-                        size: 18,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Add Cash to ${wallet['title']}',
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            'Saved: ₹${_formatCurrency(currentSaved)} of ₹${_formatCurrency(target)}  •  Remaining: ₹${_formatCurrency(remaining)}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-
-                // Amount Field with ₹ INR Badge
-                Container(
-                  height: 50,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isOverCap
-                          ? const Color(0xFFE11D48)
-                          : const Color(0xFFCBD5E1),
-                      width: isOverCap ? 1.5 : 1.0,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text(
-                          '₹ INR',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F5B2E),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: controller,
-                          autofocus: true,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          inputFormatters: [
-                            const CurrencyInputFormatter(
-                              integerDigits: 12,
-                              decimalDigits: 2,
-                            ),
-                            LengthLimitingTextInputFormatter(15),
-                          ],
-                          onChanged: (_) => setSheetState(() {}),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: Color(0xFF0F172A),
-                            fontWeight: FontWeight.w700,
-                          ),
-                          decoration: InputDecoration(
-                            hintText:
-                                'Max deposit ₹${_formatCurrency(remaining)}',
-                            hintStyle: const TextStyle(
-                              color: Color(0xFF94A3B8),
-                              fontSize: 14,
-                              fontWeight: FontWeight.normal,
-                            ),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                        ),
-                      ),
-                    ],
+                Text(
+                  type == 'deposit'
+                      ? 'Add Funds • ${wallet.name}'
+                      : 'Withdraw Funds • ${wallet.name}',
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF07543D),
                   ),
                 ),
-                const SizedBox(height: 10),
-
-                // Quick Addition Chips (Including "Fill Remaining")
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    // Highlighted Fill Remaining chip
-                    InkWell(
-                      onTap: () {
-                        setSheetState(() {
-                          controller.text = remaining.toInt().toString();
-                        });
-                      },
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFEF2F2),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFFFECDD3)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              LucideIcons.target,
-                              size: 12,
-                              color: Color(0xFFE11D48),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              'Fill Remaining (₹${_formatCurrency(remaining)})',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFFE11D48),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    ...quickChips
-                        .where((chip) => (chip['val'] as double) <= remaining)
-                        .map((chip) {
-                          return InkWell(
-                            onTap: () {
-                              setSheetState(() {
-                                final currentVal =
-                                    double.tryParse(controller.text.trim()) ??
-                                    0.0;
-                                final newVal =
-                                    (currentVal + (chip['val'] as double))
-                                        .clamp(0.0, remaining);
-                                controller.text = newVal.toInt().toString();
-                              });
-                            },
-                            borderRadius: BorderRadius.circular(20),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFECFDF5),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: const Color(0xFFA7F3D0),
-                                ),
-                              ),
-                              child: Text(
-                                chip['label'] as String,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF047857),
-                                ),
-                              ),
-                            ),
-                          );
-                        }),
-                  ],
-                ),
-
-                if (isOverCap) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFFECDD3)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          LucideIcons.alertTriangle,
-                          size: 14,
-                          color: Color(0xFFE11D48),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Exceeds goal ceiling! You only need ₹${_formatCurrency(remaining)} to complete this goal.',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFFE11D48),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                const SizedBox(height: 6),
+                Text(
+                  'Current Balance: ${MoneyAmount.formatRupees(wallet.currentAmountPaise, withSpace: false)} / ${MoneyAmount.formatRupees(wallet.targetAmountPaise, withSpace: false)}',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xFF64748B),
                   ),
-                ] else if (entered > 0) ...[
-                  const SizedBox(height: 14),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Projected Balance After Deposit:',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                        Text(
-                          '₹${_formatCurrency(projectedTotal)}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: projectedTotal >= target
-                                ? const Color(0xFF059669)
-                                : const Color(0xFF0F172A),
-                          ),
-                        ),
-                      ],
+                ),
+                if (err != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    err!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFFDC2626),
                     ),
                   ),
                 ],
-
-                const SizedBox(height: 20),
-
-                // Action Buttons
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF475569),
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: const Text(
-                          'Cancel',
-                          style: TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: amountCtrl,
+                  enabled: !isSubmitting,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    const CurrencyInputFormatter(
+                      integerDigits: 12,
+                      decimalDigits: 2,
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
-                      child: ElevatedButton.icon(
-                        onPressed: isOverCap
-                            ? null
-                            : () {
-                                final added =
-                                    double.tryParse(controller.text.trim()) ??
-                                    0;
-                                if (added <= 0) {
-                                  AppSnackbar.show(
-                                    ctx,
-                                    'Please enter a valid amount greater than ₹0',
-                                    type: SnackType.warning,
-                                  );
-                                  return;
-                                }
-                                if (added > remaining) {
-                                  AppSnackbar.show(
-                                    ctx,
-                                    'Cannot exceed target ceiling! Only ₹${_formatCurrency(remaining)} is needed to complete this goal.',
-                                    type: SnackType.warning,
-                                  );
-                                  return;
-                                }
-                                if (added > kMaxAllowedAmount) {
-                                  AppSnackbar.show(
-                                    ctx,
-                                    'Deposit amount cannot exceed $kMaxAllowedAmountText',
-                                    type: SnackType.warning,
-                                  );
-                                  return;
-                                }
-                                setState(() {
-                                  final newSaved =
-                                      (wallet['saved'] as double) + added;
-                                  final targetVal = wallet['target'] as double;
-                                  wallet['saved'] = newSaved.clamp(
-                                    0.0,
-                                    targetVal,
-                                  );
-                                  if (wallet['saved'] >= targetVal &&
-                                      wallet['isClaimed'] != true) {
-                                    wallet['status'] = 'TARGET MET';
-                                    wallet['statusColor'] = const Color(
-                                      0xFFE11D48,
-                                    );
-                                  }
-                                });
-                                Navigator.pop(ctx);
-                                if (wallet['saved'] >= wallet['target']) {
-                                  AppSnackbar.show(
-                                    context,
-                                    "Goal Achieved! '${wallet['title']}' has reached 100% target and is ready to claim!",
-                                    type: SnackType.success,
-                                  );
-                                } else {
-                                  AppSnackbar.show(
-                                    context,
-                                    "Deposited ₹${_formatCurrency(added)} into '${wallet['title']}'. ₹${_formatCurrency((wallet['target'] as double) - (wallet['saved'] as double))} remaining.",
-                                    type: SnackType.success,
-                                  );
-                                }
-                              },
-                        icon: const Icon(LucideIcons.check, size: 16),
-                        label: const Text(
-                          'Deposit Cash',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0F5B2E),
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor: Colors.grey.shade300,
-                          disabledForegroundColor: Colors.grey.shade500,
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                    ),
+                    LengthLimitingTextInputFormatter(15),
                   ],
+                  decoration: InputDecoration(
+                    labelText: 'Amount (₹)',
+                    prefixText: '₹ ',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: notesCtrl,
+                  enabled: !isSubmitting,
+                  decoration: InputDecoration(
+                    labelText: 'Notes (optional)',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: ElevatedButton(
+                    onPressed: isSubmitting
+                        ? null
+                        : () async {
+                            final paise = MoneyAmount.tryParseInputToPaise(
+                              amountCtrl.text,
+                            );
+                            if (ref
+                                    .read(transactionAccountContextProvider)
+                                    .userAccountKey !=
+                                accountKey) {
+                              setSheetState(
+                                () => err =
+                                    'The active account changed. Reopen this form to continue.',
+                              );
+                              return;
+                            }
+                            if (paise == null || paise <= 0) {
+                              setSheetState(
+                                () => err = 'Enter a valid amount > ₹0',
+                              );
+                              return;
+                            }
+                            if (type == 'withdraw' &&
+                                paise > wallet.currentAmountPaise) {
+                              setSheetState(
+                                () => err = 'Insufficient wallet balance.',
+                              );
+                              return;
+                            }
+                            setSheetState(() {
+                              isSubmitting = true;
+                              err = null;
+                            });
+                            try {
+                              await ref
+                                  .read(segregationMutationProvider)
+                                  .recordTransaction(
+                                    walletId: wallet.id,
+                                    type: type,
+                                    amountPaise: paise,
+                                    notes: notesCtrl.text.trim(),
+                                  );
+                              if (!sheetCtx.mounted ||
+                                  ModalRoute.of(sheetCtx)?.isCurrent != true) {
+                                return;
+                              }
+                              Navigator.of(sheetCtx).pop();
+                              if (mounted) {
+                                AppSnackbar.show(
+                                  context,
+                                  type == 'deposit'
+                                      ? 'Funds deposited to ${wallet.name}.'
+                                      : 'Funds withdrawn from ${wallet.name}.',
+                                  type: SnackType.success,
+                                );
+                              }
+                            } on SegregationMutationException catch (e) {
+                              if (!ctx.mounted) return;
+                              setSheetState(() {
+                                isSubmitting = false;
+                                err = e.message;
+                              });
+                            } catch (_) {
+                              if (!ctx.mounted) return;
+                              setSheetState(() {
+                                isSubmitting = false;
+                                err = 'Transaction failed. Please try again.';
+                              });
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF17633D),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: isSubmitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            type == 'deposit' ? 'Deposit Funds' : 'Withdraw',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                  ),
+                ),
               ],
             ),
           );
         },
       ),
     );
+    await navigator.push(route);
+    await route.completed;
+    amountCtrl.dispose();
+    notesCtrl.dispose();
   }
 
-  void _openEditWalletDialog(int index) {
-    final wallet = _wallets[index];
-    final titleController = TextEditingController(
-      text: wallet['title'] as String,
-    );
-    final targetController = TextEditingController(
-      text: (wallet['target'] as double).toInt().toString(),
-    );
-    final notesController = TextEditingController(
-      text: wallet['notes'] as String,
-    );
-
-    showModalBottomSheet(
+  Future<void> _deleteWallet(GoalWallet wallet) async {
+    if (_busyWalletIds.contains(wallet.id)) return;
+    final accountKey = ref
+        .read(transactionAccountContextProvider)
+        .userAccountKey;
+    final confirmed = await showDialog<bool>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(ctx).viewInsets.bottom,
-          left: 24,
-          right: 24,
-          top: 16,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Align(
-                alignment: Alignment.topCenter,
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Edit Purpose Wallet',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(
-                      LucideIcons.x,
-                      size: 18,
-                      color: Color(0xFF64748B),
-                    ),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-              const Divider(height: 1, color: Color(0xFFE2E8F0)),
-              const SizedBox(height: 18),
-
-              const Text(
-                'PURPOSE / CONTAINER NAME',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF475569),
-                ),
-              ),
-              const SizedBox(height: 6),
-              TextField(
-                controller: titleController,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
-                ),
-                decoration: InputDecoration(
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              const Text(
-                'TARGET CAP AMOUNT (INR)',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF475569),
-                ),
-              ),
-              const SizedBox(height: 6),
-              TextField(
-                controller: targetController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: [
-                  const CurrencyInputFormatter(
-                    integerDigits: 12,
-                    decimalDigits: 2,
-                  ),
-                  LengthLimitingTextInputFormatter(15),
-                ],
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
-                ),
-                decoration: InputDecoration(
-                  prefixText: '₹ ',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              const Text(
-                'DESCRIPTIVE NOTES',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF475569),
-                ),
-              ),
-              const SizedBox(height: 6),
-              TextField(
-                controller: notesController,
-                maxLines: 2,
-                style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
-                decoration: InputDecoration(
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: () {
-                    final newTitle = titleController.text.trim();
-                    final newTarget =
-                        double.tryParse(targetController.text.trim()) ??
-                        (wallet['target'] as double);
-                    final newNotes = notesController.text.trim();
-
-                    if (newTitle.isEmpty) {
-                      AppSnackbar.show(
-                        context,
-                        'Please enter a purpose / container name',
-                        type: SnackType.warning,
-                      );
-                      return;
-                    }
-                    if (newTarget <= 0) {
-                      AppSnackbar.show(
-                        context,
-                        'Please enter a target amount greater than ₹0',
-                        type: SnackType.warning,
-                      );
-                      return;
-                    }
-                    if (newTarget > kMaxAllowedAmount) {
-                      AppSnackbar.show(
-                        context,
-                        'Target cap cannot exceed $kMaxAllowedAmountText',
-                        type: SnackType.warning,
-                      );
-                      return;
-                    }
-
-                    if (newTarget < (wallet['saved'] as double)) {
-                      AppSnackbar.show(
-                        context,
-                        'Target ceiling cannot be less than already saved amount (₹${_formatCurrency(wallet['saved'] as double)})',
-                        type: SnackType.warning,
-                      );
-                      return;
-                    }
-
-                    setState(() {
-                      wallet['title'] = newTitle;
-                      wallet['target'] = newTarget;
-                      wallet['notes'] = newNotes;
-                      final saved = wallet['saved'] as double;
-                      if (saved >= newTarget && wallet['isClaimed'] != true) {
-                        wallet['status'] = 'TARGET MET';
-                        wallet['statusColor'] = const Color(0xFFE11D48);
-                      } else if (saved < newTarget) {
-                        wallet['status'] = 'IN PROGRESS';
-                        wallet['statusColor'] = const Color(0xFF059669);
-                        wallet['isClaimed'] = false;
-                      }
-                    });
-                    AppSnackbar.show(
-                      context,
-                      "Purpose wallet '$newTitle' updated successfully!",
-                      type: SnackType.success,
-                    );
-                    Navigator.pop(ctx);
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F5B2E),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    'Save Changes',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _deleteWallet(int index) {
-    final title = _wallets[index]['title'] as String;
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Delete Purpose Wallet',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        content: Text(
-          "Are you sure you want to delete '$title'? This action cannot be undone.",
-        ),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete goal wallet?'),
+        content: Text('Delete "${wallet.name}"? This action cannot be undone.'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF64748B)),
-            ),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
           ),
-          ElevatedButton(
-            onPressed: () {
-              setState(() {
-                _wallets.removeAt(index);
-              });
-              Navigator.pop(ctx);
-              AppSnackbar.show(
-                context,
-                "Purpose wallet '$title' deleted.",
-                type: SnackType.info,
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            child: const Text(
-              'Delete',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
           ),
         ],
       ),
     );
+    if (!mounted ||
+        confirmed != true ||
+        _busyWalletIds.contains(wallet.id) ||
+        ref.read(transactionAccountContextProvider).userAccountKey !=
+            accountKey) {
+      return;
+    }
+    setState(() => _busyWalletIds.add(wallet.id));
+    try {
+      await ref.read(segregationMutationProvider).deleteWallet(wallet.id);
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          "Wallet '${wallet.name}' deleted.",
+          type: SnackType.info,
+        );
+      }
+    } on SegregationMutationException catch (e) {
+      if (mounted) {
+        AppSnackbar.show(context, e.message, type: SnackType.error);
+      }
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          'Failed to delete wallet.',
+          type: SnackType.error,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busyWalletIds.remove(wallet.id));
+      }
+    }
+  }
+
+  List<GoalWallet> _applyFilters(List<GoalWallet> wallets) {
+    return wallets.where((w) {
+      final matchesFilter = switch (_selectedFilter) {
+        'growing' => !w.isTargetMet && !w.isClaimed,
+        'met' => w.isTargetMet && !w.isClaimed,
+        'claimed' => w.isClaimed,
+        _ => true,
+      };
+      final q = _searchQuery.toLowerCase();
+      final matchesSearch =
+          q.isEmpty ||
+          w.name.toLowerCase().contains(q) ||
+          (w.notes ?? '').toLowerCase().contains(q);
+      return matchesFilter && matchesSearch;
+    }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<TransactionAccountContext>(transactionAccountContextProvider, (
+      prev,
+      next,
+    ) {
+      if (prev?.userAccountKey != next.userAccountKey ||
+          prev?.isAccountSelected != next.isAccountSelected) {
+        _resetForContextSwitch();
+      }
+    });
+
+    final accountCtx = ref.watch(transactionAccountContextProvider);
+    final walletsState = ref.watch(goalWalletsProvider);
+
     return Scaffold(
       backgroundColor: const Color(0xFFF7FAF8),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isMobile = constraints.maxWidth < 760;
+          final availableWidth = constraints.maxWidth - (isMobile ? 32 : 48);
+
+          if (!accountCtx.isAccountSelected) {
+            return SingleChildScrollView(
+              padding: EdgeInsets.all(isMobile ? 16 : 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildPageHeader(isMobile, hasAccount: false),
+                  const SizedBox(height: 20),
+                  _buildSelectAccountCard(),
+                ],
+              ),
+            );
+          }
+
+          final filtered = _applyFilters(walletsState.wallets);
+
           return SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
               isMobile ? 16 : 24,
@@ -954,14 +397,13 @@ class _SegregationPageState extends State<SegregationPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildPageHeader(isMobile),
+                _buildPageHeader(isMobile, hasAccount: true),
                 if (_searchOpen) ...[
                   const SizedBox(height: 12),
                   TextField(
                     autofocus: true,
-                    onChanged: (value) => setState(
-                      () => _searchQuery = value.trim().toLowerCase(),
-                    ),
+                    onChanged: (value) =>
+                        setState(() => _searchQuery = value.trim()),
                     style: const TextStyle(fontSize: 13),
                     decoration: InputDecoration(
                       hintText: 'Search purpose wallets',
@@ -989,14 +431,31 @@ class _SegregationPageState extends State<SegregationPage> {
                   ),
                 ],
                 const SizedBox(height: 18),
-                _buildSummaryGrid(constraints.maxWidth - (isMobile ? 32 : 48)),
+                _buildSummaryGrid(availableWidth, walletsState),
                 const SizedBox(height: 20),
-                _buildFilterBar(isMobile),
+                _buildFilterBar(walletsState.wallets),
                 const SizedBox(height: 16),
-                if (_filteredWallets.isEmpty)
-                  _buildEmptyStateCard(context, isMobile)
+                if (walletsState.status == SegregationDataStatus.loading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 64),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: Color(0xFF17633D),
+                      ),
+                    ),
+                  )
+                else if (walletsState.status == SegregationDataStatus.error)
+                  _buildErrorCard(
+                    walletsState.errorMessage ??
+                        'Failed to load segregated wallets.',
+                  )
+                else if (filtered.isEmpty)
+                  _buildEmptyStateCard(
+                    isMobile,
+                    hasAnyWallets: walletsState.wallets.isNotEmpty,
+                  )
                 else
-                  _buildWalletCardsSection(isMobile),
+                  _buildWalletCardsSection(isMobile, filtered),
               ],
             ),
           );
@@ -1005,15 +464,7 @@ class _SegregationPageState extends State<SegregationPage> {
     );
   }
 
-  void _showSetupWallet() {
-    showDialog<void>(
-      context: context,
-      barrierColor: const Color(0x66064E3B),
-      builder: (_) => SetupTargetWalletDialog(onWalletCreated: _addNewWallet),
-    );
-  }
-
-  Widget _buildPageHeader(bool isMobile) {
+  Widget _buildPageHeader(bool isMobile, {required bool hasAccount}) {
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1073,7 +524,7 @@ class _SegregationPageState extends State<SegregationPage> {
       ],
     );
     final button = ElevatedButton.icon(
-      onPressed: _showSetupWallet,
+      onPressed: hasAccount ? _showSetupWallet : null,
       icon: const Icon(LucideIcons.plus, size: 15),
       label: const Text(
         'Setup Purpose Wallet',
@@ -1103,43 +554,57 @@ class _SegregationPageState extends State<SegregationPage> {
     );
   }
 
-  Widget _buildSummaryGrid(double availableWidth) {
-    final saved = _wallets.fold<double>(
-      0,
-      (s, w) => s + (w['saved'] as double),
-    );
-    final target = _wallets.fold<double>(
-      0,
-      (s, w) => s + (w['target'] as double),
-    );
-    final progress = target > 0
-        ? ((saved / target).clamp(0.0, 1.0) * 100).toInt()
+  Widget _buildSummaryGrid(double availableWidth, GoalWalletsState state) {
+    final isLoading = state.status == SegregationDataStatus.loading;
+    final hasError = state.status == SegregationDataStatus.error;
+    final wallets = state.wallets;
+    final savedPaise = wallets.fold<int>(0, (s, w) => s + w.currentAmountPaise);
+    final targetPaise = wallets.fold<int>(0, (s, w) => s + w.targetAmountPaise);
+    final progress = targetPaise > 0
+        ? ((savedPaise / targetPaise).clamp(0.0, 1.0) * 100).round()
         : 0;
+
     final stats = <(String, String, IconData, Color, Color)>[
       (
         'TARGET WALLETS ACTIVE',
-        '${_wallets.length}',
+        isLoading
+            ? '...'
+            : hasError
+            ? '-'
+            : '${wallets.length}',
         LucideIcons.target,
         const Color(0xFF17633D),
         const Color(0xFFE8F7EE),
       ),
       (
         'TOTAL ISOLATED FUNDS',
-        '₹${_formatCurrency(saved)}',
+        isLoading
+            ? '...'
+            : hasError
+            ? '-'
+            : MoneyAmount.formatRupees(savedPaise, withSpace: false),
         LucideIcons.indianRupee,
         const Color(0xFF10B981),
         const Color(0xFFDCFCE7),
       ),
       (
         'GOAL COMPLETION TARGET',
-        '₹${_formatCurrency(target)}',
+        isLoading
+            ? '...'
+            : hasError
+            ? '-'
+            : MoneyAmount.formatRupees(targetPaise, withSpace: false),
         LucideIcons.trendingUp,
         const Color(0xFF2563EB),
         const Color(0xFFEFF6FF),
       ),
       (
         'TARGET ACCOMPLISHMENT',
-        '$progress%',
+        isLoading
+            ? '...'
+            : hasError
+            ? '-'
+            : '$progress%',
         LucideIcons.sparkles,
         const Color(0xFFD97706),
         const Color(0xFFFEF3C7),
@@ -1211,43 +676,15 @@ class _SegregationPageState extends State<SegregationPage> {
     );
   }
 
-  List<Map<String, dynamic>> get _filteredWallets {
-    return _wallets.where((w) {
-      final claimed = w['isClaimed'] == true;
-      final met = (w['saved'] as double) >= (w['target'] as double);
-      final matchesFilter = switch (_selectedFilter) {
-        'growing' => !met && !claimed,
-        'met' => met && !claimed,
-        'claimed' => claimed,
-        _ => true,
-      };
-      final matchesSearch =
-          _searchQuery.isEmpty ||
-          (w['title'] as String).toLowerCase().contains(_searchQuery) ||
-          (w['notes'] as String).toLowerCase().contains(_searchQuery);
-      return matchesFilter && matchesSearch;
-    }).toList();
-  }
-
-  Widget _buildFilterBar(bool isMobile) {
-    final growingCount = _wallets
-        .where(
-          (w) =>
-              (w['saved'] as double) < (w['target'] as double) &&
-              w['isClaimed'] != true,
-        )
+  Widget _buildFilterBar(List<GoalWallet> wallets) {
+    final growingCount = wallets
+        .where((w) => !w.isTargetMet && !w.isClaimed)
         .length;
-    final metCount = _wallets
-        .where(
-          (w) =>
-              (w['saved'] as double) >= (w['target'] as double) &&
-              w['isClaimed'] != true,
-        )
-        .length;
-    final claimedCount = _wallets.where((w) => w['isClaimed'] == true).length;
+    final metCount = wallets.where((w) => w.isTargetMet && !w.isClaimed).length;
+    final claimedCount = wallets.where((w) => w.isClaimed).length;
 
     final filters = [
-      {'id': 'all', 'label': 'All Containers', 'count': _wallets.length},
+      {'id': 'all', 'label': 'All Containers', 'count': wallets.length},
       {'id': 'growing', 'label': 'In Progress', 'count': growingCount},
       {'id': 'met', 'label': 'Target Met', 'count': metCount},
       {'id': 'claimed', 'label': 'Claimed', 'count': claimedCount},
@@ -1259,16 +696,11 @@ class _SegregationPageState extends State<SegregationPage> {
         children: filters.map((f) {
           final isSelected = _selectedFilter == f['id'];
           return Padding(
-            padding: const EdgeInsets.only(right: 8.0),
+            padding: const EdgeInsets.only(right: 8),
             child: InkWell(
-              onTap: () {
-                setState(() {
-                  _selectedFilter = f['id'] as String;
-                });
-              },
-              borderRadius: BorderRadius.circular(24),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
+              onTap: () => setState(() => _selectedFilter = f['id'] as String),
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 8,
@@ -1282,21 +714,13 @@ class _SegregationPageState extends State<SegregationPage> {
                         : const Color(0xFFE2E8F0),
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Text(
-                      "${f['label']} [${f['count']}]",
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: isSelected
-                            ? FontWeight.w700
-                            : FontWeight.w600,
-                        color: isSelected
-                            ? Colors.white
-                            : const Color(0xFF475569),
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  "${f['label']} [${f['count']}]",
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                    color: isSelected ? Colors.white : const Color(0xFF475569),
+                  ),
                 ),
               ),
             ),
@@ -1306,507 +730,170 @@ class _SegregationPageState extends State<SegregationPage> {
     );
   }
 
-  Widget _buildWalletCardsSection(bool isMobile) {
-    final displayedWallets = _filteredWallets;
+  Widget _buildWalletCardsSection(bool isMobile, List<GoalWallet> wallets) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardWidth = isMobile
+            ? constraints.maxWidth
+            : (constraints.maxWidth - 16) / 2;
+        return Wrap(
+          spacing: 16,
+          runSpacing: 16,
+          children: wallets.map((w) {
+            final isBusy = _busyWalletIds.contains(w.id);
+            final statusColor = w.isClaimed
+                ? const Color(0xFF2563EB)
+                : w.isTargetMet
+                ? const Color(0xFFE11D48)
+                : const Color(0xFF17633D);
+            final statusLabel = w.isClaimed
+                ? 'CLAIMED'
+                : w.isTargetMet
+                ? 'TARGET MET'
+                : 'IN PROGRESS';
 
-    final cardWidgets = displayedWallets.map((w) {
-      final originalIndex = _wallets.indexOf(w);
-      final isClaimed = w['isClaimed'] == true;
-      final saved = w['saved'] as double;
-      final target = w['target'] as double;
-      final isTargetMet = saved >= target;
-
-      final String statusText;
-      final Color statusColor;
-      final Color statusBgColor;
-      final IconData statusIcon;
-
-      if (isClaimed) {
-        statusText = 'FULLY CLAIMED';
-        statusColor = const Color(0xFF2563EB);
-        statusBgColor = const Color(0xFFEFF6FF);
-        statusIcon = LucideIcons.checkCheck;
-      } else if (isTargetMet) {
-        statusText = 'TARGET MET';
-        statusColor = const Color(0xFFE11D48);
-        statusBgColor = const Color(0xFFFFF1F2);
-        statusIcon = LucideIcons.trophy;
-      } else {
-        statusText = 'IN PROGRESS';
-        statusColor = const Color(0xFF059669);
-        statusBgColor = const Color(0xFFECFDF5);
-        statusIcon = LucideIcons.sprout;
-      }
-
-      final percent = target > 0 ? (saved / target).clamp(0.0, 1.0) : 0.0;
-      final percentDisplay = (percent * 100).toInt();
-
-      return Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
-          boxShadow: const [],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Status Accent Bar
-            Container(
-              height: 3.5,
-              width: double.infinity,
+            return Container(
+              width: cardWidth,
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: statusColor,
-                borderRadius: BorderRadius.circular(2),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE5ECE7)),
               ),
-            ),
-            const SizedBox(height: 14),
-
-            // Header Row: Avatar, Title, Status & Actions
-            Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: statusBgColor,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: statusColor.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  child: Icon(statusIcon, color: statusColor, size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Text(
-                        w['title'] as String,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
-                          letterSpacing: -0.3,
+                      Expanded(
+                        child: Text(
+                          w.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 3),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
-                          vertical: 2.5,
+                          vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: statusBgColor,
-                          borderRadius: BorderRadius.circular(12),
+                          color: statusColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          statusText,
+                          statusLabel,
                           style: TextStyle(
-                            color: statusColor,
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            letterSpacing: 0.5,
+                            color: statusColor,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Delete wallet',
+                        onPressed: isBusy ? null : () => _deleteWallet(w),
+                        icon: const Icon(
+                          LucideIcons.trash2,
+                          size: 15,
+                          color: Color(0xFF94A3B8),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        MoneyAmount.formatRupees(
+                          w.currentAmountPaise,
+                          withSpace: false,
+                        ),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF07543D),
+                        ),
+                      ),
+                      Text(
+                        'of ${MoneyAmount.formatRupees(w.targetAmountPaise, withSpace: false)} (${w.progressPercent}%)',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: w.progressRatio,
+                      minHeight: 7,
+                      backgroundColor: const Color(0xFFF1F5F9),
+                      color: statusColor,
+                    ),
+                  ),
+                  if ((w.targetDate ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Target Date: ${w.targetDate}',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: isBusy
+                              ? null
+                              : () => _openWalletTransactionModal(
+                                  w,
+                                  type: 'withdraw',
+                                ),
+                          icon: const Icon(LucideIcons.minus, size: 14),
+                          label: const Text('Withdraw'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: isBusy
+                              ? null
+                              : () => _openWalletTransactionModal(
+                                  w,
+                                  type: 'deposit',
+                                ),
+                          icon: const Icon(LucideIcons.plus, size: 14),
+                          label: const Text('Add Funds'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF17633D),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
                           ),
                         ),
                       ),
                     ],
                   ),
-                ),
-                PopupMenuButton<String>(
-                  icon: const Icon(
-                    LucideIcons.moreVertical,
-                    size: 18,
-                    color: Color(0xFF64748B),
-                  ),
-                  color: Colors.white,
-                  elevation: 8,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  offset: const Offset(0, 40),
-                  onSelected: (value) {
-                    if (value == 'add') {
-                      _openAddCashDialog(originalIndex);
-                    } else if (value == 'claim') {
-                      _showConfirmClaimSheet(originalIndex);
-                    } else if (value == 'edit') {
-                      _openEditWalletDialog(originalIndex);
-                    } else if (value == 'delete') {
-                      _deleteWallet(originalIndex);
-                    }
-                  },
-                  itemBuilder: (ctx) => [
-                    if (!isTargetMet && !isClaimed)
-                      const PopupMenuItem<String>(
-                        value: 'add',
-                        child: Row(
-                          children: [
-                            Icon(
-                              LucideIcons.plusCircle,
-                              size: 16,
-                              color: Color(0xFF059669),
-                            ),
-                            SizedBox(width: 12),
-                            Text(
-                              'Deposit Cash',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF0F172A),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    if (isTargetMet && !isClaimed)
-                      const PopupMenuItem<String>(
-                        value: 'claim',
-                        child: Row(
-                          children: [
-                            Icon(
-                              LucideIcons.trophy,
-                              size: 16,
-                              color: Color(0xFFE11D48),
-                            ),
-                            SizedBox(width: 12),
-                            Text(
-                              'Claim Goal',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFFE11D48),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    const PopupMenuItem<String>(
-                      value: 'edit',
-                      child: Row(
-                        children: [
-                          Icon(
-                            LucideIcons.pencil,
-                            size: 16,
-                            color: Color(0xFF3B82F6),
-                          ),
-                          SizedBox(width: 12),
-                          Text(
-                            'Edit Container',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem<String>(
-                      value: 'delete',
-                      child: Row(
-                        children: [
-                          Icon(LucideIcons.trash2, size: 16, color: Colors.red),
-                          SizedBox(width: 12),
-                          Text(
-                            'Delete',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.red,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-
-            // Notes / Rationale
-            Text(
-              w['notes'] as String,
-              style: const TextStyle(
-                fontSize: 12,
-                color: Color(0xFF64748B),
-                height: 1.3,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 14),
-
-            // Allocation Metrics Split Container
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Saved Allocated',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '₹ ${_formatCurrency(saved)}',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF059669),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    width: 1,
-                    height: 32,
-                    color: const Color(0xFFCBD5E1),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Target Ceiling',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '₹ ${_formatCurrency(target)}',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
               ),
-            ),
-            const SizedBox(height: 14),
-
-            // Goal Progress Bar & Dynamic Status Label
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  isClaimed
-                      ? 'Goal Extracted to Reserves'
-                      : isTargetMet
-                      ? 'Target Achieved 🎉'
-                      : '₹${_formatCurrency(target - saved)} remaining',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: isClaimed
-                        ? const Color(0xFF2563EB)
-                        : isTargetMet
-                        ? const Color(0xFFE11D48)
-                        : const Color(0xFF64748B),
-                  ),
-                ),
-                Text(
-                  '$percentDisplay%',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: statusColor,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: percent,
-                minHeight: 7,
-                backgroundColor: const Color(0xFFE2E8F0),
-                valueColor: AlwaysStoppedAnimation<Color>(statusColor),
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Bottom Action Area
-            if (isClaimed) ...[
-              Container(
-                height: 42,
-                width: double.infinity,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFBFDBFE)),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      LucideIcons.checkCheck,
-                      size: 15,
-                      color: Color(0xFF2563EB),
-                    ),
-                    SizedBox(width: 7),
-                    Text(
-                      'Fully Claimed & Released to Reserves',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1D4ED8),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ] else if (isTargetMet) ...[
-              SizedBox(
-                height: 42,
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () => _showConfirmClaimSheet(originalIndex),
-                  icon: const Icon(LucideIcons.trophy, size: 15),
-                  label: Text(
-                    'Claim Goal! (₹${_formatCurrency(saved)})',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE11D48),
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 11),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-              ),
-            ] else ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () => _openAddCashDialog(originalIndex),
-                      icon: const Icon(LucideIcons.plus, size: 14),
-                      label: const Text(
-                        'Add Cash',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFECFDF5),
-                        foregroundColor: const Color(0xFF059669),
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 11),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          side: const BorderSide(color: Color(0xFFA7F3D0)),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Container(
-                      height: 42,
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            LucideIcons.lock,
-                            size: 13,
-                            color: Color(0xFF94A3B8),
-                          ),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              '₹${_formatCurrency(target - saved)} left',
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF64748B),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      );
-    }).toList();
-
-    if (isMobile) {
-      return Column(
-        children: cardWidgets
-            .map(
-              (c) => Padding(
-                padding: const EdgeInsets.only(bottom: 16.0),
-                child: c,
-              ),
-            )
-            .toList(),
-      );
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cardWidth = (constraints.maxWidth - 20) / 2;
-        return Wrap(
-          spacing: 20,
-          runSpacing: 20,
-          children: cardWidgets
-              .map((c) => SizedBox(width: cardWidth, child: c))
-              .toList(),
+            );
+          }).toList(),
         );
       },
     );
   }
 
-  Widget _buildEmptyStateCard(BuildContext context, bool isMobile) {
-    final filtered = _wallets.isNotEmpty;
+  Widget _buildEmptyStateCard(bool isMobile, {required bool hasAnyWallets}) {
     return Container(
       width: double.infinity,
       constraints: BoxConstraints(minHeight: isMobile ? 240 : 280),
@@ -1837,7 +924,7 @@ class _SegregationPageState extends State<SegregationPage> {
           ),
           const SizedBox(height: 16),
           Text(
-            filtered ? 'No Matching Wallets' : 'No Segregated Wallets',
+            hasAnyWallets ? 'No Matching Wallets' : 'No Segregated Wallets',
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 16,
@@ -1849,7 +936,7 @@ class _SegregationPageState extends State<SegregationPage> {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: Text(
-              filtered
+              hasAnyWallets
                   ? 'No segregated wallets match this filter.'
                   : 'Setup isolated purpose-driven buckets! For example, reserve money sequentially to buy future equipment, specialized stationery, or tax deposits.',
               textAlign: TextAlign.center,
@@ -1859,6 +946,65 @@ class _SegregationPageState extends State<SegregationPage> {
                 color: Color(0xFF64748B),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorCard(String message) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEF2F2),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFFECACA)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C)),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => ref.read(goalWalletsProvider.notifier).refresh(),
+            icon: const Icon(LucideIcons.refreshCw, size: 14),
+            label: const Text('Retry'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelectAccountCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5ECE7)),
+      ),
+      child: const Column(
+        children: [
+          Icon(LucideIcons.shieldAlert, size: 28, color: Color(0xFF17633D)),
+          SizedBox(height: 12),
+          Text(
+            'Select an account',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Choose an active account in the top bar to load and manage segregated goal wallets.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
           ),
         ],
       ),

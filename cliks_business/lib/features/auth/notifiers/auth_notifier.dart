@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/token_service.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -6,7 +5,7 @@ import '../../../data/repositories/auth_repository.dart';
 class AuthState {
   final bool isLoggedIn;
 
-  const AuthState({this.isLoggedIn = true});
+  const AuthState({this.isLoggedIn = false});
 
   AuthState copyWith({bool? isLoggedIn}) {
     return AuthState(isLoggedIn: isLoggedIn ?? this.isLoggedIn);
@@ -14,66 +13,43 @@ class AuthState {
 }
 
 class AuthNotifier extends StateNotifier<AuthState> {
-  AuthNotifier() : super(const AuthState(isLoggedIn: true)) {
-    _checkInitialState();
-  }
+  int _generation = 0;
 
-  bool _isMobilePlatform() {
-    if (kIsWeb) return false;
-    return defaultTargetPlatform == TargetPlatform.android ||
-        defaultTargetPlatform == TargetPlatform.iOS;
+  AuthNotifier({AuthState? initialState})
+    : super(initialState ?? const AuthState()) {
+    if (initialState == null) _checkInitialState();
   }
 
   Future<void> _checkInitialState() async {
-    if (_isMobilePlatform()) {
-      final explicitlyLoggedOut = await TokenService.isExplicitlyLoggedOut();
-      if (explicitlyLoggedOut) {
-        state = state.copyWith(isLoggedIn: false);
-        return;
-      }
-
-      // Mobile first open or returning session: automatically enter account
-      final loggedIn = await TokenService.isLoggedIn();
-      if (!loggedIn) {
-        try {
-          await AuthRepository.login('ravinew2004@bnxmail.com', 'Ravi..kumar123');
-        } catch (_) {
-          await TokenService.saveTokens(
-            accessToken: 'token_${DateTime.now().millisecondsSinceEpoch}',
-            refreshToken: 'refresh_${DateTime.now().millisecondsSinceEpoch}',
-          );
-          await TokenService.saveUserInfo(
-            email: 'ravinew2004@bnxmail.com',
-            name: 'Ravi Kumar',
-          );
-        }
-      }
-      state = state.copyWith(isLoggedIn: true);
-      return;
-    }
-
-    // macOS desktop flow remains completely untouched
-    final loggedIn = await TokenService.isLoggedIn();
-    if (state.isLoggedIn != loggedIn) {
-      state = state.copyWith(isLoggedIn: loggedIn);
-    }
+    final generation = ++_generation;
+    final loggedOut = await TokenService.isExplicitlyLoggedOut();
+    final loggedIn = !loggedOut && await TokenService.isLoggedIn();
+    if (!mounted || generation != _generation) return;
+    state = state.copyWith(isLoggedIn: loggedIn);
   }
 
-  void login() {
-    if (_isMobilePlatform()) {
-      TokenService.setExplicitlyLoggedOut(false);
+  // Called after AuthRepository.login has successfully persisted a session.
+  Future<void> login() async {
+    final generation = ++_generation;
+    final loggedIn = await TokenService.isLoggedIn();
+    if (loggedIn) {
+      await TokenService.setExplicitlyLoggedOut(false);
     }
-    state = state.copyWith(isLoggedIn: true);
+    if (!mounted || generation != _generation) return;
+    state = state.copyWith(isLoggedIn: loggedIn);
   }
 
   Future<void> logout() async {
-    if (_isMobilePlatform()) {
-      await TokenService.setExplicitlyLoggedOut(true);
-    }
+    final generation = ++_generation;
+    await TokenService.setExplicitlyLoggedOut(true);
     try {
       await AuthRepository.logout();
-    } catch (_) {}
-    await TokenService.clearTokens();
+    } catch (_) {
+      // Always clear the local session even if server logout fails.
+    } finally {
+      await TokenService.clearTokens();
+    }
+    if (!mounted || generation != _generation) return;
     state = state.copyWith(isLoggedIn: false);
   }
 }

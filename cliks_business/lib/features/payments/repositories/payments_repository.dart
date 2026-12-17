@@ -26,6 +26,136 @@ class PaymentsRepository {
     this.baseUrlOverride,
   });
 
+  Future<Map<String, dynamic>> _transactionsRequest({
+    required String method,
+    required String accountKey,
+    Map<String, String>? query,
+    Map<String, dynamic>? body,
+  }) async {
+    _requireAccountKey(accountKey);
+    try {
+      return await ApiClient.requestCliksJson(
+        method: method,
+        path: '/transactions',
+        queryParams: query,
+        body: body,
+        baseUrlOverride: baseUrlOverride,
+        httpClient: httpClient,
+        tokenReader: tokenReader,
+        accountKey: accountKey,
+        refreshHandler: refreshHandler,
+      );
+    } on ApiException catch (e) {
+      throw _mapApiException(e);
+    }
+  }
+
+  Future<String> createRecordedPayment({
+    required String accountKey,
+    required bool isIncome,
+    required String description,
+    required int amountPaise,
+    required DateTime date,
+    required String category,
+    required String paymentMode,
+    required String notes,
+  }) async {
+    if (description.trim().isEmpty ||
+        category.trim().isEmpty ||
+        paymentMode.trim().isEmpty ||
+        amountPaise <= 0 ||
+        amountPaise > MoneyAmount.maxAllowedPaise) {
+      throw const PaymentSubmissionException(
+        statusCode: 400,
+        message:
+            'Enter a description, valid amount, category and payment mode.',
+      );
+    }
+    final response = await _transactionsRequest(
+      method: 'POST',
+      accountKey: accountKey,
+      body: {
+        'type': isIncome ? 'Income' : 'Expense',
+        'description': description.trim(),
+        'amount': MoneyAmount.toJsonNumber(amountPaise),
+        'date': DateTime(
+          date.year,
+          date.month,
+          date.day,
+        ).toIso8601String().split('T').first,
+        'category': category.trim(),
+        'payment_method': paymentMode.trim().toLowerCase(),
+        if (notes.trim().isNotEmpty) 'notes': notes.trim(),
+      },
+    );
+    final data = response['data'];
+    final id = data is Map ? data['id']?.toString().trim() : null;
+    if (response['success'] != true || id == null || id.isEmpty) {
+      throw const PaymentSubmissionException(
+        statusCode: 502,
+        message:
+            'The server did not confirm the transaction. Check the transaction list before trying again.',
+      );
+    }
+    return id;
+  }
+
+  Future<List<RecordedPayment>> fetchRecordedPayments({
+    required String accountKey,
+  }) async {
+    const limit = 20;
+    final records = <String, RecordedPayment>{};
+    final seenIds = <String>{};
+    try {
+      for (var page = 1; ; page++) {
+        final response = await _transactionsRequest(
+          method: 'GET',
+          accountKey: accountKey,
+          query: {'page': '$page', 'limit': '$limit'},
+        );
+        final data = response['data'];
+        final rows = data is Map
+            ? data['transactions'] ??
+                  data['rows'] ??
+                  data['items'] ??
+                  data['data']
+            : data;
+        if (rows is! List) {
+          throw const FormatException(
+            'The server returned an invalid transaction list.',
+          );
+        }
+        var newIds = 0;
+        for (final row in rows) {
+          if (row is! Map<String, dynamic>) {
+            throw const FormatException(
+              'The server returned an invalid transaction row.',
+            );
+          }
+          final id = row['id']?.toString().trim();
+          if (id == null || id.isEmpty) {
+            throw const FormatException(
+              'A payment transaction is missing its ID.',
+            );
+          }
+          if (seenIds.add(id)) newIds++;
+          final record = RecordedPayment.fromJson(row);
+          if (record != null) records.putIfAbsent(id, () => record);
+        }
+        if (rows.isEmpty) break;
+        if (newIds == 0) {
+          throw const FormatException(
+            'The server repeated a page of transactions.',
+          );
+        }
+        if (rows.length < limit) break;
+      }
+    } on FormatException catch (e) {
+      throw PaymentSubmissionException(statusCode: 502, message: e.message);
+    }
+    return records.values.toList(growable: false);
+  }
+
   /// Fetches payment summary reports (`GET /payments/reports`).
   Future<PaymentReportSummary> fetchPaymentReports({
     required String accountKey,
@@ -38,9 +168,13 @@ class PaymentsRepository {
         baseUrlOverride: baseUrlOverride,
         httpClient: httpClient,
         tokenReader: tokenReader,
+        accountKey: accountKey,
         refreshHandler: refreshHandler,
       );
-      return PaymentReportSummary.fromResponseMap(response);
+      return PaymentReportSummary.fromResponseMap(
+        response,
+        accountKey: accountKey,
+      );
     } on ApiException catch (e) {
       throw _mapApiException(e);
     } on FormatException catch (e) {
@@ -85,6 +219,7 @@ class PaymentsRepository {
         baseUrlOverride: baseUrlOverride,
         httpClient: httpClient,
         tokenReader: tokenReader,
+        accountKey: accountKey,
         refreshHandler: refreshHandler,
       );
     } on ApiException catch (e) {
@@ -129,6 +264,7 @@ class PaymentsRepository {
         baseUrlOverride: baseUrlOverride,
         httpClient: httpClient,
         tokenReader: tokenReader,
+        accountKey: accountKey,
         refreshHandler: refreshHandler,
       );
     } on ApiException catch (e) {
@@ -167,70 +303,6 @@ class PaymentsRepository {
           'Supplier directory is unavailable because no supplier lookup endpoint is defined in the backend API documentation.',
       requiredContract:
           'GET supplier lookup endpoint returning [{ "id": <int>, "name": "<string>" }]',
-    );
-  }
-
-  /// Tab 1: Customer Receivables (Inward).
-  Future<ScopedCapabilityState<PaymentLedgerRecord>> fetchCustomerReceivables({
-    required String accountKey,
-  }) async {
-    if (accountKey.trim().isEmpty) {
-      return const ScopedCapabilityState.noAccountSelected();
-    }
-    return ScopedCapabilityState<PaymentLedgerRecord>.unavailable(
-      accountKey: accountKey,
-      unavailableReason:
-          'Customer receivables list is unavailable because the backend API contract does not define a listing, edit, delete, or reconciliation endpoint for receipts.',
-      requiredContract:
-          'GET customer receivables/receipts endpoint (with pagination & account scoping) plus optional edit/delete/reconcile endpoints',
-    );
-  }
-
-  /// Tab 2: Supplier Payables (Outward).
-  Future<ScopedCapabilityState<PaymentLedgerRecord>> fetchSupplierPayables({
-    required String accountKey,
-  }) async {
-    if (accountKey.trim().isEmpty) {
-      return const ScopedCapabilityState.noAccountSelected();
-    }
-    return ScopedCapabilityState<PaymentLedgerRecord>.unavailable(
-      accountKey: accountKey,
-      unavailableReason:
-          'Supplier payables list is unavailable because the backend API contract does not define a listing, edit, delete, or reconciliation endpoint for supplier disbursements.',
-      requiredContract:
-          'GET supplier payables/disbursements endpoint (with pagination & account scoping) plus optional edit/delete/reconcile endpoints',
-    );
-  }
-
-  /// Tab 3: Bank & Cash Registers.
-  Future<ScopedCapabilityState<BankCashRegisterRecord>> fetchBankRegisters({
-    required String accountKey,
-  }) async {
-    if (accountKey.trim().isEmpty) {
-      return const ScopedCapabilityState.noAccountSelected();
-    }
-    return ScopedCapabilityState<BankCashRegisterRecord>.unavailable(
-      accountKey: accountKey,
-      unavailableReason:
-          'Bank & Cash Registers and internal transfers are unavailable because no register balance or fund transfer endpoint is defined in the backend API documentation.',
-      requiredContract:
-          'GET financial accounts/registers endpoint (returning account id, code, name, type, balance) and POST internal transfer endpoint',
-    );
-  }
-
-  /// Tab 4: Overdue Collections & Reminders.
-  Future<ScopedCapabilityState<PaymentLedgerRecord>> fetchOverdueCollections({
-    required String accountKey,
-  }) async {
-    if (accountKey.trim().isEmpty) {
-      return const ScopedCapabilityState.noAccountSelected();
-    }
-    return ScopedCapabilityState<PaymentLedgerRecord>.unavailable(
-      accountKey: accountKey,
-      unavailableReason:
-          'Overdue collections and transaction reminders are unavailable because no overdue receivables or business reminder endpoint is confirmed in the backend API documentation.',
-      requiredContract:
-          'GET overdue receivables endpoint and POST transaction reminder endpoint',
     );
   }
 

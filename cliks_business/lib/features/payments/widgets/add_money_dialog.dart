@@ -4,8 +4,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_ui_kit.dart';
 
-
-
 class AddMoneyDialog extends StatefulWidget {
   const AddMoneyDialog({super.key});
 
@@ -32,8 +30,12 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
 
     return Dialog(
       backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isMobile ? 24 : 16)),
-      insetPadding: isMobile ? const EdgeInsets.all(16) : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(isMobile ? 24 : 16),
+      ),
+      insetPadding: isMobile
+          ? const EdgeInsets.all(16)
+          : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: Column(
@@ -48,11 +50,19 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
                 children: [
                   const Text(
                     'Load Liquid Capital',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.darkText,
+                    ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(LucideIcons.x, size: 16, color: AppColors.secondaryText),
+                    icon: const Icon(
+                      LucideIcons.x,
+                      size: 16,
+                      color: AppColors.secondaryText,
+                    ),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
                   ),
@@ -71,11 +81,17 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
                     _buildLabel('SOURCE / PAYMENT METHOD'),
                     _buildDropdown(
                       value: _selectedPaymentMethod,
-                      items: ['UPI / NetBanking', 'HDFC Primary Current A/c', 'ICICI Reserve A/c', 'Corporate Credit Card'],
-                      onChanged: (v) => setState(() => _selectedPaymentMethod = v!),
+                      items: [
+                        'UPI / NetBanking',
+                        'HDFC Primary Current A/c',
+                        'ICICI Reserve A/c',
+                        'Corporate Credit Card',
+                      ],
+                      onChanged: (v) =>
+                          setState(() => _selectedPaymentMethod = v!),
                     ),
                     const SizedBox(height: 12),
-                    
+
                     // Quick info
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -86,12 +102,19 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
                       ),
                       child: const Row(
                         children: [
-                          Icon(LucideIcons.shieldCheck, size: 16, color: Color(0xFF1E6F3F)),
+                          Icon(
+                            LucideIcons.shieldCheck,
+                            size: 16,
+                            color: Color(0xFF1E6F3F),
+                          ),
                           SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Instant node activation upon gateway handshake.',
-                              style: TextStyle(fontSize: 11, color: Color(0xFF475569)),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF475569),
+                              ),
                             ),
                           ),
                         ],
@@ -101,20 +124,22 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
                     _buildLabel('LOAD AMOUNT (INR)'),
                     _buildAmountField(),
                     const SizedBox(height: 16),
-                    
+
                     _buildLabel('BRIEF NOTE / DESCRIPTION'),
                     _buildTextField(
                       controller: _noteController,
                       hint: 'e.g. UPI Top-up, Bank Load',
                     ),
                     const SizedBox(height: 24),
-                    
+
                     SizedBox(
                       width: double.infinity,
                       height: 40,
                       child: ElevatedButton(
                         onPressed: () {
-                          final amt = double.tryParse(_amountController.text.trim()) ?? 0.0;
+                          final amt =
+                              double.tryParse(_amountController.text.trim()) ??
+                              0.0;
                           if (amt <= 0) {
                             AppSnackbar.show(
                               context,
@@ -142,11 +167,16 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
                           backgroundColor: const Color(0xFF1E6F3F),
                           foregroundColor: Colors.white,
                           elevation: 0,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                         ),
                         child: const Text(
                           'Confirm & Authorize Load',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),
@@ -177,11 +207,22 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
         child: DropdownButton<String>(
           value: value,
           isExpanded: true,
-          icon: const Icon(LucideIcons.chevronDown, size: 16, color: Color(0xFF5A7184)),
+          icon: const Icon(
+            LucideIcons.chevronDown,
+            size: 16,
+            color: Color(0xFF5A7184),
+          ),
           items: items.map((String item) {
             return DropdownMenuItem<String>(
               value: item,
-              child: Text(item, style: const TextStyle(fontSize: 13, color: AppColors.darkText, fontWeight: FontWeight.w500)),
+              child: Text(
+                item,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.darkText,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             );
           }).toList(),
           onChanged: onChanged,
@@ -216,17 +257,33 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
       ),
       child: Row(
         children: [
-          const Text('₹', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.darkText)),
+          const Text(
+            '₹',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: AppColors.darkText,
+            ),
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: TextFormField(
               controller: _amountController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               inputFormatters: [
-                const CurrencyInputFormatter(integerDigits: 12, decimalDigits: 2),
+                const CurrencyInputFormatter(
+                  integerDigits: 12,
+                  decimalDigits: 2,
+                ),
                 LengthLimitingTextInputFormatter(15),
               ],
-              style: const TextStyle(fontSize: 14, color: AppColors.darkText, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                fontSize: 14,
+                color: AppColors.darkText,
+                fontWeight: FontWeight.bold,
+              ),
               decoration: const InputDecoration(
                 border: InputBorder.none,
                 isDense: true,
@@ -252,14 +309,21 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
   }) {
     return TextFormField(
       controller: controller,
-      style: const TextStyle(fontSize: 13, color: AppColors.darkText, fontWeight: FontWeight.w500),
+      style: const TextStyle(
+        fontSize: 13,
+        color: AppColors.darkText,
+        fontWeight: FontWeight.w500,
+      ),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(color: Color(0xFFC1C7D0), fontSize: 12),
         filled: true,
         fillColor: Colors.white,
         isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: Color(0xFFE5EAF4)),

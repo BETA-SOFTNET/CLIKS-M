@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:clicks_business_frontend/core/network/api_client.dart';
 import 'package:clicks_business_frontend/core/network/api_exception.dart';
+import 'package:clicks_business_frontend/core/network/token_service.dart';
 import 'package:clicks_business_frontend/data/account_provider.dart';
 import 'package:clicks_business_frontend/features/auth/notifiers/auth_notifier.dart';
 import 'package:clicks_business_frontend/features/payments/models/transaction_models.dart';
@@ -10,6 +12,7 @@ import 'package:clicks_business_frontend/features/payments/pages/transaction_pag
 import 'package:clicks_business_frontend/features/payments/providers/transaction_providers.dart';
 import 'package:clicks_business_frontend/features/payments/repositories/payments_repository.dart';
 import 'package:clicks_business_frontend/models/account_model.dart';
+import 'package:clicks_business_frontend/widgets/modals/add_transaction_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,13 +20,22 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 class _TestAuthNotifier extends AuthNotifier {
-  _TestAuthNotifier({bool initialLoggedIn = true}) : super() {
-    state = AuthState(isLoggedIn: initialLoggedIn);
-  }
+  _TestAuthNotifier({bool initialLoggedIn = true})
+    : super(initialState: AuthState(isLoggedIn: initialLoggedIn));
 
   void setLoggedIn(bool value) {
     state = AuthState(isLoggedIn: value);
   }
+}
+
+final class _PaymentsStorageOverride extends IOOverrides {
+  _PaymentsStorageOverride(this.storage);
+
+  final Directory storage;
+
+  @override
+  Directory createDirectory(String path) =>
+      path.endsWith('com.bnxmail.app') ? storage : super.createDirectory(path);
 }
 
 class _TestAccountsNotifier extends StateNotifier<List<AccountModel>>
@@ -99,6 +111,11 @@ class _StubPaymentsRepository extends PaymentsRepository {
   });
 
   @override
+  Future<List<RecordedPayment>> fetchRecordedPayments({
+    required String accountKey,
+  }) async => const [];
+
+  @override
   Future<PaymentReportSummary> fetchPaymentReports({
     required String accountKey,
   }) async {
@@ -157,6 +174,309 @@ AccountModel _makeAccount(String email, String name, {bool isActive = true}) {
 }
 
 void main() {
+  test(
+    'recorded payments paginate and reject an unconfirmed creation',
+    () async {
+      final pages = <String?>[];
+      final client = MockClient((request) async {
+        expect(request.url.path, '/api/v1/transactions');
+        if (request.method == 'POST') {
+          return http.Response('{"success":true,"data":{}}', 201);
+        }
+        final page = request.url.queryParameters['page'];
+        pages.add(page);
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'transactions': [
+                if (page == '1')
+                  for (var id = 1; id <= 20; id++)
+                    {'id': id, 'type': 'credit', 'amount': '0.10'}
+                else ...[
+                  {'id': 20, 'type': 'credit', 'amount': '0.10'},
+                  {'id': 21, 'type': 'debit', 'amount': '0.20'},
+                ],
+              ],
+            },
+          }),
+          200,
+        );
+      });
+      addTearDown(client.close);
+      final repository = PaymentsRepository(
+        httpClient: client,
+        tokenReader: () async => 'test-token',
+      );
+      final records = await repository.fetchRecordedPayments(
+        accountKey: 'account',
+      );
+      expect(pages, ['1', '2']);
+      expect(records, hasLength(21));
+      expect(records.last.isIncome, isFalse);
+      expect(records.last.amountPaise, 20);
+      await expectLater(
+        repository.createRecordedPayment(
+          accountKey: 'account',
+          isIncome: true,
+          description: 'Consulting',
+          amountPaise: 10,
+          date: DateTime(2026, 12, 17),
+          category: 'Consulting',
+          paymentMode: 'UPI',
+          notes: '',
+        ),
+        throwsA(
+          isA<PaymentSubmissionException>().having(
+            (error) => error.statusCode,
+            'statusCode',
+            502,
+          ),
+        ),
+      );
+    },
+  );
+
+  test('rejects missing and expired BNX sessions before SSO', () async {
+    const account = 'expiry-test@bnxmail.com';
+    final storage = await Directory.systemTemp.createTemp('cliks-expiry-');
+    addTearDown(() => storage.delete(recursive: true));
+    await IOOverrides.runWithIOOverrides(() async {
+      final client = MockClient((_) async => fail('Unexpected API call'));
+      final repository = PaymentsRepository(httpClient: client);
+      final expiredPayload = base64Url
+          .encode(utf8.encode(jsonEncode({'exp': 1})))
+          .replaceAll('=', '');
+      try {
+        await TokenService.saveUserInfo(email: account);
+        for (final token in [
+          '',
+          'eyJhbGciOiJIUzI1NiJ9.$expiredPayload.signature',
+        ]) {
+          await TokenService.saveTokens(
+            accessToken: token,
+            refreshToken: 'mock-refresh-token',
+          );
+          await expectLater(
+            repository.fetchPaymentReports(accountKey: account),
+            throwsA(
+              isA<PaymentSubmissionException>().having(
+                (error) => error.statusCode,
+                'statusCode',
+                401,
+              ),
+            ),
+          );
+        }
+      } finally {
+        client.close();
+        await TokenService.clearAll();
+      }
+    }, _PaymentsStorageOverride(storage));
+  });
+
+  test(
+    'rejects invalid SSO payloads and shares a valid concurrent exchange',
+    () async {
+      const account = 'concurrent-test@bnxmail.com';
+      final storage = await Directory.systemTemp.createTemp(
+        'cliks-concurrent-',
+      );
+      addTearDown(() => storage.delete(recursive: true));
+      await IOOverrides.runWithIOOverrides(() async {
+        var exchanges = 0;
+        final allowExchange = Completer<void>();
+        final exchangeStarted = Completer<void>();
+        final client = MockClient((request) async {
+          if (request.url.path.endsWith('/auth/sso')) {
+            exchanges++;
+            if (exchanges == 1) return http.Response('invalid JSON', 200);
+            if (exchanges == 2) return http.Response('{"data":{}}', 200);
+            if (exchanges == 3) {
+              exchangeStarted.complete();
+              await allowExchange.future;
+            }
+            return http.Response(
+              '{"data":{"accessToken":"cliks-test-access"}}',
+              200,
+            );
+          }
+          expect(request.headers['Authorization'], 'Bearer cliks-test-access');
+          return http.Response('{"data":{"total_inflow":100}}', 200);
+        });
+        final repository = PaymentsRepository(httpClient: client);
+        try {
+          await TokenService.saveUserInfo(email: account);
+          await TokenService.saveTokens(
+            accessToken: 'test-bnx-access',
+            refreshToken: '',
+          );
+          for (var attempt = 0; attempt < 2; attempt++) {
+            await expectLater(
+              repository.fetchPaymentReports(accountKey: account),
+              throwsA(
+                isA<PaymentSubmissionException>().having(
+                  (error) => error.statusCode,
+                  'statusCode',
+                  502,
+                ),
+              ),
+            );
+          }
+          final first = repository.fetchPaymentReports(accountKey: account);
+          final second = repository.fetchPaymentReports(accountKey: account);
+          await exchangeStarted.future;
+          allowExchange.complete();
+          final reports = await Future.wait([first, second]);
+          expect(reports.map((report) => report.totalInflowPaise), [
+            10000,
+            10000,
+          ]);
+          expect(exchanges, 3);
+
+          await TokenService.clearTokens();
+          await expectLater(
+            repository.fetchPaymentReports(accountKey: account),
+            throwsA(isA<PaymentSubmissionException>()),
+          );
+          await TokenService.saveTokens(
+            accessToken: 'test-new-bnx-access',
+            refreshToken: '',
+          );
+          await repository.fetchPaymentReports(accountKey: account);
+          expect(exchanges, 4);
+        } finally {
+          client.close();
+          await TokenService.clearAll();
+        }
+      }, _PaymentsStorageOverride(storage));
+    },
+  );
+
+  test('preserves report totals and exposes invalid register IDs', () {
+    final report = PaymentReportSummary.fromResponseMap({
+      'data': {
+        'total_inflow': 100,
+        'total_outflow': 50,
+        'available_balance': 75,
+        'net_cash_balance': 25,
+        'accounts': [
+          {'account_name': 'Cash'},
+        ],
+      },
+    });
+    expect(report.accounts, isNull);
+    expect(report.accountsError, 'Missing or invalid payment account ID.');
+    expect(report.totalInflowPaise, 10000);
+    expect(report.totalOutflowPaise, 5000);
+    expect(report.availableBalancePaise, 7500);
+    expect(report.netCashBalancePaise, 2500);
+    expect(
+      PaymentReportSummary.fromResponseMap({
+        'data': {
+          'accounts': [
+            {'account_id': 42, 'account_name': 'Cash'},
+          ],
+        },
+      }).accounts?.single.id,
+      42,
+    );
+  });
+
+  test(
+    'exchanges BNX sign-in, renews on 401, and reads report sections',
+    () async {
+      final storage = await Directory.systemTemp.createTemp(
+        'cliks-payments-test-',
+      );
+      addTearDown(() => storage.delete(recursive: true));
+      await IOOverrides.runWithIOOverrides(() async {
+        const account = 'payments-test@bnxmail.com';
+        await TokenService.saveTokens(
+          accessToken: 'mock-bnx-session',
+          refreshToken: '',
+        );
+        await TokenService.saveUserInfo(email: account);
+        var exchanges = 0;
+        var reports = 0;
+        final client = MockClient((request) async {
+          if (request.url.path == '/api/v1/auth/sso') {
+            expect(request.method, 'POST');
+            expect(jsonDecode(request.body), {
+              'bnxToken': 'mock-bnx-session',
+              'appType': 'BUSINESS',
+            });
+            exchanges++;
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': {'accessToken': 'cliks-session-$exchanges'},
+              }),
+              200,
+            );
+          }
+          expect(request.url.path, '/api/v1/payments/reports');
+          reports++;
+          if (reports == 1) {
+            expect(request.headers['Authorization'], 'Bearer cliks-session-1');
+            return http.Response('{}', 401);
+          }
+          expect(request.headers['Authorization'], 'Bearer cliks-session-2');
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {
+                'receivables': [
+                  {'id': 1, 'party_name': 'Acme', 'paid_amount': '12.50'},
+                ],
+                'payables': [
+                  {'id': 2, 'supplier_name': 'Supplier', 'amount': 5},
+                ],
+                'accounts': [
+                  {'id': 3, 'account_name': 'Cash', 'balance': '40.25'},
+                ],
+                'overdueInvoices': [
+                  {'id': 4, 'due_date': '2026-12-01', 'total_amount': 25},
+                ],
+              },
+            }),
+            200,
+          );
+        });
+        final repository = PaymentsRepository(httpClient: client);
+        try {
+          final report = await repository.fetchPaymentReports(
+            accountKey: account,
+          );
+          expect(report.receivables?.single.partyName, 'Acme');
+          expect(report.payables?.single.partyName, 'Supplier');
+          expect(report.accounts?.single.name, 'Cash');
+          expect(report.overdueInvoices?.single.date, '2026-12-01');
+          expect(report.totalInflowPaise, 1250);
+          expect(report.totalOutflowPaise, 500);
+          expect(report.availableBalancePaise, 4025);
+
+          await repository.fetchPaymentReports(accountKey: account);
+          await expectLater(
+            repository.fetchPaymentReports(accountKey: 'another@bnxmail.com'),
+            throwsA(
+              isA<PaymentSubmissionException>().having(
+                (error) => error.statusCode,
+                'statusCode',
+                401,
+              ),
+            ),
+          );
+          expect(exchanges, 2);
+          expect(reports, 3);
+        } finally {
+          client.close();
+          await TokenService.removeAccountFromRegistry(account);
+          await TokenService.clearAll();
+        }
+      }, _PaymentsStorageOverride(storage));
+    },
+  );
+
   group('API Configuration, Auth & Strict JSON Client', () {
     test('buildCliksPaymentsUri avoids duplicating /api/v1 prefix', () {
       final uri1 = ApiClient.buildCliksPaymentsUri(
@@ -403,6 +723,163 @@ void main() {
   });
 
   group('TransactionPage UI, Scoping & Form Integration', () {
+    testWidgets('Add Transaction persists and refreshes both payment tabs', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final saved = <Map<String, dynamic>>[];
+      var reportReads = 0;
+      var rejectedExpense = false;
+      final client = MockClient((request) async {
+        expect(request.headers['Authorization'], 'Bearer test-token');
+        if (request.url.path == '/api/v1/payments/reports') {
+          expect(request.method, 'GET');
+          reportReads++;
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {
+                'total_inflow': saved.isEmpty ? 0 : 344,
+                'total_outflow': saved.length < 2 ? 0 : 125.50,
+                'available_balance': saved.length < 2 ? 344 : 218.50,
+                'net_cash_balance': saved.length < 2 ? 344 : 218.50,
+              },
+            }),
+            200,
+          );
+        }
+        expect(request.url.path, '/api/v1/transactions');
+        if (request.method == 'POST') {
+          final record = jsonDecode(request.body) as Map<String, dynamic>;
+          if (record['type'] == 'Expense' && !rejectedExpense) {
+            rejectedExpense = true;
+            return http.Response(
+              '{"success":false,"message":"Payment rejected"}',
+              400,
+            );
+          }
+          final id = saved.length + 1;
+          saved.add({'id': id, ...record});
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {'id': id},
+            }),
+            201,
+          );
+        }
+        expect(request.method, 'GET');
+        expect(request.url.queryParameters['page'], '1');
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {'transactions': saved},
+          }),
+          200,
+        );
+      });
+      addTearDown(client.close);
+      Widget app() => ProviderScope(
+        overrides: [
+          authProvider.overrideWith((_) => _TestAuthNotifier()),
+          accountsProvider.overrideWith(
+            (_) => _TestAccountsNotifier([
+              _makeAccount('alice@bnxmail.com', 'Alice'),
+            ]),
+          ),
+          paymentsRepositoryProvider.overrideWithValue(
+            PaymentsRepository(
+              httpClient: client,
+              tokenReader: () async => 'test-token',
+            ),
+          ),
+        ],
+        child: const MaterialApp(home: TransactionPage()),
+      );
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add Transaction'));
+      await tester.pumpAndSettle();
+
+      final form = find.byType(AddTransactionModal);
+      expect(form, findsOneWidget);
+      expect(find.text('Income (Money In)'), findsOneWidget);
+      expect(find.text('Received From / Description'), findsOneWidget);
+      expect(find.text('Save Income Entry'), findsOneWidget);
+      expect(find.text('UPI'), findsOneWidget);
+
+      final fields = find.descendant(
+        of: form,
+        matching: find.byType(TextField),
+      );
+      final category = find
+          .descendant(of: form, matching: find.byType(DropdownButton<String>))
+          .first;
+      await tester.enterText(fields.at(0), 'Consulting income');
+      await tester.enterText(fields.at(1), '344');
+      await tester.ensureVisible(category);
+      await tester.tap(category);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Consulting').last);
+      await tester.pumpAndSettle();
+      final saveIncome = find.text('Save Income Entry');
+      await tester.ensureVisible(saveIncome);
+      await tester.tap(saveIncome);
+      await tester.pumpAndSettle();
+      expect(find.text('Recorded income'), findsOneWidget);
+      expect(find.text('Consulting income'), findsOneWidget);
+      expect(find.text('₹344'), findsOneWidget);
+      expect(saved.single, containsPair('type', 'Income'));
+
+      await tester.ensureVisible(find.text('Add Transaction'));
+      await tester.tap(find.text('Add Transaction'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Expense (Money Out)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Paid To / Description'), findsOneWidget);
+      await tester.enterText(fields.at(0), 'Office stationery');
+      await tester.enterText(fields.at(1), '125.50');
+      await tester.enterText(fields.at(2), 'Receipt 42');
+      await tester.ensureVisible(category);
+      await tester.tap(category);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hardware Supplies').last);
+      await tester.pumpAndSettle();
+      final save = find.text('Save Expense Entry');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(form, findsOneWidget);
+      expect(find.text('Payment rejected'), findsOneWidget);
+      expect(saved, hasLength(1));
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      expect(form, findsNothing);
+      expect(find.text('Recorded expenses'), findsOneWidget);
+      expect(find.text('Office stationery'), findsOneWidget);
+      expect(find.text('Consulting income'), findsNothing);
+      expect(find.text('₹125.50'), findsOneWidget);
+      expect(saved, hasLength(2));
+      expect(saved.last, containsPair('amount', 125.50));
+      expect(saved.last, containsPair('category', 'Hardware Supplies'));
+      expect(saved.last, containsPair('payment_method', 'upi'));
+      expect(saved.last, containsPair('notes', 'Receipt 42'));
+      expect(reportReads, 3);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      expect(find.text('Consulting income'), findsOneWidget);
+      expect(saved, hasLength(2));
+    });
+
     testWidgets(
       'shows Select an account and blocks requests when no account is selected',
       (tester) async {
@@ -572,15 +1049,12 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Failed'), findsNWidgets(2));
-        expect(find.text('Reports service unavailable'), findsOneWidget);
-        expect(
-          find.text('Customer Income Records Unavailable'),
-          findsOneWidget,
-        );
+        expect(find.text('Failed'), findsNWidgets(4));
+        expect(find.text('Reports service unavailable'), findsWidgets);
+        expect(find.text('Unable to Load Records'), findsOneWidget);
 
         shouldFail = false;
-        await tester.tap(find.text('Retry'));
+        await tester.tap(find.text('Retry').first);
         await tester.pumpAndSettle();
 
         expect(find.text('₹ 0'), findsOneWidget);
@@ -619,7 +1093,7 @@ void main() {
           ),
         );
         await tester.pump();
-        expect(find.text('Loading...'), findsNWidgets(2));
+        expect(find.text('Loading...'), findsNWidgets(4));
 
         // Switch to Bob while Alice's request is still pending
         await accountsNotifier.switchAccount('bob@bnxmail.com');
@@ -630,19 +1104,32 @@ void main() {
           const PaymentReportSummary(
             totalInflowPaise: 9999900,
             totalOutflowPaise: 8888800,
+            receivables: [
+              PaymentLedgerRecord(
+                id: 'Alice receipt',
+                accountKey: 'alice@bnxmail.com',
+              ),
+            ],
           ),
         );
         await tester.pump();
 
         // Account A's figures MUST NOT appear under Account B
         expect(find.text('₹ 99,999'), findsNothing);
-        expect(find.text('Loading...'), findsNWidgets(2));
+        expect(find.text('Alice receipt'), findsNothing);
+        expect(find.text('Loading...'), findsNWidgets(4));
 
         // Now complete Bob's request
         accountBCompleter.complete(
           const PaymentReportSummary(
             totalInflowPaise: 120000,
             totalOutflowPaise: 30000,
+            receivables: [
+              PaymentLedgerRecord(
+                id: 'Bob receipt',
+                accountKey: 'bob@bnxmail.com',
+              ),
+            ],
           ),
         );
         await tester.pumpAndSettle();
@@ -650,6 +1137,64 @@ void main() {
         expect(find.text('₹ 1,200'), findsOneWidget);
         expect(find.text('₹ 300'), findsOneWidget);
         expect(find.text('₹ 99,999'), findsNothing);
+        expect(find.text('Bob receipt'), findsOneWidget);
+        expect(find.text('Alice receipt'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'Receive Payment accepts a customer ID when directory lookup is unavailable',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        ReceivePaymentRequest? submitted;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              authProvider.overrideWith((_) => _TestAuthNotifier()),
+              accountsProvider.overrideWith(
+                (_) => _TestAccountsNotifier([
+                  _makeAccount('alice@bnxmail.com', 'Alice'),
+                ]),
+              ),
+              paymentsRepositoryProvider.overrideWithValue(
+                _StubPaymentsRepository(
+                  onFetchReports: (_) async => const PaymentReportSummary(
+                    totalInflowPaise: 0,
+                    totalOutflowPaise: 0,
+                  ),
+                  onReceivePayment: (_, request) async {
+                    submitted = request;
+                  },
+                ),
+              ),
+            ],
+            child: const MaterialApp(home: TransactionPage()),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Customer and supplier payments'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Receive payment'));
+        await tester.pumpAndSettle();
+
+        final submit = find.text('Finalize Payment Collection');
+        await tester.ensureVisible(submit);
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        expect(find.text('Enter a valid customer ID.'), findsOneWidget);
+        expect(submitted, isNull);
+
+        await tester.enterText(find.byType(TextField).first, '12');
+        await tester.enterText(find.byType(TextFormField), '500');
+        await tester.ensureVisible(submit);
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        expect(submitted?.customerId, 12);
+        expect(submitted?.amountPaise, 50000);
       },
     );
 
@@ -706,7 +1251,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Add Transaction'));
+        await tester.tap(find.byTooltip('Customer and supplier payments'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Receive payment'));
         await tester.pumpAndSettle();
@@ -813,7 +1358,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Add Transaction'));
+        await tester.tap(find.byTooltip('Customer and supplier payments'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Receive payment'));
         await tester.pumpAndSettle();
@@ -890,7 +1435,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Add Transaction'));
+        await tester.tap(find.byTooltip('Customer and supplier payments'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Pay supplier'));
         await tester.pumpAndSettle();
@@ -944,7 +1489,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Add Transaction'));
+        await tester.tap(find.byTooltip('Customer and supplier payments'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Receive payment'));
         await tester.pumpAndSettle();

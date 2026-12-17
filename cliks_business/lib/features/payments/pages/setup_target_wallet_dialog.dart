@@ -2,38 +2,40 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../models/segregation_models.dart';
+import '../models/transaction_models.dart';
+import '../providers/segregation_providers.dart';
 
-/// Presentation-only wallet creation, matching the existing page's map callback.
-/// Persistence remains the responsibility of the caller's existing integration.
-class SetupTargetWalletDialog extends StatefulWidget {
-  const SetupTargetWalletDialog({super.key, required this.onWalletCreated});
+class SetupTargetWalletDialog extends ConsumerStatefulWidget {
+  const SetupTargetWalletDialog({super.key, this.onWalletCreated});
 
-  final ValueChanged<Map<String, dynamic>> onWalletCreated;
+  final ValueChanged<GoalWallet>? onWalletCreated;
 
   @override
-  State<SetupTargetWalletDialog> createState() =>
+  ConsumerState<SetupTargetWalletDialog> createState() =>
       _SetupTargetWalletDialogState();
 }
 
-class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
+class _SetupTargetWalletDialogState
+    extends ConsumerState<SetupTargetWalletDialog> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _amount = TextEditingController();
   final _date = TextEditingController();
   final _notes = TextEditingController();
   DateTime? _targetDate;
-  bool _submitted = false;
+  bool _isSubmitting = false;
+  String? _submitError;
 
-  double? get _target => double.tryParse(_amount.text.trim());
+  int? get _targetPaise => MoneyAmount.tryParseInputToPaise(_amount.text);
 
   bool get _canSubmit =>
-      !_submitted &&
+      !_isSubmitting &&
       _name.text.trim().isNotEmpty &&
-      _target != null &&
-      _target!.isFinite &&
-      _target! > 0 &&
-      _target! <= 999999999999.99 &&
+      _targetPaise != null &&
+      _targetPaise! > 0 &&
       _targetDate != null;
 
   @override
@@ -56,7 +58,7 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
         data: Theme.of(context).copyWith(
           colorScheme: Theme.of(
             context,
-          ).colorScheme.copyWith(primary: const Color(0xFF195E38)),
+          ).colorScheme.copyWith(primary: const Color(0xFF17633D)),
         ),
         child: child!,
       ),
@@ -70,35 +72,44 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
     });
   }
 
-  void _activate() {
+  Future<void> _activate() async {
     if (!_canSubmit || !_formKey.currentState!.validate()) return;
     final date = _targetDate!;
-    final wallet = <String, dynamic>{
-      'id': DateTime.now().microsecondsSinceEpoch.toString(),
-      'title': _name.text.trim(),
-      'saved': 0.0,
-      'target': _target!,
-      'notes': _notes.text.trim(),
-      'targetDate':
-          '${date.year}-${date.month.toString().padLeft(2, '0')}-'
-          '${date.day.toString().padLeft(2, '0')}',
-      'status': 'IN PROGRESS',
-      'statusColor': const Color(0xFF059669),
-      'isClaimed': false,
-    };
-    setState(() => _submitted = true);
+    final targetDateIso =
+        '${date.year}-${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}';
+
+    setState(() {
+      _isSubmitting = true;
+      _submitError = null;
+    });
+
     try {
-      widget.onWalletCreated(wallet);
-      if (mounted) Navigator.of(context).pop();
-    } catch (_) {
-      if (mounted) {
-        setState(() => _submitted = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Unable to create the wallet. Please try again.'),
-          ),
-        );
+      final created = await ref
+          .read(segregationMutationProvider)
+          .createWallet(
+            name: _name.text.trim(),
+            targetAmountPaise: _targetPaise!,
+            targetDate: targetDateIso,
+          );
+      if (!mounted) return;
+      widget.onWalletCreated?.call(created);
+      Navigator.of(context).pop(created);
+    } on SegregationMutationException catch (e) {
+      if (!mounted) return;
+      if (e.message.toLowerCase().contains('timed out')) {
+        ref.invalidate(goalWalletsProvider);
       }
+      setState(() {
+        _isSubmitting = false;
+        _submitError = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _submitError = 'Unable to create the wallet. Please try again.';
+      });
     }
   }
 
@@ -183,7 +194,9 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
                         child: IconButton(
                           tooltip: 'Close',
                           padding: EdgeInsets.zero,
-                          onPressed: () => Navigator.of(context).pop(),
+                          onPressed: _isSubmitting
+                              ? null
+                              : () => Navigator.of(context).pop(),
                           icon: const Icon(
                             LucideIcons.x,
                             size: 16,
@@ -193,10 +206,30 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
                       ),
                     ],
                   ),
+                  if (_submitError != null) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFFECACA)),
+                      ),
+                      child: Text(
+                        _submitError!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFB91C1C),
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   _label('PURPOSE / ITEM NAME'),
                   TextFormField(
                     controller: _name,
+                    enabled: !_isSubmitting,
                     textCapitalization: TextCapitalization.sentences,
                     maxLength: 120,
                     buildCounter:
@@ -222,6 +255,7 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
                   _label('TARGET CAP AMOUNT (INR)'),
                   TextFormField(
                     controller: _amount,
+                    enabled: !_isSubmitting,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
@@ -252,11 +286,7 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
                             minHeight: 20,
                           ),
                         ),
-                    validator: (_) =>
-                        _target == null ||
-                            !_target!.isFinite ||
-                            _target! <= 0 ||
-                            _target! > 999999999999.99
+                    validator: (_) => _targetPaise == null || _targetPaise! <= 0
                         ? 'Enter a valid positive amount.'
                         : null,
                   ),
@@ -265,7 +295,7 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
                   TextFormField(
                     controller: _date,
                     readOnly: true,
-                    onTap: _pickDate,
+                    onTap: _isSubmitting ? null : _pickDate,
                     style: const TextStyle(
                       fontSize: 13,
                       color: Color(0xFF475569),
@@ -274,7 +304,7 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
                       'dd-mm-yyyy',
                       suffix: IconButton(
                         tooltip: 'Choose target date',
-                        onPressed: _pickDate,
+                        onPressed: _isSubmitting ? null : _pickDate,
                         icon: const Icon(
                           LucideIcons.calendar,
                           size: 16,
@@ -289,6 +319,7 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
                   _label('DESCRIPTIVE NOTES'),
                   TextFormField(
                     controller: _notes,
+                    enabled: !_isSubmitting,
                     minLines: 3,
                     maxLines: 4,
                     style: const TextStyle(
@@ -315,13 +346,22 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: const Text(
-                        'Activate Isolated Container',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      child: _isSubmitting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Activate Isolated Container',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                     ),
                   ),
                 ],

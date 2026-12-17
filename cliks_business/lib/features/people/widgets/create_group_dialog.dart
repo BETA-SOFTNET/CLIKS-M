@@ -65,219 +65,408 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.of(context).size.width < 600;
+    final compact = MediaQuery.sizeOf(context).width < 600;
+
     return Dialog(
       backgroundColor: Colors.white,
-      alignment: isMobile ? Alignment.bottomCenter : Alignment.center,
-      shape: RoundedRectangleBorder(
-        borderRadius: isMobile
-            ? const BorderRadius.only(
-                topLeft: Radius.circular(28),
-                topRight: Radius.circular(28),
-              )
-            : BorderRadius.circular(20),
-      ),
-      insetPadding: isMobile
-          ? EdgeInsets.zero
-          : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: isMobile ? double.infinity : 460),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 18, 16, 12),
-              child: Row(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: SizedBox(
+        width: 644,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(compact ? 20 : 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
                 children: [
                   Container(
-                    width: 36,
-                    height: 36,
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8F7EE),
-                      borderRadius: BorderRadius.circular(10),
+                      color: const Color(0xFFE8F9F2),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Icon(
                       LucideIcons.folderPlus,
-                      size: 18,
-                      color: Color(0xFF17633D),
+                      size: 21,
+                      color: Color(0xFF07543D),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   const Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Create Financial Group',
+                          'New Financial Group',
                           style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF07543D),
+                            fontSize: 21,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.darkText,
                           ),
                         ),
-                        SizedBox(height: 2),
+                        SizedBox(height: 3),
                         Text(
-                          'Start a shared syndicate or joint outlay pool.',
+                          'Create a shared syndicate or pool with '
+                          'verified @bnxmail.com partners.',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 13,
                             color: Color(0xFF64748B),
                           ),
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(width: 8),
                   IconButton(
+                    tooltip: 'Close dialog',
                     onPressed: _isSubmitting
                         ? null
                         : () => Navigator.of(context).pop(),
+                    style: IconButton.styleFrom(
+                      foregroundColor: const Color(0xFF17633D),
+                      backgroundColor: const Color(0xFFF0F4F8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
                     icon: const Icon(LucideIcons.x, size: 18),
-                    color: AppColors.secondaryText,
                   ),
                 ],
               ),
-            ),
-            const Divider(height: 1, color: AppColors.border),
-            Padding(
-              padding: const EdgeInsets.all(22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 22),
+              if (_submitError case final message?) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFECACA)),
+                  ),
+                  child: Text(
+                    message,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFFB91C1C),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+              _field(
+                label: 'Group Title',
+                isRequired: true,
+                child: TextField(
+                  controller: _nameController,
+                  enabled: !_isSubmitting,
+                  textCapitalization: TextCapitalization.sentences,
+                  onChanged: (_) {
+                    if (_nameError != null) setState(() => _nameError = null);
+                  },
+                  decoration: _decoration(
+                    hint:
+                        'e.g. Q4 Inventory Syndicate or Retail Expansion Pool',
+                    error: _nameError,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              _buildFinancialFields(),
+              const SizedBox(height: 18),
+              _field(
+                label: 'Description & Purpose',
+                child: TextField(
+                  controller: _descController,
+                  enabled: !_isSubmitting,
+                  maxLines: 2,
+                  decoration: _decoration(
+                    hint:
+                        'Outline capital objectives, expense boundaries, '
+                        'or settlement frequency…',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              _buildInvitePreview(),
+              const SizedBox(height: 26),
+              Row(
                 children: [
-                  if (_submitError != null) ...[
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFFECACA)),
-                      ),
-                      child: Text(
-                        _submitError!,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: Color(0xFFB91C1C),
+                  Expanded(
+                    flex: 7,
+                    child: OutlinedButton(
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF17633D),
+                        side: const BorderSide(color: Color(0xFFCBD7E4)),
+                        minimumSize: const Size(0, 47),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
                         ),
                       ),
-                    ),
-                  ],
-                  const Text(
-                    'Group Name *',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF334155),
+                      child: const Text('Cancel'),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: _nameController,
-                    enabled: !_isSubmitting,
-                    onChanged: (_) {
-                      if (_nameError != null) {
-                        setState(() => _nameError = null);
-                      }
-                    },
-                    decoration: InputDecoration(
-                      hintText: 'e.g. Flatmates or Project Syndicate',
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(
-                          color: _nameError != null
-                              ? const Color(0xFFEF4444)
-                              : AppColors.border,
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(
-                          color: _nameError != null
-                              ? const Color(0xFFEF4444)
-                              : AppColors.border,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (_nameError != null) ...[
-                    const SizedBox(height: 5),
-                    Text(
-                      _nameError!,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: Color(0xFFDC2626),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Description',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF334155),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: _descController,
-                    enabled: !_isSubmitting,
-                    maxLines: 2,
-                    decoration: InputDecoration(
-                      hintText: 'Shared expenses, pool terms, or notes',
-                      isDense: true,
-                      contentPadding: const EdgeInsets.all(12),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: AppColors.border),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: AppColors.border),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  SizedBox(
-                    width: double.infinity,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 13,
                     child: ElevatedButton(
                       onPressed: _isSubmitting ? null : _submit,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF17633D),
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        minimumSize: const Size(0, 47),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(13),
                         ),
                         elevation: 0,
                       ),
                       child: _isSubmitting
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
+                          ? const SizedBox.square(
+                              dimension: 18,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: Color(0xFF17633D),
                               ),
                             )
                           : const Text(
                               'Create Group',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontWeight: FontWeight.w800),
                             ),
                     ),
                   ),
                 ],
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFinancialFields() {
+    final model = _field(
+      label: 'Group Financial Model',
+      child: Tooltip(
+        message: 'The financial model is a preview.',
+        child: _readOnlyField(
+          'Business Syndicate',
+          selected: true,
+          showChevron: true,
+        ),
+      ),
+    );
+    final target = _field(
+      label: 'Target Pool Amount (Optional)',
+      child: Tooltip(
+        message: 'The target pool amount is a preview.',
+        child: _readOnlyField('e.g. 500000'),
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 410) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [model, const SizedBox(height: 18), target],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: model),
+            const SizedBox(width: 12),
+            Expanded(child: target),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildInvitePreview() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5F7FA),
+        border: Border.all(color: const Color(0xFFDCE5ED)),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Invite Group Partners',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.darkText,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              SizedBox(width: 8),
+              Text(
+                '0 invited',
+                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const roleWidth = 94.0;
+              const addWidth = 56.0;
+              const gap = 8.0;
+              final inputWidth = constraints.maxWidth >= 460
+                  ? (constraints.maxWidth - roleWidth - addWidth - 3 * gap) / 2
+                  : constraints.maxWidth;
+
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SizedBox(width: inputWidth, child: _readOnlyField('Name')),
+                  SizedBox(
+                    width: inputWidth,
+                    child: _readOnlyField('partner@bnxmail.com'),
+                  ),
+                  SizedBox(
+                    width: roleWidth,
+                    child: _readOnlyField(
+                      'Member',
+                      selected: true,
+                      showChevron: true,
+                    ),
+                  ),
+                  SizedBox(
+                    width: addWidth,
+                    child: FilledButton(
+                      onPressed: null,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                        padding: EdgeInsets.zero,
+                        disabledBackgroundColor: const Color(0xFFE1EBE5),
+                        disabledForegroundColor: const Color(0xFF527563),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text('Add'),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Invite partners with an @bnxmail.com address after creating the group.',
+            style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _field({
+    required String label,
+    required Widget child,
+    bool isRequired = false,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text.rich(
+          TextSpan(
+            text: label,
+            children: [
+              if (isRequired)
+                const TextSpan(
+                  text: ' *',
+                  style: TextStyle(color: Color(0xFFDC2626)),
+                ),
+            ],
+          ),
+          style: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF64748B),
+          ),
+        ),
+        const SizedBox(height: 7),
+        child,
+      ],
+    );
+  }
+
+  Widget _readOnlyField(
+    String value, {
+    bool selected = false,
+    bool showChevron = false,
+  }) {
+    return InputDecorator(
+      decoration: _decoration().copyWith(
+        enabled: false,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 11,
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                color: selected
+                    ? const Color(0xFF17633D)
+                    : const Color(0xFF94A3B8),
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+              ),
+            ),
+          ),
+          if (showChevron) ...[
+            const SizedBox(width: 4),
+            const Icon(
+              LucideIcons.chevronDown,
+              size: 14,
+              color: Color(0xFF527563),
             ),
           ],
-        ),
+        ],
+      ),
+    );
+  }
+
+  InputDecoration _decoration({String? hint, String? error}) {
+    const outline = OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(12)),
+      borderSide: BorderSide(color: Color(0xFFDCE5ED)),
+    );
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(fontSize: 14, color: Color(0xFF94A3B8)),
+      errorText: error,
+      filled: true,
+      fillColor: Colors.white,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: outline,
+      enabledBorder: outline,
+      disabledBorder: outline,
+      focusedBorder: outline.copyWith(
+        borderSide: const BorderSide(color: Color(0xFF17633D), width: 1.5),
       ),
     );
   }

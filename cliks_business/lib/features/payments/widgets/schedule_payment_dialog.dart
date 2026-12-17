@@ -2,43 +2,57 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_ui_kit.dart';
+import '../models/planner_models.dart';
+import '../models/transaction_models.dart';
+import '../providers/planner_providers.dart';
+import '../providers/transaction_providers.dart';
 
-class SchedulePaymentDialog extends StatefulWidget {
-  final Function(Map<String, dynamic>)? onScheduled;
-  final Map<String, dynamic>? initialData;
+class SchedulePaymentDialog extends ConsumerStatefulWidget {
+  final PlannedPaymentRecord? existingPayment;
 
-  const SchedulePaymentDialog({super.key, this.onScheduled, this.initialData});
+  const SchedulePaymentDialog({super.key, this.existingPayment});
 
   @override
-  State<SchedulePaymentDialog> createState() => _SchedulePaymentDialogState();
+  ConsumerState<SchedulePaymentDialog> createState() =>
+      _SchedulePaymentDialogState();
 }
 
-class _SchedulePaymentDialogState extends State<SchedulePaymentDialog> {
+class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
   late final TextEditingController _nameController;
   late final TextEditingController _amountController;
   late bool _isSending;
-  late String _selectedPerson;
   late DateTime _selectedDate;
+  late final String _accountKey;
+
+  bool _isSubmitting = false;
+  String? _submitError;
 
   bool get _canSubmit {
-    final amt = double.tryParse(_amountController.text.trim()) ?? 0;
-    return _nameController.text.trim().isNotEmpty && amt > 0;
+    final paise = MoneyAmount.tryParseInputToPaise(_amountController.text);
+    return !_isSubmitting &&
+        _nameController.text.trim().isNotEmpty &&
+        paise != null &&
+        paise > 0;
   }
 
   @override
   void initState() {
     super.initState();
-    final init = widget.initialData;
-    _nameController = TextEditingController(text: init?['name'] ?? '');
+    _accountKey = ref.read(transactionAccountContextProvider).userAccountKey;
+    final existing = widget.existingPayment;
+    _nameController = TextEditingController(text: existing?.title ?? '');
     _amountController = TextEditingController(
-      text: init != null ? (init['amount'] as num).toDouble().toString() : '',
+      text: existing != null
+          ? MoneyAmount.toJsonNumber(existing.amountPaise).toString()
+          : '',
     );
-    _isSending = init?['isSend'] ?? true;
-    _selectedPerson = init?['person'] ?? 'Select Person...';
-    _selectedDate = DateTime.now();
+    _isSending = !(existing?.isReceive ?? false);
+    _selectedDate =
+        DateTime.tryParse(existing?.dueDate ?? '') ?? DateTime.now();
   }
 
   @override
@@ -49,11 +63,17 @@ class _SchedulePaymentDialogState extends State<SchedulePaymentDialog> {
   }
 
   Future<void> _selectDate(BuildContext context) async {
+    final firstDate = DateTime(2020);
+    final lastDate = DateTime(2101);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2101),
+      initialDate: _selectedDate.isBefore(firstDate)
+          ? firstDate
+          : _selectedDate.isAfter(lastDate)
+          ? lastDate
+          : _selectedDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -67,38 +87,76 @@ class _SchedulePaymentDialogState extends State<SchedulePaymentDialog> {
         );
       },
     );
-    if (picked != null && picked != _selectedDate) {
+    if (mounted && picked != null && picked != _selectedDate) {
       setState(() => _selectedDate = picked);
     }
   }
 
-  String _formatDate(DateTime d) {
+  String _formatDisplayDate(DateTime d) {
     final day = d.day.toString().padLeft(2, '0');
     final mon = d.month.toString().padLeft(2, '0');
     return '$day - $mon - ${d.year}';
   }
 
-  void _submit() {
-    final name = _nameController.text.trim();
-    final amt = double.tryParse(_amountController.text.trim()) ?? 0.0;
-    if (name.isEmpty || amt <= 0) return;
+  String _formatIsoDate(DateTime d) {
+    final day = d.day.toString().padLeft(2, '0');
+    final mon = d.month.toString().padLeft(2, '0');
+    return '${d.year}-$mon-$day';
+  }
 
-    final newItem = <String, dynamic>{
-      'id':
-          widget.initialData?['id'] ??
-          'sched_${DateTime.now().millisecondsSinceEpoch}',
-      'name': name,
-      'amount': amt,
-      'isSend': _isSending,
-      'person': _selectedPerson == 'Select Person...' ? null : _selectedPerson,
-      'date':
-          '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
-      'status': widget.initialData?['status'] ?? 'PENDING',
-      'description': '',
-    };
+  Future<void> _submit() async {
+    if (!_canSubmit) return;
+    if (ref.read(transactionAccountContextProvider).userAccountKey !=
+        _accountKey) {
+      setState(() {
+        _submitError =
+            'The active account changed. Reopen this form to continue.';
+      });
+      return;
+    }
+    final paise = MoneyAmount.tryParseInputToPaise(_amountController.text)!;
+    final title = _nameController.text.trim();
+    final dueDateIso = _formatIsoDate(_selectedDate);
+    final type = _isSending ? 'send' : 'receive';
 
-    widget.onScheduled?.call(newItem);
-    Navigator.of(context).pop();
+    setState(() {
+      _isSubmitting = true;
+      _submitError = null;
+    });
+
+    try {
+      final mutation = ref.read(plannerMutationProvider);
+      if (widget.existingPayment != null) {
+        await mutation.updatePlannedPayment(
+          paymentId: widget.existingPayment!.id,
+          title: title,
+          amountPaise: paise,
+          dueDate: dueDateIso,
+          type: type,
+        );
+      } else {
+        await mutation.createPlannedPayment(
+          title: title,
+          amountPaise: paise,
+          dueDate: dueDateIso,
+          type: type,
+        );
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } on PlannerMutationException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _submitError = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _submitError = 'Failed to schedule payment. Please try again.';
+      });
+    }
   }
 
   @override
@@ -126,7 +184,7 @@ class _SchedulePaymentDialogState extends State<SchedulePaymentDialog> {
                   children: [
                     Expanded(
                       child: Text(
-                        widget.initialData != null
+                        widget.existingPayment != null
                             ? 'Edit Scheduled Payment'
                             : 'Schedule New Payment',
                         style: const TextStyle(
@@ -147,7 +205,9 @@ class _SchedulePaymentDialogState extends State<SchedulePaymentDialog> {
                       child: IconButton(
                         tooltip: 'Close',
                         padding: EdgeInsets.zero,
-                        onPressed: () => Navigator.of(context).pop(),
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => Navigator.of(context).pop(),
                         icon: const Icon(
                           LucideIcons.x,
                           size: 16,
@@ -157,6 +217,25 @@ class _SchedulePaymentDialogState extends State<SchedulePaymentDialog> {
                     ),
                   ],
                 ),
+                if (_submitError != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFECACA)),
+                    ),
+                    child: Text(
+                      _submitError!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFFB91C1C),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 18),
                 Row(
                   children: [
@@ -168,7 +247,9 @@ class _SchedulePaymentDialogState extends State<SchedulePaymentDialog> {
                         activeColor: const Color(0xFFDC2626),
                         activeBg: const Color(0xFFFEF2F2),
                         activeBorder: const Color(0xFFFCA5A5),
-                        onTap: () => setState(() => _isSending = true),
+                        onTap: _isSubmitting
+                            ? () {}
+                            : () => setState(() => _isSending = true),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -180,7 +261,9 @@ class _SchedulePaymentDialogState extends State<SchedulePaymentDialog> {
                         activeColor: const Color(0xFF17633D),
                         activeBg: const Color(0xFFE8F7EE),
                         activeBorder: const Color(0xFF86EFAC),
-                        onTap: () => setState(() => _isSending = false),
+                        onTap: _isSubmitting
+                            ? () {}
+                            : () => setState(() => _isSending = false),
                       ),
                     ),
                   ],
@@ -189,6 +272,7 @@ class _SchedulePaymentDialogState extends State<SchedulePaymentDialog> {
                 _buildLabel('REFERENCE NAME'),
                 TextField(
                   controller: _nameController,
+                  enabled: !_isSubmitting,
                   onChanged: (_) => setState(() {}),
                   style: const TextStyle(
                     fontSize: 13,
@@ -196,42 +280,6 @@ class _SchedulePaymentDialogState extends State<SchedulePaymentDialog> {
                   ),
                   decoration: _inputDecoration(
                     'e.g. Monthly Rent, Client Payment',
-                  ),
-                ),
-                const SizedBox(height: 14),
-                _buildLabel('LINK TO PERSON (OPTIONAL)'),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFE5E7EB)),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _selectedPerson,
-                      isExpanded: true,
-                      icon: const Icon(
-                        LucideIcons.chevronDown,
-                        size: 15,
-                        color: Color(0xFF64748B),
-                      ),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF475569),
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'Select Person...',
-                          child: Text('Select Person...'),
-                        ),
-                      ],
-                      onChanged: (val) {
-                        if (val != null) {
-                          setState(() => _selectedPerson = val);
-                        }
-                      },
-                    ),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -245,6 +293,7 @@ class _SchedulePaymentDialogState extends State<SchedulePaymentDialog> {
                           _buildLabel('AMOUNT (₹)'),
                           TextField(
                             controller: _amountController,
+                            enabled: !_isSubmitting,
                             onChanged: (_) => setState(() {}),
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
@@ -272,7 +321,9 @@ class _SchedulePaymentDialogState extends State<SchedulePaymentDialog> {
                         children: [
                           _buildLabel('SCHEDULED DATE'),
                           InkWell(
-                            onTap: () => _selectDate(context),
+                            onTap: _isSubmitting
+                                ? null
+                                : () => _selectDate(context),
                             borderRadius: BorderRadius.circular(10),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
@@ -290,7 +341,7 @@ class _SchedulePaymentDialogState extends State<SchedulePaymentDialog> {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      _formatDate(_selectedDate),
+                                      _formatDisplayDate(_selectedDate),
                                       style: const TextStyle(
                                         fontSize: 12.5,
                                         color: Color(0xFF17633D),
@@ -328,13 +379,24 @@ class _SchedulePaymentDialogState extends State<SchedulePaymentDialog> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: const Text(
-                      'Schedule Payment',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            widget.existingPayment != null
+                                ? 'Save Changes'
+                                : 'Schedule Payment',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                   ),
                 ),
               ],

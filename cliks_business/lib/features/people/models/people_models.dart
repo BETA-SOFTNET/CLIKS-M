@@ -79,7 +79,10 @@ class PeopleContact {
       email: _parseNullableString(json['email']),
       company: _parseNullableString(json['company']),
       classification: _parseNullableString(
-        json['classification'] ?? json['role'] ?? json['category'],
+        json['role_type'] ??
+            json['classification'] ??
+            json['role'] ??
+            json['category'],
       ),
       netBalancePaise: MoneyAmount.parseJsonNullablePaise(
         json['net_balance'] ?? json['netBalance'] ?? json['balance'],

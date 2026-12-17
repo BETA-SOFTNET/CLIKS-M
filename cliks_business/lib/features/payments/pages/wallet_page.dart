@@ -32,12 +32,20 @@ class WalletPage extends StatelessWidget {
                 foregroundColor: Colors.white,
                 elevation: 4,
                 icon: const Icon(LucideIcons.plus, size: 18),
-                label: const Text('Add Money', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                label: const Text(
+                  'Add Money',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
               ),
             )
           : null,
       body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(paddingVal, isMobile ? 12 : 20, paddingVal, isMobile ? 80 : 32),
+        padding: EdgeInsets.fromLTRB(
+          paddingVal,
+          isMobile ? 12 : 20,
+          paddingVal,
+          isMobile ? 80 : 32,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -45,13 +53,15 @@ class WalletPage extends StatelessWidget {
             isMacOS
                 ? _buildMacOsBentoHero(context, isMobile)
                 : _buildHeroSummary(context, isMobile)
-                    .animate()
-                    .fadeIn(duration: 400.ms)
-                    .slideY(begin: -0.05, end: 0),
+                      .animate()
+                      .fadeIn(duration: 400.ms)
+                      .slideY(begin: -0.05, end: 0),
             SizedBox(height: isMobile ? 14 : 28),
 
             // Wallet History Table Card
-            _buildHistoryCard(isMobile).animate().fadeIn(duration: 500.ms, delay: 100.ms),
+            _buildHistoryCard(
+              isMobile,
+            ).animate().fadeIn(duration: 500.ms, delay: 100.ms),
           ],
         ),
       ),
@@ -66,7 +76,8 @@ class WalletPage extends StatelessWidget {
       margin: EdgeInsets.zero,
       title: 'Digital Treasury & Cloud Wallet',
       mainValue: '₹ 0',
-      subtitle: 'Encrypted reserve balance, escrow deposits & instant payout liquidity',
+      subtitle:
+          'Encrypted reserve balance, escrow deposits & instant payout liquidity',
       badgeText: 'TREASURY ACTIVE',
       badgeIcon: LucideIcons.wallet,
       isMobile: isMobile,
@@ -98,13 +109,18 @@ class WalletPage extends StatelessWidget {
           );
         },
         icon: const Icon(LucideIcons.plus, size: 13),
-        label: const Text('Add Money', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+        label: const Text(
+          'Add Money',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+        ),
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF166534),
           foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       ),
     );
@@ -119,7 +135,12 @@ class WalletPage extends StatelessWidget {
         );
       },
       icon: const Icon(LucideIcons.plus, size: 14),
-      label: const Text('Add Money', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+      label: const Text(
+        'Add Money',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+      ),
       style: ElevatedButton.styleFrom(
         backgroundColor: Colors.white,
         foregroundColor: AppColors.stylishDarkGreen,
@@ -202,7 +223,10 @@ class WalletPage extends StatelessWidget {
   Widget _buildHeroChip(String label, String value, bool isMobile) {
     return Expanded(
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: isMobile ? 8 : 12, vertical: isMobile ? 8 : 10),
+        padding: EdgeInsets.symmetric(
+          horizontal: isMobile ? 8 : 12,
+          vertical: isMobile ? 8 : 10,
+        ),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(12),
@@ -261,7 +285,11 @@ class WalletPage extends StatelessWidget {
               children: [
                 const Text(
                   'Wallet History',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkText,
+                  ),
                 ),
                 if (!isMobile) const Spacer(),
                 Container(
@@ -275,13 +303,20 @@ class WalletPage extends StatelessWidget {
                   ),
                   child: const Row(
                     children: [
-                      Icon(LucideIcons.search, color: AppColors.secondaryText, size: 14),
+                      Icon(
+                        LucideIcons.search,
+                        color: AppColors.secondaryText,
+                        size: 14,
+                      ),
                       SizedBox(width: 8),
                       Expanded(
                         child: TextField(
                           decoration: InputDecoration(
                             hintText: 'Search descriptions or IDs...',
-                            hintStyle: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                            hintStyle: TextStyle(
+                              color: AppColors.secondaryText,
+                              fontSize: 13,
+                            ),
                             border: InputBorder.none,
                             isDense: true,
                           ),
@@ -317,14 +352,81 @@ class WalletPage extends StatelessWidget {
                       TableRow(
                         decoration: BoxDecoration(
                           color: Color(0xFFF8FAFC),
-                          border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
+                          border: Border(
+                            bottom: BorderSide(color: Color(0xFFE5E7EB)),
+                          ),
                         ),
                         children: [
-                          Padding(padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16), child: Text('TRANSACTION ID', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkText))),
-                          Padding(padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16), child: Text('DATE & TIME', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkText))),
-                          Padding(padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16), child: Text('DESCRIPTION', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkText))),
-                          Padding(padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16), child: Text('DIRECTION', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkText))),
-                          Padding(padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16), child: Text('AMOUNT', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkText))),
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 16,
+                            ),
+                            child: Text(
+                              'TRANSACTION ID',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.darkText,
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 16,
+                            ),
+                            child: Text(
+                              'DATE & TIME',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.darkText,
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 16,
+                            ),
+                            child: Text(
+                              'DESCRIPTION',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.darkText,
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 16,
+                            ),
+                            child: Text(
+                              'DIRECTION',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.darkText,
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 16,
+                            ),
+                            child: Text(
+                              'AMOUNT',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.darkText,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ],

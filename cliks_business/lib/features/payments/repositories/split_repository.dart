@@ -1,0 +1,301 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:http/http.dart' as http;
+import '../../../core/network/api_client.dart';
+import '../../../core/network/api_exception.dart';
+import '../models/split_models.dart';
+import '../models/transaction_models.dart';
+
+typedef SplitTokenReader = Future<String?> Function();
+typedef SplitRefreshHandler = Future<bool> Function();
+
+class SplitRepository {
+  final http.Client? _httpClient;
+  final String? _baseUrlOverride;
+  final SplitTokenReader? _tokenReader;
+  final SplitRefreshHandler? _refreshHandler;
+
+  final String? accountKey;
+
+  const SplitRepository({
+    this.accountKey,
+    http.Client? httpClient,
+    String? baseUrlOverride,
+    SplitTokenReader? tokenReader,
+    SplitRefreshHandler? refreshHandler,
+  }) : _httpClient = httpClient,
+       _baseUrlOverride = baseUrlOverride,
+       _tokenReader = tokenReader,
+       _refreshHandler = refreshHandler;
+
+  Future<Map<String, dynamic>> _request({
+    required String method,
+    required String path,
+    Map<String, dynamic>? body,
+  }) {
+    return ApiClient.requestCliksJson(
+      method: method,
+      path: path,
+      body: body,
+      baseUrlOverride: _baseUrlOverride,
+      httpClient: _httpClient,
+      accountKey: accountKey,
+      tokenReader: _tokenReader,
+      refreshHandler: _refreshHandler,
+    );
+  }
+
+  Future<List<SplitGroup>> listSplits() async {
+    final json = await _request(method: 'GET', path: '/split-expenses');
+    dynamic rawList = json['data'];
+    if (rawList is Map) {
+      rawList =
+          rawList['splits'] ??
+          rawList['tickets'] ??
+          rawList['items'] ??
+          rawList['rows'] ??
+          rawList['data'];
+    } else if (rawList == null) {
+      rawList = json['splits'] ?? json['tickets'] ?? json['items'];
+    }
+    if (rawList == null) return <SplitGroup>[];
+    if (rawList is! List) {
+      throw const ApiException(
+        statusCode: 0,
+        message: 'Malformed split expenses list in server response.',
+      );
+    }
+    try {
+      return rawList
+          .whereType<Map>()
+          .map(
+            (m) => SplitGroup.fromJson(
+              m is Map<String, dynamic> ? m : Map<String, dynamic>.from(m),
+            ),
+          )
+          .toList();
+    } on FormatException catch (e) {
+      throw ApiException(statusCode: 0, message: e.message);
+    }
+  }
+
+  Future<SplitGroup> createSplit({
+    required String title,
+    required List<Map<String, String>> participants,
+  }) async {
+    final json = await _request(
+      method: 'POST',
+      path: '/split-expenses',
+      body: <String, dynamic>{
+        'title': title.trim(),
+        'participants': participants,
+      },
+    );
+    try {
+      final raw = json['data'] ?? json['split'] ?? json['ticket'] ?? json;
+      if (raw is Map) {
+        final map = raw is Map<String, dynamic>
+            ? raw
+            : Map<String, dynamic>.from(raw);
+        return SplitGroup.fromJson(map);
+      }
+      throw const ApiException(
+        statusCode: 0,
+        message: 'Malformed split group response.',
+      );
+    } on FormatException catch (e) {
+      throw ApiException(statusCode: 0, message: e.message);
+    }
+  }
+
+  Future<void> updateSplit({
+    required String splitId,
+    required String title,
+    String? description,
+  }) async {
+    await _request(
+      method: 'PUT',
+      path: '/split-expenses/$splitId',
+      body: <String, dynamic>{
+        'title': title.trim(),
+        if (description != null) 'description': description.trim(),
+      },
+    );
+  }
+
+  Future<void> deleteSplit(String splitId) async {
+    await _request(method: 'DELETE', path: '/split-expenses/$splitId');
+  }
+
+  Future<void> addExpense({
+    required String splitId,
+    required String description,
+    required int amountPaise,
+    required dynamic paidBy,
+    String splitType = 'equal',
+  }) async {
+    if (paidBy == null || paidBy.toString().trim().isEmpty) {
+      throw const ApiException(statusCode: 400, message: 'Select who paid.');
+    }
+    await _request(
+      method: 'POST',
+      path: '/split-expenses/$splitId/expenses',
+      body: <String, dynamic>{
+        'description': description.trim(),
+        'amount': MoneyAmount.toJsonNumber(amountPaise),
+        'paid_by': paidBy,
+        'split_type': splitType,
+      },
+    );
+  }
+
+  Future<void> updateExpense({
+    required String splitId,
+    required String expenseId,
+    required String description,
+    required int amountPaise,
+  }) async {
+    await _request(
+      method: 'PUT',
+      path: '/split-expenses/$splitId/expenses/$expenseId',
+      body: <String, dynamic>{
+        'description': description.trim(),
+        'amount': MoneyAmount.toJsonNumber(amountPaise),
+      },
+    );
+  }
+
+  Future<void> deleteExpense({
+    required String splitId,
+    required String expenseId,
+  }) async {
+    await _request(
+      method: 'DELETE',
+      path: '/split-expenses/$splitId/expenses/$expenseId',
+    );
+  }
+
+  Future<void> inviteParticipant({
+    required String splitId,
+    required String bnxmail,
+  }) async {
+    await _request(
+      method: 'POST',
+      path: '/split-expenses/$splitId/invite',
+      body: <String, dynamic>{'bnxmail': bnxmail.trim()},
+    );
+  }
+
+  Future<void> respondToInvitation({
+    required String splitId,
+    required String action,
+  }) async {
+    await _request(
+      method: 'POST',
+      path: '/split-expenses/$splitId/respond',
+      body: <String, dynamic>{'action': action},
+    );
+  }
+
+  Future<void> updateMemberRole({
+    required String splitId,
+    required String memberId,
+    required String role,
+  }) async {
+    await _request(
+      method: 'PATCH',
+      path: '/split-expenses/$splitId/members/$memberId/role',
+      body: <String, dynamic>{'role': role},
+    );
+  }
+
+  Future<void> removeParticipant({
+    required String splitId,
+    required String participantId,
+  }) async {
+    await _request(
+      method: 'DELETE',
+      path: '/split-expenses/$splitId/participants/$participantId',
+    );
+  }
+
+  Future<String> uploadAttachment({
+    required Uint8List bytes,
+    required String filename,
+  }) async {
+    final uri = ApiClient.buildCliksPaymentsUri(
+      '/split-expenses/upload',
+      baseUrlOverride: _baseUrlOverride,
+    );
+    final client = _httpClient ?? http.Client();
+    try {
+      final token =
+          (await (_tokenReader != null
+                  ? _tokenReader()
+                  : ApiClient.cliksPaymentsAccessToken(
+                      accountKey: accountKey,
+                      baseUrlOverride: _baseUrlOverride,
+                      client: client,
+                    )))
+              ?.trim();
+      if (token == null || token.isEmpty) {
+        throw const ApiException(
+          statusCode: 401,
+          message: 'Sign in to Cliks to upload attachments.',
+        );
+      }
+      final req = http.MultipartRequest('POST', uri)
+        ..headers['Authorization'] = 'Bearer $token'
+        ..headers['Accept'] = 'application/json'
+        ..files.add(
+          http.MultipartFile.fromBytes('file', bytes, filename: filename),
+        );
+      final response = await client
+          .send(req)
+          .then(http.Response.fromStream)
+          .timeout(const Duration(seconds: 20));
+      if (response.statusCode == 401) {
+        throw const ApiException(
+          statusCode: 401,
+          message: 'Your Cliks session has expired. Please sign in again.',
+        );
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw ApiException(
+          statusCode: response.statusCode,
+          message: 'Could not upload the attachment.',
+        );
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map &&
+          decoded['success'] != false &&
+          decoded['url'] is String &&
+          (decoded['url'] as String).trim().isNotEmpty) {
+        return (decoded['url'] as String).trim();
+      }
+      throw ApiException(
+        statusCode: 502,
+        message: 'The server did not return the attachment URL.',
+      );
+    } on TimeoutException {
+      throw const ApiException(
+        statusCode: 408,
+        message:
+            'The upload timed out. Check whether it completed before trying again.',
+      );
+    } on FormatException {
+      throw const ApiException(
+        statusCode: 502,
+        message: 'The server returned an invalid upload response.',
+      );
+    } on http.ClientException {
+      throw const ApiException(
+        statusCode: 503,
+        message: 'Could not reach Cliks. Check your connection and try again.',
+      );
+    } finally {
+      if (_httpClient == null) client.close();
+    }
+  }
+}

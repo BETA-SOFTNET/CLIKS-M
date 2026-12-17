@@ -9,6 +9,7 @@ class IncomeRecord {
   final String paymentMode;
   final String? notes;
   final bool isRecurring;
+  final String? accountKey;
 
   const IncomeRecord({
     required this.id,
@@ -19,6 +20,7 @@ class IncomeRecord {
     required this.paymentMode,
     this.notes,
     this.isRecurring = false,
+    this.accountKey,
   });
 
   IncomeRecord copyWith({
@@ -40,6 +42,7 @@ class IncomeRecord {
       paymentMode: paymentMode ?? this.paymentMode,
       notes: notes ?? this.notes,
       isRecurring: isRecurring ?? this.isRecurring,
+      accountKey: accountKey,
     );
   }
 }
@@ -62,5 +65,5 @@ class IncomeEntriesNotifier extends StateNotifier<List<IncomeRecord>> {
 
 final incomeEntriesProvider =
     StateNotifierProvider<IncomeEntriesNotifier, List<IncomeRecord>>((ref) {
-  return IncomeEntriesNotifier();
-});
+      return IncomeEntriesNotifier();
+    });

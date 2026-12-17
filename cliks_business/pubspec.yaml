@@ -67,7 +67,12 @@ flutter_native_splash:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
   assets:
+    - assets/fonts/Roboto-LICENSE.txt
     - assets/images/
     - assets/bit_tool_logo.png
     - assets/bnx_mail_logo.png

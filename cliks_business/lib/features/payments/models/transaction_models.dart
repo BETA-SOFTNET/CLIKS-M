@@ -179,19 +179,96 @@ class TransactionAccountContext {
   );
 }
 
+/// A record returned by the general transactions ledger.
+class RecordedPayment {
+  const RecordedPayment({
+    required this.id,
+    required this.isIncome,
+    required this.description,
+    required this.amountPaise,
+    this.category,
+    this.paymentMode,
+    this.date,
+    this.notes,
+    this.status,
+  });
+
+  final String id;
+  final bool isIncome;
+  final String description;
+  final int? amountPaise;
+  final String? category;
+  final String? paymentMode;
+  final DateTime? date;
+  final String? notes;
+  final String? status;
+
+  static RecordedPayment? fromJson(Map<String, dynamic> json) {
+    final type =
+        (json['type'] ?? json['transaction_type'] ?? json['transactionType'])
+            ?.toString()
+            .toLowerCase();
+    final isIncome = switch (type) {
+      'income' || 'credit' => true,
+      'expense' || 'debit' => false,
+      _ => null,
+    };
+    if (isIncome == null) return null;
+    final id = json['id']?.toString().trim();
+    if (id == null || id.isEmpty) {
+      throw const FormatException('A payment transaction is missing its ID.');
+    }
+    return RecordedPayment(
+      id: id,
+      isIncome: isIncome,
+      description: (json['description'] ?? json['title'] ?? json['name'] ?? '')
+          .toString()
+          .trim(),
+      amountPaise: MoneyAmount.parseJsonNullablePaise(
+        json['amount'],
+        fieldName: 'amount',
+      ),
+      category: json['category']?.toString(),
+      paymentMode: (json['payment_mode'] ?? json['payment_method'])?.toString(),
+      date: DateTime.tryParse(
+        (json['date'] ?? json['created_at'] ?? '').toString(),
+      ),
+      notes: json['notes']?.toString(),
+      status: json['status']?.toString(),
+    );
+  }
+}
+
 /// Response model for `GET /payments/reports`.
 /// Distinguishes missing/null fields from confirmed zero values.
 @immutable
 class PaymentReportSummary {
   final int? totalInflowPaise;
   final int? totalOutflowPaise;
+  final int? availableBalancePaise;
+  final int? netCashBalancePaise;
+  final List<PaymentLedgerRecord>? receivables;
+  final List<PaymentLedgerRecord>? payables;
+  final List<BankCashRegisterRecord>? accounts;
+  final String? accountsError;
+  final List<PaymentLedgerRecord>? overdueInvoices;
 
   const PaymentReportSummary({
     required this.totalInflowPaise,
     required this.totalOutflowPaise,
+    this.availableBalancePaise,
+    this.netCashBalancePaise,
+    this.receivables,
+    this.payables,
+    this.accounts,
+    this.accountsError,
+    this.overdueInvoices,
   });
 
-  factory PaymentReportSummary.fromResponseMap(Map<String, dynamic> response) {
+  factory PaymentReportSummary.fromResponseMap(
+    Map<String, dynamic> response, {
+    String accountKey = '',
+  }) {
     final rawData = response['data'];
     if (rawData == null) {
       throw const FormatException(
@@ -207,22 +284,51 @@ class PaymentReportSummary {
         ? rawData
         : Map<String, dynamic>.from(rawData);
 
-    final inflow = data.containsKey('total_inflow')
-        ? MoneyAmount.parseJsonNullablePaise(
-            data['total_inflow'],
-            fieldName: 'total_inflow',
-          )
-        : null;
-    final outflow = data.containsKey('total_outflow')
-        ? MoneyAmount.parseJsonNullablePaise(
-            data['total_outflow'],
-            fieldName: 'total_outflow',
-          )
-        : null;
+    final receivables = _reportRows(
+      data['receivables'],
+      (row) => PaymentLedgerRecord.fromReport(row, accountKey: accountKey),
+    );
+    final payables = _reportRows(
+      data['payables'],
+      (row) => PaymentLedgerRecord.fromReport(row, accountKey: accountKey),
+    );
+    List<BankCashRegisterRecord>? accounts;
+    String? accountsError;
+    try {
+      accounts = _reportRows(
+        data['accounts'],
+        (row) => BankCashRegisterRecord.fromReport(row, accountKey: accountKey),
+      );
+    } on FormatException catch (error) {
+      accountsError = error.message;
+    }
 
     return PaymentReportSummary(
-      totalInflowPaise: inflow,
-      totalOutflowPaise: outflow,
+      totalInflowPaise:
+          _reportMoney(data['total_inflow'], 'total_inflow') ??
+          _sumReportAmounts(receivables?.map((row) => row.paidAmountPaise)),
+      totalOutflowPaise:
+          _reportMoney(data['total_outflow'], 'total_outflow') ??
+          _sumReportAmounts(payables?.map((row) => row.paidAmountPaise)),
+      availableBalancePaise:
+          _reportMoney(data['available_balance'], 'available_balance') ??
+          _sumReportAmounts(accounts?.map((row) => row.currentBalancePaise)),
+      netCashBalancePaise: _reportMoney(
+        data['net_cash_balance'],
+        'net_cash_balance',
+      ),
+      receivables: receivables,
+      payables: payables,
+      accounts: accounts,
+      accountsError: accountsError,
+      overdueInvoices: _reportRows(
+        data['overdueInvoices'],
+        (row) => PaymentLedgerRecord.fromReport(
+          row,
+          accountKey: accountKey,
+          overdue: true,
+        ),
+      ),
     );
   }
 
@@ -231,11 +337,49 @@ class PaymentReportSummary {
     if (identical(this, other)) return true;
     return other is PaymentReportSummary &&
         other.totalInflowPaise == totalInflowPaise &&
-        other.totalOutflowPaise == totalOutflowPaise;
+        other.totalOutflowPaise == totalOutflowPaise &&
+        other.availableBalancePaise == availableBalancePaise &&
+        other.netCashBalancePaise == netCashBalancePaise &&
+        listEquals(other.receivables, receivables) &&
+        listEquals(other.payables, payables) &&
+        listEquals(other.accounts, accounts) &&
+        other.accountsError == accountsError &&
+        listEquals(other.overdueInvoices, overdueInvoices);
   }
 
   @override
-  int get hashCode => Object.hash(totalInflowPaise, totalOutflowPaise);
+  int get hashCode => Object.hash(
+    totalInflowPaise,
+    totalOutflowPaise,
+    availableBalancePaise,
+    netCashBalancePaise,
+    Object.hashAll(receivables ?? const []),
+    Object.hashAll(payables ?? const []),
+    Object.hashAll(accounts ?? const []),
+    accountsError,
+    Object.hashAll(overdueInvoices ?? const []),
+  );
+}
+
+int? _reportMoney(Object? value, String field) =>
+    MoneyAmount.parseJsonNullablePaise(value, fieldName: field);
+
+int? _sumReportAmounts(Iterable<int?>? values) {
+  if (values == null) return null;
+  var total = 0;
+  for (final value in values) {
+    if (value == null) return null;
+    total += value;
+  }
+  return total;
+}
+
+List<T>? _reportRows<T>(Object? value, T Function(Map<String, dynamic>) parse) {
+  if (value == null) return null;
+  if (value is! List || value.any((item) => item is! Map<String, dynamic>)) {
+    throw const FormatException('Invalid list in payment report.');
+  }
+  return List<T>.unmodifiable(value.cast<Map<String, dynamic>>().map(parse));
 }
 
 /// Verified customer or supplier option returned by a real backend lookup.
@@ -292,6 +436,55 @@ class PaymentLedgerRecord {
     this.reconciliationStatus,
     required this.accountKey,
   });
+
+  factory PaymentLedgerRecord.fromReport(
+    Map<String, dynamic> row, {
+    required String accountKey,
+    bool overdue = false,
+  }) {
+    final id =
+        (row['payment_number'] ??
+                row['payment_id'] ??
+                row['id'] ??
+                row['invoice_number'])
+            ?.toString();
+    if (id == null || id.isEmpty)
+      throw const FormatException('Missing payment record ID.');
+    return PaymentLedgerRecord(
+      id: id,
+      accountKey: accountKey,
+      date:
+          (overdue ? row['due_date'] : row['payment_date'] ?? row['created_at'])
+              ?.toString()
+              .split('T')
+              .first,
+      partyName:
+          (row['party_name'] ??
+                  row['customer_name'] ??
+                  row['supplier_name'] ??
+                  row['client_name'])
+              ?.toString(),
+      invoiceLinked:
+          (row['invoice_number'] ?? row['invoice_id'] ?? row['purchase_id'])
+              ?.toString(),
+      totalOriginalPaise: _reportMoney(
+        row['total_original_amount'] ??
+            row['original_due_amount'] ??
+            row['totalOriginalAmount'] ??
+            row['total_original'] ??
+            row['total_amount'],
+        'total_amount',
+      ),
+      paidAmountPaise: _reportMoney(
+        row['paid_amount'] ??
+            row['paidAmount'] ??
+            (overdue ? null : row['amount']),
+        'paid_amount',
+      ),
+      mode: row['payment_mode']?.toString(),
+      reconciliationStatus: row['reconciliation_status']?.toString(),
+    );
+  }
 }
 
 /// Verified bank/cash register card model when a backend register contract is
@@ -315,6 +508,29 @@ class BankCashRegisterRecord {
     this.currentBalancePaise,
     required this.accountKey,
   });
+
+  factory BankCashRegisterRecord.fromReport(
+    Map<String, dynamic> row, {
+    required String accountKey,
+  }) {
+    final id = int.tryParse((row['id'] ?? row['account_id']).toString());
+    if (id == null || id <= 0) {
+      throw const FormatException('Missing or invalid payment account ID.');
+    }
+    return BankCashRegisterRecord(
+      id: id,
+      code: (row['code'] ?? row['account_code'] ?? id).toString(),
+      name: (row['name'] ?? row['account_name'] ?? row['bank_name'] ?? id)
+          .toString(),
+      type: (row['type'] ?? row['account_type'] ?? '').toString(),
+      accountNumber: (row['account_number'] ?? row['account_no'])?.toString(),
+      currentBalancePaise: _reportMoney(
+        row['current_balance'] ?? row['balance'],
+        'balance',
+      ),
+      accountKey: accountKey,
+    );
+  }
 }
 
 /// Request payload for `POST /payments/receive`.

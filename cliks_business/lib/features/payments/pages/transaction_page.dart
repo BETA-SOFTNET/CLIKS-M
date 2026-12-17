@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../widgets/modals/add_transaction_modal.dart';
 import '../models/transaction_models.dart';
 import '../providers/transaction_providers.dart';
 import '../widgets/customer_payment_dialog.dart';
@@ -42,6 +44,22 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
           ? const RecordSupplierDisbursementDialog()
           : const RecordCustomerPaymentDialog(),
     );
+  }
+
+  void _showAddTransaction() {
+    showDialog<void>(
+      context: context,
+      barrierColor: const Color(0x6007543D),
+      builder: (_) => BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+        child: const AddTransactionModal.forTransactions(),
+      ),
+    );
+  }
+
+  void _refreshTransactions() {
+    ref.invalidate(recordedPaymentsProvider);
+    ref.read(paymentReportProvider.notifier).refresh();
   }
 
   Future<void> _showTransactionTypePicker() async {
@@ -94,8 +112,17 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(recordedPaymentCreatedProvider, (_, created) {
+      if (created == null) return;
+      _searchController.clear();
+      setState(() {
+        _activeTab = created.isIncome ? 0 : 1;
+        _searchQuery = '';
+      });
+    });
     final accountContext = ref.watch(transactionAccountContextProvider);
     final reportState = ref.watch(paymentReportProvider);
+    final recordedEntries = _buildRecordedEntries(accountContext);
 
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 950;
@@ -135,12 +162,113 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
               isMobile,
             ).animate().fadeIn(duration: 400.ms, delay: 100.ms),
             SizedBox(height: isMobile ? 14 : 20),
+            if (recordedEntries != null) ...[
+              recordedEntries,
+              const SizedBox(height: 16),
+            ],
             _buildRecordsCard(
               isMobile,
               accountContext,
             ).animate().fadeIn(duration: 500.ms, delay: 150.ms),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget? _buildRecordedEntries(TransactionAccountContext account) {
+    if (!account.isAccountSelected || _activeTab > 1) return null;
+
+    final payments = ref.watch(recordedPaymentsProvider);
+    if (payments.isLoading) {
+      return const LinearProgressIndicator(
+        semanticsLabel: 'Loading transactions',
+      );
+    }
+    if (payments.hasError) {
+      final error = payments.error;
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              error is PaymentSubmissionException
+                  ? error.message
+                  : 'Could not load recorded transactions.',
+            ),
+          ),
+          TextButton(
+            onPressed: () => ref.invalidate(recordedPaymentsProvider),
+            child: const Text('Retry transactions'),
+          ),
+        ],
+      );
+    }
+
+    final isIncome = _activeTab == 0;
+    final entries = (payments.valueOrNull ?? const <RecordedPayment>[])
+        .where((entry) => entry.isIncome == isIncome)
+        .indexed
+        .toList();
+    if (entries.isEmpty) return null;
+    final undated = DateTime.fromMillisecondsSinceEpoch(0);
+    entries.sort((a, b) {
+      final order = (b.$2.date ?? undated).compareTo(a.$2.date ?? undated);
+      return order == 0 ? a.$1.compareTo(b.$1) : order;
+    });
+
+    final formatter = MaterialLocalizations.of(context);
+    final query = _searchQuery.trim().toLowerCase();
+    final rows = <Widget>[];
+    for (final (_, entry) in entries) {
+      final date = entry.date;
+      final details = [
+        if (entry.category?.isNotEmpty == true) entry.category!,
+        if (entry.paymentMode?.isNotEmpty == true) entry.paymentMode!,
+        if (date != null) formatter.formatCompactDate(date),
+        if (entry.status?.isNotEmpty == true) entry.status!,
+      ].join(' · ');
+      if (query.isNotEmpty &&
+          ![
+            entry.id,
+            entry.description,
+            details,
+            entry.notes ?? '',
+            if (date != null) date.toIso8601String(),
+          ].any((value) => value.toLowerCase().contains(query))) {
+        continue;
+      }
+      final amount = entry.amountPaise;
+      rows.add(
+        ListTile(
+          key: ValueKey(entry.id),
+          title: Text(entry.description.isEmpty ? entry.id : entry.description),
+          subtitle: details.isEmpty ? null : Text(details),
+          trailing: Text(
+            amount == null
+                ? '—'
+                : MoneyAmount.formatRupees(amount, withSpace: false),
+          ),
+        ),
+      );
+    }
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            title: Text(
+              isIncome ? 'Recorded income' : 'Recorded expenses',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          const Divider(height: 1),
+          if (rows.isEmpty)
+            const ListTile(title: Text('No matching recorded transactions'))
+          else
+            ...rows,
+        ],
       ),
     );
   }
@@ -194,9 +322,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
       selector: (s) => s.totalOutflowPaise,
     );
     final addButton = ElevatedButton.icon(
-      onPressed: accountContext.isAccountSelected
-          ? _showTransactionTypePicker
-          : null,
+      onPressed: accountContext.isAccountSelected ? _showAddTransaction : null,
       icon: const Icon(LucideIcons.plus, size: 18),
       label: const Text('Add Transaction'),
       style: ElevatedButton.styleFrom(
@@ -207,6 +333,16 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
+    );
+    final paymentActionsButton = IconButton(
+      tooltip: 'Customer and supplier payments',
+      onPressed: _showTransactionTypePicker,
+      style: IconButton.styleFrom(
+        foregroundColor: const Color(0xFF17633D),
+        backgroundColor: const Color(0xFFF1F7F4),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+      ),
+      icon: const Icon(LucideIcons.receipt, size: 17),
     );
 
     return Column(
@@ -261,8 +397,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                   onPressed:
                       reportState.status == PaymentsCapabilityStatus.loading
                       ? null
-                      : () =>
-                            ref.read(paymentReportProvider.notifier).refresh(),
+                      : _refreshTransactions,
                   style: IconButton.styleFrom(
                     foregroundColor: const Color(0xFF17633D),
                     backgroundColor: const Color(0xFFF1F7F4),
@@ -273,6 +408,10 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                   icon: const Icon(LucideIcons.refreshCw, size: 17),
                 ),
               const SizedBox(width: 8),
+              if (accountContext.isAccountSelected) ...[
+                paymentActionsButton,
+                const SizedBox(width: 8),
+              ],
               addButton,
             ],
           ],
@@ -285,14 +424,14 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               addButton,
+              if (accountContext.isAccountSelected) paymentActionsButton,
               if (accountContext.isAccountSelected)
                 IconButton(
                   tooltip: 'Refresh payment reports',
                   onPressed:
                       reportState.status == PaymentsCapabilityStatus.loading
                       ? null
-                      : () =>
-                            ref.read(paymentReportProvider.notifier).refresh(),
+                      : _refreshTransactions,
                   style: IconButton.styleFrom(
                     foregroundColor: const Color(0xFF17633D),
                     backgroundColor: const Color(0xFFF1F7F4),
@@ -340,9 +479,6 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
             final columns = isMobile ? 2 : 4;
             final width =
                 (constraints.maxWidth - spacing * (columns - 1)) / columns;
-            final unsupportedValue = accountContext.isAccountSelected
-                ? 'Unavailable'
-                : 'Select account';
             return Wrap(
               spacing: spacing,
               runSpacing: 12,
@@ -371,7 +507,10 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                   width: width,
                   child: _buildHeroChip(
                     'AVAILABLE BALANCES',
-                    unsupportedValue,
+                    _formatMetricValue(
+                      reportState: reportState,
+                      selector: (summary) => summary.availableBalancePaise,
+                    ),
                     LucideIcons.wallet,
                     const Color(0xFFDFEAFF),
                     const Color(0xFF3B82F6),
@@ -381,7 +520,10 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                   width: width,
                   child: _buildHeroChip(
                     'NET CASH BALANCE',
-                    unsupportedValue,
+                    _formatMetricValue(
+                      reportState: reportState,
+                      selector: (summary) => summary.netCashBalancePaise,
+                    ),
                     LucideIcons.circleCheck,
                     const Color(0xFFD8F7F1),
                     const Color(0xFF0F9F93),
@@ -671,7 +813,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
         unavailableTitle: 'Overdue Reminders Unavailable',
         emptyTitle: 'No overdue reminders found.',
         emptySubtitle: 'No overdue receivables were returned for this account.',
-        onRetry: () => ref.read(overdueCollectionsProvider.notifier).refresh(),
+        onRetry: () => ref.read(paymentReportProvider.notifier).refresh(),
       );
     }
 
@@ -691,10 +833,10 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
           _LedgerColumn('REFERENCE', 1.4, showFilter: true),
         ],
         unavailableTitle: 'Supplier Expense Records Unavailable',
-        emptyTitle: 'No expense records found.',
+        emptyTitle: 'No supplier payments found.',
         emptySubtitle:
             'No supplier payment records were returned for this account.',
-        onRetry: () => ref.read(supplierPayablesProvider.notifier).refresh(),
+        onRetry: () => ref.read(paymentReportProvider.notifier).refresh(),
       );
     }
 
@@ -713,10 +855,10 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
         _LedgerColumn('RECONCILIATION', 1.6, showFilter: true),
       ],
       unavailableTitle: 'Customer Income Records Unavailable',
-      emptyTitle: 'No income records found.',
+      emptyTitle: 'No customer payment receipts found.',
       emptySubtitle:
           'No customer payment receipts were returned for this account.',
-      onRetry: () => ref.read(customerReceivablesProvider.notifier).refresh(),
+      onRetry: () => ref.read(paymentReportProvider.notifier).refresh(),
     );
   }
 
@@ -1349,14 +1491,22 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
           title: 'Unable to Load Bank & Cash Registers',
           subtitle: registersState.errorMessage ?? 'Request failed.',
           actionLabel: 'Retry',
-          onAction: () => ref.read(bankRegistersProvider.notifier).refresh(),
+          onAction: () => ref.read(paymentReportProvider.notifier).refresh(),
           isError: true,
         ),
       );
     }
 
     if (registersState.status == PaymentsCapabilityStatus.loaded &&
-        registersState.items.isNotEmpty) {
+        registersState.items.isEmpty) {
+      return _buildCapabilityBannerCard(
+        icon: LucideIcons.landmark,
+        title: 'No bank or cash registers',
+        subtitle: 'The payment report contains no registers for this account.',
+      );
+    }
+
+    if (registersState.status == PaymentsCapabilityStatus.loaded) {
       final registerCards = registersState.items.map((reg) {
         final balanceStr = reg.currentBalancePaise != null
             ? MoneyAmount.formatRupees(reg.currentBalancePaise!)

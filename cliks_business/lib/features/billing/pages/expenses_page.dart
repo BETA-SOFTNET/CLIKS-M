@@ -20,9 +20,11 @@ class ExpensesPage extends ConsumerStatefulWidget {
 }
 
 class _ExpensesPageState extends ConsumerState<ExpensesPage> {
+  static const _actionsColumnWidth = 96.0;
   final TextEditingController _searchController = TextEditingController();
   String _selectedCategory = 'All categories';
   String _selectedDateFilter = 'All dates';
+  final Set<String> _deletingIds = {};
 
   static const List<String> _defaultCategories = [
     'All categories',
@@ -50,15 +52,39 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     super.dispose();
   }
 
-  void _openAddExpenseModal() {
+  void _openExpenseModal([ExpenseRecord? expense]) {
     showDialog<void>(
       context: context,
-      builder: (_) =>
-          const AddTransactionModal(initialType: TransactionType.expense),
+      builder: (_) => AddTransactionModal(
+        initialType: TransactionType.expense,
+        expenseToEdit: expense,
+      ),
     );
   }
 
-  bool _matchesDateFilter(DateTime date, DateTime now) {
+  Future<void> _deleteExpense(ExpenseRecord expense) async {
+    if (_deletingIds.contains(expense.id)) return;
+    setState(() => _deletingIds.add(expense.id));
+    try {
+      await ref.read(expenseRepositoryProvider).delete(expense.id);
+      if (mounted) ref.invalidate(expenseEntriesProvider);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              expenseErrorMessage(error, 'Could not delete the expense.'),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _deletingIds.remove(expense.id));
+    }
+  }
+
+  bool _matchesDateFilter(DateTime? date, DateTime now) {
+    if (date == null) return _selectedDateFilter == 'All dates';
     final normalized = DateTime(date.year, date.month, date.day);
     final today = DateTime(now.year, now.month, now.day);
     switch (_selectedDateFilter) {
@@ -93,7 +119,8 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final expenseList = ref.watch(expenseEntriesProvider);
+    final expenses = ref.watch(expenseEntriesProvider);
+    final expenseList = expenses.valueOrNull ?? const <ExpenseRecord>[];
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isMobile = screenWidth < 850;
     final horizontalPadding = screenWidth < 600 ? 14.0 : 28.0;
@@ -103,7 +130,6 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     final filteredList = expenseList.where((item) {
       final matchesQuery =
           query.isEmpty ||
-          item.description.toLowerCase().contains(query) ||
           item.category.toLowerCase().contains(query) ||
           item.paymentMode.toLowerCase().contains(query) ||
           (item.notes?.toLowerCase().contains(query) ?? false);
@@ -118,18 +144,33 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
 
     final totalSpend = expenseList.fold<double>(
       0.0,
-      (sum, item) => sum + item.amount,
+      (sum, item) => sum + (item.amount ?? 0),
     );
-    final activeDayKeys = expenseList
-        .map((e) => '${e.date.year}-${e.date.month}-${e.date.day}')
-        .toSet();
-    final dailyAverage = activeDayKeys.isEmpty
+    final dailyTotals = <DateTime, double>{};
+    for (final expense in expenseList) {
+      final date = expense.date;
+      final amount = expense.amount;
+      if (date != null && amount != null) {
+        final day = DateUtils.dateOnly(date);
+        dailyTotals.update(
+          day,
+          (total) => total + amount,
+          ifAbsent: () => amount,
+        );
+      }
+    }
+    final dailyAverage = dailyTotals.isEmpty
         ? 0.0
-        : totalSpend / activeDayKeys.length;
+        : dailyTotals.values.fold(0.0, (sum, amount) => sum + amount) /
+              dailyTotals.length;
     final totalTransactions = expenseList.length;
     final uniqueCategoriesCount = expenseList
         .map((e) => e.category)
+        .where((category) => category.isNotEmpty)
         .toSet()
+        .length;
+    final incompleteCount = expenseList
+        .where((item) => item.hasMissingDetails)
         .length;
 
     final categories = _buildCategoryOptions(expenseList);
@@ -154,24 +195,49 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _buildStatCards(
-                        screenWidth: screenWidth,
-                        totalSpend: totalSpend,
-                        dailyAverage: dailyAverage,
-                        totalTransactions: totalTransactions,
-                        uniqueCategoriesCount: uniqueCategoriesCount,
-                      ),
-                      const SizedBox(height: 20),
-                      _buildSearchAndFilters(
-                        screenWidth: screenWidth,
-                        categories: categories,
-                      ),
-                      const SizedBox(height: 18),
-                      _buildExpensesTableCard(
-                        context: context,
-                        filteredList: filteredList,
-                        screenWidth: screenWidth,
-                      ),
+                      if (expenses.isLoading)
+                        const Center(child: CircularProgressIndicator())
+                      else if (expenses.hasError) ...[
+                        Text(
+                          expenseErrorMessage(
+                            expenses.error!,
+                            'Could not load expenses.',
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: () =>
+                                ref.invalidate(expenseEntriesProvider),
+                            child: const Text('Retry'),
+                          ),
+                        ),
+                      ] else ...[
+                        if (incompleteCount > 0) ...[
+                          Text(
+                            '$incompleteCount expense records have missing details. Missing amounts are excluded from totals.',
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        _buildStatCards(
+                          screenWidth: screenWidth,
+                          totalSpend: totalSpend,
+                          dailyAverage: dailyAverage,
+                          totalTransactions: totalTransactions,
+                          uniqueCategoriesCount: uniqueCategoriesCount,
+                        ),
+                        const SizedBox(height: 20),
+                        _buildSearchAndFilters(
+                          screenWidth: screenWidth,
+                          categories: categories,
+                        ),
+                        const SizedBox(height: 18),
+                        _buildExpensesTableCard(
+                          context: context,
+                          filteredList: filteredList,
+                          screenWidth: screenWidth,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -233,7 +299,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     );
 
     final addBtn = ElevatedButton.icon(
-      onPressed: _openAddExpenseModal,
+      onPressed: () => _openExpenseModal(),
       icon: const Icon(LucideIcons.plus, size: 15),
       label: const Text(
         'Add Expense',
@@ -516,7 +582,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
             ),
           ),
           SizedBox(
-            width: 58,
+            width: _actionsColumnWidth,
             child: Text(
               'ACTION',
               textAlign: TextAlign.right,
@@ -556,40 +622,26 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
             const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
         itemBuilder: (context, index) {
           final item = filteredList[index];
-          final dateLabel =
-              '${item.date.day.toString().padLeft(2, '0')}/${item.date.month.toString().padLeft(2, '0')}/${item.date.year}';
+          final date = item.date;
+          final dateLabel = date == null
+              ? '—'
+              : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+          final deleting = _deletingIds.contains(item.id);
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             child: Row(
               children: [
                 Expanded(
                   flex: 3,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.description,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.darkText,
-                        ),
-                      ),
-                      if (item.notes != null && item.notes!.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          item.notes!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
-                    ],
+                  child: Text(
+                    item.notes?.isNotEmpty == true ? item.notes! : '—',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.darkText,
+                    ),
                   ),
                 ),
                 Expanded(
@@ -606,7 +658,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        item.category,
+                        item.category.isEmpty ? '—' : item.category,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -644,7 +696,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        item.paymentMode,
+                        item.paymentMode.isEmpty ? '—' : item.paymentMode,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -659,7 +711,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                 Expanded(
                   flex: 2,
                   child: Text(
-                    formatInrCurrency(item.amount),
+                    item.amount == null ? '—' : formatInrCurrency(item.amount!),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -670,25 +722,30 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                   ),
                 ),
                 SizedBox(
-                  width: 58,
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(6),
-                      onTap: () {
-                        ref
-                            .read(expenseEntriesProvider.notifier)
-                            .removeRecord(item.id);
-                      },
-                      child: const Padding(
-                        padding: EdgeInsets.all(6),
-                        child: Icon(
-                          LucideIcons.trash2,
-                          size: 16,
-                          color: Color(0xFF94A3B8),
-                        ),
+                  width: _actionsColumnWidth,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      IconButton(
+                        tooltip: 'Edit expense',
+                        onPressed: deleting
+                            ? null
+                            : () => _openExpenseModal(item),
+                        icon: const Icon(LucideIcons.pencil, size: 16),
                       ),
-                    ),
+                      IconButton(
+                        tooltip: 'Delete expense',
+                        onPressed: deleting ? null : () => _deleteExpense(item),
+                        icon: deleting
+                            ? const SizedBox.square(
+                                dimension: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(LucideIcons.trash2, size: 16),
+                      ),
+                    ],
                   ),
                 ),
               ],

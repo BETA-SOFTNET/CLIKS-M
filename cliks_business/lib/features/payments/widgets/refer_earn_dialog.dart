@@ -128,7 +128,11 @@ class ReferEarnDialog extends StatelessWidget {
                   color: const Color(0xFFF2C94C),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(LucideIcons.gift, color: AppColors.stylishDarkGreen, size: 32),
+                child: Icon(
+                  LucideIcons.gift,
+                  color: AppColors.stylishDarkGreen,
+                  size: 32,
+                ),
               ),
               const SizedBox(height: 16),
               const Text(
@@ -143,12 +147,22 @@ class ReferEarnDialog extends StatelessWidget {
               RichText(
                 textAlign: TextAlign.center,
                 text: const TextSpan(
-                  style: TextStyle(color: Colors.white70, fontSize: 14, height: 1.5),
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
                   children: [
-                    TextSpan(text: 'Introduce associates to CLIKS. For every active Initialization, collect '),
+                    TextSpan(
+                      text:
+                          'Introduce associates to CLIKS. For every active Initialization, collect ',
+                    ),
                     TextSpan(
                       text: '500 Points',
-                      style: TextStyle(color: Color(0xFFF2C94C), fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        color: Color(0xFFF2C94C),
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     TextSpan(text: ' instantly!'),
                   ],
@@ -210,8 +224,13 @@ class ReferEarnDialog extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF132238),
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   elevation: 0,
                 ),
               ),
@@ -264,13 +283,29 @@ class ReferEarnDialog extends StatelessWidget {
           ),
         ),
         const Spacer(),
-        _buildSocialIcon(LucideIcons.share2, const Color(0xFFF2F2F2), const Color(0xFF4F4F4F)),
+        _buildSocialIcon(
+          LucideIcons.share2,
+          const Color(0xFFF2F2F2),
+          const Color(0xFF4F4F4F),
+        ),
         const SizedBox(width: 12),
-        _buildSocialIcon(LucideIcons.send, const Color(0xFFE3F2FD), const Color(0xFF2196F3)),
+        _buildSocialIcon(
+          LucideIcons.send,
+          const Color(0xFFE3F2FD),
+          const Color(0xFF2196F3),
+        ),
         const SizedBox(width: 12),
-        _buildSocialIcon(LucideIcons.messageCircle, const Color(0xFFE8EAF6), const Color(0xFF3F51B5)),
+        _buildSocialIcon(
+          LucideIcons.messageCircle,
+          const Color(0xFFE8EAF6),
+          const Color(0xFF3F51B5),
+        ),
         const SizedBox(width: 12),
-        _buildSocialIcon(LucideIcons.globe, const Color(0xFFE1F5FE), const Color(0xFF039BE5)),
+        _buildSocialIcon(
+          LucideIcons.globe,
+          const Color(0xFFE1F5FE),
+          const Color(0xFF039BE5),
+        ),
       ],
     );
   }

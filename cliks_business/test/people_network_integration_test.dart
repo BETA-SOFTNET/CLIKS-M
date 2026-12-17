@@ -43,6 +43,7 @@ void main() {
           if (req.method == 'POST' && req.url.path.endsWith('/people')) {
             final body = jsonDecode(req.body) as Map<String, dynamic>;
             expect(body['name'], 'Karthik');
+            expect(body['role_type'], 'Friend');
             expect(body['phone'], '9876543210');
             expect(body['bnxmail'], 'karthik@bnxmail.com');
             return http.Response(
@@ -72,6 +73,7 @@ void main() {
 
         final created = await repo.createPerson(
           name: 'Karthik',
+          roleType: 'Friend',
           phone: '9876543210',
           bnxmail: 'karthik@bnxmail.com',
         );
@@ -142,6 +144,13 @@ void main() {
               200,
             );
           }
+          if (req.method == 'POST' &&
+              req.url.path.endsWith('/people/groups/10/transactions')) {
+            final body = jsonDecode(req.body) as Map<String, dynamic>;
+            expect(body['paid_by'], 42);
+            expect(body['amount'], 500);
+            return http.Response(jsonEncode({'success': true}), 200);
+          }
           return http.Response(jsonEncode({'success': true, 'data': []}), 200);
         });
 
@@ -173,6 +182,13 @@ void main() {
 
         final groups = await repo.listGroups();
         expect(groups.single.name, 'Flatmates');
+        await repo.createGroupTransaction(
+          groupId: groups.single.id,
+          amountPaise: 50000,
+          description: 'Lunch',
+          paidBy: 42,
+        );
+        expect(calls, contains('POST /api/v1/people/groups/10/transactions'));
         expect(calls, contains('POST /api/v1/people/requests/7/respond'));
         expect(calls, contains('POST /api/v1/people/1/transactions'));
         expect(calls, contains('POST /api/v1/people/1/reminders'));
@@ -464,16 +480,21 @@ void main() {
         );
 
         await tester.enterText(find.byType(TextField).at(0), 'Karthik');
-        await tester.enterText(find.byType(TextField).at(1), '9876543210');
+        await tester.enterText(find.byType(TextField).at(1), 'Dunder Mifflin');
+        await tester.enterText(find.byType(TextField).at(2), '9876543210');
         await tester.enterText(
-          find.byType(TextField).at(2),
+          find.byType(TextField).at(3),
           'karthik@bnxmail.com',
         );
-        await tester.tap(find.text('Add Contact'));
+        final createContact = find.text('Add Contact');
+        await tester.ensureVisible(createContact);
+        await tester.tap(createContact);
         await tester.pumpAndSettle();
 
         expect(postedBody, {
           'name': 'Karthik',
+          'role_type': 'Friend',
+          'company': 'Dunder Mifflin',
           'phone': '9876543210',
           'bnxmail': 'karthik@bnxmail.com',
         });

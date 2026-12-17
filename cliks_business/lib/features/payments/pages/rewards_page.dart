@@ -26,11 +26,16 @@ class RewardsPage extends StatelessWidget {
               const SizedBox(height: 28),
             ] else ...[
               // Header Section
-              _buildHeader(isMobile).animate().fadeIn(duration: 400.ms).slideY(begin: -0.1, end: 0),
+              _buildHeader(
+                isMobile,
+              ).animate().fadeIn(duration: 400.ms).slideY(begin: -0.1, end: 0),
               const SizedBox(height: 32),
 
               // Active Plan Banner Card
-              _buildActivePlanBanner(context, isMobile).animate().fadeIn(duration: 500.ms, delay: 100.ms),
+              _buildActivePlanBanner(
+                context,
+                isMobile,
+              ).animate().fadeIn(duration: 500.ms, delay: 100.ms),
               const SizedBox(height: 40),
             ],
 
@@ -42,16 +47,28 @@ class RewardsPage extends StatelessWidget {
               children: [
                 const Text(
                   'Exclusive Offers & Boosters',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkText,
+                  ),
                 ),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(LucideIcons.clock, size: 14, color: AppColors.secondaryText),
+                    const Icon(
+                      LucideIcons.clock,
+                      size: 14,
+                      color: AppColors.secondaryText,
+                    ),
                     const SizedBox(width: 6),
                     const Text(
                       'Updated Hourly',
-                      style: TextStyle(fontSize: 12, color: AppColors.secondaryText, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.secondaryText,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
@@ -60,7 +77,10 @@ class RewardsPage extends StatelessWidget {
             const SizedBox(height: 24),
 
             // Booster Cards Grid/List
-            _buildOffersGrid(context, isMobile).animate().fadeIn(duration: 500.ms, delay: 300.ms),
+            _buildOffersGrid(
+              context,
+              isMobile,
+            ).animate().fadeIn(duration: 500.ms, delay: 300.ms),
           ],
         ),
       ),
@@ -75,7 +95,8 @@ class RewardsPage extends StatelessWidget {
       margin: EdgeInsets.zero,
       title: 'Loyalty Rewards & Booster Perks',
       mainValue: '1,450 Points',
-      subtitle: 'Accumulated wallet cashback, partner multipliers & workspace discounts',
+      subtitle:
+          'Accumulated wallet cashback, partner multipliers & workspace discounts',
       badgeText: 'GROWTH TIER 2',
       badgeIcon: LucideIcons.coins,
       isMobile: isMobile,
@@ -101,16 +122,25 @@ class RewardsPage extends StatelessWidget {
       ],
       trailingAction: ElevatedButton.icon(
         onPressed: () {
-          AppSnackbar.show(context, '1,450 loyalty points redeemed into workspace wallet balance.', type: SnackType.success);
+          AppSnackbar.show(
+            context,
+            '1,450 loyalty points redeemed into workspace wallet balance.',
+            type: SnackType.success,
+          );
         },
         icon: const Icon(LucideIcons.arrowUpRight, size: 13),
-        label: const Text('Redeem Points', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+        label: const Text(
+          'Redeem Points',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+        ),
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF166534),
           foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       ),
     );
@@ -125,7 +155,11 @@ class RewardsPage extends StatelessWidget {
             color: AppColors.hoverBackground,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: const Icon(LucideIcons.gift, color: AppColors.primaryGreen, size: 24),
+          child: const Icon(
+            LucideIcons.gift,
+            color: AppColors.primaryGreen,
+            size: 24,
+          ),
         ),
         const SizedBox(width: 16),
         const Expanded(
@@ -134,7 +168,11 @@ class RewardsPage extends StatelessWidget {
             children: [
               Text(
                 'Rewards & Offers',
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.darkText,
+                ),
                 overflow: TextOverflow.ellipsis,
               ),
               SizedBox(height: 4),
@@ -194,7 +232,12 @@ class RewardsPage extends StatelessWidget {
               SizedBox(width: 6),
               Text(
                 'ACTIVE REWARDS PLAN',
-                style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
+                ),
               ),
             ],
           ),
@@ -202,7 +245,11 @@ class RewardsPage extends StatelessWidget {
         const SizedBox(height: 16),
         const Text(
           'Grow Your Business, Collect Premium Perks',
-          style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         const SizedBox(height: 12),
         const Text(
@@ -230,24 +277,44 @@ class RewardsPage extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.all(6),
-                decoration: const BoxDecoration(color: AppColors.yellow, shape: BoxShape.circle),
-                child: const Icon(LucideIcons.coins, color: Color(0xFF083318), size: 16),
+                decoration: const BoxDecoration(
+                  color: AppColors.yellow,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  LucideIcons.coins,
+                  color: Color(0xFF083318),
+                  size: 16,
+                ),
               ),
               const SizedBox(width: 10),
               const Text(
                 'TOTAL WALLET POINTS',
-                style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           const Text(
             '1,450',
-            style: TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 36,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const Text(
             '≈ ₹14.50 Value',
-            style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: Colors.white54,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 12),
           Container(
@@ -255,11 +322,17 @@ class RewardsPage extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.yellow.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.yellow.withValues(alpha: 0.3)),
+              border: Border.all(
+                color: AppColors.yellow.withValues(alpha: 0.3),
+              ),
             ),
             child: const Text(
               'Gold Elite 👑',
-              style: TextStyle(color: AppColors.yellow, fontSize: 10, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: AppColors.yellow,
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           const SizedBox(height: 20),
@@ -277,7 +350,9 @@ class RewardsPage extends StatelessWidget {
                 backgroundColor: AppColors.yellow,
                 foregroundColor: const Color(0xFF083318),
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               child: const Text(
                 'Convert to Wallet',
@@ -295,25 +370,29 @@ class RewardsPage extends StatelessWidget {
       {
         'title': 'Starter Wallet Load Reward',
         'badge': '2% OFF PRO',
-        'desc': 'Load ₹5,000 or more into your Cliks Wallet and claim a 2% flat discount on your next monthly or annual Cliks Pro subscription.',
+        'desc':
+            'Load ₹5,000 or more into your Cliks Wallet and claim a 2% flat discount on your next monthly or annual Cliks Pro subscription.',
         'color': AppColors.success,
       },
       {
         'title': 'Silver Wallet Load Reward',
         'badge': '3.5% OFF PRO',
-        'desc': 'Load ₹10,000 or more into your Cliks Wallet and claim a 3.5% flat discount on your next monthly or annual Cliks Pro subscription.',
+        'desc':
+            'Load ₹10,000 or more into your Cliks Wallet and claim a 3.5% flat discount on your next monthly or annual Cliks Pro subscription.',
         'color': AppColors.blue,
       },
       {
         'title': 'Gold Wallet Load Reward',
         'badge': '5% OFF PRO',
-        'desc': 'Load ₹25,000 or more into your Cliks Wallet and claim a 5% flat discount on your next monthly or annual Cliks Pro subscription.',
+        'desc':
+            'Load ₹25,000 or more into your Cliks Wallet and claim a 5% flat discount on your next monthly or annual Cliks Pro subscription.',
         'color': AppColors.yellow,
       },
       {
         'title': 'Platinum Wallet Load Reward',
         'badge': '8% OFF PRO',
-        'desc': 'Load ₹50,000 or more into your Cliks Wallet and claim a 8% flat discount on your next monthly or annual Cliks Pro subscription.',
+        'desc':
+            'Load ₹50,000 or more into your Cliks Wallet and claim a 8% flat discount on your next monthly or annual Cliks Pro subscription.',
         'color': AppColors.purpleAccent,
       },
     ];
@@ -362,7 +441,11 @@ class RewardsPage extends StatelessWidget {
                 ),
                 child: Text(
                   offer['badge'] as String,
-                  style: TextStyle(color: badgeColor, fontSize: 10, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    color: badgeColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
@@ -370,12 +453,20 @@ class RewardsPage extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             offer['title'] as String,
-            style: const TextStyle(color: AppColors.darkText, fontSize: 15, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              color: AppColors.darkText,
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             offer['desc'] as String,
-            style: const TextStyle(color: AppColors.secondaryText, fontSize: 12, height: 1.4),
+            style: const TextStyle(
+              color: AppColors.secondaryText,
+              fontSize: 12,
+              height: 1.4,
+            ),
             maxLines: 4,
             overflow: TextOverflow.ellipsis,
           ),
@@ -393,7 +484,11 @@ class RewardsPage extends StatelessWidget {
               children: [
                 Text(
                   'Load Wallet Now',
-                  style: TextStyle(color: badgeColor, fontWeight: FontWeight.bold, fontSize: 12),
+                  style: TextStyle(
+                    color: badgeColor,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
                 ),
                 const SizedBox(width: 6),
                 Icon(LucideIcons.arrowRight, color: badgeColor, size: 14),

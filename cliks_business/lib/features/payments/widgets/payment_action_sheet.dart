@@ -26,6 +26,7 @@ class PaymentActionSheet extends ConsumerStatefulWidget {
 
 class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
   final _amountController = TextEditingController();
+  final _partyIdController = TextEditingController();
 
   int? _selectedPartyId;
   late String _paymentMode;
@@ -49,11 +50,13 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
   @override
   void dispose() {
     _amountController.dispose();
+    _partyIdController.dispose();
     super.dispose();
   }
 
   void _resetForm() {
     _amountController.clear();
+    _partyIdController.clear();
     _selectedPartyId = null;
     _paymentMode = _supportedModes.first;
     _submitError = null;
@@ -77,6 +80,7 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
   Future<void> _handleSubmit({
     required TransactionAccountContext accountContext,
     required List<PaymentPartyOption> verifiedParties,
+    required bool enterPartyId,
   }) async {
     if (_isSubmitting) return;
 
@@ -89,19 +93,24 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
     }
 
     final validationErrors = <String, String>{};
-    final selectedId = _selectedPartyId;
-    final selectedPartyMatchesContext =
+    final selectedId = enterPartyId
+        ? int.tryParse(_partyIdController.text.trim())
+        : _selectedPartyId;
+    final validParty =
         selectedId != null &&
-        verifiedParties.any(
-          (p) =>
-              p.id == selectedId &&
-              p.accountKey == accountContext.userAccountKey,
-        );
+        selectedId > 0 &&
+        (enterPartyId ||
+            verifiedParties.any(
+              (p) =>
+                  p.id == selectedId &&
+                  p.accountKey == accountContext.userAccountKey,
+            ));
 
-    if (!selectedPartyMatchesContext) {
-      validationErrors[_partyFieldKey] = widget.isSupplier
-          ? 'Select a valid supplier.'
-          : 'Select a valid customer.';
+    if (!validParty) {
+      final party = widget.isSupplier ? 'supplier' : 'customer';
+      validationErrors[_partyFieldKey] = enterPartyId
+          ? 'Enter a valid $party ID.'
+          : 'Select a valid $party.';
     }
 
     final amountPaise = MoneyAmount.tryParseInputToPaise(
@@ -226,12 +235,15 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
         _selectedPartyId != null &&
         verifiedParties.any((p) => p.id == _selectedPartyId);
     final dropdownValue = hasValidSelection ? _selectedPartyId : null;
+    final enterPartyId =
+        partyState.status == PaymentsCapabilityStatus.unavailable;
 
     final canSubmit =
         !_isSubmitting &&
         accountContext.isAccountSelected &&
-        partyState.status == PaymentsCapabilityStatus.loaded &&
-        verifiedParties.isNotEmpty;
+        (enterPartyId ||
+            (partyState.status == PaymentsCapabilityStatus.loaded &&
+                verifiedParties.isNotEmpty));
 
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 600;
@@ -240,9 +252,8 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
     final title = widget.isSupplier
         ? 'Record Supplier Disbursement'
         : 'Record Customer Payment';
-    final partyLabel = widget.isSupplier
-        ? 'Select Supplier'
-        : 'Select Customer';
+    final partyName = widget.isSupplier ? 'Supplier' : 'Customer';
+    final partyLabel = enterPartyId ? '$partyName ID' : 'Select $partyName';
     final amountLabel = widget.isSupplier
         ? 'Paid Amount (Outflow, ₹)'
         : 'Paid Amount (Receipt, ₹)';
@@ -369,6 +380,7 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
                               ? () => _handleSubmit(
                                   accountContext: accountContext,
                                   verifiedParties: verifiedParties,
+                                  enterPartyId: enterPartyId,
                                 )
                               : null,
                           style: ElevatedButton.styleFrom(
@@ -537,13 +549,18 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
     }
 
     if (partyState.status == PaymentsCapabilityStatus.unavailable) {
-      return _buildAlertBanner(
-        message:
-            '${partyState.unavailableReason ?? 'Directory unavailable.'}\nRequired: ${partyState.requiredContract ?? 'Lookup endpoint'}',
-        icon: LucideIcons.cloudOff,
-        background: const Color(0xFFF8FAFC),
-        border: const Color(0xFFCBD5E1),
-        foreground: const Color(0xFF334155),
+      return TextField(
+        controller: _partyIdController,
+        enabled: !_isSubmitting,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: const InputDecoration(
+          border: OutlineInputBorder(),
+          hintText: 'Enter the ID from your records',
+          helperText:
+              'Directory lookup is unavailable. Verify the ID before submitting.',
+          helperMaxLines: 2,
+        ),
       );
     }
 

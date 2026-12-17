@@ -10,6 +10,18 @@ final paymentsRepositoryProvider = Provider<PaymentsRepository>((ref) {
   return const PaymentsRepository();
 });
 
+final recordedPaymentsProvider =
+    FutureProvider.autoDispose<List<RecordedPayment>>((ref) {
+      final account = ref.watch(transactionAccountContextProvider);
+      if (!account.isAccountSelected) return const <RecordedPayment>[];
+      return ref
+          .watch(paymentsRepositoryProvider)
+          .fetchRecordedPayments(accountKey: account.userAccountKey);
+    });
+
+final recordedPaymentCreatedProvider =
+    StateProvider<({String id, bool isIncome})?>((ref) => null);
+
 /// Authoritative account & context snapshot for Payments -> Transaction.
 /// Keeps signed-in user identity, showroom scope, and financial account ID distinct.
 final transactionAccountContextProvider = Provider<TransactionAccountContext>((
@@ -211,61 +223,68 @@ final paymentSuppliersProvider =
       );
     });
 
-final customerReceivablesProvider =
-    StateNotifierProvider.autoDispose<
-      ScopedCapabilityNotifier<PaymentLedgerRecord>,
-      ScopedCapabilityState<PaymentLedgerRecord>
-    >((ref) {
-      final repo = ref.watch(paymentsRepositoryProvider);
-      final ctx = ref.watch(transactionAccountContextProvider);
-      return ScopedCapabilityNotifier<PaymentLedgerRecord>(
-        repo,
-        ctx,
-        (r, key) => r.fetchCustomerReceivables(accountKey: key),
-      );
-    });
+final customerReceivablesProvider = _reportSection(
+  (report) => report.receivables,
+  'Customer receipts',
+);
 
-final supplierPayablesProvider =
-    StateNotifierProvider.autoDispose<
-      ScopedCapabilityNotifier<PaymentLedgerRecord>,
-      ScopedCapabilityState<PaymentLedgerRecord>
-    >((ref) {
-      final repo = ref.watch(paymentsRepositoryProvider);
-      final ctx = ref.watch(transactionAccountContextProvider);
-      return ScopedCapabilityNotifier<PaymentLedgerRecord>(
-        repo,
-        ctx,
-        (r, key) => r.fetchSupplierPayables(accountKey: key),
-      );
-    });
+final supplierPayablesProvider = _reportSection(
+  (report) => report.payables,
+  'Supplier disbursements',
+);
 
-final bankRegistersProvider =
-    StateNotifierProvider.autoDispose<
-      ScopedCapabilityNotifier<BankCashRegisterRecord>,
-      ScopedCapabilityState<BankCashRegisterRecord>
-    >((ref) {
-      final repo = ref.watch(paymentsRepositoryProvider);
-      final ctx = ref.watch(transactionAccountContextProvider);
-      return ScopedCapabilityNotifier<BankCashRegisterRecord>(
-        repo,
-        ctx,
-        (r, key) => r.fetchBankRegisters(accountKey: key),
-      );
-    });
+final bankRegistersProvider = _reportSection(
+  (report) => report.accounts,
+  'Bank and cash registers',
+  sectionError: (report) => report.accountsError,
+);
 
-final overdueCollectionsProvider =
-    StateNotifierProvider.autoDispose<
-      ScopedCapabilityNotifier<PaymentLedgerRecord>,
-      ScopedCapabilityState<PaymentLedgerRecord>
-    >((ref) {
-      final repo = ref.watch(paymentsRepositoryProvider);
-      final ctx = ref.watch(transactionAccountContextProvider);
-      return ScopedCapabilityNotifier<PaymentLedgerRecord>(
-        repo,
-        ctx,
-        (r, key) => r.fetchOverdueCollections(accountKey: key),
+final overdueCollectionsProvider = _reportSection(
+  (report) => report.overdueInvoices,
+  'Overdue invoices',
+);
+
+AutoDisposeProvider<ScopedCapabilityState<T>> _reportSection<T>(
+  List<T>? Function(PaymentReportSummary) select,
+  String label, {
+  String? Function(PaymentReportSummary)? sectionError,
+}) => Provider.autoDispose((ref) {
+  final report = ref.watch(paymentReportProvider);
+  switch (report.status) {
+    case PaymentsCapabilityStatus.noAccountSelected:
+      return const ScopedCapabilityState.noAccountSelected();
+    case PaymentsCapabilityStatus.loading:
+      return ScopedCapabilityState.loading(accountKey: report.accountKey);
+    case PaymentsCapabilityStatus.error:
+      return ScopedCapabilityState.error(
+        accountKey: report.accountKey,
+        errorMessage:
+            report.errorMessage ?? 'Could not load the payment report.',
       );
-    });
+    case PaymentsCapabilityStatus.loaded:
+    case PaymentsCapabilityStatus.unavailable:
+      final summary = report.summary;
+      final error = summary == null ? null : sectionError?.call(summary);
+      if (error != null) {
+        return ScopedCapabilityState.error(
+          accountKey: report.accountKey,
+          errorMessage: error,
+        );
+      }
+      final items = summary == null ? null : select(summary);
+      return items == null
+          ? ScopedCapabilityState.unavailable(
+              accountKey: report.accountKey,
+              unavailableReason:
+                  'The payment report did not include this data.',
+              requiredContract: label,
+            )
+          : ScopedCapabilityState.loaded(
+              accountKey: report.accountKey,
+              items: items,
+            );
+  }
+});
 
 enum PaymentMutationOutcomeStatus { succeeded, staleContextIgnored }
 
@@ -299,10 +318,7 @@ class PaymentMutationService {
       );
     }
 
-    await Future.wait([
-      _ref.read(paymentReportProvider.notifier).refresh(),
-      _ref.read(customerReceivablesProvider.notifier).refresh(),
-    ]);
+    await _ref.read(paymentReportProvider.notifier).refresh();
     return const PaymentMutationOutcome(PaymentMutationOutcomeStatus.succeeded);
   }
 
@@ -321,10 +337,7 @@ class PaymentMutationService {
       );
     }
 
-    await Future.wait([
-      _ref.read(paymentReportProvider.notifier).refresh(),
-      _ref.read(supplierPayablesProvider.notifier).refresh(),
-    ]);
+    await _ref.read(paymentReportProvider.notifier).refresh();
     return const PaymentMutationOutcome(PaymentMutationOutcomeStatus.succeeded);
   }
 }
