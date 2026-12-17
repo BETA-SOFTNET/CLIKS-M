@@ -448,8 +448,9 @@ class PaymentLedgerRecord {
                 row['id'] ??
                 row['invoice_number'])
             ?.toString();
-    if (id == null || id.isEmpty)
+    if (id == null || id.isEmpty) {
       throw const FormatException('Missing payment record ID.');
+    }
     return PaymentLedgerRecord(
       id: id,
       accountKey: accountKey,

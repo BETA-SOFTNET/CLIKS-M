@@ -1212,7 +1212,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: list.length,
-              separatorBuilder: (_, __) => const Divider(
+              separatorBuilder: (_, _) => const Divider(
                 height: 1,
                 thickness: 1,
                 color: Color(0xFFF1F5F9),

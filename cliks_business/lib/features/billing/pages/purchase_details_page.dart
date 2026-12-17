@@ -265,7 +265,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                     child: ListView.separated(
                       shrinkWrap: true,
                       itemCount: merchants.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (_, index) {
                         final m = merchants[index];
                         final isSelected = _selectedMerchantFilter == m.name;

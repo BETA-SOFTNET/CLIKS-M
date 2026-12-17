@@ -15,8 +15,8 @@ class AccountingPage extends ConsumerStatefulWidget {
 
 class _AccountingPageState extends ConsumerState<AccountingPage> {
   // Core Finance Summary & Budget Planner State (UI-only)
-  double _totalIncome = 0.0;
-  double _totalExpenses = 16000.0;
+  final double _totalIncome = 0.0;
+  final double _totalExpenses = 16000.0;
   double _monthlyBudgetLimit = 0.0;
   final double _estimatedTaxDue = 0.0;
   final double _totalTaxPaid = 0.0;

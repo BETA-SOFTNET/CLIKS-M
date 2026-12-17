@@ -97,8 +97,9 @@ class AuditHubPageState extends State<AuditHubPage>
   }) {
     setState(() {
       if (activeAdvisoryTab != null) _activeAdvisoryTab = activeAdvisoryTab;
-      if (selectedAuditorIndex != null)
+      if (selectedAuditorIndex != null) {
         _selectedAuditorIndex = selectedAuditorIndex;
+      }
       if (activeSubTab != null) _activeSubTab = activeSubTab;
       if (showTeamRequests != null) _showTeamRequests = showTeamRequests;
       if (showClientRequests != null) _showClientRequests = showClientRequests;
@@ -1437,8 +1438,9 @@ class AuditHubPageState extends State<AuditHubPage>
               if (_selectedAuditorIndex == 0) {
                 if (activeSub == 0) return _buildRule11gVault(isMobile);
                 if (activeSub == 1) return _buildSmartVouching(isMobile);
-                if (activeSub == 2)
+                if (activeSub == 2) {
                   return _buildFixedAssetDepreciation(isMobile);
+                }
                 if (activeSub == 3) return _buildDirectBankBRS(isMobile);
                 if (activeSub >= 4 &&
                     activeSub < 4 + _statutoryAuditModules.length) {
@@ -1449,15 +1451,19 @@ class AuditHubPageState extends State<AuditHubPage>
                   );
                 }
               } else if (_selectedAuditorIndex == 1) {
-                if (activeSub == 0)
+                if (activeSub == 0) {
                   return _buildTaxCashPaymentWatchdog(isMobile);
+                }
                 if (activeSub == 1) return _buildTaxTdsTcsHub(isMobile);
-                if (activeSub == 2)
+                if (activeSub == 2) {
                   return _buildTaxClause44ExpenseBreakdown(isMobile);
-                if (activeSub == 3)
+                }
+                if (activeSub == 3) {
                   return _buildTaxMsmePaymentTracker(isMobile);
-                if (activeSub == 4)
+                }
+                if (activeSub == 4) {
                   return _buildTaxStatutoryDuesClock(isMobile);
+                }
                 if (activeSub >= 5 && activeSub < 5 + _taxAuditModules.length) {
                   return _buildTaxAuditModuleView(
                     _taxAuditModules[activeSub - 5],

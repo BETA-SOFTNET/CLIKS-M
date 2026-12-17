@@ -137,11 +137,10 @@ class PurchaseDetailsNotifier extends StateNotifier<PurchaseDetailsState> {
   int _integrationsGen = 0;
 
   PurchaseDetailsNotifier({
-    required PurchaseDetailsRepository repository,
+    required this._repository,
     required String accountKey,
     String? initialFinancialAccountId,
-  }) : _repository = repository,
-       _accountKey = accountKey,
+  }) : _accountKey = accountKey,
        super(
          PurchaseDetailsState(
            accountKey: accountKey,

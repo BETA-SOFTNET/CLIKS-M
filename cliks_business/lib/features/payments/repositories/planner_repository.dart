@@ -17,14 +17,11 @@ class PlannerRepository {
 
   const PlannerRepository({
     this.accountKey,
-    http.Client? httpClient,
+    this._httpClient,
     String? baseUrlOverride,
-    PlannerTokenReader? tokenReader,
-    PlannerRefreshHandler? refreshHandler,
-  }) : _httpClient = httpClient,
-       _baseUrlOverride = baseUrlOverride,
-       _tokenReader = tokenReader,
-       _refreshHandler = refreshHandler;
+    this._tokenReader,
+    this._refreshHandler,
+  }) : _baseUrlOverride = baseUrlOverride;
 
   Future<Map<String, dynamic>> _request({
     required String method,
@@ -86,7 +83,7 @@ class PlannerRepository {
         'amount': MoneyAmount.toJsonNumber(amountPaise),
         'due_date': dueDate,
         'frequency': frequency,
-        if (type != null) 'type': type,
+        'type': ?type,
       },
     );
     try {
@@ -127,9 +124,9 @@ class PlannerRepository {
         if (title != null) 'title': title.trim(),
         if (amountPaise != null)
           'amount': MoneyAmount.toJsonNumber(amountPaise),
-        if (dueDate != null) 'due_date': dueDate,
-        if (status != null) 'status': status,
-        if (type != null) 'type': type,
+        'due_date': ?dueDate,
+        'status': ?status,
+        'type': ?type,
       },
     );
   }
