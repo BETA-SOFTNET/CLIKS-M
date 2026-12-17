@@ -1,1099 +1,1242 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../../widgets/calculator/beta_calculator.dart';
+
+import '../../../core/network/api_exception.dart';
+import '../models/purchase_details_models.dart';
+import '../providers/purchase_details_provider.dart';
 
 class PurchaseDetailsPage extends ConsumerStatefulWidget {
   const PurchaseDetailsPage({super.key});
 
   @override
-  ConsumerState<PurchaseDetailsPage> createState() => _PurchaseDetailsPageState();
+  ConsumerState<PurchaseDetailsPage> createState() =>
+      _PurchaseDetailsPageState();
 }
 
 class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
-  bool _isSyncing = false;
-  String _selectedShopFilter = 'All Shops';
-  double _pointsBalance = 140184.0;
+  int _activeTabIndex = 0; // 0: Merchants, 1: Stats & Ledger, 2: Invoices, 3: Warranty
+  String _selectedMerchantFilter = 'All Stores';
 
-  // Active integrations list
-  final List<Map<String, dynamic>> _integrations = [];
+  final TextEditingController _invoiceSearchController = TextEditingController();
 
-  // Connected purchases list matching Screenshot 5
-  final List<Map<String, dynamic>> _purchases = [
-    {
-      'id': 'POS-696314',
-      'type': 'CONNECTED SHOP',
-      'date': '13 Aug 2026',
-      'merchant': 'ravinew2004',
-      'amount': 141600.0,
-      'status': 'PAID',
-      'gst': 0.0,
-      'pointsEarned': 1416,
-      'items': [
-        {'name': 'Commercial POS Terminal Hardware', 'qty': 2, 'rate': 45000.0, 'total': 90000.0},
-        {'name': 'Thermal Barcode & Slip Printer Hub', 'qty': 2, 'rate': 18000.0, 'total': 36000.0},
-        {'name': 'Retail Inventory Scanner Pro', 'qty': 3, 'rate': 5200.0, 'total': 15600.0},
-      ],
-    },
-  ];
+  @override
+  void dispose() {
+    _invoiceSearchController.dispose();
+    super.dispose();
+  }
 
-  void _handleSyncData() async {
-    setState(() => _isSyncing = true);
-    await Future.delayed(const Duration(milliseconds: 900));
+  void _showFeedback(String message, {bool isError = false}) {
     if (!mounted) return;
-    setState(() {
-      _isSyncing = false;
-      _pointsBalance += 50.0;
-    });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Row(
-          children: [
-            Icon(LucideIcons.checkCircle, color: Colors.white, size: 18),
-            SizedBox(width: 10),
-            Text('Commerce data & loyalty points synced successfully!'),
-          ],
-        ),
-        backgroundColor: const Color(0xFF166534),
+        content: Text(message),
+        backgroundColor:
+            isError ? const Color(0xFFDC2626) : const Color(0xFF14532D),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
   }
 
-  void _showPointsRulesDialog() {
+  Future<void> _respondToIntegration(
+    String accountKey,
+    B2cIntegration integration,
+    String action,
+  ) async {
+    try {
+      await ref
+          .read(purchaseDetailsNotifierProvider(accountKey).notifier)
+          .respondToIntegration(integration.id, action);
+      _showFeedback(
+        'Integration "${integration.name}" ${action == 'accept' ? 'accepted' : 'updated'}.',
+      );
+    } catch (e) {
+      final msg = e is ApiException
+          ? e.message
+          : 'Failed to update integration.';
+      _showFeedback(msg, isError: true);
+    }
+  }
+
+  void _showPointsRulesDialog(LoyaltyWalletSummary? wallet) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Row(
           children: [
             Icon(LucideIcons.fileText, color: Color(0xFF2563EB), size: 22),
             SizedBox(width: 10),
-            Text('Points Rules & Ratio', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Text(
+              'Loyalty Wallet Summary',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
           ],
         ),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildRuleRow('Base Earning Rate', '₹100 Spent = 1 Loyalty Point (1% cashback value)'),
-              const SizedBox(height: 12),
-              _buildRuleRow('Redemption Ratio', '10 Points = ₹1.00 Value across all connected stores'),
-              const SizedBox(height: 12),
-              _buildRuleRow('Current Balance', '${_pointsBalance.toStringAsFixed(0)} Points (≈ ₹${(_pointsBalance / 10).toStringAsFixed(2)})'),
-              const SizedBox(height: 12),
-              _buildRuleRow('Auto-Crediting', 'Points are credited instantly upon POS bill settlement'),
-              const SizedBox(height: 12),
-              _buildRuleRow('Expiry Period', 'Points remain active for 24 months from transaction date'),
-            ],
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _ruleTile(
+              'Scope',
+              'Customer-wide loyalty wallet balance across connected merchants',
+            ),
+            const SizedBox(height: 10),
+            _ruleTile(
+              'Available Points',
+              wallet == null
+                  ? 'Unavailable'
+                  : '${_formatCommaInt(wallet.totalPoints)} pts',
+            ),
+            const SizedBox(height: 10),
+            _ruleTile(
+              'Monetary Value',
+              wallet == null
+                  ? 'Unavailable'
+                  : '₹${_formatCommaDouble(wallet.valueInr)}',
+            ),
+          ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close', style: TextStyle(color: Color(0xFF166534), fontWeight: FontWeight.bold)),
+            child: const Text(
+              'Close',
+              style: TextStyle(
+                color: Color(0xFF14532D),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  static Widget _buildRuleRow(String title, String desc) {
+  Widget _ruleTile(String title, String subtitle) {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E293B))),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1E293B),
+            ),
+          ),
           const SizedBox(height: 3),
-          Text(desc, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+          Text(
+            subtitle,
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+          ),
         ],
       ),
     );
   }
 
-  void _showPointsCalculatorDialog() {
-    final amountController = TextEditingController(text: '10000');
-    double calcPoints = 100;
-    double calcValue = 10;
-
+  void _showSelectConnectedStoreModal(List<LoyaltyMerchant> merchants) {
     showDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setModalState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Row(
-            children: [
-              Icon(LucideIcons.calculator, color: Color(0xFF166534), size: 22),
-              SizedBox(width: 10),
-              Text('Points & Value Calculator', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Enter purchase spending amount to estimate points:', style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
-              const SizedBox(height: 12),
-              TextField(
-                controller: amountController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  prefixText: '₹ ',
-                  labelText: 'Spending Amount',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-                onChanged: (val) {
-                  final amt = double.tryParse(val) ?? 0;
-                  setModalState(() {
-                    calcPoints = amt / 100;
-                    calcValue = calcPoints / 10;
-                  });
-                },
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF0FDF4),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    Column(
-                      children: [
-                        const Text('Points Earned', style: TextStyle(fontSize: 11, color: Color(0xFF166534))),
-                        Text('+${calcPoints.toStringAsFixed(0)} pts', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF166534))),
-                      ],
-                    ),
-                    Container(height: 30, width: 1, color: const Color(0xFFBBF7D0)),
-                    Column(
-                      children: [
-                        const Text('Cashback Value', style: TextStyle(fontSize: 11, color: Color(0xFF166534))),
-                        Text('₹${calcValue.toStringAsFixed(2)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF166534))),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Close', style: TextStyle(color: Color(0xFF64748B))),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                _showBetaCalculatorSheet();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF166534),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              child: const Text('Open Beta Calculator'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showBetaCalculatorSheet() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        height: MediaQuery.of(context).size.height * 0.75,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Row(
-                  children: [
-                    Icon(LucideIcons.calculator, color: Color(0xFF166534), size: 20),
-                    SizedBox(width: 8),
-                    Text('Cliks Financial Calculator', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  ],
-                ),
-                IconButton(
-                  icon: const Icon(LucideIcons.x, size: 20),
-                  onPressed: () => Navigator.pop(ctx),
-                ),
-              ],
-            ),
-            const Divider(),
-            const Expanded(child: BetaCalculator()),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showLinkStoreDialog() {
-    final nameController = TextEditingController();
-    final posIdController = TextEditingController(text: 'POS-${DateTime.now().millisecondsSinceEpoch % 900000 + 100000}');
-    String selectedPlatform = 'Cliks Smart POS';
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setModalState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: Row(
-            children: const [
-              Icon(LucideIcons.externalLink, color: Color(0xFF166534), size: 22),
-              SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Link External Store / POS',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          content: SingleChildScrollView(
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Connect your retail merchant counter or online storefront:', style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: nameController,
-                  decoration: InputDecoration(
-                    labelText: 'Store / Merchant Name',
-                    hintText: 'e.g. Downtown Flagship Store',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: posIdController,
-                  decoration: InputDecoration(
-                    labelText: 'POS Terminal Identifier',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  value: selectedPlatform,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: 'Platform Type',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 'Cliks Smart POS', child: Text('Cliks Smart POS', overflow: TextOverflow.ellipsis)),
-                    DropdownMenuItem(value: 'Shopify Storefront', child: Text('Shopify Storefront', overflow: TextOverflow.ellipsis)),
-                    DropdownMenuItem(value: 'WooCommerce API', child: Text('WooCommerce API', overflow: TextOverflow.ellipsis)),
-                    DropdownMenuItem(value: 'Pine Labs / Custom POS', child: Text('Pine Labs / Custom POS', overflow: TextOverflow.ellipsis)),
-                  ],
-                  onChanged: (val) {
-                    if (val != null) setModalState(() => selectedPlatform = val);
-                  },
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final name = nameController.text.trim().isEmpty ? 'Merchant Store' : nameController.text.trim();
-                final posId = posIdController.text.trim();
-                setState(() {
-                  _integrations.add({
-                    'name': name,
-                    'posId': posId,
-                    'platform': selectedPlatform,
-                    'status': 'Connected',
-                    'date': 'Today',
-                  });
-                });
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Connected $name successfully!'),
-                    backgroundColor: const Color(0xFF166534),
-                  ),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF166534),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              child: const Text('Link Store'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showSelectShopDialog() {
-    final options = ['All Shops', 'POS-696314 (Merchant: ravinew2004)', ..._integrations.map((e) => '${e['posId']} (${e['name']})')];
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('Select Connected Shop', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: options
-              .map(
-                (opt) => ListTile(
-                  title: Text(opt, style: const TextStyle(fontSize: 14)),
-                  leading: const Icon(LucideIcons.store, color: Color(0xFF166534), size: 18),
-                  selected: _selectedShopFilter == opt,
-                  onTap: () {
-                    setState(() => _selectedShopFilter = opt);
-                    Navigator.pop(ctx);
-                  },
-                ),
-              )
-              .toList(),
-        ),
-      ),
-    );
-  }
-
-  void _showViewItemsModal(Map<String, dynamic> purchase) {
-    final List<Map<String, dynamic>> items = purchase['items'] ?? [];
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        height: MediaQuery.of(context).size.height * 0.75,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Text(
-                          purchase['id'] ?? 'POS Order',
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFA7F3D0)),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Select Connected Store',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
                           ),
-                          child: Text(
-                            purchase['status'] ?? 'PAID',
-                            style: const TextStyle(color: Color(0xFF047857), fontWeight: FontWeight.bold, fontSize: 11),
+                          SizedBox(height: 4),
+                          Text(
+                            'Filter purchase invoices by merchant',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Color(0xFF64748B),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${purchase['date']} • Merchant: ${purchase['merchant']}',
-                      style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                    IconButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(LucideIcons.x, size: 18),
+                      color: const Color(0xFF64748B),
                     ),
                   ],
                 ),
-                IconButton(
-                  icon: const Icon(LucideIcons.x, size: 20),
-                  onPressed: () => Navigator.pop(ctx),
-                ),
-              ],
-            ),
-            const Divider(height: 24),
-            const Text('Purchased Items Breakdown', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-            const SizedBox(height: 12),
-            Expanded(
-              child: ListView.separated(
-                itemCount: items.length,
-                separatorBuilder: (context, index) => const Divider(height: 1),
-                itemBuilder: (context, index) {
-                  final it = items[index];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Row(
+                const SizedBox(height: 16),
+                InkWell(
+                  onTap: () {
+                    setState(() => _selectedMerchantFilter = 'All Stores');
+                    Navigator.pop(ctx);
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _selectedMerchantFilter == 'All Stores'
+                          ? const Color(0xFFF0FDF4)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _selectedMerchantFilter == 'All Stores'
+                            ? const Color(0xFF166534)
+                            : const Color(0xFFE2E8F0),
+                        width: 1.4,
+                      ),
+                    ),
+                    child: const Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(LucideIcons.package, size: 18, color: Color(0xFF475569)),
-                        ),
-                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(it['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                              const SizedBox(height: 2),
-                              Text('Qty: ${it['qty']} × ₹${(it['rate'] as num).toStringAsFixed(0)}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                              Text(
+                                'All Stores (Combined)',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF14532D),
+                                ),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                'Show purchase bills across all merchants',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                        Text(
-                          '₹${(it['total'] as num).toStringAsFixed(2)}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                        Icon(
+                          LucideIcons.chevronRight,
+                          size: 16,
+                          color: Color(0xFF14532D),
                         ),
                       ],
                     ),
-                  );
-                },
-              ),
-            ),
-            const Divider(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('GST (Taxes)', style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
-                Text('₹${(purchase['gst'] as num).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Points Earned', style: TextStyle(fontSize: 13, color: Color(0xFF7C3AED), fontWeight: FontWeight.bold)),
-                Text('+${purchase['pointsEarned']} pts', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF7C3AED))),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Total Amount Paid', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-                Text('₹${(purchase['amount'] as num).toStringAsFixed(2)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF166534))),
-              ],
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Purchase Receipt exported successfully!'), backgroundColor: Color(0xFF166534)),
-                  );
-                },
-                icon: const Icon(LucideIcons.download, size: 16),
-                label: const Text('Export Purchase Receipt'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF166534),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
                 ),
-              ),
+                const SizedBox(height: 10),
+                if (merchants.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      'No merchants available.',
+                      style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                    ),
+                  )
+                else
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 280),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: merchants.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (_, index) {
+                        final m = merchants[index];
+                        final isSelected = _selectedMerchantFilter == m.name;
+                        return InkWell(
+                          onTap: () {
+                            setState(() => _selectedMerchantFilter = m.name);
+                            Navigator.pop(ctx);
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? const Color(0xFFF0FDF4)
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isSelected
+                                    ? const Color(0xFF166534)
+                                    : const Color(0xFFE2E8F0),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    m.name,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                ),
+                                const Text(
+                                  'Select →',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF14532D),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
             ),
-          ],
+          ),
         ),
+      ),
+    );
+  }
+
+  void _openInvoiceDetailsModal(
+    String accountKey,
+    PurchaseRecord purchase,
+  ) {
+    showDialog(
+      context: context,
+      builder: (ctx) => _InvoiceDetailDialog(
+        purchase: purchase,
+        loadInvoice: () => ref
+            .read(purchaseDetailsNotifierProvider(accountKey).notifier)
+            .fetchInvoiceDetails(purchase.id),
+        formatCommaDouble: _formatCommaDouble,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isMobile = screenWidth < 768;
-    final isDesktop = screenWidth >= 1100;
+    final accountKey = ref.watch(purchaseAccountKeyProvider);
+    final width = MediaQuery.of(context).size.width;
+    final isMobile = width < 850;
+    final padding = isMobile ? 16.0 : 28.0;
+
+    if (accountKey == null) {
+      return const Scaffold(
+        backgroundColor: Color(0xFFF8FAF9),
+        body: Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  LucideIcons.shoppingCart,
+                  size: 40,
+                  color: Color(0xFF64748B),
+                ),
+                SizedBox(height: 12),
+                Text(
+                  'Select an account',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Sign in and select an active account to view purchases and loyalty details.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13.5, color: Color(0xFF64748B)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final state = ref.watch(purchaseDetailsNotifierProvider(accountKey));
+    final notifier =
+        ref.read(purchaseDetailsNotifierProvider(accountKey).notifier);
+    final accountsAsync = ref.watch(purchaseFinancialAccountsProvider(accountKey));
+    final accounts =
+        accountsAsync.valueOrNull ?? const <PurchaseAccountOption>[];
+    final selectedFinancialAccountId = ref.watch(
+      selectedPurchaseFinancialAccountProvider(accountKey),
+    );
+
+    final isAnyLoading = state.purchases.isLoading ||
+        state.wallet.isLoading ||
+        state.loyaltyStats.isLoading ||
+        state.merchants.isLoading ||
+        state.integrations.isLoading;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
-          horizontal: isMobile ? 16 : (isDesktop ? 28 : 20),
-          vertical: 20,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ════════════════════════════════════════════════════════════════════
-            // 1. PAGE HEADER (MATCHING SCREENSHOT 5)
-            // ════════════════════════════════════════════════════════════════════
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.start,
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: isMobile ? screenWidth - 32 : 600),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Purchase Details',
-                        style: TextStyle(
-                          fontSize: isMobile ? 22 : 28,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF0F172A),
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Connected commerce tracking, customer loyalty rewards & supplier purchase workflow.',
-                        style: TextStyle(
-                          fontSize: isMobile ? 13 : 14,
-                          color: const Color(0xFF64748B),
-                        ),
-                      ),
-                    ],
-                  ),
+      backgroundColor: const Color(0xFFF8FAF9),
+      body: RefreshIndicator(
+        onRefresh: notifier.loadAll,
+        color: const Color(0xFF14532D),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(padding, 24, padding, padding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(
+                isMobile: isMobile,
+                isSyncing: isAnyLoading,
+                onSync: notifier.loadAll,
+              ),
+              const SizedBox(height: 22),
+              _buildTopCards(
+                isMobile: isMobile,
+                accountKey: accountKey,
+                state: state,
+                notifier: notifier,
+              ),
+              const SizedBox(height: 22),
+              _buildTabBar(state),
+              const SizedBox(height: 18),
+              if (_activeTabIndex == 0)
+                _buildMerchantsTab(width, state, notifier),
+              if (_activeTabIndex == 1)
+                _buildLoyaltyStatsAndLedgerTab(isMobile, state, accountKey),
+              if (_activeTabIndex == 2)
+                _buildPurchaseInvoicesTab(
+                  isMobile: isMobile,
+                  accountKey: accountKey,
+                  state: state,
+                  notifier: notifier,
+                  accounts: accounts,
+                  selectedFinancialAccountId: selectedFinancialAccountId,
                 ),
-                OutlinedButton.icon(
-                  onPressed: _isSyncing ? null : _handleSyncData,
-                  icon: _isSyncing
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF166534)),
-                        )
-                      : const Icon(LucideIcons.refreshCw, size: 15, color: Color(0xFF166534)),
-                  label: Text(
-                    _isSyncing ? 'Syncing...' : 'Sync Data',
-                    style: const TextStyle(
-                      color: Color(0xFF166534),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFF166534), width: 1.2),
-                    backgroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 24),
-
-            // ════════════════════════════════════════════════════════════════════
-            // 2. ROW 1: ACTIVE INTEGRATIONS & LOYALTY OVERVIEW (MATCHING SCREENSHOT 5)
-            // ════════════════════════════════════════════════════════════════════
-            if (isMobile) ...[
-              _buildActiveIntegrationsCard(),
-              const SizedBox(height: 16),
-              _buildLoyaltyRewardsCard(),
-            ] else ...[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 5, child: _buildActiveIntegrationsCard()),
-                  const SizedBox(width: 20),
-                  Expanded(flex: 6, child: _buildLoyaltyRewardsCard()),
-                ],
-              ),
+              if (_activeTabIndex == 3) _buildWarrantyUnavailableTab(),
+              SizedBox(height: isMobile ? 96 : 32),
             ],
-
-            const SizedBox(height: 32),
-
-            // ════════════════════════════════════════════════════════════════════
-            // 3. ROW 2: CUSTOMER PURCHASE HISTORY (MATCHING SCREENSHOT 5)
-            // ════════════════════════════════════════════════════════════════════
-            if (isMobile) ...[
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: const [
-                      Icon(LucideIcons.history, color: Color(0xFF166534), size: 20),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Customer Purchase History',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  ElevatedButton.icon(
-                    onPressed: _showLinkStoreDialog,
-                    icon: const Icon(LucideIcons.externalLink, size: 14, color: Colors.white),
-                    label: const Text(
-                      'LINK EXTERNAL STORE',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, letterSpacing: 0.5),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF166534),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      elevation: 0,
-                    ),
-                  ),
-                ],
-              ),
-            ] else ...[
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Row(
-                      children: [
-                        const Icon(LucideIcons.history, color: Color(0xFF166534), size: 20),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            'Customer Purchase History',
-                            style: TextStyle(
-                              fontSize: isDesktop ? 22 : 20,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF0F172A),
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton.icon(
-                    onPressed: _showLinkStoreDialog,
-                    icon: const Icon(LucideIcons.externalLink, size: 14, color: Colors.white),
-                    label: const Text(
-                      'LINK EXTERNAL STORE',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, letterSpacing: 0.5),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF166534),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      elevation: 0,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-
-            const SizedBox(height: 16),
-
-            // Card: Connected Shops & Purchases
-            Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Sub-header
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: const [
-                              Icon(LucideIcons.history, size: 18, color: Color(0xFF166534)),
-                              SizedBox(width: 8),
-                              Text(
-                                'Connected Shops & Purchases',
-                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                              ),
-                            ],
-                          ),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: _showSelectShopDialog,
-                          icon: const Icon(LucideIcons.externalLink, size: 13, color: Color(0xFF475569)),
-                          label: Text(
-                            _selectedShopFilter,
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w600),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
-                            backgroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
-
-                  // Purchase Cards List
-                  ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _purchases.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final item = _purchases[index];
-                      return _buildPurchaseItemCard(item, isMobile);
-                    },
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 32),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  // ════════════════════════════════════════════════════════════════════════════
-  // ACTIVE INTEGRATIONS CARD WIDGET
-  // ════════════════════════════════════════════════════════════════════════════
-  Widget _buildActiveIntegrationsCard() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+  // ---------------------------------------------------------------------------
+  // 1. Header
+  // ---------------------------------------------------------------------------
+  Widget _buildHeader({
+    required bool isMobile,
+    required bool isSyncing,
+    required Future<void> Function() onSync,
+  }) {
+    final titleRow = Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: const Color(0xFF14532D),
+            borderRadius: BorderRadius.circular(11),
           ),
-        ],
+          alignment: Alignment.center,
+          child: const Icon(
+            LucideIcons.shoppingCart,
+            size: 20,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(width: 14),
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Purchases & Loyalty Points',
+                style: TextStyle(
+                  fontSize: 23,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F3F2B),
+                  letterSpacing: -0.4,
+                ),
+              ),
+              SizedBox(height: 2),
+              Text(
+                'Track your cross-store purchase bills, store-wise loyalty balances, and B2C integrations.',
+                style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final syncButton = OutlinedButton.icon(
+      onPressed: isSyncing ? null : () => onSync(),
+      icon: isSyncing
+          ? const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(LucideIcons.refreshCw, size: 15),
+      label: Text(isSyncing ? 'Syncing...' : 'Sync Data'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: const Color(0xFF14532D),
+        backgroundColor: Colors.white,
+        side: const BorderSide(color: Color(0xFFD1FAE5)),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
       ),
-      child: Column(
+    );
+
+    if (isMobile) {
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Icon(LucideIcons.store, color: Color(0xFF166534), size: 18),
-                      SizedBox(width: 8),
-                      Text(
-                        'Active Integrations',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFA7F3D0)),
-                  ),
-                  child: Text(
-                    '${_integrations.length} Connected',
-                    style: const TextStyle(
-                      color: Color(0xFF047857),
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.all(16),
-            padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0), style: BorderStyle.solid),
-            ),
-            child: _integrations.isEmpty
-                ? const Center(
-                    child: Text(
-                      'No active business connection requests.',
-                      style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
-                    ),
-                  )
-                : Column(
-                    children: _integrations
-                        .map(
-                          (it) => ListTile(
-                            leading: const Icon(LucideIcons.checkCircle2, color: Color(0xFF16A34A)),
-                            title: Text(it['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                            subtitle: Text('${it['platform']} • ${it['posId']}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                            trailing: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFECFDF5),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Text('Live', style: TextStyle(color: Color(0xFF059669), fontSize: 10, fontWeight: FontWeight.bold)),
-                            ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-          ),
-        ],
-      ),
+        children: [titleRow, const SizedBox(height: 14), syncButton],
+      );
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(child: titleRow),
+        const SizedBox(width: 16),
+        syncButton,
+      ],
     );
   }
 
-  // ════════════════════════════════════════════════════════════════════════════
-  // LOYALTY & REWARDS OVERVIEW CARD WIDGET
-  // ════════════════════════════════════════════════════════════════════════════
-  Widget _buildLoyaltyRewardsCard() {
-    return Container(
+  // ---------------------------------------------------------------------------
+  // 2. Top Cards (Active Store Integrations + Overall Loyalty Points Wallet)
+  // ---------------------------------------------------------------------------
+  Widget _buildTopCards({
+    required bool isMobile,
+    required String accountKey,
+    required PurchaseDetailsState state,
+    required PurchaseDetailsNotifier notifier,
+  }) {
+    final integrationsList =
+        state.integrations.data ?? const <B2cIntegration>[];
+
+    final integrationsCard = Container(
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Icon(LucideIcons.star, color: Color(0xFF166534), size: 18),
-                      SizedBox(width: 8),
-                      Text(
-                        'Loyalty & Rewards Overview',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                      ),
-                    ],
+          Row(
+            children: [
+              const Icon(
+                LucideIcons.store,
+                size: 18,
+                color: Color(0xFF14532D),
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Active Store Integrations',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F172A),
                   ),
                 ),
-                OutlinedButton.icon(
-                  onPressed: _showPointsRulesDialog,
-                  icon: const Icon(LucideIcons.fileText, size: 13, color: Color(0xFF2563EB)),
-                  label: const Text(
-                    'Points Rules & Ratio',
-                    style: TextStyle(color: Color(0xFF2563EB), fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFF93C5FD)),
-                    backgroundColor: const Color(0xFFEFF6FF),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDCFCE7),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${integrationsList.length} Integrations',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF166534),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
-
-          // Available Balance Green Capsule
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: const Color(0xFFECFDF5),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFA7F3D0)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'AVAILABLE BALANCE',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF065F46),
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
+          const SizedBox(height: 14),
+          if (state.integrations.isLoading && integrationsList.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(
+                child: CircularProgressIndicator(color: Color(0xFF14532D)),
+              ),
+            )
+          else if (state.integrations.errorMessage != null &&
+              integrationsList.isEmpty)
+            _inlineErrorBox(
+              message: state.integrations.errorMessage!,
+              onRetry: notifier.refreshIntegrations,
+            )
+          else if (integrationsList.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(
+                child: Text(
+                  'No integrations available.',
+                  style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                ),
+              ),
+            )
+          else
+            ...integrationsList.map((item) {
+              final isPending = item.status.toLowerCase() == 'pending';
+              final isResponding =
+                  state.respondingIntegrationIds.contains(item.id);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.name,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          if (item.subtitle != null) ...[
+                            const SizedBox(height: 2),
                             Text(
-                              '${_pointsBalance.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')} ',
+                              item.subtitle!,
                               style: const TextStyle(
-                                fontSize: 26,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF064E3B),
-                              ),
-                            ),
-                            const Text(
-                              'pts',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF047857),
+                                fontSize: 11.5,
+                                color: Color(0xFF64748B),
                               ),
                             ),
                           ],
-                        ),
+                        ],
                       ),
-                      const SizedBox(height: 4),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
+                    ),
+                    if (isPending) ...[
+                      ElevatedButton(
+                        onPressed: isResponding
+                            ? null
+                            : () => _respondToIntegration(
+                                accountKey,
+                                item,
+                                'accept',
+                              ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF14532D),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: isResponding
+                            ? const SizedBox(
+                                width: 12,
+                                height: 12,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text(
+                                'Accept',
+                                style: TextStyle(fontSize: 11.5),
+                              ),
+                      ),
+                    ] else
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDCFCE7),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
                         child: Text(
-                          '≈ ₹${(_pointsBalance / 10).toStringAsFixed(2)} Cashback Value',
+                          item.status.toUpperCase(),
                           style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF059669),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF15803D),
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.8),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFA7F3D0)),
-                  ),
-                  child: const Icon(
-                    LucideIcons.star,
-                    color: Color(0xFF059669),
-                    size: 26,
-                  ),
-                ),
-              ],
-            ),
-          ),
+              );
+            }),
+        ],
+      ),
+    );
 
-          // Bottom Points Ratio bar
+    final wallet = state.wallet.data;
+    final stats = state.loyaltyStats.data;
+
+    final walletCard = Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                LucideIcons.star,
+                size: 18,
+                color: Color(0xFF14532D),
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Overall Loyalty Points Wallet',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _showPointsRulesDialog(wallet),
+                icon: const Icon(
+                  LucideIcons.fileText,
+                  size: 14,
+                  color: Color(0xFF2563EB),
+                ),
+                label: const Text(
+                  'Points Rules',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF2563EB),
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: const Color(0xFFEFF6FF),
+                  side: const BorderSide(color: Color(0xFFBFDBFE)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (state.wallet.isLoading && wallet == null)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(
+                child: CircularProgressIndicator(color: Color(0xFF14532D)),
+              ),
+            )
+          else if (state.wallet.errorMessage != null && wallet == null)
+            _inlineErrorBox(
+              message: state.wallet.errorMessage!,
+              onRetry: notifier.refreshWallet,
+            )
+          else
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFBBF7D0)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'TOTAL AVAILABLE POINTS (CUSTOMER-WIDE)',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF15803D),
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            wallet == null
+                                ? '—'
+                                : '${_formatCommaInt(wallet.totalPoints)} pts',
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F3F2B),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          wallet == null
+                              ? 'Unavailable'
+                              : '≈ ₹${_formatCommaDouble(wallet.valueInr)} Monetary Value',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF16A34A),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDCFCE7),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      LucideIcons.wallet,
+                      size: 20,
+                      color: Color(0xFF15803D),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 12),
           Container(
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               color: const Color(0xFFF8FAFC),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                const Text(
-                  'Points Ratio: ₹100 Spent = 1 Point  |  10 Points = ₹1.00 Value',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF475569),
-                  ),
-                ),
-                InkWell(
-                  onTap: _showPointsCalculatorDialog,
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
+            child: state.loyaltyStats.isLoading && stats == null
+                ? const Text(
+                    'Loading loyalty statistics...',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  )
+                : state.loyaltyStats.errorMessage != null && stats == null
+                ? Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Calculator',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF2563EB),
+                      Expanded(
+                        child: Text(
+                          state.loyaltyStats.errorMessage!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFFDC2626),
+                          ),
                         ),
                       ),
-                      SizedBox(width: 2),
-                      Icon(LucideIcons.chevronRight, size: 14, color: Color(0xFF2563EB)),
+                      TextButton(
+                        onPressed: notifier.refreshLoyaltyStats,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  )
+                : Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 6,
+                    children: [
+                      Text(
+                        'Total Earned: ${stats == null ? '—' : '${_formatCommaInt(stats.totalEarned)} pts'}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF16A34A),
+                        ),
+                      ),
+                      const Text(
+                        '|',
+                        style: TextStyle(color: Color(0xFFCBD5E1)),
+                      ),
+                      Text(
+                        'Total Redeemed: ${stats == null ? '—' : '${_formatCommaInt(stats.totalRedeemed)} pts'}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFD97706),
+                        ),
+                      ),
                     ],
                   ),
+          ),
+        ],
+      ),
+    );
+
+    if (isMobile) {
+      return Column(
+        children: [
+          integrationsCard,
+          const SizedBox(height: 16),
+          walletCard,
+        ],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: integrationsCard),
+        const SizedBox(width: 18),
+        Expanded(child: walletCard),
+      ],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. 4-Tab Bar
+  // ---------------------------------------------------------------------------
+  Widget _buildTabBar(PurchaseDetailsState state) {
+    final tabs = [
+      (
+        icon: LucideIcons.store,
+        label: 'Connected Merchants',
+        count: state.merchants.data?.length ?? 0,
+      ),
+      (
+        icon: LucideIcons.scrollText,
+        label: 'Loyalty Statistics',
+        count: state.scopedPurchases.length,
+      ),
+      (
+        icon: LucideIcons.receipt,
+        label: 'Purchase Invoices',
+        count: state.scopedPurchases.length,
+      ),
+      (
+        icon: LucideIcons.shieldCheck,
+        label: 'Warranty Products',
+        count: 0,
+      ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(tabs.length, (i) {
+            final t = tabs[i];
+            final active = i == _activeTabIndex;
+            return GestureDetector(
+              onTap: () => setState(() => _activeTabIndex = i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                margin: const EdgeInsets.only(right: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 9,
                 ),
-              ],
+                decoration: BoxDecoration(
+                  color: active ? const Color(0xFF14532D) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      t.icon,
+                      size: 15,
+                      color: active ? Colors.white : const Color(0xFF475569),
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      t.label,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                        color: active ? Colors.white : const Color(0xFF334155),
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: active
+                            ? Colors.white.withValues(alpha: 0.2)
+                            : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${t.count}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color:
+                              active ? Colors.white : const Color(0xFF475569),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. Tab 1: Connected Merchants
+  // ---------------------------------------------------------------------------
+  Widget _buildMerchantsTab(
+    double screenWidth,
+    PurchaseDetailsState state,
+    PurchaseDetailsNotifier notifier,
+  ) {
+    final merchants = state.merchants.data ?? const <LoyaltyMerchant>[];
+    final purchases = state.scopedPurchases;
+    final crossAxisCount = screenWidth >= 1150
+        ? 3
+        : (screenWidth >= 720 ? 2 : 1);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(
+          children: [
+            Icon(LucideIcons.store, size: 18, color: Color(0xFF14532D)),
+            SizedBox(width: 8),
+            Text(
+              'Connected Merchants',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF0F172A),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        const Text(
+          'Merchants registered in your Cliks customer loyalty network.',
+          style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+        ),
+        const SizedBox(height: 16),
+        if (state.merchants.isLoading && merchants.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 48),
+            child: Center(
+              child: CircularProgressIndicator(color: Color(0xFF14532D)),
+            ),
+          )
+        else if (state.merchants.errorMessage != null && merchants.isEmpty)
+          _inlineErrorBox(
+            message: state.merchants.errorMessage!,
+            onRetry: notifier.refreshMerchants,
+          )
+        else if (merchants.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 48),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE5E7EB)),
+            ),
+            child: const Center(
+              child: Text(
+                'No merchants available.',
+                style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+              ),
+            ),
+          )
+        else
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const spacing = 16.0;
+              final cardWidth =
+                  (constraints.maxWidth - (spacing * (crossAxisCount - 1))) /
+                      crossAxisCount;
+              return Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: merchants.map((m) {
+                  final billsCount =
+                      purchases.where((p) => p.merchant == m.name).length;
+                  return SizedBox(
+                    width: cardWidth,
+                    child: _buildMerchantCard(m, billsCount),
+                  );
+                }).toList(),
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget _buildMerchantCard(LoyaltyMerchant merchant, int billsCount) {
+    final initial = merchant.name.isNotEmpty
+        ? merchant.name[0].toUpperCase()
+        : 'M';
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECFDF5),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  initial,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF14532D),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      merchant.name,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F172A),
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Merchant ID: ${merchant.id}',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (merchant.availablePoints != null)
+                Text(
+                  '${_formatCommaInt(merchant.availablePoints!)} pts',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF14532D),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                setState(() {
+                  _selectedMerchantFilter = merchant.name;
+                  _activeTabIndex = 2;
+                });
+              },
+              icon: const Icon(LucideIcons.receipt, size: 14),
+              label: Text('View Store Bills ($billsCount)'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF15803D),
+                backgroundColor: const Color(0xFFF0FDF4),
+                side: const BorderSide(color: Color(0xFFBBF7D0)),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(9),
+                ),
+              ),
             ),
           ),
         ],
@@ -1101,225 +1244,983 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
     );
   }
 
-  // ════════════════════════════════════════════════════════════════════════════
-  // PURCHASE ITEM CARD WIDGET (MATCHING SCREENSHOT 5)
-  // ════════════════════════════════════════════════════════════════════════════
-  Widget _buildPurchaseItemCard(Map<String, dynamic> item, bool isMobile) {
+  // ---------------------------------------------------------------------------
+  // 5. Tab 2: Loyalty Statistics & Purchase Points History
+  // ---------------------------------------------------------------------------
+  Widget _buildLoyaltyStatsAndLedgerTab(
+    bool isMobile,
+    PurchaseDetailsState state,
+    String accountKey,
+  ) {
+    final purchases = state.scopedPurchases;
+    final stats = state.loyaltyStats.data;
+
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
       ),
-      child: isMobile
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                LucideIcons.history,
+                size: 18,
+                color: Color(0xFF14532D),
+              ),
+              SizedBox(width: 8),
+              Text(
+                'Loyalty Points & Purchase Summary',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              _statChip(
+                'Total Earned (Customer-wide)',
+                stats == null
+                    ? 'Unavailable'
+                    : '${_formatCommaInt(stats.totalEarned)} pts',
+                const Color(0xFF16A34A),
+              ),
+              _statChip(
+                'Total Redeemed (Customer-wide)',
+                stats == null
+                    ? 'Unavailable'
+                    : '${_formatCommaInt(stats.totalRedeemed)} pts',
+                const Color(0xFFD97706),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          if (purchases.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(
+                child: Text(
+                  'No purchases found for this account.',
+                  style: TextStyle(fontSize: 13.5, color: Color(0xFF64748B)),
+                ),
+              ),
+            )
+          else
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: isMobile ? 680 : 940,
+                child: Column(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
-                        borderRadius: BorderRadius.circular(10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
                       ),
-                      child: const Icon(LucideIcons.receipt, color: Color(0xFF059669), size: 20),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Row(
                         children: [
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                item['id'] ?? '',
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF0F172A)),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: const Color(0xFF059669)),
-                                ),
-                                child: Text(
-                                  item['type'] ?? '',
-                                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
-                                ),
-                              ),
-                            ],
+                          Expanded(flex: 2, child: _HeaderCell('DATE')),
+                          Expanded(flex: 3, child: _HeaderCell('MERCHANT')),
+                          Expanded(
+                            flex: 2,
+                            child: _HeaderCell('POINTS EARNED'),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${item['date']} • Merchant: ${item['merchant']}',
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                          Expanded(
+                            flex: 2,
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: _HeaderCell('INVOICE REF'),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  runAlignment: WrapAlignment.spaceBetween,
-                  spacing: 12,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('GST ₹${(item['gst'] as num).toStringAsFixed(0)}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                        Text('POINTS EARNED +${item['pointsEarned']} pts', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF7C3AED))),
-                      ],
-                    ),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
+                    const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                    ...purchases.map(
+                      (p) => Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: const BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(color: Color(0xFFF1F5F9)),
+                          ),
+                        ),
+                        child: Row(
                           children: [
-                            Text(
-                              '₹${(item['amount'] as num).toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}',
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF166534),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
+                            Expanded(
+                              flex: 2,
                               child: Text(
-                                item['status'] ?? 'PAID',
-                                style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                _formatDate(p.date),
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: Color(0xFF475569),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                p.merchant,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                '+${p.pointsEarned} pts',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF7C3AED),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: OutlinedButton(
+                                  onPressed: () =>
+                                      _openInvoiceDetailsModal(accountKey, p),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFF2563EB),
+                                    backgroundColor: const Color(0xFFEFF6FF),
+                                    side: const BorderSide(
+                                      color: Color(0xFFBFDBFE),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '#${p.id} >',
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ],
                         ),
-                        OutlinedButton(
-                          onPressed: () => _showViewItemsModal(item),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: Color(0xFF93C5FD)),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            minimumSize: Size.zero,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statChip(String label, String value, Color valueColor) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: valueColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 6. Tab 3: Purchase Invoices
+  // ---------------------------------------------------------------------------
+  Widget _buildPurchaseInvoicesTab({
+    required bool isMobile,
+    required String accountKey,
+    required PurchaseDetailsState state,
+    required PurchaseDetailsNotifier notifier,
+    required List<PurchaseAccountOption> accounts,
+    required String? selectedFinancialAccountId,
+  }) {
+    final q = _invoiceSearchController.text.trim().toLowerCase();
+    final filtered = state.scopedPurchases.where((p) {
+      final matchesStore = _selectedMerchantFilter == 'All Stores' ||
+          p.merchant == _selectedMerchantFilter;
+      final matchesSearch = q.isEmpty ||
+          p.id.toLowerCase().contains(q) ||
+          p.merchant.toLowerCase().contains(q);
+      return matchesStore && matchesSearch;
+    }).toList();
+
+    final merchants = state.merchants.data ?? const <LoyaltyMerchant>[];
+
+    final selectedAccountLabel = selectedFinancialAccountId == null
+        ? 'All accounts'
+        : (accounts
+                  .where((a) => a.id == selectedFinancialAccountId)
+                  .map((a) => a.name)
+                  .firstOrNull ??
+              'Account #$selectedFinancialAccountId');
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        LucideIcons.receipt,
+                        size: 18,
+                        color: Color(0xFF14532D),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _selectedMerchantFilter == 'All Stores'
+                            ? 'All Store Invoices (${filtered.length})'
+                            : '$_selectedMerchantFilter Invoices (${filtered.length})',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  const Text(
+                    'Showing digital purchase bills returned by the server',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (accounts.isNotEmpty)
+                    PopupMenuButton<String>(
+                      onSelected: (val) {
+                        final nextId = val == '__all__' ? null : val;
+                        ref
+                            .read(
+                              selectedPurchaseFinancialAccountProvider(
+                                accountKey,
+                              ).notifier,
+                            )
+                            .state = nextId;
+                        notifier.setFinancialAccount(nextId);
+                      },
+                      itemBuilder: (_) => [
+                        const PopupMenuItem<String>(
+                          value: '__all__',
+                          child: Text('All accounts'),
+                        ),
+                        ...accounts.map(
+                          (a) => PopupMenuItem<String>(
+                            value: a.id,
+                            child: Text(a.name),
                           ),
-                          child: const Text('View Items >', style: TextStyle(fontSize: 11, color: Color(0xFF2563EB), fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                      child: Container(
+                        height: 38,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              LucideIcons.wallet,
+                              size: 14,
+                              color: Color(0xFF475569),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              selectedAccountLabel,
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(LucideIcons.chevronDown, size: 14),
+                          ],
+                        ),
+                      ),
+                    ),
+                  SizedBox(
+                    width: isMobile ? 180 : 220,
+                    height: 38,
+                    child: TextField(
+                      controller: _invoiceSearchController,
+                      onChanged: (_) => setState(() {}),
+                      style: const TextStyle(fontSize: 13),
+                      decoration: InputDecoration(
+                        hintText: 'Search invoice #...',
+                        hintStyle: const TextStyle(
+                          fontSize: 12.5,
+                          color: Color(0xFF94A3B8),
+                        ),
+                        prefixIcon: const Icon(
+                          LucideIcons.search,
+                          size: 15,
+                          color: Color(0xFF94A3B8),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE2E8F0),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFE2E8F0),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  OutlinedButton(
+                    onPressed: () => _showSelectConnectedStoreModal(merchants),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF0F172A),
+                      side: const BorderSide(color: Color(0xFFE2E8F0)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: Text(
+                      _selectedMerchantFilter == 'All Stores'
+                          ? 'Filter by Shop'
+                          : _selectedMerchantFilter,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (state.purchases.isLoading && filtered.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 48),
+              child: Center(
+                child: CircularProgressIndicator(color: Color(0xFF14532D)),
+              ),
+            )
+          else if (state.purchases.errorMessage != null && filtered.isEmpty)
+            _inlineErrorBox(
+              message: state.purchases.errorMessage!,
+              onRetry: notifier.refreshPurchases,
+            )
+          else if (filtered.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 48),
+              child: Center(
+                child: Text(
+                  'No purchases found for this account.',
+                  style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+                ),
+              ),
+            )
+          else
+            ...filtered.map(
+              (inv) => Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            LucideIcons.receipt,
+                            size: 16,
+                            color: Color(0xFF15803D),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 8,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    '#${inv.id}',
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF1F5F9),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      inv.merchant,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF475569),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _formatDate(inv.date),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '₹${_formatCommaDouble(inv.amount)}',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF16A34A),
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFDCFCE7),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                inv.status.toUpperCase(),
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF15803D),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        if (inv.gstAmount != null) ...[
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'GST TAX',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                              Text(
+                                '₹${_formatCommaDouble(inv.gstAmount!)}',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(width: 48),
+                        ],
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'POINTS EARNED',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                            Text(
+                              '+${inv.pointsEarned} pts',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF7C3AED),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        OutlinedButton(
+                          onPressed: () =>
+                              _openInvoiceDetailsModal(accountKey, inv),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF2563EB),
+                            side: const BorderSide(color: Color(0xFFBFDBFE)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: const Text(
+                            'View Items >',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ],
                 ),
-              ],
-            )
-          : Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(LucideIcons.receipt, color: Color(0xFF059669), size: 22),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  flex: 3,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 7. Tab 4: Warranty Products (No backend endpoint in contract)
+  // ---------------------------------------------------------------------------
+  Widget _buildWarrantyUnavailableTab() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: const Column(
+        children: [
+          Icon(LucideIcons.shieldAlert, size: 32, color: Color(0xFF64748B)),
+          SizedBox(height: 10),
+          Text(
+            'Warranty Tracking Unavailable',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+          SizedBox(height: 4),
+          Text(
+            'No warranty tracking endpoint is defined in the current Books Purchases API contract.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _inlineErrorBox({
+    required String message,
+    required Future<void> Function() onRetry,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEF2F2),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFFECACA)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            LucideIcons.circleAlert,
+            size: 18,
+            color: Color(0xFFDC2626),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(fontSize: 13, color: Color(0xFFDC2626)),
+            ),
+          ),
+          TextButton(onPressed: onRetry, child: const Text('Retry')),
+        ],
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sept',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final day = date.day.toString().padLeft(2, '0');
+    return '$day ${months[date.month - 1]} ${date.year}';
+  }
+
+  String _formatCommaInt(int number) {
+    final isNeg = number < 0;
+    final str = number.abs().toString();
+    final formatted = str.replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]},',
+    );
+    return isNeg ? '-$formatted' : formatted;
+  }
+
+  String _formatCommaDouble(double val) {
+    if (val == val.roundToDouble()) {
+      return _formatCommaInt(val.toInt());
+    }
+    final parts = val.toStringAsFixed(2).split('.');
+    return '${_formatCommaInt(int.parse(parts[0]))}.${parts[1]}';
+  }
+}
+
+class _InvoiceDetailDialog extends StatefulWidget {
+  final PurchaseRecord purchase;
+  final Future<PurchaseInvoiceDetail> Function() loadInvoice;
+  final String Function(double) formatCommaDouble;
+
+  const _InvoiceDetailDialog({
+    required this.purchase,
+    required this.loadInvoice,
+    required this.formatCommaDouble,
+  });
+
+  @override
+  State<_InvoiceDetailDialog> createState() => _InvoiceDetailDialogState();
+}
+
+class _InvoiceDetailDialogState extends State<_InvoiceDetailDialog> {
+  late Future<PurchaseInvoiceDetail> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = widget.loadInvoice();
+  }
+
+  void _retry() {
+    setState(() {
+      _future = widget.loadInvoice();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: FutureBuilder<PurchaseInvoiceDetail>(
+            future: _future,
+            builder: (context, snapshot) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            item['id'] ?? '',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF0F172A)),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFF059669)),
-                            ),
-                            child: Text(
-                              item['type'] ?? '',
-                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
-                            ),
-                          ),
-                        ],
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          LucideIcons.receipt,
+                          size: 18,
+                          color: Color(0xFF14532D),
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${item['date']} • Merchant: ${item['merchant']}',
-                        style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('GST ₹${(item['gst'] as num).toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
-                      const SizedBox(height: 2),
-                      Text('POINTS EARNED +${item['pointsEarned']} pts', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF7C3AED))),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                '₹${(item['amount'] as num).toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}',
-                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Invoice #${widget.purchase.id}',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0F172A),
                               ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF166534),
-                                  borderRadius: BorderRadius.circular(8),
+                            ),
+                            Text(
+                              widget.purchase.merchant,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(LucideIcons.x, size: 18),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                  const SizedBox(height: 14),
+                  if (snapshot.connectionState == ConnectionState.waiting)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 28),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: Color(0xFF14532D),
+                        ),
+                      ),
+                    )
+                  else if (snapshot.hasError)
+                    Column(
+                      children: [
+                        Text(
+                          snapshot.error is ApiException
+                              ? (snapshot.error as ApiException).message
+                              : 'Unable to load invoice details.',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFFDC2626),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton(
+                          onPressed: _retry,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    )
+                  else if (snapshot.hasData) ...[
+                    if (snapshot.data!.items.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Text(
+                          'No line items available for this invoice.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      )
+                    else
+                      ...snapshot.data!.items.map(
+                        (item) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.name,
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                    Text(
+                                      'Qty: ${item.quantity} × ₹${widget.formatCommaDouble(item.price)}',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                child: Text(
-                                  item['status'] ?? 'PAID',
-                                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                              ),
+                              Text(
+                                '₹${widget.formatCommaDouble(item.total)}',
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0F172A),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
-                          OutlinedButton(
-                            onPressed: () => _showViewItemsModal(item),
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: Color(0xFF93C5FD)),
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            ),
-                            child: const Text('View Items >', style: TextStyle(fontSize: 12, color: Color(0xFF2563EB), fontWeight: FontWeight.bold)),
-                          ),
-                        ],
+                        ),
                       ),
-                    ],
+                    const SizedBox(height: 8),
+                    const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Grand Total',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                        Text(
+                          '₹${widget.formatCommaDouble(snapshot.data!.grandTotal)}',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF16A34A),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF14532D),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text('Close'),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderCell extends StatelessWidget {
+  final String text;
+  const _HeaderCell(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: const TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        color: Color(0xFF64748B),
+        letterSpacing: 0.4,
+      ),
     );
   }
 }

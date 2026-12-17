@@ -1,12 +1,28 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:clicks_business_frontend/core/navigation/navigation_provider.dart';
-import 'package:clicks_business_frontend/data/income_provider.dart';
 import 'package:clicks_business_frontend/features/billing/pages/income_page.dart';
+import 'package:clicks_business_frontend/features/billing/providers/income_api_provider.dart';
+import 'package:clicks_business_frontend/features/billing/repositories/income_repository.dart';
 import 'package:clicks_business_frontend/features/navigation/shell_layout.dart';
 import 'package:clicks_business_frontend/features/navigation/widgets/sidebar.dart';
 import 'package:clicks_business_frontend/widgets/modals/add_transaction_modal.dart';
+
+IncomeRepository _emptyMockIncomeRepo() {
+  final client = MockClient((request) async {
+    return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+  });
+  return IncomeRepository(
+    httpClient: client,
+    tokenReader: () async => 'test-token',
+    baseUrlOverride: 'https://api.cliksbusiness.com/api/v1',
+  );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -21,8 +37,12 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [
+            incomeAccountKeyProvider.overrideWith((ref) => 'user@bnxmail.com'),
+            incomeRepositoryProvider.overrideWith((ref) => _emptyMockIncomeRepo()),
+          ],
+          child: const MaterialApp(
             home: IncomePage(),
           ),
         ),
@@ -30,17 +50,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Track and manage your revenue streams'), findsOneWidget);
-      expect(find.text('Record Income'), findsOneWidget);
+      expect(find.text('Add Income'), findsWidgets);
       expect(find.text('Total Income'), findsOneWidget);
       expect(find.text('Recurring Revenue'), findsOneWidget);
       expect(find.text('Active Sources'), findsOneWidget);
       expect(find.text('Search income sources...'), findsOneWidget);
-      expect(find.text('SOURCE NAME'), findsOneWidget);
-      expect(find.text('CATEGORY'), findsOneWidget);
+      expect(find.text('NAME'), findsOneWidget);
+      expect(find.text('DESCRIPTION'), findsOneWidget);
       expect(find.text('DATE'), findsOneWidget);
+      expect(find.text('TIME'), findsOneWidget);
       expect(find.text('AMOUNT'), findsOneWidget);
-      expect(find.text('ACTION'), findsOneWidget);
-      expect(find.text('No income records found.'), findsOneWidget);
+      expect(find.text('ACTIONS'), findsOneWidget);
+      expect(find.text('No income entries found for this account.'), findsOneWidget);
 
       expect(tester.takeException(), isNull);
     });
@@ -51,8 +72,12 @@ void main() {
         tester.view.devicePixelRatio = 1.0;
 
         await tester.pumpWidget(
-          const ProviderScope(
-            child: MaterialApp(
+          ProviderScope(
+            overrides: [
+              incomeAccountKeyProvider.overrideWith((ref) => 'user@bnxmail.com'),
+              incomeRepositoryProvider.overrideWith((ref) => _emptyMockIncomeRepo()),
+            ],
+            child: const MaterialApp(
               home: IncomePage(),
             ),
           ),
@@ -63,7 +88,7 @@ void main() {
         expect(find.text('Total Income'), findsOneWidget);
         expect(find.text('Recurring Revenue'), findsOneWidget);
         expect(find.text('Active Sources'), findsOneWidget);
-        expect(find.text('No income records found.'), findsOneWidget);
+        expect(find.text('No income entries found for this account.'), findsOneWidget);
         expect(tester.takeException(), isNull);
       }
 
@@ -138,7 +163,28 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      final container = ProviderContainer();
+      final serverRecords = <Map<String, dynamic>>[];
+      final client = MockClient((request) async {
+        if (request.url.path.endsWith('/income') && request.method == 'GET') {
+          return http.Response(
+            jsonEncode({'success': true, 'data': serverRecords}),
+            200,
+          );
+        }
+        return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+      });
+      final repo = IncomeRepository(
+        httpClient: client,
+        tokenReader: () async => 'test-token',
+        baseUrlOverride: 'https://api.cliksbusiness.com/api/v1',
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          incomeAccountKeyProvider.overrideWith((ref) => 'user@bnxmail.com'),
+          incomeRepositoryProvider.overrideWith((ref) => repo),
+        ],
+      );
       addTearDown(container.dispose);
 
       await tester.pumpWidget(
@@ -153,28 +199,27 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Initially 0
-      expect(find.text('No income records found.'), findsOneWidget);
+      // Initially empty
+      expect(find.text('No income entries found for this account.'), findsOneWidget);
 
-      // Add a record directly via provider
-      container.read(incomeEntriesProvider.notifier).addRecord(
-        IncomeRecord(
-          id: 'test_1',
-          sourceName: 'Acme Client Retainer',
-          amount: 50000,
-          category: 'Client Retainer',
-          date: DateTime(2026, 11, 21),
-          paymentMode: 'Bank Transfer',
-          isRecurring: true,
-        ),
-      );
+      // Simulate server record + refresh
+      serverRecords.add({
+        'id': 1,
+        'source': 'Acme Client Retainer',
+        'amount': 50000,
+        'date': '2026-11-21',
+        'account_id': 1,
+        'notes': 'Client Retainer',
+      });
+      await container
+          .read(incomeNotifierProvider('user@bnxmail.com').notifier)
+          .refresh();
       await tester.pumpAndSettle();
 
       // Empty state should be gone
-      expect(find.text('No income records found.'), findsNothing);
+      expect(find.text('No income entries found for this account.'), findsNothing);
       expect(find.text('Acme Client Retainer'), findsOneWidget);
       expect(find.text('₹50,000'), findsWidgets);
-      expect(find.text('Client Retainer'), findsWidgets);
     });
 
     testWidgets('ShellLayout navigates to IncomePage when AppRoute.income is set', (tester) async {
@@ -185,7 +230,12 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      final container = ProviderContainer();
+      final container = ProviderContainer(
+        overrides: [
+          incomeAccountKeyProvider.overrideWith((ref) => 'user@bnxmail.com'),
+          incomeRepositoryProvider.overrideWith((ref) => _emptyMockIncomeRepo()),
+        ],
+      );
       addTearDown(container.dispose);
 
       container.read(navigationProvider.notifier).setRoute(AppRoute.income);

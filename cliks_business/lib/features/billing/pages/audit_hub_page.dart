@@ -78,7 +78,6 @@ class _TaxAuditModule {
   });
 }
 
-
 class AuditHubPage extends StatefulWidget {
   const AuditHubPage({super.key});
 
@@ -86,7 +85,8 @@ class AuditHubPage extends StatefulWidget {
   State<AuditHubPage> createState() => AuditHubPageState();
 }
 
-class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderStateMixin {
+class AuditHubPageState extends State<AuditHubPage>
+    with SingleTickerProviderStateMixin {
   @visibleForTesting
   void setTestState({
     int? activeAdvisoryTab,
@@ -97,7 +97,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
   }) {
     setState(() {
       if (activeAdvisoryTab != null) _activeAdvisoryTab = activeAdvisoryTab;
-      if (selectedAuditorIndex != null) _selectedAuditorIndex = selectedAuditorIndex;
+      if (selectedAuditorIndex != null)
+        _selectedAuditorIndex = selectedAuditorIndex;
       if (activeSubTab != null) _activeSubTab = activeSubTab;
       if (showTeamRequests != null) _showTeamRequests = showTeamRequests;
       if (showClientRequests != null) _showClientRequests = showClientRequests;
@@ -105,8 +106,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
   }
 
   final int _activeWorkplace = 1; // 1: FIN-PRO Firm
-  int _activeAdvisoryTab = 1; // 0: Home, 1: Clients, 2: Tasks, 3: Teams, 4: Time Tracking, 5: Workpaper, 6: Auditor Suite, 7: consult, 8: Reports, 9: Senior CA
-  int _selectedAuditorIndex = 0; // 0: Statutory, 1: Tax, 2: Internal, 3: Cost, 4: Secretarial, 5: Forensic
+  int _activeAdvisoryTab =
+      0; // 0: Home, 1: Clients, 2: Tasks, 3: Teams, 4: Time Tracking, 5: Workpaper, 6: Auditor Suite, 7: consult, 8: Reports, 9: Senior CA
+  int _selectedAuditorIndex =
+      0; // 0: Statutory, 1: Tax, 2: Internal, 3: Cost, 4: Secretarial, 5: Forensic
   int _activeSubTab = 0; // Sub-tab index
   bool _showTeamRequests = false;
   bool _showClientRequests = false;
@@ -115,7 +118,61 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
 
   final List<Map<String, dynamic>> _outboundDocumentRequests = [];
 
-  final List<Map<String, dynamic>> _taxpayerClients = [];
+  final List<Map<String, dynamic>> _taxpayerClients = [
+    {
+      'name': 'hellow',
+      'email': 'hellow@sri.com',
+      'regime': 'New Regime',
+      'estIncome': '₹33,794,724',
+      'pendingFilings': '✓ Up to date',
+      'status': 'Active',
+    },
+  ];
+
+  final List<Map<String, String>> _previewComplianceTasks = const [
+    {
+      'description': 'draft return',
+      'client': 'adithya birla',
+      'dueDate': '2026-11-18',
+      'priority': 'Medium',
+      'status': 'In Progress',
+    },
+    {
+      'description': 'investment',
+      'client': 'Rohan Sharma',
+      'dueDate': '2026-10-16',
+      'priority': 'Medium',
+      'status': 'Completed',
+    },
+    {
+      'description': 'draft return',
+      'client': 'Rohan Sharma',
+      'dueDate': '2026-10-16',
+      'priority': 'Medium',
+      'status': 'Pending',
+    },
+    {
+      'description': 'ghhj',
+      'client': 'ravinew2004',
+      'dueDate': '2026-12-12',
+      'priority': 'Medium',
+      'status': 'Completed',
+    },
+    {
+      'description': 'gst file upload',
+      'client': 'Rohan Sharma',
+      'dueDate': '2026-08-29',
+      'priority': 'Medium',
+      'status': 'Completed',
+    },
+    {
+      'description': 'Desc , for the task',
+      'client': 'ravinew2004',
+      'dueDate': '2026-08-27',
+      'priority': 'Medium',
+      'status': 'Completed',
+    },
+  ];
 
   bool _aruntestRemoved = false;
   final TextEditingController _emailController = TextEditingController();
@@ -193,12 +250,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
         physics: const BouncingScrollPhysics(),
         slivers: [
           if (isMacOS) ...[
-            SliverToBoxAdapter(
-              child: _buildMacOsBentoHero(isMobile),
-            ),
-            const SliverToBoxAdapter(
-              child: SizedBox(height: 12),
-            ),
+            SliverToBoxAdapter(child: _buildMacOsBentoHero(isMobile)),
+            const SliverToBoxAdapter(child: SizedBox(height: 12)),
           ],
 
           // ─── CARD 1: TOP AUDITOR ROLE CARDS & ICAI VERIFICATION ───
@@ -214,9 +267,7 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             ),
           ),
 
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 12),
-          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 12)),
 
           // ─── CARD 2: TOP ADVISORY TABS CARD (EXACT TO REFERENCE IMAGES) ───
           SliverToBoxAdapter(
@@ -231,9 +282,7 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             ),
           ),
 
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 16),
-          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
           // ─── MAIN CONTENT AREA ───
           SliverPadding(
@@ -246,9 +295,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             sliver: SliverToBoxAdapter(
               child: isMacOS
                   ? _buildMainContent(isMobile, isFirmWorkplace)
-                  : _buildMainContent(isMobile, isFirmWorkplace)
-                      .animate()
-                      .fadeIn(duration: 500.ms, delay: 150.ms),
+                  : _buildMainContent(
+                      isMobile,
+                      isFirmWorkplace,
+                    ).animate().fadeIn(duration: 500.ms, delay: 150.ms),
             ),
           ),
         ],
@@ -293,25 +343,38 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           OutlinedButton.icon(
             onPressed: () => _showVerifyIcaDialog(context),
             icon: const Icon(LucideIcons.shieldCheck, size: 13),
-            label: Text(_isIcaiVerified ? 'ICAI Details' : 'Verify ICAI', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            label: Text(
+              _isIcaiVerified ? 'ICAI Details' : 'Verify ICAI',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            ),
             style: OutlinedButton.styleFrom(
               foregroundColor: const Color(0xFF166534),
               side: const BorderSide(color: Color(0xFFBBF7D0)),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
           ),
           const SizedBox(width: 8),
           ElevatedButton.icon(
-            onPressed: () => showDialog(context: context, builder: (_) => const RegisterClientDialog()),
+            onPressed: () => showDialog(
+              context: context,
+              builder: (_) => const RegisterClientDialog(),
+            ),
             icon: const Icon(LucideIcons.userPlus, size: 13),
-            label: const Text('Add Client', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            label: const Text(
+              'Add Client',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            ),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF166534),
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
           ),
         ],
@@ -324,7 +387,12 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
   // ═══════════════════════════════════════════════════════════════
   Widget _buildHeroSummary(bool isMobile, bool isMacOS) {
     return Container(
-      margin: EdgeInsets.fromLTRB(isMobile ? 14 : 24, isMobile ? 12 : 16, isMobile ? 14 : 24, 0),
+      margin: EdgeInsets.fromLTRB(
+        isMobile ? 14 : 24,
+        isMobile ? 12 : 16,
+        isMobile ? 14 : 24,
+        0,
+      ),
       padding: EdgeInsets.all(isMobile ? 16 : 22),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -357,7 +425,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         color: Colors.white.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(LucideIcons.shieldCheck, color: Colors.white, size: 14),
+                      child: const Icon(
+                        LucideIcons.shieldCheck,
+                        color: Colors.white,
+                        size: 14,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -378,7 +450,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
@@ -386,7 +461,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(LucideIcons.checkCircle2, size: 13, color: Colors.greenAccent.shade100),
+                    Icon(
+                      LucideIcons.checkCircle2,
+                      size: 13,
+                      color: Colors.greenAccent.shade100,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       'LIVE',
@@ -416,7 +495,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(LucideIcons.userCheck, color: Colors.white, size: 14),
+                const Icon(
+                  LucideIcons.userCheck,
+                  color: Colors.white,
+                  size: 14,
+                ),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
@@ -452,7 +535,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
   Widget _buildHeroChip(String label, String value, bool isMobile) {
     return Expanded(
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: isMobile ? 10 : 14, vertical: isMobile ? 8 : 10),
+        padding: EdgeInsets.symmetric(
+          horizontal: isMobile ? 10 : 14,
+          vertical: isMobile ? 8 : 10,
+        ),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(12),
@@ -495,6 +581,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
   // TOP AUDITOR ROLE CARDS & ICAI VERIFICATION (macOS)
   // ═══════════════════════════════════════════════════════════════
   Widget _buildTopAuditorCard(bool isMobile) {
+    if (Theme.of(context).platform != TargetPlatform.macOS) {
+      return _buildAuditorRoleSelector(isMobile);
+    }
+
     return Container(
       padding: EdgeInsets.all(isMobile ? 12 : 16),
       decoration: BoxDecoration(
@@ -519,10 +609,14 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               vertical: isMobile ? 10 : 12,
             ),
             decoration: BoxDecoration(
-              color: _isIcaiVerified ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC),
+              color: _isIcaiVerified
+                  ? const Color(0xFFF0FDF4)
+                  : const Color(0xFFF8FAFC),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: _isIcaiVerified ? const Color(0xFFBBF7D0) : const Color(0xFFE2E8F0),
+                color: _isIcaiVerified
+                    ? const Color(0xFFBBF7D0)
+                    : const Color(0xFFE2E8F0),
                 width: 1.2,
               ),
             ),
@@ -536,18 +630,26 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             width: 38,
                             height: 38,
                             decoration: BoxDecoration(
-                              color: _isIcaiVerified ? const Color(0xFFDCFCE7) : const Color(0xFFEFF6FF),
+                              color: _isIcaiVerified
+                                  ? const Color(0xFFDCFCE7)
+                                  : const Color(0xFFEFF6FF),
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: _isIcaiVerified ? const Color(0xFF86EFAC) : const Color(0xFFBFDBFE),
+                                color: _isIcaiVerified
+                                    ? const Color(0xFF86EFAC)
+                                    : const Color(0xFFBFDBFE),
                                 width: 1.5,
                               ),
                             ),
                             child: Center(
                               child: Icon(
-                                _isIcaiVerified ? LucideIcons.badgeCheck : LucideIcons.userCheck,
+                                _isIcaiVerified
+                                    ? LucideIcons.badgeCheck
+                                    : LucideIcons.userCheck,
                                 size: 19,
-                                color: _isIcaiVerified ? const Color(0xFF15803D) : const Color(0xFF2563EB),
+                                color: _isIcaiVerified
+                                    ? const Color(0xFF15803D)
+                                    : const Color(0xFF2563EB),
                               ),
                             ),
                           ),
@@ -574,21 +676,32 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                       ),
                                     ),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 2,
+                                      ),
                                       decoration: BoxDecoration(
-                                        color: _isIcaiVerified ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7),
+                                        color: _isIcaiVerified
+                                            ? const Color(0xFFDCFCE7)
+                                            : const Color(0xFFFEF3C7),
                                         borderRadius: BorderRadius.circular(5),
                                         border: Border.all(
-                                          color: _isIcaiVerified ? const Color(0xFF86EFAC) : const Color(0xFFFDE68A),
+                                          color: _isIcaiVerified
+                                              ? const Color(0xFF86EFAC)
+                                              : const Color(0xFFFDE68A),
                                           width: 0.8,
                                         ),
                                       ),
                                       child: Text(
-                                        _isIcaiVerified ? 'ICAI ACCREDITED' : 'VERIFICATION REQUIRED',
+                                        _isIcaiVerified
+                                            ? 'ICAI ACCREDITED'
+                                            : 'VERIFICATION REQUIRED',
                                         style: TextStyle(
                                           fontSize: 9.5,
                                           fontWeight: FontWeight.w800,
-                                          color: _isIcaiVerified ? const Color(0xFF15803D) : const Color(0xFFB45309),
+                                          color: _isIcaiVerified
+                                              ? const Color(0xFF15803D)
+                                              : const Color(0xFFB45309),
                                           letterSpacing: 0.4,
                                         ),
                                       ),
@@ -605,7 +718,9 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w500,
-                                    color: _isIcaiVerified ? const Color(0xFF166534) : const Color(0xFF64748B),
+                                    color: _isIcaiVerified
+                                        ? const Color(0xFF166534)
+                                        : const Color(0xFF64748B),
                                   ),
                                 ),
                               ],
@@ -620,13 +735,18 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           borderRadius: BorderRadius.circular(10),
                           child: Container(
                             alignment: Alignment.center,
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 9,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFF056B43),
                               borderRadius: BorderRadius.circular(10),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFF056B43).withValues(alpha: 0.25),
+                                  color: const Color(
+                                    0xFF056B43,
+                                  ).withValues(alpha: 0.25),
                                   blurRadius: 6,
                                   offset: const Offset(0, 2),
                                 ),
@@ -638,7 +758,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(LucideIcons.shieldCheck, size: 15, color: Colors.white),
+                                  Icon(
+                                    LucideIcons.shieldCheck,
+                                    size: 15,
+                                    color: Colors.white,
+                                  ),
                                   SizedBox(width: 7),
                                   Text(
                                     'Verify ICAI Credentials',
@@ -660,11 +784,17 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           borderRadius: BorderRadius.circular(10),
                           child: Container(
                             alignment: Alignment.center,
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFF86EFAC), width: 1.2),
+                              border: Border.all(
+                                color: const Color(0xFF86EFAC),
+                                width: 1.2,
+                              ),
                             ),
                             child: const FittedBox(
                               fit: BoxFit.scaleDown,
@@ -672,7 +802,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(LucideIcons.checkCheck, size: 14, color: Color(0xFF166534)),
+                                  Icon(
+                                    LucideIcons.checkCheck,
+                                    size: 14,
+                                    color: Color(0xFF166534),
+                                  ),
                                   SizedBox(width: 6),
                                   Text(
                                     'Credentials Verified',
@@ -683,7 +817,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                     ),
                                   ),
                                   SizedBox(width: 6),
-                                  Icon(LucideIcons.pencil, size: 11, color: Color(0xFF166534)),
+                                  Icon(
+                                    LucideIcons.pencil,
+                                    size: 11,
+                                    color: Color(0xFF166534),
+                                  ),
                                 ],
                               ),
                             ),
@@ -698,18 +836,26 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         width: 38,
                         height: 38,
                         decoration: BoxDecoration(
-                          color: _isIcaiVerified ? const Color(0xFFDCFCE7) : const Color(0xFFEFF6FF),
+                          color: _isIcaiVerified
+                              ? const Color(0xFFDCFCE7)
+                              : const Color(0xFFEFF6FF),
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: _isIcaiVerified ? const Color(0xFF86EFAC) : const Color(0xFFBFDBFE),
+                            color: _isIcaiVerified
+                                ? const Color(0xFF86EFAC)
+                                : const Color(0xFFBFDBFE),
                             width: 1.5,
                           ),
                         ),
                         child: Center(
                           child: Icon(
-                            _isIcaiVerified ? LucideIcons.badgeCheck : LucideIcons.userCheck,
+                            _isIcaiVerified
+                                ? LucideIcons.badgeCheck
+                                : LucideIcons.userCheck,
                             size: 19,
-                            color: _isIcaiVerified ? const Color(0xFF15803D) : const Color(0xFF2563EB),
+                            color: _isIcaiVerified
+                                ? const Color(0xFF15803D)
+                                : const Color(0xFF2563EB),
                           ),
                         ),
                       ),
@@ -736,21 +882,32 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                 ),
                                 const SizedBox(width: 8),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: _isIcaiVerified ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7),
+                                    color: _isIcaiVerified
+                                        ? const Color(0xFFDCFCE7)
+                                        : const Color(0xFFFEF3C7),
                                     borderRadius: BorderRadius.circular(5),
                                     border: Border.all(
-                                      color: _isIcaiVerified ? const Color(0xFF86EFAC) : const Color(0xFFFDE68A),
+                                      color: _isIcaiVerified
+                                          ? const Color(0xFF86EFAC)
+                                          : const Color(0xFFFDE68A),
                                       width: 0.8,
                                     ),
                                   ),
                                   child: Text(
-                                    _isIcaiVerified ? 'ICAI ACCREDITED' : 'VERIFICATION REQUIRED',
+                                    _isIcaiVerified
+                                        ? 'ICAI ACCREDITED'
+                                        : 'VERIFICATION REQUIRED',
                                     style: TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w800,
-                                      color: _isIcaiVerified ? const Color(0xFF15803D) : const Color(0xFFB45309),
+                                      color: _isIcaiVerified
+                                          ? const Color(0xFF15803D)
+                                          : const Color(0xFFB45309),
                                       letterSpacing: 0.4,
                                     ),
                                   ),
@@ -767,7 +924,9 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w500,
-                                color: _isIcaiVerified ? const Color(0xFF166534) : const Color(0xFF64748B),
+                                color: _isIcaiVerified
+                                    ? const Color(0xFF166534)
+                                    : const Color(0xFF64748B),
                               ),
                             ),
                           ],
@@ -781,13 +940,18 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           onTap: () => _showVerifyIcaDialog(context),
                           borderRadius: BorderRadius.circular(10),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 9,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFF056B43),
                               borderRadius: BorderRadius.circular(10),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFF056B43).withValues(alpha: 0.25),
+                                  color: const Color(
+                                    0xFF056B43,
+                                  ).withValues(alpha: 0.25),
                                   blurRadius: 6,
                                   offset: const Offset(0, 2),
                                 ),
@@ -796,7 +960,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(LucideIcons.shieldCheck, size: 15, color: Colors.white),
+                                Icon(
+                                  LucideIcons.shieldCheck,
+                                  size: 15,
+                                  color: Colors.white,
+                                ),
                                 SizedBox(width: 7),
                                 Text(
                                   'Verify ICAI Credentials',
@@ -816,16 +984,26 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           onTap: () => _showVerifyIcaDialog(context),
                           borderRadius: BorderRadius.circular(10),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFF86EFAC), width: 1.2),
+                              border: Border.all(
+                                color: const Color(0xFF86EFAC),
+                                width: 1.2,
+                              ),
                             ),
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(LucideIcons.checkCheck, size: 14, color: Color(0xFF166534)),
+                                Icon(
+                                  LucideIcons.checkCheck,
+                                  size: 14,
+                                  color: Color(0xFF166534),
+                                ),
                                 SizedBox(width: 6),
                                 Text(
                                   'Credentials Verified',
@@ -836,7 +1014,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                   ),
                                 ),
                                 SizedBox(width: 6),
-                                Icon(LucideIcons.pencil, size: 11, color: Color(0xFF166534)),
+                                Icon(
+                                  LucideIcons.pencil,
+                                  size: 11,
+                                  color: Color(0xFF166534),
+                                ),
                               ],
                             ),
                           ),
@@ -857,12 +1039,17 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     onTap: () => _selectAuditorRole(index),
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isSelected ? const Color(0xFF166534) : const Color(0xFFE5E7EB),
+                          color: isSelected
+                              ? const Color(0xFF166534)
+                              : const Color(0xFFE5E7EB),
                           width: isSelected ? 1.5 : 1,
                         ),
                       ),
@@ -873,7 +1060,9 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             width: 7,
                             height: 7,
                             decoration: BoxDecoration(
-                              color: isSelected ? const Color(0xFF166534) : const Color(0xFF9CA3AF),
+                              color: isSelected
+                                  ? const Color(0xFF166534)
+                                  : const Color(0xFF9CA3AF),
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -881,8 +1070,12 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           Text(
                             _auditorRoles[index],
                             style: TextStyle(
-                              color: isSelected ? const Color(0xFF166534) : const Color(0xFF4B5563),
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                              color: isSelected
+                                  ? const Color(0xFF166534)
+                                  : const Color(0xFF4B5563),
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.w600,
                               fontSize: isMobile ? 11.5 : 12.5,
                             ),
                           ),
@@ -895,6 +1088,88 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAuditorRoleSelector(bool isMobile) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(_auditorRoles.length, (index) {
+            final isSelected = _selectedAuditorIndex == index;
+            return Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: InkWell(
+                onTap: () => _selectAuditorRole(index),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isMobile ? 12 : 16,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? const Color(0xFF064E3B)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.12),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? const Color(0xFF6EE7B7)
+                              : const Color(0xFF9CA3AF),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _auditorRoles[index],
+                        style: TextStyle(
+                          color: isSelected
+                              ? Colors.white
+                              : const Color(0xFF4B5563),
+                          fontWeight: FontWeight.w700,
+                          fontSize: isMobile ? 11.5 : 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
       ),
     );
   }
@@ -955,13 +1230,21 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: isTaxAudit ? const Color(0xFFFEF3C7) : const Color(0xFFEFF6FF),
+                  color: isTaxAudit
+                      ? const Color(0xFFFEF3C7)
+                      : const Color(0xFFEFF6FF),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: isTaxAudit ? const Color(0xFFFDE68A) : const Color(0xFFDBEAFE)),
+                  border: Border.all(
+                    color: isTaxAudit
+                        ? const Color(0xFFFDE68A)
+                        : const Color(0xFFDBEAFE),
+                  ),
                 ),
                 child: Icon(
                   LucideIcons.fileText,
-                  color: isTaxAudit ? const Color(0xFFD97706) : const Color(0xFF2563EB),
+                  color: isTaxAudit
+                      ? const Color(0xFFD97706)
+                      : const Color(0xFF2563EB),
                   size: 22,
                 ),
               ),
@@ -984,18 +1267,29 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
-                            color: isTaxAudit ? const Color(0xFFFEF3C7) : const Color(0xFFEFF6FF),
+                            color: isTaxAudit
+                                ? const Color(0xFFFEF3C7)
+                                : const Color(0xFFEFF6FF),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: isTaxAudit ? const Color(0xFFFDE68A) : const Color(0xFFBFDBFE)),
+                            border: Border.all(
+                              color: isTaxAudit
+                                  ? const Color(0xFFFDE68A)
+                                  : const Color(0xFFBFDBFE),
+                            ),
                           ),
                           child: Text(
                             _getSuiteBadge(),
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: isTaxAudit ? const Color(0xFFB45309) : const Color(0xFF1D4ED8),
+                              color: isTaxAudit
+                                  ? const Color(0xFFB45309)
+                                  : const Color(0xFF1D4ED8),
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -1064,7 +1358,9 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             physics: const BouncingScrollPhysics(),
             child: Row(
               children: List.generate(subTabs.length, (index) {
-                final activeSub = _activeSubTab >= subTabs.length ? 0 : _activeSubTab;
+                final activeSub = _activeSubTab >= subTabs.length
+                    ? 0
+                    : _activeSubTab;
                 final isSubSelected = activeSub == index;
 
                 Color activeBorderColor;
@@ -1097,12 +1393,17 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     onTap: () => setState(() => _activeSubTab = index),
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isSubSelected ? activeBorderColor : Colors.transparent,
+                          color: isSubSelected
+                              ? activeBorderColor
+                              : Colors.transparent,
                           width: 1.5,
                         ),
                       ),
@@ -1110,8 +1411,12 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         subTabs[index],
                         style: TextStyle(
                           fontSize: isMobile ? 12 : 13,
-                          fontWeight: isSubSelected ? FontWeight.w700 : FontWeight.w600,
-                          color: isSubSelected ? activeTextColor : const Color(0xFF4B5563),
+                          fontWeight: isSubSelected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                          color: isSubSelected
+                              ? activeTextColor
+                              : const Color(0xFF4B5563),
                         ),
                       ),
                     ),
@@ -1126,23 +1431,39 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           // Active Sub-Tab View
           Builder(
             builder: (context) {
-              final activeSub = _activeSubTab >= subTabs.length ? 0 : _activeSubTab;
+              final activeSub = _activeSubTab >= subTabs.length
+                  ? 0
+                  : _activeSubTab;
               if (_selectedAuditorIndex == 0) {
                 if (activeSub == 0) return _buildRule11gVault(isMobile);
                 if (activeSub == 1) return _buildSmartVouching(isMobile);
-                if (activeSub == 2) return _buildFixedAssetDepreciation(isMobile);
+                if (activeSub == 2)
+                  return _buildFixedAssetDepreciation(isMobile);
                 if (activeSub == 3) return _buildDirectBankBRS(isMobile);
-                if (activeSub >= 4 && activeSub < 4 + _statutoryAuditModules.length) {
-                  return _buildStatutoryAuditModuleView(_statutoryAuditModules[activeSub - 4], isMobile, activeSub - 4);
+                if (activeSub >= 4 &&
+                    activeSub < 4 + _statutoryAuditModules.length) {
+                  return _buildStatutoryAuditModuleView(
+                    _statutoryAuditModules[activeSub - 4],
+                    isMobile,
+                    activeSub - 4,
+                  );
                 }
               } else if (_selectedAuditorIndex == 1) {
-                if (activeSub == 0) return _buildTaxCashPaymentWatchdog(isMobile);
+                if (activeSub == 0)
+                  return _buildTaxCashPaymentWatchdog(isMobile);
                 if (activeSub == 1) return _buildTaxTdsTcsHub(isMobile);
-                if (activeSub == 2) return _buildTaxClause44ExpenseBreakdown(isMobile);
-                if (activeSub == 3) return _buildTaxMsmePaymentTracker(isMobile);
-                if (activeSub == 4) return _buildTaxStatutoryDuesClock(isMobile);
+                if (activeSub == 2)
+                  return _buildTaxClause44ExpenseBreakdown(isMobile);
+                if (activeSub == 3)
+                  return _buildTaxMsmePaymentTracker(isMobile);
+                if (activeSub == 4)
+                  return _buildTaxStatutoryDuesClock(isMobile);
                 if (activeSub >= 5 && activeSub < 5 + _taxAuditModules.length) {
-                  return _buildTaxAuditModuleView(_taxAuditModules[activeSub - 5], isMobile, activeSub - 5);
+                  return _buildTaxAuditModuleView(
+                    _taxAuditModules[activeSub - 5],
+                    isMobile,
+                    activeSub - 5,
+                  );
                 }
               }
               return _buildGeneralAuditorSuiteContent(isMobile);
@@ -1160,7 +1481,9 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
       onTap: () {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Downloading Rule 11(g) Audit Trail Certificate PDF...'),
+            content: Text(
+              'Downloading Rule 11(g) Audit Trail Certificate PDF...',
+            ),
             backgroundColor: Color(0xFF1D4ED8),
           ),
         );
@@ -1370,11 +1693,61 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             ),
             child: const Row(
               children: [
-                Expanded(flex: 2, child: Text('PO Number', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF4B5563)))),
-                Expanded(flex: 2, child: Text('GRN Ref', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF4B5563)))),
-                Expanded(flex: 2, child: Text('Invoice Ref', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF4B5563)))),
-                Expanded(flex: 2, child: Text('Amount', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF4B5563)))),
-                Expanded(flex: 3, child: Text('3-Way Status', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF4B5563)))),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'PO Number',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF4B5563),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'GRN Ref',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF4B5563),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'Invoice Ref',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF4B5563),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'Amount',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF4B5563),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    '3-Way Status',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF4B5563),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -1383,21 +1756,61 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               children: const [
-                Expanded(flex: 2, child: Text('PO-8821', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF15803D)))),
-                Expanded(flex: 2, child: Text('GRN-4012', style: TextStyle(fontSize: 12.5, color: Color(0xFF166534)))),
-                Expanded(flex: 2, child: Text('INV-9021', style: TextStyle(fontSize: 12.5, color: Color(0xFF374151)))),
-                Expanded(flex: 2, child: Text('₹1,25,000', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF111827)))),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'PO-8821',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF15803D),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'GRN-4012',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF166534)),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'INV-9021',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF374151)),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    '₹1,25,000',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF111827),
+                    ),
+                  ),
+                ),
                 Expanded(
                   flex: 3,
                   child: Row(
                     children: [
-                      Icon(LucideIcons.check, size: 14, color: Color(0xFF15803D)),
+                      Icon(
+                        LucideIcons.check,
+                        size: 14,
+                        color: Color(0xFF15803D),
+                      ),
                       SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           'Matched (Qty & Rate)',
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF15803D)),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF15803D),
+                          ),
                         ),
                       ),
                     ],
@@ -1411,21 +1824,61 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: const Row(
               children: [
-                Expanded(flex: 2, child: Text('PO-8840', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF15803D)))),
-                Expanded(flex: 2, child: Text('GRN-4029', style: TextStyle(fontSize: 12.5, color: Color(0xFF166534)))),
-                Expanded(flex: 2, child: Text('INV-9055', style: TextStyle(fontSize: 12.5, color: Color(0xFF374151)))),
-                Expanded(flex: 2, child: Text('₹68,000', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF111827)))),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'PO-8840',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF15803D),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'GRN-4029',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF166534)),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'INV-9055',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF374151)),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    '₹68,000',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF111827),
+                    ),
+                  ),
+                ),
                 Expanded(
                   flex: 3,
                   child: Row(
                     children: [
-                      Icon(LucideIcons.triangleAlert, size: 14, color: Color(0xFFDC2626)),
+                      Icon(
+                        LucideIcons.triangleAlert,
+                        size: 14,
+                        color: Color(0xFFDC2626),
+                      ),
                       SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           'Rate Discrepancy (2.5% spike)',
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFDC2626)),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFFDC2626),
+                          ),
                         ),
                       ),
                     ],
@@ -1451,24 +1904,14 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           if (!isMacOS && isMobile) ...[
             titleColumn,
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              children: chips,
-            ),
+            Wrap(spacing: 10, runSpacing: 8, children: chips),
           ] else ...[
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Expanded(child: titleColumn),
                 const SizedBox(width: 16),
-                Row(
-                  children: [
-                    chips[0],
-                    const SizedBox(width: 10),
-                    chips[1],
-                  ],
-                ),
+                Row(children: [chips[0], const SizedBox(width: 10), chips[1]]),
               ],
             ),
           ],
@@ -1478,10 +1921,7 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           if (!isMacOS && isMobile)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: SizedBox(
-                width: 750,
-                child: tableWidget,
-              ),
+              child: SizedBox(width: 750, child: tableWidget),
             )
           else
             tableWidget,
@@ -1574,7 +2014,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
     );
   }
 
-  Widget _buildDepreciationMetricCard(String title, String amount, Color color) {
+  Widget _buildDepreciationMetricCard(
+    String title,
+    String amount,
+    Color color,
+  ) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -1655,26 +2099,50 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           if (isMobile)
             Column(
               children: [
-                _buildBRSMetricCard('Unpresented Cheques', '₹1,24,000', const Color(0xFFD97706)),
+                _buildBRSMetricCard(
+                  'Unpresented Cheques',
+                  '₹1,24,000',
+                  const Color(0xFFD97706),
+                ),
                 const SizedBox(height: 12),
-                _buildBRSMetricCard('Uncleared Deposits', '₹85,000', const Color(0xFF2563EB)),
+                _buildBRSMetricCard(
+                  'Uncleared Deposits',
+                  '₹85,000',
+                  const Color(0xFF2563EB),
+                ),
                 const SizedBox(height: 12),
-                _buildBRSMetricCard('Net BRS Discrepancy', '₹0.00 (Reconciled)', const Color(0xFF15803D)),
+                _buildBRSMetricCard(
+                  'Net BRS Discrepancy',
+                  '₹0.00 (Reconciled)',
+                  const Color(0xFF15803D),
+                ),
               ],
             )
           else
             Row(
               children: [
                 Expanded(
-                  child: _buildBRSMetricCard('Unpresented Cheques', '₹1,24,000', const Color(0xFFD97706)),
+                  child: _buildBRSMetricCard(
+                    'Unpresented Cheques',
+                    '₹1,24,000',
+                    const Color(0xFFD97706),
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
-                  child: _buildBRSMetricCard('Uncleared Deposits', '₹85,000', const Color(0xFF2563EB)),
+                  child: _buildBRSMetricCard(
+                    'Uncleared Deposits',
+                    '₹85,000',
+                    const Color(0xFF2563EB),
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
-                  child: _buildBRSMetricCard('Net BRS Discrepancy', '₹0.00 (Reconciled)', const Color(0xFF15803D)),
+                  child: _buildBRSMetricCard(
+                    'Net BRS Discrepancy',
+                    '₹0.00 (Reconciled)',
+                    const Color(0xFF15803D),
+                  ),
                 ),
               ],
             ),
@@ -1716,8 +2184,6 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
       ),
     );
   }
-
-
 
   // ═══════════════════════════════════════════════════════════════
   // TAX AUDIT & FORM 3CD HUB (5 SUB-TABS EXACT TO IMAGES)
@@ -1778,7 +2244,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: const Color(0xFFFECDD3)),
       ),
-      child: const Icon(LucideIcons.alertTriangle, color: Color(0xFFE11D48), size: 16),
+      child: const Icon(
+        LucideIcons.alertTriangle,
+        color: Color(0xFFE11D48),
+        size: 16,
+      ),
     );
 
     final alertTextContent = Column(
@@ -1841,7 +2311,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
       children: [
         // 1. Top Watchdog Header Box
         Container(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: isMobile ? 12 : 14),
+          padding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: isMobile ? 12 : 14,
+          ),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
@@ -1913,7 +2386,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 child: (!isMacOS && isMobile)
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1965,13 +2441,18 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 child: DataTable(
                   dataRowMinHeight: 64,
                   dataRowMaxHeight: double.infinity,
-                  headingRowColor: WidgetStateProperty.all(const Color(0xFFF9FAFB)),
+                  headingRowColor: WidgetStateProperty.all(
+                    const Color(0xFFF9FAFB),
+                  ),
                   headingTextStyle: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF4B5563),
                   ),
-                  dataTextStyle: const TextStyle(fontSize: 12, color: Color(0xFF1F2937)),
+                  dataTextStyle: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF1F2937),
+                  ),
                   horizontalMargin: 16,
                   columnSpacing: 24,
                   columns: const [
@@ -1988,7 +2469,12 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     // Row 1: Sharma Logistics
                     DataRow(
                       cells: [
-                        const DataCell(Text('2026-09-\n02', style: TextStyle(fontSize: 11.5))),
+                        const DataCell(
+                          Text(
+                            '2026-09-\n02',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
                         DataCell(
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 2),
@@ -1999,33 +2485,63 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                               children: const [
                                 Text(
                                   'Sharma Logistics (Cash Payment)',
-                                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                  ),
                                 ),
                                 SizedBox(height: 2),
                                 Text(
                                   'Note: Rule 6DD(g) - Payment made on bank holiday or\noffline rural banking unit',
-                                  style: TextStyle(fontSize: 10.5, color: Color(0xFF047857)),
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    color: Color(0xFF047857),
+                                  ),
                                 ),
                               ],
                             ),
                           ),
                         ),
-                        const DataCell(Text('AABCS99\n12E', style: TextStyle(fontSize: 11.5))),
-                        const DataCell(Text('VCH-9012,\nVCH-9015', style: TextStyle(fontSize: 11.5))),
-                        const DataCell(Text('₹18,500', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const DataCell(
+                          Text(
+                            'AABCS99\n12E',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            'VCH-9012,\nVCH-9015',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '₹18,500',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                         const DataCell(Text('₹10,000')),
                         DataCell(
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFECFDF5),
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: const Color(0xFFA7F3D0)),
+                              border: Border.all(
+                                color: const Color(0xFFA7F3D0),
+                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: const [
-                                Icon(LucideIcons.check, size: 12, color: Color(0xFF047857)),
+                                Icon(
+                                  LucideIcons.check,
+                                  size: 12,
+                                  color: Color(0xFF047857),
+                                ),
                                 SizedBox(width: 4),
                                 Text(
                                   'EXEMPT u/r\n6DD',
@@ -2045,16 +2561,25 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: const Color(0xFF10B981)),
+                                  border: Border.all(
+                                    color: const Color(0xFF10B981),
+                                  ),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: const [
-                                    Icon(LucideIcons.check, size: 12, color: Color(0xFF047857)),
+                                    Icon(
+                                      LucideIcons.check,
+                                      size: 12,
+                                      color: Color(0xFF047857),
+                                    ),
                                     SizedBox(width: 4),
                                     Text(
                                       'Exempted',
@@ -2085,22 +2610,35 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     // Row 2: Balaji Heavy Roadways
                     DataRow(
                       cells: [
-                        const DataCell(Text('2026-08-\n18', style: TextStyle(fontSize: 11.5))),
+                        const DataCell(
+                          Text(
+                            '2026-08-\n18',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
                         DataCell(
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const Text(
                                 'Balaji Heavy Roadways',
-                                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                ),
                               ),
                               const SizedBox(width: 8),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFEFF6FF),
                                   borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: const Color(0xFFDBEAFE)),
+                                  border: Border.all(
+                                    color: const Color(0xFFDBEAFE),
+                                  ),
                                 ),
                                 child: const Text(
                                   'Transporter',
@@ -2114,13 +2652,26 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             ],
                           ),
                         ),
-                        const DataCell(Text('AAHFB77\n14K', style: TextStyle(fontSize: 11.5))),
+                        const DataCell(
+                          Text(
+                            'AAHFB77\n14K',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
                         const DataCell(Text('VCH-8411')),
-                        const DataCell(Text('₹38,200', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const DataCell(
+                          Text(
+                            '₹38,200',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                         const DataCell(Text('₹35,000')),
                         DataCell(
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFEE2E2),
                               borderRadius: BorderRadius.circular(6),
@@ -2137,11 +2688,16 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         ),
                         DataCell(
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFD1D5DB)),
+                              border: Border.all(
+                                color: const Color(0xFFD1D5DB),
+                              ),
                             ),
                             child: const Text(
                               'Exempt under Rule\n6DD',
@@ -2160,16 +2716,34 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     // Row 3: Shree Sai Packing Materials
                     DataRow(
                       cells: [
-                        const DataCell(Text('2026-08-\n25', style: TextStyle(fontSize: 11.5))),
+                        const DataCell(
+                          Text(
+                            '2026-08-\n25',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
                         const DataCell(
                           Text(
                             'Shree Sai Packing Materials',
-                            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
-                        const DataCell(Text('AACSS44\n12L', style: TextStyle(fontSize: 11.5))),
+                        const DataCell(
+                          Text(
+                            'AACSS44\n12L',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
                         const DataCell(Text('VCH-8650')),
-                        const DataCell(Text('₹9,200', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const DataCell(
+                          Text(
+                            '₹9,200',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                         const DataCell(Text('₹10,000')),
                         const DataCell(
                           Text(
@@ -2183,11 +2757,16 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         ),
                         DataCell(
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFD1D5DB)),
+                              border: Border.all(
+                                color: const Color(0xFFD1D5DB),
+                              ),
                             ),
                             child: const Text(
                               'Exempt under Rule\n6DD',
@@ -2206,22 +2785,35 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     // Row 4: National Highway Transport Corp
                     DataRow(
                       cells: [
-                        const DataCell(Text('2026-07-\n14', style: TextStyle(fontSize: 11.5))),
+                        const DataCell(
+                          Text(
+                            '2026-07-\n14',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
                         DataCell(
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const Text(
                                 'National Highway Transport Corp',
-                                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                ),
                               ),
                               const SizedBox(width: 8),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFEFF6FF),
                                   borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: const Color(0xFFDBEAFE)),
+                                  border: Border.all(
+                                    color: const Color(0xFFDBEAFE),
+                                  ),
                                 ),
                                 child: const Text(
                                   'Transporter',
@@ -2235,9 +2827,19 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             ],
                           ),
                         ),
-                        const DataCell(Text('AAACN22\n01P', style: TextStyle(fontSize: 11.5))),
+                        const DataCell(
+                          Text(
+                            'AAACN22\n01P',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
                         const DataCell(Text('VCH-7910')),
-                        const DataCell(Text('₹34,000', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const DataCell(
+                          Text(
+                            '₹34,000',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                         const DataCell(Text('₹35,000')),
                         const DataCell(
                           Text(
@@ -2251,11 +2853,16 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         ),
                         DataCell(
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFD1D5DB)),
+                              border: Border.all(
+                                color: const Color(0xFFD1D5DB),
+                              ),
                             ),
                             child: const Text(
                               'Exempt under Rule\n6DD',
@@ -2299,7 +2906,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFECFDF5),
                           borderRadius: BorderRadius.circular(6),
@@ -2308,7 +2918,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: const [
-                            Icon(LucideIcons.check, size: 13, color: Color(0xFF047857)),
+                            Icon(
+                              LucideIcons.check,
+                              size: 13,
+                              color: Color(0xFF047857),
+                            ),
                             SizedBox(width: 5),
                             Flexible(
                               child: Text(
@@ -2325,7 +2939,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFECFDF5),
                           borderRadius: BorderRadius.circular(6),
@@ -2334,7 +2951,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: const [
-                            Icon(LucideIcons.check, size: 13, color: Color(0xFF047857)),
+                            Icon(
+                              LucideIcons.check,
+                              size: 13,
+                              color: Color(0xFF047857),
+                            ),
                             SizedBox(width: 5),
                             Flexible(
                               child: Text(
@@ -2351,7 +2972,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFFEF3C7),
                           borderRadius: BorderRadius.circular(6),
@@ -2360,7 +2984,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: const [
-                            Icon(LucideIcons.alertTriangle, size: 13, color: Color(0xFFB45309)),
+                            Icon(
+                              LucideIcons.alertTriangle,
+                              size: 13,
+                              color: Color(0xFFB45309),
+                            ),
                             SizedBox(width: 5),
                             Flexible(
                               child: Text(
@@ -2385,22 +3013,37 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                       onPressed: () {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Exporting Form 3CD Clause 34 (.XLSX)...'),
+                            content: Text(
+                              'Exporting Form 3CD Clause 34 (.XLSX)...',
+                            ),
                             backgroundColor: Color(0xFF2563EB),
                           ),
                         );
                       },
-                      icon: const Icon(LucideIcons.fileSpreadsheet, size: 14, color: Colors.white),
+                      icon: const Icon(
+                        LucideIcons.fileSpreadsheet,
+                        size: 14,
+                        color: Colors.white,
+                      ),
                       label: const Text(
                         'Form 3CD Clause 34 - Ready to Export (.XLSX)',
                         overflow: TextOverflow.ellipsis,
                         maxLines: 1,
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF2563EB),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                         elevation: 0,
                       ),
                     ),
@@ -2417,7 +3060,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFECFDF5),
                             borderRadius: BorderRadius.circular(6),
@@ -2426,7 +3072,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: const [
-                              Icon(LucideIcons.check, size: 13, color: Color(0xFF047857)),
+                              Icon(
+                                LucideIcons.check,
+                                size: 13,
+                                color: Color(0xFF047857),
+                              ),
                               SizedBox(width: 5),
                               Text(
                                 'Sec 194C (Contractors) - ✓ Compliant',
@@ -2440,7 +3090,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFECFDF5),
                             borderRadius: BorderRadius.circular(6),
@@ -2449,7 +3102,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: const [
-                              Icon(LucideIcons.check, size: 13, color: Color(0xFF047857)),
+                              Icon(
+                                LucideIcons.check,
+                                size: 13,
+                                color: Color(0xFF047857),
+                              ),
                               SizedBox(width: 5),
                               Text(
                                 'Sec 194J (Professional) - ✓ Compliant',
@@ -2463,7 +3120,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFEF3C7),
                             borderRadius: BorderRadius.circular(6),
@@ -2472,7 +3132,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: const [
-                              Icon(LucideIcons.alertTriangle, size: 13, color: Color(0xFFB45309)),
+                              Icon(
+                                LucideIcons.alertTriangle,
+                                size: 13,
+                                color: Color(0xFFB45309),
+                              ),
                               SizedBox(width: 5),
                               Text(
                                 'Sec 194Q (Goods Purchase) - ⚠️ 1 Delay Deposit',
@@ -2493,20 +3157,35 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Exporting Form 3CD Clause 34 (.XLSX)...'),
+                          content: Text(
+                            'Exporting Form 3CD Clause 34 (.XLSX)...',
+                          ),
                           backgroundColor: Color(0xFF2563EB),
                         ),
                       );
                     },
-                    icon: const Icon(LucideIcons.fileSpreadsheet, size: 14, color: Colors.white),
+                    icon: const Icon(
+                      LucideIcons.fileSpreadsheet,
+                      size: 14,
+                      color: Colors.white,
+                    ),
                     label: const Text(
                       'Form 3CD Clause 34 - Ready to Export (.XLSX)',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF2563EB),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                       elevation: 0,
                     ),
                   ),
@@ -2530,7 +3209,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(LucideIcons.shieldAlert, color: Color(0xFFE11D48), size: 18),
+                        const Icon(
+                          LucideIcons.shieldAlert,
+                          color: Color(0xFFE11D48),
+                          size: 18,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text.rich(
@@ -2545,8 +3228,12 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                   ),
                                 ),
                                 TextSpan(
-                                  text: 'Total 30% expenditure disallowed under Section 40(a)(ia) due to belated deposit: ',
-                                  style: TextStyle(fontSize: 11.5, color: Color(0xFFBE123C)),
+                                  text:
+                                      'Total 30% expenditure disallowed under Section 40(a)(ia) due to belated deposit: ',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: Color(0xFFBE123C),
+                                  ),
                                 ),
                                 TextSpan(
                                   text: '₹10,20,000.',
@@ -2564,7 +3251,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     ),
                     const SizedBox(height: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFEE2E2),
                         borderRadius: BorderRadius.circular(6),
@@ -2583,7 +3273,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 )
               : Row(
                   children: [
-                    const Icon(LucideIcons.shieldAlert, color: Color(0xFFE11D48), size: 18),
+                    const Icon(
+                      LucideIcons.shieldAlert,
+                      color: Color(0xFFE11D48),
+                      size: 18,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text.rich(
@@ -2598,8 +3292,12 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                               ),
                             ),
                             TextSpan(
-                              text: 'Total 30% expenditure disallowed under Section 40(a)(ia) due to belated deposit: ',
-                              style: TextStyle(fontSize: 11.5, color: Color(0xFFBE123C)),
+                              text:
+                                  'Total 30% expenditure disallowed under Section 40(a)(ia) due to belated deposit: ',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: Color(0xFFBE123C),
+                              ),
                             ),
                             TextSpan(
                               text: '₹10,20,000.',
@@ -2614,7 +3312,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFEE2E2),
                         borderRadius: BorderRadius.circular(6),
@@ -2645,7 +3346,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 child: isCompact
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2697,13 +3401,18 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 child: DataTable(
                   dataRowMinHeight: 60,
                   dataRowMaxHeight: double.infinity,
-                  headingRowColor: WidgetStateProperty.all(const Color(0xFFF9FAFB)),
+                  headingRowColor: WidgetStateProperty.all(
+                    const Color(0xFFF9FAFB),
+                  ),
                   headingTextStyle: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF4B5563),
                   ),
-                  dataTextStyle: const TextStyle(fontSize: 12, color: Color(0xFF1F2937)),
+                  dataTextStyle: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF1F2937),
+                  ),
                   horizontalMargin: 16,
                   columnSpacing: 24,
                   columns: const [
@@ -2714,7 +3423,9 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     DataColumn(label: Text('Challan / Deposit\nDate')),
                     DataColumn(label: Text('Statutory Due\nDate')),
                     DataColumn(label: Text('Delay (Days)')),
-                    DataColumn(label: Text('Disallowance Flag (30% u/s\n40(a)(ia))')),
+                    DataColumn(
+                      label: Text('Disallowance Flag (30% u/s\n40(a)(ia))'),
+                    ),
                   ],
                   rows: [
                     // Row 1: Sec 194C
@@ -2725,18 +3436,52 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: const [
-                              Text('Sec 194C', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                              Text('Payments to Contractors & Sub-\nContractors', style: TextStyle(fontSize: 10.5, color: Color(0xFF6B7280))),
+                              Text(
+                                'Sec 194C',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              Text(
+                                'Payments to Contractors & Sub-\nContractors',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: Color(0xFF6B7280),
+                                ),
+                              ),
                             ],
                           ),
                         ),
                         const DataCell(Text('₹48,50,000')),
                         const DataCell(Text('₹48,50,000')),
-                        const DataCell(Text('₹97,000', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const DataCell(
+                          Text(
+                            '₹97,000',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                         const DataCell(Text('2026-08-05')),
                         const DataCell(Text('2026-08-07')),
-                        const DataCell(Text('0 days (On-\nTime)', style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF047857), fontSize: 11.5))),
-                        const DataCell(Text('₹0.00 (Nil)', style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 11.5))),
+                        const DataCell(
+                          Text(
+                            '0 days (On-\nTime)',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF047857),
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '₹0.00 (Nil)',
+                            style: TextStyle(
+                              color: Color(0xFF9CA3AF),
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                     // Row 2: Sec 194J
@@ -2747,18 +3492,52 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: const [
-                              Text('Sec 194J', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                              Text('Fees for Professional & Technical\nServices', style: TextStyle(fontSize: 10.5, color: Color(0xFF6B7280))),
+                              Text(
+                                'Sec 194J',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              Text(
+                                'Fees for Professional & Technical\nServices',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: Color(0xFF6B7280),
+                                ),
+                              ),
                             ],
                           ),
                         ),
                         const DataCell(Text('₹16,20,000')),
                         const DataCell(Text('₹16,20,000')),
-                        const DataCell(Text('₹1,62,000', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const DataCell(
+                          Text(
+                            '₹1,62,000',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                         const DataCell(Text('2026-08-06')),
                         const DataCell(Text('2026-08-07')),
-                        const DataCell(Text('0 days (On-\nTime)', style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF047857), fontSize: 11.5))),
-                        const DataCell(Text('₹0.00 (Nil)', style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 11.5))),
+                        const DataCell(
+                          Text(
+                            '0 days (On-\nTime)',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF047857),
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '₹0.00 (Nil)',
+                            style: TextStyle(
+                              color: Color(0xFF9CA3AF),
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                     // Row 3: Sec 194Q
@@ -2769,39 +3548,70 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: const [
-                              Text('Sec 194Q', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                              Text('Purchase of Goods exceeding\n₹50 Lakhs', style: TextStyle(fontSize: 10.5, color: Color(0xFF6B7280))),
+                              Text(
+                                'Sec 194Q',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              Text(
+                                'Purchase of Goods exceeding\n₹50 Lakhs',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: Color(0xFF6B7280),
+                                ),
+                              ),
                             ],
                           ),
                         ),
                         const DataCell(Text('₹84,00,000')),
                         const DataCell(Text('₹34,00,000')),
-                        const DataCell(Text('₹3,400', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const DataCell(
+                          Text(
+                            '₹3,400',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                         const DataCell(Text('2026-08-19')),
                         const DataCell(Text('2026-08-07')),
                         DataCell(
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFEF3C7),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: const Text(
                               '+12 days',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFFB45309),
+                              ),
                             ),
                           ),
                         ),
                         DataCell(
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFEE2E2),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: const Text(
                               '₹10,20,000 (30%)',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFBE123C)),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFFBE123C),
+                              ),
                             ),
                           ),
                         ),
@@ -2815,18 +3625,52 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: const [
-                              Text('Sec 194I(a)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                              Text('Rent of Plant, Machinery &\nEquipment', style: TextStyle(fontSize: 10.5, color: Color(0xFF6B7280))),
+                              Text(
+                                'Sec 194I(a)',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              Text(
+                                'Rent of Plant, Machinery &\nEquipment',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: Color(0xFF6B7280),
+                                ),
+                              ),
                             ],
                           ),
                         ),
                         const DataCell(Text('₹7,50,000')),
                         const DataCell(Text('₹7,50,000')),
-                        const DataCell(Text('₹15,000', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const DataCell(
+                          Text(
+                            '₹15,000',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                         const DataCell(Text('2026-08-07')),
                         const DataCell(Text('2026-08-07')),
-                        const DataCell(Text('0 days (On-\nTime)', style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF047857), fontSize: 11.5))),
-                        const DataCell(Text('₹0.00 (Nil)', style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 11.5))),
+                        const DataCell(
+                          Text(
+                            '0 days (On-\nTime)',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF047857),
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '₹0.00 (Nil)',
+                            style: TextStyle(
+                              color: Color(0xFF9CA3AF),
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                     // Row 5: Sec 194H
@@ -2837,18 +3681,52 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: const [
-                              Text('Sec 194H', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                              Text('Commission or Brokerage', style: TextStyle(fontSize: 10.5, color: Color(0xFF6B7280))),
+                              Text(
+                                'Sec 194H',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              Text(
+                                'Commission or Brokerage',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: Color(0xFF6B7280),
+                                ),
+                              ),
                             ],
                           ),
                         ),
                         const DataCell(Text('₹3,20,000')),
                         const DataCell(Text('₹3,20,000')),
-                        const DataCell(Text('₹16,000', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const DataCell(
+                          Text(
+                            '₹16,000',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                         const DataCell(Text('2026-08-04')),
                         const DataCell(Text('2026-08-07')),
-                        const DataCell(Text('0 days (On-\nTime)', style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF047857), fontSize: 11.5))),
-                        const DataCell(Text('₹0.00 (Nil)', style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 11.5))),
+                        const DataCell(
+                          Text(
+                            '0 days (On-\nTime)',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF047857),
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '₹0.00 (Nil)',
+                            style: TextStyle(
+                              color: Color(0xFF9CA3AF),
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -2988,10 +3866,18 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           ),
         );
       },
-      icon: const Icon(LucideIcons.downloadCloud, size: 14, color: Colors.white),
+      icon: const Icon(
+        LucideIcons.downloadCloud,
+        size: 14,
+        color: Colors.white,
+      ),
       label: const Text(
         'Export Clause 44 Excel for Form 3CD',
-        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+        ),
       ),
       style: ElevatedButton.styleFrom(
         backgroundColor: const Color(0xFF059669),
@@ -3042,7 +3928,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 child: (!isMacOS && isMobile)
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3067,13 +3956,18 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 child: DataTable(
                   dataRowMinHeight: 56,
                   dataRowMaxHeight: double.infinity,
-                  headingRowColor: WidgetStateProperty.all(const Color(0xFFF9FAFB)),
+                  headingRowColor: WidgetStateProperty.all(
+                    const Color(0xFFF9FAFB),
+                  ),
                   headingTextStyle: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF4B5563),
                   ),
-                  dataTextStyle: const TextStyle(fontSize: 12, color: Color(0xFF1F2937)),
+                  dataTextStyle: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF1F2937),
+                  ),
                   horizontalMargin: 16,
                   columnSpacing: 24,
                   columns: const [
@@ -3087,12 +3981,66 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     DataColumn(label: Text('Non-Registered (Col\n7)')),
                   ],
                   rows: [
-                    _buildClause44Row('1', 'Raw Materials & Consumables', '₹32,50,000', '₹1,50,000', '₹90,000', '₹26,00,000', '₹28,40,000', '₹4,10,000'),
-                    _buildClause44Row('2', 'Freight, Cartage & Logistics', '₹8,40,000', '₹1,20,000', '₹0', '₹5,60,000', '₹6,80,000', '₹1,60,000'),
-                    _buildClause44Row('3', 'Rent, Rates & Office Occupancy', '₹7,20,000', '₹0', '₹0', '₹6,40,000', '₹6,40,000', '₹80,000'),
-                    _buildClause44Row('4', 'Legal & Professional Retainers', '₹4,60,000', '₹0', '₹45,000', '₹3,85,000', '₹4,30,000', '₹30,000'),
-                    _buildClause44Row('5', 'Repairs & Machinery\nMaintenance', '₹3,80,000', '₹50,000', '₹45,000', '₹2,15,000', '₹3,10,000', '₹70,000'),
-                    _buildClause44Row('6', 'Power, Fuel & Utilities', '₹3,20,000', '₹1,00,000', '₹0', '₹1,60,000', '₹2,60,000', '₹60,000'),
+                    _buildClause44Row(
+                      '1',
+                      'Raw Materials & Consumables',
+                      '₹32,50,000',
+                      '₹1,50,000',
+                      '₹90,000',
+                      '₹26,00,000',
+                      '₹28,40,000',
+                      '₹4,10,000',
+                    ),
+                    _buildClause44Row(
+                      '2',
+                      'Freight, Cartage & Logistics',
+                      '₹8,40,000',
+                      '₹1,20,000',
+                      '₹0',
+                      '₹5,60,000',
+                      '₹6,80,000',
+                      '₹1,60,000',
+                    ),
+                    _buildClause44Row(
+                      '3',
+                      'Rent, Rates & Office Occupancy',
+                      '₹7,20,000',
+                      '₹0',
+                      '₹0',
+                      '₹6,40,000',
+                      '₹6,40,000',
+                      '₹80,000',
+                    ),
+                    _buildClause44Row(
+                      '4',
+                      'Legal & Professional Retainers',
+                      '₹4,60,000',
+                      '₹0',
+                      '₹45,000',
+                      '₹3,85,000',
+                      '₹4,30,000',
+                      '₹30,000',
+                    ),
+                    _buildClause44Row(
+                      '5',
+                      'Repairs & Machinery\nMaintenance',
+                      '₹3,80,000',
+                      '₹50,000',
+                      '₹45,000',
+                      '₹2,15,000',
+                      '₹3,10,000',
+                      '₹70,000',
+                    ),
+                    _buildClause44Row(
+                      '6',
+                      'Power, Fuel & Utilities',
+                      '₹3,20,000',
+                      '₹1,00,000',
+                      '₹0',
+                      '₹1,60,000',
+                      '₹2,60,000',
+                      '₹60,000',
+                    ),
                     // Total Row
                     DataRow(
                       color: WidgetStateProperty.all(const Color(0xFFF9FAFB)),
@@ -3101,15 +4049,60 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         DataCell(
                           Text(
                             'TOTAL (FORM 3CD CLAUSE 44)',
-                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
-                        DataCell(Text('₹59,70,000', style: TextStyle(fontWeight: FontWeight.w800))),
-                        DataCell(Text('₹4,20,000', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF047857)))),
-                        DataCell(Text('₹1,80,000', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF2563EB)))),
-                        DataCell(Text('₹45,60,000', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF7C3AED)))),
-                        DataCell(Text('₹51,60,000', style: TextStyle(fontWeight: FontWeight.w800))),
-                        DataCell(Text('₹8,10,000', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFD97706)))),
+                        DataCell(
+                          Text(
+                            '₹59,70,000',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            '₹4,20,000',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF047857),
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            '₹1,80,000',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF2563EB),
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            '₹45,60,000',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF7C3AED),
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            '₹51,60,000',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            '₹8,10,000',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFFD97706),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -3134,13 +4127,27 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
   ) {
     return DataRow(
       cells: [
-        DataCell(Text(sl, style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7280)))),
-        DataCell(Text(head, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12))),
-        DataCell(Text(total, style: const TextStyle(fontWeight: FontWeight.bold))),
+        DataCell(
+          Text(
+            sl,
+            style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7280)),
+          ),
+        ),
+        DataCell(
+          Text(
+            head,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+          ),
+        ),
+        DataCell(
+          Text(total, style: const TextStyle(fontWeight: FontWeight.bold)),
+        ),
         DataCell(Text(exempt)),
         DataCell(Text(composition)),
         DataCell(Text(otherReg)),
-        DataCell(Text(totalReg, style: const TextStyle(fontWeight: FontWeight.w600))),
+        DataCell(
+          Text(totalReg, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ),
         DataCell(Text(nonReg)),
       ],
     );
@@ -3173,16 +4180,25 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             color: const Color(0xFFFEF3C7),
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: const Icon(LucideIcons.clock, color: Color(0xFFD97706), size: 18),
+                          child: const Icon(
+                            LucideIcons.clock,
+                            color: Color(0xFFD97706),
+                            size: 18,
+                          ),
                         ),
                         const SizedBox(width: 10),
                         Flexible(
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFEF3C7),
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFFDE68A)),
+                              border: Border.all(
+                                color: const Color(0xFFFDE68A),
+                              ),
                             ),
                             child: const Text(
                               '[ 5 Days Remaining ]',
@@ -3209,7 +4225,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     const SizedBox(height: 3),
                     const Text(
                       'Payment must be settled within the statutory limit to avoid non-deductible tax disallowance under Section 43B(h).',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF92400E)),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF92400E),
+                      ),
                     ),
                   ],
                 )
@@ -3221,7 +4240,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         color: const Color(0xFFFEF3C7),
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Icon(LucideIcons.clock, color: Color(0xFFD97706), size: 18),
+                      child: const Icon(
+                        LucideIcons.clock,
+                        color: Color(0xFFD97706),
+                        size: 18,
+                      ),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -3239,13 +4262,19 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           SizedBox(height: 3),
                           Text(
                             'Payment must be settled within the statutory limit to avoid non-deductible tax disallowance under Section 43B(h).',
-                            style: TextStyle(fontSize: 11.5, color: Color(0xFF92400E)),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF92400E),
+                            ),
                           ),
                         ],
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFEF3C7),
                         borderRadius: BorderRadius.circular(6),
@@ -3276,7 +4305,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 child: (!isMacOS && isMobile)
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3293,7 +4325,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           const SizedBox(height: 2),
                           const Text(
                             'Statutory Rule: Default 15 days without agreement / Maximum 45 days with written agreement.',
-                            style: TextStyle(fontSize: 11, color: Color(0xFF6B7280)),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF6B7280),
+                            ),
                           ),
                           const SizedBox(height: 12),
                           SizedBox(
@@ -3302,20 +4337,35 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                               onPressed: () {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
-                                    content: Text('Exporting Section 43B(h) Disallowance Schedule...'),
+                                    content: Text(
+                                      'Exporting Section 43B(h) Disallowance Schedule...',
+                                    ),
                                     backgroundColor: Color(0xFFD97706),
                                   ),
                                 );
                               },
-                              icon: const Icon(LucideIcons.downloadCloud, size: 14, color: Colors.white),
+                              icon: const Icon(
+                                LucideIcons.downloadCloud,
+                                size: 14,
+                                color: Colors.white,
+                              ),
                               label: const Text(
                                 'Export Section 43B(h) Disallowance Schedule',
-                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
                               ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFFD97706),
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
                                 elevation: 0,
                               ),
                             ),
@@ -3341,7 +4391,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                 SizedBox(height: 2),
                                 Text(
                                   'Statutory Rule: Default 15 days without agreement / Maximum 45 days with written agreement.',
-                                  style: TextStyle(fontSize: 11, color: Color(0xFF6B7280)),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Color(0xFF6B7280),
+                                  ),
                                 ),
                               ],
                             ),
@@ -3351,20 +4404,35 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             onPressed: () {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('Exporting Section 43B(h) Disallowance Schedule...'),
+                                  content: Text(
+                                    'Exporting Section 43B(h) Disallowance Schedule...',
+                                  ),
                                   backgroundColor: Color(0xFFD97706),
                                 ),
                               );
                             },
-                            icon: const Icon(LucideIcons.downloadCloud, size: 14, color: Colors.white),
+                            icon: const Icon(
+                              LucideIcons.downloadCloud,
+                              size: 14,
+                              color: Colors.white,
+                            ),
                             label: const Text(
                               'Export Section 43B(h) Disallowance Schedule',
-                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
                             ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFFD97706),
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                               elevation: 0,
                             ),
                           ),
@@ -3377,13 +4445,18 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 child: DataTable(
                   dataRowMinHeight: 56,
                   dataRowMaxHeight: double.infinity,
-                  headingRowColor: WidgetStateProperty.all(const Color(0xFFF9FAFB)),
+                  headingRowColor: WidgetStateProperty.all(
+                    const Color(0xFFF9FAFB),
+                  ),
                   headingTextStyle: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF4B5563),
                   ),
-                  dataTextStyle: const TextStyle(fontSize: 12, color: Color(0xFF1F2937)),
+                  dataTextStyle: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF1F2937),
+                  ),
                   horizontalMargin: 16,
                   columnSpacing: 22,
                   columns: const [
@@ -3402,75 +4475,250 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     // Row 1: Precision Tools Pvt Ltd
                     DataRow(
                       cells: [
-                        const DataCell(Text('Precision Tools Pvt Ltd', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+                        const DataCell(
+                          Text(
+                            'Precision Tools Pvt Ltd',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
                         DataCell(_buildMsmeCategoryBadge('Micro')),
-                        const DataCell(Text('UDYAM-MH-03-\n0044912', style: TextStyle(fontSize: 11))),
-                        const DataCell(Text('INV-2026-PT-\n881\n2026-08-01', style: TextStyle(fontSize: 11))),
+                        const DataCell(
+                          Text(
+                            'UDYAM-MH-03-\n0044912',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            'INV-2026-PT-\n881\n2026-08-01',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                        ),
                         const DataCell(Text('₹3,45,000')),
-                        const DataCell(Text('₹3,45,000', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const DataCell(
+                          Text(
+                            '₹3,45,000',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                         const DataCell(Text('45 Days')),
-                        const DataCell(Text('40', style: TextStyle(fontWeight: FontWeight.bold))),
-                        const DataCell(Text('5d', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFD97706)))),
+                        const DataCell(
+                          Text(
+                            '40',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '5d',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFFD97706),
+                            ),
+                          ),
+                        ),
                         DataCell(_buildMsmeRiskBadge('CRITICAL_DUE')),
                       ],
                     ),
                     // Row 2: Apex Micro Stampings
                     DataRow(
                       cells: [
-                        const DataCell(Text('Apex Micro Stampings', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+                        const DataCell(
+                          Text(
+                            'Apex Micro Stampings',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
                         DataCell(_buildMsmeCategoryBadge('Micro')),
-                        const DataCell(Text('UDYAM-TN-02-\n0019283', style: TextStyle(fontSize: 11))),
-                        const DataCell(Text('AMS-9022\n2026-07-15', style: TextStyle(fontSize: 11))),
+                        const DataCell(
+                          Text(
+                            'UDYAM-TN-02-\n0019283',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            'AMS-9022\n2026-07-15',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                        ),
                         const DataCell(Text('₹1,88,000')),
-                        const DataCell(Text('₹1,88,000', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const DataCell(
+                          Text(
+                            '₹1,88,000',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                         const DataCell(Text('45 Days')),
-                        const DataCell(Text('57', style: TextStyle(fontWeight: FontWeight.bold))),
-                        const DataCell(Text('-12d\n(Overdue)', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFDC2626), fontSize: 11))),
+                        const DataCell(
+                          Text(
+                            '57',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '-12d\n(Overdue)',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFFDC2626),
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
                         DataCell(_buildMsmeRiskBadge('DISALLOWED_43BH')),
                       ],
                     ),
                     // Row 3: Kaveri Paper Converters
                     DataRow(
                       cells: [
-                        const DataCell(Text('Kaveri Paper Converters', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+                        const DataCell(
+                          Text(
+                            'Kaveri Paper Converters',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
                         DataCell(_buildMsmeCategoryBadge('Small')),
-                        const DataCell(Text('UDYAM-KR-08-\n0051142', style: TextStyle(fontSize: 11))),
-                        const DataCell(Text('KPC-1140\n2026-08-28', style: TextStyle(fontSize: 11))),
+                        const DataCell(
+                          Text(
+                            'UDYAM-KR-08-\n0051142',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            'KPC-1140\n2026-08-28',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                        ),
                         const DataCell(Text('₹5,20,000')),
-                        const DataCell(Text('₹5,20,000', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const DataCell(
+                          Text(
+                            '₹5,20,000',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                         const DataCell(Text('15 Days')),
-                        const DataCell(Text('13', style: TextStyle(fontWeight: FontWeight.bold))),
-                        const DataCell(Text('2d', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFD97706)))),
+                        const DataCell(
+                          Text(
+                            '13',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '2d',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFFD97706),
+                            ),
+                          ),
+                        ),
                         DataCell(_buildMsmeRiskBadge('CRITICAL_DUE')),
                       ],
                     ),
                     // Row 4: Supreme Electro-Tech Controls
                     DataRow(
                       cells: [
-                        const DataCell(Text('Supreme Electro-Tech\nControls', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+                        const DataCell(
+                          Text(
+                            'Supreme Electro-Tech\nControls',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
                         DataCell(_buildMsmeCategoryBadge('Small')),
-                        const DataCell(Text('UDYAM-GJ-01-\n0078129', style: TextStyle(fontSize: 11))),
-                        const DataCell(Text('SETC-4091\n2026-08-20', style: TextStyle(fontSize: 11))),
+                        const DataCell(
+                          Text(
+                            'UDYAM-GJ-01-\n0078129',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            'SETC-4091\n2026-08-20',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                        ),
                         const DataCell(Text('₹2,90,000')),
-                        const DataCell(Text('₹0', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const DataCell(
+                          Text(
+                            '₹0',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                         const DataCell(Text('45 Days')),
-                        const DataCell(Text('21', style: TextStyle(fontWeight: FontWeight.bold))),
-                        const DataCell(Text('24d', style: TextStyle(fontWeight: FontWeight.w600))),
+                        const DataCell(
+                          Text(
+                            '21',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '24d',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
                         DataCell(_buildMsmeRiskBadge('COMPLIANT')),
                       ],
                     ),
                     // Row 5: Shilpa Industrial Fasteners
                     DataRow(
                       cells: [
-                        const DataCell(Text('Shilpa Industrial\nFasteners', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+                        const DataCell(
+                          Text(
+                            'Shilpa Industrial\nFasteners',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
                         DataCell(_buildMsmeCategoryBadge('Micro')),
-                        const DataCell(Text('UDYAM-DL-05-\n0033190', style: TextStyle(fontSize: 11))),
-                        const DataCell(Text('SIF-6712\n2026-09-01', style: TextStyle(fontSize: 11))),
+                        const DataCell(
+                          Text(
+                            'UDYAM-DL-05-\n0033190',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            'SIF-6712\n2026-09-01',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                        ),
                         const DataCell(Text('₹1,42,000')),
-                        const DataCell(Text('₹1,42,000', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const DataCell(
+                          Text(
+                            '₹1,42,000',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
                         const DataCell(Text('45 Days')),
-                        const DataCell(Text('9', style: TextStyle(fontWeight: FontWeight.bold))),
-                        const DataCell(Text('36d', style: TextStyle(fontWeight: FontWeight.w600))),
+                        const DataCell(
+                          Text(
+                            '9',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const DataCell(
+                          Text(
+                            '36d',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
                         DataCell(_buildMsmeRiskBadge('COMPLIANT')),
                       ],
                     ),
@@ -3491,7 +4739,9 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
       decoration: BoxDecoration(
         color: isMicro ? const Color(0xFFEFF6FF) : const Color(0xFFEEF2FF),
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: isMicro ? const Color(0xFFBFDBFE) : const Color(0xFFC7D2FE)),
+        border: Border.all(
+          color: isMicro ? const Color(0xFFBFDBFE) : const Color(0xFFC7D2FE),
+        ),
       ),
       child: Text(
         cat,
@@ -3532,7 +4782,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
       ),
       child: Text(
         status,
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: text),
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+          color: text,
+        ),
       ),
     );
   }
@@ -3582,7 +4836,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFFF1F2),
                             borderRadius: BorderRadius.circular(6),
@@ -3591,7 +4848,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: const [
-                              Icon(LucideIcons.alertTriangle, size: 13, color: Color(0xFFE11D48)),
+                              Icon(
+                                LucideIcons.alertTriangle,
+                                size: 13,
+                                color: Color(0xFFE11D48),
+                              ),
                               SizedBox(width: 5),
                               Flexible(
                                 child: Text(
@@ -3614,21 +4875,36 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             onPressed: () {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('Exporting Form 3CD Clause 20(b) Format...'),
+                                  content: Text(
+                                    'Exporting Form 3CD Clause 20(b) Format...',
+                                  ),
                                   backgroundColor: Color(0xFF0F172A),
                                 ),
                               );
                             },
-                            icon: const Icon(LucideIcons.downloadCloud, size: 14, color: Colors.white),
+                            icon: const Icon(
+                              LucideIcons.downloadCloud,
+                              size: 14,
+                              color: Colors.white,
+                            ),
                             label: const Text(
                               'Export Form 3CD Clause 20(b) Format',
-                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
                               overflow: TextOverflow.ellipsis,
                             ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF0F172A),
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                               elevation: 0,
                             ),
                           ),
@@ -3661,7 +4937,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           SizedBox(height: 4),
                           Text(
                             'Strict 15th-of-next-month statutory clock for EPF and ESIC contributions under Section 36(1)(va) and Section 43B.',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF6B7280),
+                            ),
                           ),
                         ],
                       ),
@@ -3673,7 +4952,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFFF1F2),
                             borderRadius: BorderRadius.circular(6),
@@ -3682,7 +4964,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: const [
-                              Icon(LucideIcons.alertTriangle, size: 13, color: Color(0xFFE11D48)),
+                              Icon(
+                                LucideIcons.alertTriangle,
+                                size: 13,
+                                color: Color(0xFFE11D48),
+                              ),
                               SizedBox(width: 5),
                               Text(
                                 'Late Deposit Observed',
@@ -3699,20 +4985,35 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           onPressed: () {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Exporting Form 3CD Clause 20(b) Format...'),
+                                content: Text(
+                                  'Exporting Form 3CD Clause 20(b) Format...',
+                                ),
                                 backgroundColor: Color(0xFF0F172A),
                               ),
                             );
                           },
-                          icon: const Icon(LucideIcons.downloadCloud, size: 14, color: Colors.white),
+                          icon: const Icon(
+                            LucideIcons.downloadCloud,
+                            size: 14,
+                            color: Colors.white,
+                          ),
                           label: const Text(
                             'Export Form 3CD Clause 20(b) Format',
-                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF0F172A),
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                             elevation: 0,
                           ),
                         ),
@@ -3734,7 +5035,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           ),
           child: Row(
             children: [
-              const Icon(LucideIcons.shieldAlert, color: Color(0xFFE11D48), size: 18),
+              const Icon(
+                LucideIcons.shieldAlert,
+                color: Color(0xFFE11D48),
+                size: 18,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text.rich(
@@ -3749,8 +5054,12 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         ),
                       ),
                       TextSpan(
-                        text: 'Total employee PF/ESI contributions delayed past the 15th statutory due date cannot be claimed: ',
-                        style: TextStyle(fontSize: 11.5, color: Color(0xFFBE123C)),
+                        text:
+                            'Total employee PF/ESI contributions delayed past the 15th statutory due date cannot be claimed: ',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: Color(0xFFBE123C),
+                        ),
                       ),
                       TextSpan(
                         text: '₹31,800',
@@ -3762,7 +5071,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                       ),
                       TextSpan(
                         text: ' (SC Judgment in ',
-                        style: TextStyle(fontSize: 11.5, color: Color(0xFFBE123C)),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: Color(0xFFBE123C),
+                        ),
                       ),
                       TextSpan(
                         text: 'Checkmate Services P. Ltd.',
@@ -3774,7 +5086,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                       ),
                       TextSpan(
                         text: ').',
-                        style: TextStyle(fontSize: 11.5, color: Color(0xFFBE123C)),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: Color(0xFFBE123C),
+                        ),
                       ),
                     ],
                   ),
@@ -3796,7 +5111,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 child: (!isMacOS && isMobile)
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3848,13 +5166,18 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 child: DataTable(
                   dataRowMinHeight: 60,
                   dataRowMaxHeight: double.infinity,
-                  headingRowColor: WidgetStateProperty.all(const Color(0xFFF9FAFB)),
+                  headingRowColor: WidgetStateProperty.all(
+                    const Color(0xFFF9FAFB),
+                  ),
                   headingTextStyle: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF4B5563),
                   ),
-                  dataTextStyle: const TextStyle(fontSize: 12, color: Color(0xFF1F2937)),
+                  dataTextStyle: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF1F2937),
+                  ),
                   horizontalMargin: 16,
                   columnSpacing: 24,
                   columns: const [
@@ -3985,52 +5308,88 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
   }) {
     return DataRow(
       cells: [
-        DataCell(Text(month, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5))),
+        DataCell(
+          Text(
+            month,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5),
+          ),
+        ),
         DataCell(
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: isEpf ? const Color(0xFFEFF6FF) : const Color(0xFFECFDF5),
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: isEpf ? const Color(0xFFDBEAFE) : const Color(0xFFA7F3D0)),
+              border: Border.all(
+                color: isEpf
+                    ? const Color(0xFFDBEAFE)
+                    : const Color(0xFFA7F3D0),
+              ),
             ),
             child: Text(
               fundName,
               style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.bold,
-                color: isEpf ? const Color(0xFF2563EB) : const Color(0xFF047857),
+                color: isEpf
+                    ? const Color(0xFF2563EB)
+                    : const Color(0xFF047857),
               ),
             ),
           ),
         ),
         DataCell(Text(empContr)),
         DataCell(Text(emprShare)),
-        DataCell(Text(dueDate, style: const TextStyle(fontWeight: FontWeight.bold))),
+        DataCell(
+          Text(dueDate, style: const TextStyle(fontWeight: FontWeight.bold)),
+        ),
         DataCell(Text(actualDate)),
         DataCell(Text(ref, style: const TextStyle(fontSize: 11.5))),
         DataCell(
           isDelay
               ? Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFEE2E2),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
                     delay,
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFBE123C)),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFBE123C),
+                    ),
                   ),
                 )
               : Text(
                   delay,
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF047857), fontSize: 11.5),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF047857),
+                    fontSize: 11.5,
+                  ),
                 ),
         ),
         DataCell(
           isDisallowed
-              ? Text(disallowed, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFBE123C)))
-              : Text(disallowed, style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 11.5)),
+              ? Text(
+                  disallowed,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFFBE123C),
+                  ),
+                )
+              : Text(
+                  disallowed,
+                  style: const TextStyle(
+                    color: Color(0xFF9CA3AF),
+                    fontSize: 11.5,
+                  ),
+                ),
         ),
       ],
     );
@@ -4041,15 +5400,18 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
     // Module 1: Corporate Governance, Appointment & Pre-Audit Controls
     _StatutoryAuditModule(
       title: 'Module 1: Corporate Governance, Appointment & Pre-Audit Controls',
-      description: 'Focuses on statutory auditor onboarding, legal tenure validity, rotation rules, and firm-level quality controls before audit field execution begins.',
+      description:
+          'Focuses on statutory auditor onboarding, legal tenure validity, rotation rules, and firm-level quality controls before audit field execution begins.',
       subTracks: [
         _StatutoryAuditSubTrack(
           subTrack: '1. Statutory Appointment & Tenure Registry',
           section: 'Section 139(1), Section 139(2)',
-          mandatoryRules: 'Rule 3 & Rule 4 of Companies (Audit & Auditors) Rules, 2014',
+          mandatoryRules:
+              'Rule 3 & Rule 4 of Companies (Audit & Auditors) Rules, 2014',
           caroClause: 'Sec 143(3)(a) (Proper appointment & books)',
           deliverable: 'Form ADT-1',
-          objective: 'Validating Board/AGM resolutions, 5-year tenure limits, mandatory CA firm rotation (5/10-year caps), and ROC filing timelines.',
+          objective:
+              'Validating Board/AGM resolutions, 5-year tenure limits, mandatory CA firm rotation (5/10-year caps), and ROC filing timelines.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '2. Auditor Independence & Quality Review',
@@ -4057,7 +5419,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           mandatoryRules: 'ICAI SQC 1; ICAI Code of Ethics (Revised 2020)',
           caroClause: 'Sec 141(3) Disqualification Review',
           deliverable: 'Form ADT-1 (Eligibility Certificate)',
-          objective: 'Ensuring no financial interest, indebtedness (> ₹5L), or relative relationships disqualify the signing auditor under Section 141.',
+          objective:
+              'Ensuring no financial interest, indebtedness (> ₹5L), or relative relationships disqualify the signing auditor under Section 141.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '3. Non-Audit Services Disallowance Audit',
@@ -4065,23 +5428,28 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           mandatoryRules: 'Code of Ethics Part-1; NFRA Disciplinary Guidelines',
           caroClause: 'Sec 143(3) Statutory Disclosures',
           deliverable: 'Section 144 Independence Attestation Memo',
-          objective: 'Certifying that the CA firm renders no prohibited services (bookkeeping, internal audit, investment banking, or outsourced financial services) to the client or its holding/subsidiary entities.',
+          objective:
+              'Certifying that the CA firm renders no prohibited services (bookkeeping, internal audit, investment banking, or outsourced financial services) to the client or its holding/subsidiary entities.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '4. Predecessor Auditor Resignation Review',
           section: 'Section 140(2), Section 140(3)',
-          mandatoryRules: 'Rule 8 of Companies (Audit & Auditors) Rules, 2014; SA 300',
+          mandatoryRules:
+              'Rule 8 of Companies (Audit & Auditors) Rules, 2014; SA 300',
           caroClause: 'CARO 2020 Clause 3(xviii)',
           deliverable: 'Form ADT-3 Review Dossier',
-          objective: 'Inspecting reasons, reservations, or disputes stated by the outgoing predecessor auditor in their resignation filing before accepting engagement.',
+          objective:
+              'Inspecting reasons, reservations, or disputes stated by the outgoing predecessor auditor in their resignation filing before accepting engagement.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '5. Statutory Engagement Contracting',
           section: 'Section 139',
-          mandatoryRules: 'ICAI SA 210 (Agreeing the Terms of Audit Engagements)',
+          mandatoryRules:
+              'ICAI SA 210 (Agreeing the Terms of Audit Engagements)',
           caroClause: 'Standard Audit Framework Acceptance',
           deliverable: 'Signed ICAI SA 210 Engagement Letter',
-          objective: 'Formalizing the audit scope, objective, management responsibilities, applicable financial reporting framework, and audit fee structure.',
+          objective:
+              'Formalizing the audit scope, objective, management responsibilities, applicable financial reporting framework, and audit fee structure.',
         ),
       ],
     ),
@@ -4089,47 +5457,59 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
     // Module 2: Substantive Asset Verification & Title Due Diligence
     _StatutoryAuditModule(
       title: 'Module 2: Substantive Asset Verification & Title Due Diligence',
-      description: 'Focuses on physical and documentary verification of the balance sheet’s non-current and working assets, title holdings, and regulatory prohibitions.',
+      description:
+          'Focuses on physical and documentary verification of the balance sheet’s non-current and working assets, title holdings, and regulatory prohibitions.',
       subTracks: [
         _StatutoryAuditSubTrack(
           subTrack: '1. Property, Plant & Immovable Assets Registry',
           section: 'Section 143(1)(a)',
-          mandatoryRules: 'Rule 3 of Companies (Accounts) Rules, 2014; Ind AS 16 / AS 10',
+          mandatoryRules:
+              'Rule 3 of Companies (Accounts) Rules, 2014; Ind AS 16 / AS 10',
           caroClause: 'CARO 2020 Clause 3(i)(a), 3(i)(b), 3(i)(c)',
           deliverable: 'Schedule III PPE & Intangible Assets Schedule',
-          objective: 'Auditing the Fixed Asset Register (FAR), physical count cycles, quantitative reconciliation, and confirming title deeds of all immovable properties stand strictly in the company’s legal name.',
+          objective:
+              'Auditing the Fixed Asset Register (FAR), physical count cycles, quantitative reconciliation, and confirming title deeds of all immovable properties stand strictly in the company’s legal name.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '2. Benami Property & Regulatory Proceedings',
           section: 'Prohibition of Benami Property Transactions Act, 1988',
-          mandatoryRules: 'Section 2(8), Section 2(9)(D) of Benami Act; ICAI Guidance Note',
+          mandatoryRules:
+              'Section 2(8), Section 2(9)(D) of Benami Act; ICAI Guidance Note',
           caroClause: 'CARO 2020 Clause 3(i)(d)',
           deliverable: 'Benami Proceeding Disclosure Statement',
-          objective: 'Verifying court proceedings or notices initiated against the company for holding Benami properties, confirming appropriate disclosure or liability provision in accounts.',
+          objective:
+              'Verifying court proceedings or notices initiated against the company for holding Benami properties, confirming appropriate disclosure or liability provision in accounts.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '3. Inventory Physical Count & Discrepancies',
           section: 'Section 143(1)',
-          mandatoryRules: 'ICAI SA 501 (Audit Evidence - Specific Considerations for Inventory)',
+          mandatoryRules:
+              'ICAI SA 501 (Audit Evidence - Specific Considerations for Inventory)',
           caroClause: 'CARO 2020 Clause 3(ii)(a)',
           deliverable: 'Physical Stock Verification Sheet (SA 501)',
-          objective: 'Assessing physical inventory verification procedures conducted by management and reporting material discrepancies exceeding 10% or more in aggregate for each class of stock.',
+          objective:
+              'Assessing physical inventory verification procedures conducted by management and reporting material discrepancies exceeding 10% or more in aggregate for each class of stock.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '4. Bank Stock & Book Debt Reconciliations',
           section: 'Section 179, Section 180(1)(c)',
-          mandatoryRules: 'RBI Master Directions on Working Capital; ICAI Guidance on Credit Facilities',
+          mandatoryRules:
+              'RBI Master Directions on Working Capital; ICAI Guidance on Credit Facilities',
           caroClause: 'CARO 2020 Clause 3(ii)(b)',
           deliverable: 'Quarterly Stock vs Bank Return Variance Schedule',
-          objective: 'Auditing quarterly stock and book-debt statements submitted to banks for sanctioned working-capital limits (> ₹5 Cr) against accounting ledgers, reporting all differences.',
+          objective:
+              'Auditing quarterly stock and book-debt statements submitted to banks for sanctioned working-capital limits (> ₹5 Cr) against accounting ledgers, reporting all differences.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '5. Capital Work-in-Progress (CWIP) & Impairment',
           section: 'Section 143(3)',
-          mandatoryRules: 'Schedule III (Division I & II); Ind AS 36 / AS 28 (Impairment)',
+          mandatoryRules:
+              'Schedule III (Division I & II); Ind AS 36 / AS 28 (Impairment)',
           caroClause: 'CARO 2020 Clause 3(i)(e)',
-          deliverable: 'CWIP / Intangible Aging Schedule (<1, 1-2, 2-3, >3 yrs)',
-          objective: 'Scrutinizing suspended capital projects, cost overruns against original approved budgets, completion timelines, and testing for asset impairment losses.',
+          deliverable:
+              'CWIP / Intangible Aging Schedule (<1, 1-2, 2-3, >3 yrs)',
+          objective:
+              'Scrutinizing suspended capital projects, cost overruns against original approved budgets, completion timelines, and testing for asset impairment losses.',
         ),
       ],
     ),
@@ -4137,47 +5517,58 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
     // Module 3: Corporate Liabilities, Solvency & Liquidity Assurance
     _StatutoryAuditModule(
       title: 'Module 3: Corporate Liabilities, Solvency & Liquidity Assurance',
-      description: 'Focuses on verifying third-party debt covenants, public deposits, financial solvency risks, and statutory remittances.',
+      description:
+          'Focuses on verifying third-party debt covenants, public deposits, financial solvency risks, and statutory remittances.',
       subTracks: [
         _StatutoryAuditSubTrack(
           subTrack: '1. Public Deposit & Unsecured Loan Controls',
           section: 'Sections 73, 74, 75, 76',
-          mandatoryRules: 'Companies (Acceptance of Deposits) Rules, 2014; RBI Act NBFC Rules',
+          mandatoryRules:
+              'Companies (Acceptance of Deposits) Rules, 2014; RBI Act NBFC Rules',
           caroClause: 'CARO 2020 Clause 3(v)',
           deliverable: 'Form DPT-3 Audit Review Copy',
-          objective: 'Verifying compliance with credit-rating mandates, deposit repayment reserves, and confirming deemed deposits from directors/shareholders follow statutory limits.',
+          objective:
+              'Verifying compliance with credit-rating mandates, deposit repayment reserves, and confirming deemed deposits from directors/shareholders follow statutory limits.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '2. Debt Repayment Defaults & Wilful Defaulter Scrutiny',
           section: 'Section 143(1)',
-          mandatoryRules: 'RBI Master Circular on Wilful Defaulters; Companies Act Sec 180',
+          mandatoryRules:
+              'RBI Master Circular on Wilful Defaulters; Companies Act Sec 180',
           caroClause: 'CARO 2020 Clause 3(ix)(a), 3(ix)(b)',
           deliverable: 'Lender-Wise Default & Restructuring Table',
-          objective: 'Auditing defaults in repayment of principal and interest to banks, financial institutions, or debenture holders, and verifying if the company was declared a Wilful Defaulter.',
+          objective:
+              'Auditing defaults in repayment of principal and interest to banks, financial institutions, or debenture holders, and verifying if the company was declared a Wilful Defaulter.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '3. Fund Diversion & Short-Term Loan Utilization',
           section: 'Section 143(1)(a)',
-          mandatoryRules: 'ICAI Guidance Note on Audit of Borrowings; RBI End-Use Guidelines',
+          mandatoryRules:
+              'ICAI Guidance Note on Audit of Borrowings; RBI End-Use Guidelines',
           caroClause: 'CARO 2020 Clause 3(ix)(c), 3(ix)(d), 3(ix)(e)',
           deliverable: 'End-Use of Borrowings Verification Report',
-          objective: 'Proving term loans were utilized solely for sanctioned purposes and verifying that short-term loans were not funneled into long-term capital investments or subsidiary financing.',
+          objective:
+              'Proving term loans were utilized solely for sanctioned purposes and verifying that short-term loans were not funneled into long-term capital investments or subsidiary financing.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '4. Undisputed & Litigated Statutory Dues',
           section: 'Section 143(3)',
-          mandatoryRules: "Employees' PF Act, ESI Act, CGST Act, Income Tax Act",
+          mandatoryRules:
+              "Employees' PF Act, ESI Act, CGST Act, Income Tax Act",
           caroClause: 'CARO 2020 Clause 3(vii)(a), 3(vii)(b)',
           deliverable: 'Statutory Dues Outstanding (>6 Months) Schedule',
-          objective: 'Compiling undisputed statutory liabilities unpaid for more than 6 months from due date, along with disputed statutory demands pending before appellate authorities (CIT(A), ITAT, High Court).',
+          objective:
+              'Compiling undisputed statutory liabilities unpaid for more than 6 months from due date, along with disputed statutory demands pending before appellate authorities (CIT(A), ITAT, High Court).',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '5. Going Concern & 12-Month Solvency Assessment',
           section: 'Section 134(5)',
-          mandatoryRules: 'ICAI SA 570 (Revised) Going Concern; Schedule III Financial Ratios',
+          mandatoryRules:
+              'ICAI SA 570 (Revised) Going Concern; Schedule III Financial Ratios',
           caroClause: 'CARO 2020 Clause 3(xix)',
           deliverable: '12-Month Solvency Assessment Memo (SA 570)',
-          objective: 'Evaluating financial ratios (Current, Debt-Equity, Debt Service Coverage), asset-liability realization schedules, and board plans to confirm operational capability for the next 12 months.',
+          objective:
+              'Evaluating financial ratios (Current, Debt-Equity, Debt Service Coverage), asset-liability realization schedules, and board plans to confirm operational capability for the next 12 months.',
         ),
       ],
     ),
@@ -4185,47 +5576,58 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
     // Module 4: Related Parties, Corporate Capital & Statutory Fraud
     _StatutoryAuditModule(
       title: 'Module 4: Related Parties, Corporate Capital & Statutory Fraud',
-      description: 'Focuses on detecting capital misallocations, director loans, undisclosed income, preferential issues, and white-collar fraud investigations.',
+      description:
+          'Focuses on detecting capital misallocations, director loans, undisclosed income, preferential issues, and white-collar fraud investigations.',
       subTracks: [
         _StatutoryAuditSubTrack(
           subTrack: '1. Preferential Issue & Private Placement Scrutiny',
           section: 'Section 42, Section 62',
-          mandatoryRules: 'Companies (Prospectus & Allotment of Securities) Rules, 2014',
+          mandatoryRules:
+              'Companies (Prospectus & Allotment of Securities) Rules, 2014',
           caroClause: 'CARO 2020 Clause 3(x)(a), 3(x)(b)',
           deliverable: 'Form PAS-3 / PAS-4 Compliance Review Memo',
-          objective: 'Confirming equity/convertible funds raised via private placement complied with Section 42/62 rules and proceeds were used strictly for stated prospectus objectives.',
+          objective:
+              'Confirming equity/convertible funds raised via private placement complied with Section 42/62 rules and proceeds were used strictly for stated prospectus objectives.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '2. Director Loans & Cross-Entity Investments',
           section: 'Section 185, Section 186',
-          mandatoryRules: 'Companies (Meetings of Board & its Powers) Rules, 2014',
+          mandatoryRules:
+              'Companies (Meetings of Board & its Powers) Rules, 2014',
           caroClause: 'CARO 2020 Clause 3(iv), Clause 3(iii)',
           deliverable: 'Sec 185 / 186 Loan & Guarantee Register (Form MBP-2)',
-          objective: 'Auditing director loans, inter-corporate deposits, guarantees, and securities to ensure they fall within the 60% paid-up capital or 100% free reserves ceiling limits.',
+          objective:
+              'Auditing director loans, inter-corporate deposits, guarantees, and securities to ensure they fall within the 60% paid-up capital or 100% free reserves ceiling limits.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '3. Related Party Contract Approvals',
           section: 'Section 177, Section 188',
-          mandatoryRules: 'Rule 15 of Companies (Meetings of Board) Rules; Ind AS 24 / AS 18',
+          mandatoryRules:
+              'Rule 15 of Companies (Meetings of Board) Rules; Ind AS 24 / AS 18',
           caroClause: 'CARO 2020 Clause 3(xiii)',
           deliverable: 'Form AOC-2 Compliance Verification Schedule',
-          objective: "Verifying Audit Committee omnibus approvals, Board/Shareholder resolutions, arm's length pricing evidence, and related-party disclosure completeness.",
+          objective:
+              "Verifying Audit Committee omnibus approvals, Board/Shareholder resolutions, arm's length pricing evidence, and related-party disclosure completeness.",
         ),
         _StatutoryAuditSubTrack(
           subTrack: '4. Undisclosed Income & Search Surrenders',
           section: 'Section 143(3)',
-          mandatoryRules: 'Income Tax Act, 1961 (Search u/s 132 / Survey u/s 133A)',
+          mandatoryRules:
+              'Income Tax Act, 1961 (Search u/s 132 / Survey u/s 133A)',
           caroClause: 'CARO 2020 Clause 3(viii)',
           deliverable: 'Tax Surrendered Income Reconciliation Note',
-          objective: 'Confirming that undisclosed or unrecorded income surrendered during income-tax search/survey assessments has been recorded in the books of accounts during the year.',
+          objective:
+              'Confirming that undisclosed or unrecorded income surrendered during income-tax search/survey assessments has been recorded in the books of accounts during the year.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '5. Statutory Fraud Detection & MCA Reporting',
           section: 'Section 143(12), Section 447',
-          mandatoryRules: 'Rule 13 of Companies (Audit & Auditors) Rules, 2014; ICAI SA 240',
+          mandatoryRules:
+              'Rule 13 of Companies (Audit & Auditors) Rules, 2014; ICAI SA 240',
           caroClause: 'CARO 2020 Clause 3(xi)(a), 3(xi)(b), 3(xi)(c)',
           deliverable: 'Form ADT-4 (Whistleblower & Fraud Dossier to MCA)',
-          objective: 'Investigating frauds by/on the company, evaluating whistleblower grievances, and executing mandatory reporting of frauds (≥ ₹1 Cr) to the Central Government within 60 days.',
+          objective:
+              'Investigating frauds by/on the company, evaluating whistleblower grievances, and executing mandatory reporting of frauds (≥ ₹1 Cr) to the Central Government within 60 days.',
         ),
       ],
     ),
@@ -4233,54 +5635,69 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
     // Module 5: Audit Opinion, Regulatory Closures & Archival
     _StatutoryAuditModule(
       title: 'Module 5: Audit Opinion, Regulatory Closures & Archival',
-      description: 'Focuses on final financial reporting, Internal Financial Controls (IFC) certification, CSR audit compliance, audit opinion formation, and tamper-proof archival.',
+      description:
+          'Focuses on final financial reporting, Internal Financial Controls (IFC) certification, CSR audit compliance, audit opinion formation, and tamper-proof archival.',
       subTracks: [
         _StatutoryAuditSubTrack(
           subTrack: '1. Internal Financial Controls over Reporting (ICFR)',
           section: 'Section 143(3)(i)',
-          mandatoryRules: 'ICAI Guidance Note on Audit of Internal Financial Controls',
+          mandatoryRules:
+              'ICAI Guidance Note on Audit of Internal Financial Controls',
           caroClause: "Annexure to Independent Auditor's Report (IFC Opinion)",
           deliverable: 'IFC Adequacy & Operating Effectiveness Report',
-          objective: 'Testing design and operational effectiveness of enterprise IT general controls, financial authorization workflows, and segregation of duties (SoD).',
+          objective:
+              'Testing design and operational effectiveness of enterprise IT general controls, financial authorization workflows, and segregation of duties (SoD).',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '2. Corporate Social Responsibility (CSR) Audit',
           section: 'Section 135',
-          mandatoryRules: 'Companies (CSR Policy) Rules, 2014; ICAI Technical Guidance Note',
+          mandatoryRules:
+              'Companies (CSR Policy) Rules, 2014; ICAI Technical Guidance Note',
           caroClause: 'CARO 2020 Clause 3(xx)(a), 3(xx)(b)',
           deliverable: 'Form CSR-1 / CSR-2 Working Paper Schedule',
-          objective: 'Verifying calculation of 2% average net profits under Section 198, tracking unspent ongoing project funds transferred to Section 135(6) accounts within 30 days.',
+          objective:
+              'Verifying calculation of 2% average net profits under Section 198, tracking unspent ongoing project funds transferred to Section 135(6) accounts within 30 days.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '3. Management Representations & Subsequent Events',
           section: 'Section 143(2)',
-          mandatoryRules: 'ICAI SA 580 (Written Representations); ICAI SA 560 (Subsequent Events)',
+          mandatoryRules:
+              'ICAI SA 580 (Written Representations); ICAI SA 560 (Subsequent Events)',
           caroClause: 'General Substantive Review Procedures',
           deliverable: 'Signed Management Representation Letter (MRL)',
-          objective: 'Obtaining written management attestations regarding full record disclosure, absence of unrecorded liabilities, and reviewing material financial events occurring after balance sheet date.',
+          objective:
+              'Obtaining written management attestations regarding full record disclosure, absence of unrecorded liabilities, and reviewing material financial events occurring after balance sheet date.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: "4. Independent Auditor's Report Formulation",
           section: 'Section 143(2), Section 143(3)',
-          mandatoryRules: 'ICAI SA 700 (Unmodified), SA 705 (Modifications), SA 706 (Emphasis of Matter)',
+          mandatoryRules:
+              'ICAI SA 700 (Unmodified), SA 705 (Modifications), SA 706 (Emphasis of Matter)',
           caroClause: 'Full Statutory Audit Sign-off',
           deliverable: 'Independent Auditor’s Report + Full CARO Annexure',
-          objective: 'Drafting the formal audit opinion (Unqualified, Qualified, Adverse, or Disclaimer of Opinion) covering True & Fair view, Rule 11 statutory clauses, and CARO disclosures.',
+          objective:
+              'Drafting the formal audit opinion (Unqualified, Qualified, Adverse, or Disclaimer of Opinion) covering True & Fair view, Rule 11 statutory clauses, and CARO disclosures.',
         ),
         _StatutoryAuditSubTrack(
           subTrack: '5. Digital Identity Attestation & 7-Year Lock',
           section: 'Section 128(5)',
-          mandatoryRules: 'Gazette No. 1-CA(7)/192/2019; ICAI Peer Review Board Rules',
+          mandatoryRules:
+              'Gazette No. 1-CA(7)/192/2019; ICAI Peer Review Board Rules',
           caroClause: 'ICAI Mandatory Document Tracking',
           deliverable: 'UDIN Registration Certificate + Sealed Archival Hash',
-          objective: 'Generating the mandatory 18-digit Unique Document Identification Number (UDIN) on the ICAI portal, locking the audit file, and enforcing the statutory 7-year retention rule under Section 128(5).',
+          objective:
+              'Generating the mandatory 18-digit Unique Document Identification Number (UDIN) on the ICAI portal, locking the audit file, and enforcing the statutory 7-year retention rule under Section 128(5).',
         ),
       ],
     ),
   ];
 
   // ─── STATUTORY FINANCIAL AUDIT MODULES (COMPANIES ACT 2013 & CARO 2020) ───
-  Widget _buildStatutoryAuditModuleView(_StatutoryAuditModule module, bool isMobile, int moduleIndex) {
+  Widget _buildStatutoryAuditModuleView(
+    _StatutoryAuditModule module,
+    bool isMobile,
+    int moduleIndex,
+  ) {
     final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
     final isCompact = !isMacOS && isMobile;
     return Column(
@@ -4338,10 +5755,15 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 children: [
                   // Table Header
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
                     decoration: const BoxDecoration(
                       color: Color(0xFFFFFFFF),
-                      border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+                      border: Border(
+                        bottom: BorderSide(color: Color(0xFFF1F5F9)),
+                      ),
                     ),
                     child: const Row(
                       children: [
@@ -4427,12 +5849,17 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     final isLast = index == module.subTracks.length - 1;
 
                     return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 15,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         border: isLast
                             ? null
-                            : const Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+                            : const Border(
+                                bottom: BorderSide(color: Color(0xFFF1F5F9)),
+                              ),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4506,11 +5933,16 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             child: Align(
                               alignment: Alignment.topLeft,
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFF0FDF4),
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                                  border: Border.all(
+                                    color: const Color(0xFFBBF7D0),
+                                  ),
                                 ),
                                 child: Text(
                                   item.deliverable,
@@ -4550,7 +5982,7 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: Colors.white,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
@@ -4581,16 +6013,26 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             },
                             icon: const Icon(LucideIcons.arrowLeft, size: 14),
                             label: Text(
-                              moduleIndex > 0 ? 'Prev: Mod $moduleIndex' : 'Prev: BRS Engine',
+                              moduleIndex > 0
+                                  ? 'Prev: Mod $moduleIndex'
+                                  : 'Prev: BRS Engine',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: const Color(0xFF334155),
                               side: const BorderSide(color: Color(0xFFCBD5E1)),
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 8,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                               backgroundColor: Colors.white,
                             ),
                           ),
@@ -4604,18 +6046,29 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                   _activeSubTab = 4 + moduleIndex + 1;
                                 });
                               },
-                              icon: const Icon(LucideIcons.arrowRight, size: 14),
+                              icon: const Icon(
+                                LucideIcons.arrowRight,
+                                size: 14,
+                              ),
                               label: Text(
                                 'Next: Mod ${moduleIndex + 2}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF2563EB),
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 8,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
                                 elevation: 0,
                               ),
                             ),
@@ -4624,16 +6077,25 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           Expanded(
                             child: Container(
                               alignment: Alignment.center,
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 8,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFDCFCE7),
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFF86EFAC)),
+                                border: Border.all(
+                                  color: const Color(0xFF86EFAC),
+                                ),
                               ),
                               child: const Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(LucideIcons.checkCheck, size: 13, color: Color(0xFF166534)),
+                                  Icon(
+                                    LucideIcons.checkCheck,
+                                    size: 13,
+                                    color: Color(0xFF166534),
+                                  ),
                                   SizedBox(width: 4),
                                   Flexible(
                                     child: Text(
@@ -4672,13 +6134,21 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         moduleIndex > 0
                             ? 'Previous: Module $moduleIndex'
                             : 'Previous: Direct Bank BRS',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF334155),
                         side: const BorderSide(color: Color(0xFFCBD5E1)),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                         backgroundColor: Colors.white,
                       ),
                     ),
@@ -4700,19 +6170,30 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         icon: const Icon(LucideIcons.arrowRight, size: 14),
                         label: Text(
                           'Next: Module ${moduleIndex + 2}',
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF2563EB),
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                           elevation: 0,
                         ),
                       )
                     else
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFDCFCE7),
                           borderRadius: BorderRadius.circular(8),
@@ -4721,7 +6202,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(LucideIcons.checkCheck, size: 14, color: Color(0xFF166534)),
+                            Icon(
+                              LucideIcons.checkCheck,
+                              size: 14,
+                              color: Color(0xFF166534),
+                            ),
                             SizedBox(width: 6),
                             Text(
                               'All 5 Modules Ready',
@@ -4745,8 +6230,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
   static const List<_TaxAuditModule> _taxAuditModules = [
     // Module 1: Applicability, Accounting Policies & Profit Adjustments
     _TaxAuditModule(
-      title: 'Module 1: Applicability, Accounting Policies & Profit Adjustments',
-      description: 'Audits tax thresholds, books of account eligibility, compliance with the Income Computation and Disclosure Standards (ICDS), and conversions of capital assets into stock.',
+      title:
+          'Module 1: Applicability, Accounting Policies & Profit Adjustments',
+      description:
+          'Audits tax thresholds, books of account eligibility, compliance with the Income Computation and Disclosure Standards (ICDS), and conversions of capital assets into stock.',
       subTracks: [
         _TaxAuditSubTrack(
           subTrack: '1. Thresholds & Presumptive Exclusions',
@@ -4754,7 +6241,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 6G(1)(a)/(b)',
           form3cdClause: 'Clauses 1 to 8, Clause 12',
           deliverable: 'Form 3CA / Form 3CB Audit Report',
-          objective: 'Verifying whether turnover exceeds ₹1 Cr (or ₹10 Cr if cash transactions \u2264 5%) and evaluating opt-outs from presumptive schemes.',
+          objective:
+              'Verifying whether turnover exceeds ₹1 Cr (or ₹10 Cr if cash transactions \u2264 5%) and evaluating opt-outs from presumptive schemes.',
         ),
         _TaxAuditSubTrack(
           subTrack: '2. Books of Accounts & Storage Location',
@@ -4762,7 +6250,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 6F',
           form3cdClause: 'Clause 11(a)-(c)',
           deliverable: 'Books of Account Examination Sheet',
-          objective: 'Auditing the list of books maintained (Cash Book, Journal, Ledgers), whether computer-generated or manual, and physical storage addresses.',
+          objective:
+              'Auditing the list of books maintained (Cash Book, Journal, Ledgers), whether computer-generated or manual, and physical storage addresses.',
         ),
         _TaxAuditSubTrack(
           subTrack: '3. Method of Accounting & ICDS Deviations',
@@ -4770,7 +6259,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 144; Notification No. S.O. 3079(E)',
           form3cdClause: 'Clause 13(a)-(f)',
           deliverable: 'ICDS I to X Reconciliation Schedule',
-          objective: 'Scrutinizing mercantile vs. cash methods, valuation adjustments for tax (inclusive of taxes under Sec 145A), and deviations from 10 ICDS standards.',
+          objective:
+              'Scrutinizing mercantile vs. cash methods, valuation adjustments for tax (inclusive of taxes under Sec 145A), and deviations from 10 ICDS standards.',
         ),
         _TaxAuditSubTrack(
           subTrack: '4. Stock Valuation & Inventory Deviations',
@@ -4778,7 +6268,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 115; ICDS II (Valuation of Inventories)',
           form3cdClause: 'Clause 14(a)-(b)',
           deliverable: 'Closing Stock Valuation Variance Matrix',
-          objective: 'Reporting methods used for valuing finished goods/raw materials and quantifying deviations from cost or net realizable value (NRV).',
+          objective:
+              'Reporting methods used for valuing finished goods/raw materials and quantifying deviations from cost or net realizable value (NRV).',
         ),
         _TaxAuditSubTrack(
           subTrack: '5. Capital Asset Conversion into Stock',
@@ -4786,7 +6277,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 8',
           form3cdClause: 'Clause 15',
           deliverable: 'Capital Conversion & Fair Value Schedule',
-          objective: 'Tracking fixed/capital assets converted into stock-in-trade, recording dates of acquisition, cost, and fair market value (FMV) on date of conversion.',
+          objective:
+              'Tracking fixed/capital assets converted into stock-in-trade, recording dates of acquisition, cost, and fair market value (FMV) on date of conversion.',
         ),
       ],
     ),
@@ -4794,7 +6286,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
     // Module 2: Statutory Business Disallowances & Cash Watchdogs
     _TaxAuditModule(
       title: 'Module 2: Statutory Business Disallowances & Cash Watchdogs',
-      description: 'Focuses on identifying illegal, non-business, or restricted expenses that must be added back to P&L to determine correct taxable business income.',
+      description:
+          'Focuses on identifying illegal, non-business, or restricted expenses that must be added back to P&L to determine correct taxable business income.',
       subTracks: [
         _TaxAuditSubTrack(
           subTrack: '1. Cash Expenditure Watchdog',
@@ -4802,7 +6295,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 6DD',
           form3cdClause: 'Clause 21(d)(A) & (B)',
           deliverable: 'Sec 40A(3) Disallowance Ledger',
-          objective: 'Aggregating payments exceeding ₹10,000/day (or ₹35,000 for transporters) made in cash and verifying genuine exemptions under Rule 6DD.',
+          objective:
+              'Aggregating payments exceeding ₹10,000/day (or ₹35,000 for transporters) made in cash and verifying genuine exemptions under Rule 6DD.',
         ),
         _TaxAuditSubTrack(
           subTrack: '2. Withholding Tax Non-Compliance Disallowance',
@@ -4810,7 +6304,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 30, Rule 31A',
           form3cdClause: 'Clause 21(b)',
           deliverable: '30% Expenditure Disallowance Statement',
-          objective: 'Flagging 30% disallowance on resident vendor payments and 100% on non-resident payments where TDS was not deducted or deposited late.',
+          objective:
+              'Flagging 30% disallowance on resident vendor payments and 100% on non-resident payments where TDS was not deducted or deposited late.',
         ),
         _TaxAuditSubTrack(
           subTrack: '3. Personal Expenses, Fines & Political Donations',
@@ -4818,7 +6313,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Explanation 1, 2, 3 to Sec 37(1)',
           form3cdClause: 'Clause 21(a)',
           deliverable: 'Non-Business & Penal Expenses Matrix',
-          objective: 'Adding back personal expenses, statutory fines/penalties for law violations, CSR expenditures, and corporate political advertisements.',
+          objective:
+              'Adding back personal expenses, statutory fines/penalties for law violations, CSR expenditures, and corporate political advertisements.',
         ),
         _TaxAuditSubTrack(
           subTrack: '4. Related Party Payments (Excessive / Unreasonable)',
@@ -4826,7 +6322,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: '—',
           form3cdClause: 'Clause 23',
           deliverable: 'Related Party Payment Scrutiny Note',
-          objective: 'Evaluating whether payments for goods/services made to directors, relatives, or substantial interest holders exceed prevailing open-market value.',
+          objective:
+              'Evaluating whether payments for goods/services made to directors, relatives, or substantial interest holders exceed prevailing open-market value.',
         ),
         _TaxAuditSubTrack(
           subTrack: '5. Deemed Income & Prior Period Items',
@@ -4834,15 +6331,18 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: '—',
           form3cdClause: 'Clause 24, Clause 27(b)',
           deliverable: 'Trading Liability Remission & Prior Item List',
-          objective: 'Auditing remission/cessation of expired creditor liabilities and listing debits/credits pertaining to previous financial years.',
+          objective:
+              'Auditing remission/cessation of expired creditor liabilities and listing debits/credits pertaining to previous financial years.',
         ),
       ],
     ),
 
     // Module 3: MSME Protections, Deductions on Actual Payment & Statutory Dues
     _TaxAuditModule(
-      title: 'Module 3: MSME Protections, Deductions on Actual Payment & Statutory Dues',
-      description: 'Audits expenses allowable only on actual discharge, delayed vendor settlements under the MSMED Act, and employee benefit remittances.',
+      title:
+          'Module 3: MSME Protections, Deductions on Actual Payment & Statutory Dues',
+      description:
+          'Audits expenses allowable only on actual discharge, delayed vendor settlements under the MSMED Act, and employee benefit remittances.',
       subTracks: [
         _TaxAuditSubTrack(
           subTrack: '1. MSME Timely Payment Enforcement',
@@ -4850,7 +6350,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Section 15 & 16 of MSMED Act, 2006',
           form3cdClause: 'Clause 22, Clause 26',
           deliverable: 'MSME Overdue (>15/45 Days) Disallowance Tracker',
-          objective: 'Tracking invoices from Micro/Small enterprises unpaid within 15 days (or 45 days under contract) to disallow the deduction until actual payment.',
+          objective:
+              'Tracking invoices from Micro/Small enterprises unpaid within 15 days (or 45 days under contract) to disallow the deduction until actual payment.',
         ),
         _TaxAuditSubTrack(
           subTrack: '2. Deductions on Actual Payment Basis',
@@ -4858,7 +6359,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: '—',
           form3cdClause: 'Clause 26',
           deliverable: 'Sec 43B Payment Verification Ledger',
-          objective: 'Verifying whether taxes, duties, cess, employee bonus, and bank loan interest were actually paid on or before the ITR filing due date.',
+          objective:
+              'Verifying whether taxes, duties, cess, employee bonus, and bank loan interest were actually paid on or before the ITR filing due date.',
         ),
         _TaxAuditSubTrack(
           subTrack: '3. Employee Welfare Funds (PF / ESI) Timing',
@@ -4866,7 +6368,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: "Employees' Provident Fund & ESI Schemes",
           form3cdClause: 'Clause 20(b)',
           deliverable: 'Statutory Dues Clock (PF/ESI Deposit Table)',
-          objective: 'Auditing employee salary deductions for PF/ESI and flagging permanent disallowances if deposited even one day past the statutory monthly due date.',
+          objective:
+              'Auditing employee salary deductions for PF/ESI and flagging permanent disallowances if deposited even one day past the statutory monthly due date.',
         ),
         _TaxAuditSubTrack(
           subTrack: '4. Tax Depreciation & Asset Blocks',
@@ -4874,7 +6377,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 5',
           form3cdClause: 'Clause 18(a)-(e)',
           deliverable: 'Form 3CD Depreciation Schedule',
-          objective: 'Computing block-wise depreciation, testing the < 180-day half-rate rule on additions, and determining short-term capital gains on block wipeouts.',
+          objective:
+              'Computing block-wise depreciation, testing the < 180-day half-rate rule on additions, and determining short-term capital gains on block wipeouts.',
         ),
         _TaxAuditSubTrack(
           subTrack: '5. Special Deductions & Scientific Research',
@@ -4882,7 +6386,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 5C, 5D, 6',
           form3cdClause: 'Clause 19',
           deliverable: 'Amortization of Preliminary Expenses Sheet',
-          objective: 'Verifying amounts debited to P&L for scientific research, telecommunication licenses, or 1/5th amortizations of preliminary company incorporation expenses.',
+          objective:
+              'Verifying amounts debited to P&L for scientific research, telecommunication licenses, or 1/5th amortizations of preliminary company incorporation expenses.',
         ),
       ],
     ),
@@ -4890,7 +6395,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
     // Module 4: Withholding Taxes, GST Expense Split & Cash Loans
     _TaxAuditModule(
       title: 'Module 4: Withholding Taxes, GST Expense Split & Cash Loans',
-      description: 'Audits end-to-end TDS/TCS liabilities, the comprehensive GST expense breakdown under Clause 44, and unaccounted loan acceptances/repayments.',
+      description:
+          'Audits end-to-end TDS/TCS liabilities, the comprehensive GST expense breakdown under Clause 44, and unaccounted loan acceptances/repayments.',
       subTracks: [
         _TaxAuditSubTrack(
           subTrack: '1. TDS / TCS Master Compliance Verification',
@@ -4898,7 +6404,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 30, Rule 31A',
           form3cdClause: 'Clause 34(a), (b), (c)',
           deliverable: 'Clause 34 Master Schedule (.XLSX)',
-          objective: 'Reconciling expense accounts against TAN returns (Form 24Q, 26Q), tracing short-deductions, non-deductions, and late-deposit interest under Sec 201(1A).',
+          objective:
+              'Reconciling expense accounts against TAN returns (Form 24Q, 26Q), tracing short-deductions, non-deductions, and late-deposit interest under Sec 201(1A).',
         ),
         _TaxAuditSubTrack(
           subTrack: '2. Clause 44 GST Expense Breakdown',
@@ -4906,7 +6413,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Circular No. 10/2022; ICAI Tax Audit Guidance',
           form3cdClause: 'Clause 44',
           deliverable: 'Clause 44 Expenditure Bifurcation Matrix',
-          objective: 'Splitting total annual expenditure between registered entities (exempt, composition, standard) and unregistered suppliers.',
+          objective:
+              'Splitting total annual expenditure between registered entities (exempt, composition, standard) and unregistered suppliers.',
         ),
         _TaxAuditSubTrack(
           subTrack: '3. Unaccounted Cash Loans & Deposits',
@@ -4914,7 +6422,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 47',
           form3cdClause: 'Clause 31(a)-(bb)',
           deliverable: 'Sec 269SS/ST Cash Receipt Register',
-          objective: 'Scrutinizing loans, deposits, or transaction settlements exceeding ₹20,000 taken or accepted otherwise than by account-payee cheque/bank transfer.',
+          objective:
+              'Scrutinizing loans, deposits, or transaction settlements exceeding ₹20,000 taken or accepted otherwise than by account-payee cheque/bank transfer.',
         ),
         _TaxAuditSubTrack(
           subTrack: '4. Cash Loan Repayments & Advances',
@@ -4922,7 +6431,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 47',
           form3cdClause: 'Clause 31(c)-(e)',
           deliverable: 'Sec 269T Repayment Ledger',
-          objective: 'Auditing repayment of loans, deposits, or advances exceeding ₹20,000 to verify that funds were returned strictly through verified banking channels.',
+          objective:
+              'Auditing repayment of loans, deposits, or advances exceeding ₹20,000 to verify that funds were returned strictly through verified banking channels.',
         ),
         _TaxAuditSubTrack(
           subTrack: '5. Dividend & Foreign Receipts',
@@ -4930,7 +6440,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 114DA',
           form3cdClause: 'Clause 36, Clause 41',
           deliverable: 'Dividend & International Transaction Memo',
-          objective: 'Disclosing distributed dividends, tax deductions under Sec 194, and evaluating reporting on outbound remittances (Form 15CA/CB).',
+          objective:
+              'Disclosing distributed dividends, tax deductions under Sec 194, and evaluating reporting on outbound remittances (Form 15CA/CB).',
         ),
       ],
     ),
@@ -4938,7 +6449,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
     // Module 5: Ratios, Tax Credits, Losses & e-Filing Closures
     _TaxAuditModule(
       title: 'Module 5: Ratios, Tax Credits, Losses & e-Filing Closures',
-      description: 'Validates analytical balance sheet ratios, tax-loss adjustments, deduction claims under Chapter VI-A, and final digital XML/JSON submission.',
+      description:
+          'Validates analytical balance sheet ratios, tax-loss adjustments, deduction claims under Chapter VI-A, and final digital XML/JSON submission.',
       subTracks: [
         _TaxAuditSubTrack(
           subTrack: '1. Business Financial Ratio Analysis',
@@ -4946,7 +6458,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'ICAI Guidance Note on Tax Audit',
           form3cdClause: 'Clause 40',
           deliverable: 'Comparative Financial Ratio Statement',
-          objective: 'Computing Gross Profit/Turnover, Net Profit/Turnover, Stock-in-Trade Turnover, and Material Consumed ratios compared against the previous financial year.',
+          objective:
+              'Computing Gross Profit/Turnover, Net Profit/Turnover, Stock-in-Trade Turnover, and Material Consumed ratios compared against the previous financial year.',
         ),
         _TaxAuditSubTrack(
           subTrack: '2. Brought-Forward Losses & Depreciation',
@@ -4954,7 +6467,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: '—',
           form3cdClause: 'Clause 32(a)-(e)',
           deliverable: 'Loss Set-off & Carry-Forward Matrix',
-          objective: 'Auditing availability of business/speculation losses and checking change in shareholding (> 51%) under Section 79 to restrict loss carry-forward.',
+          objective:
+              'Auditing availability of business/speculation losses and checking change in shareholding (> 51%) under Section 79 to restrict loss carry-forward.',
         ),
         _TaxAuditSubTrack(
           subTrack: '3. Deductions under Chapter VI-A & 10AA',
@@ -4962,7 +6476,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 18BBB, 19AB',
           form3cdClause: 'Clause 33',
           deliverable: 'Chapter VI-A Statutory Eligibility Memo',
-          objective: 'Certifying claims for profits from industrial undertakings, SEZ units (Sec 10AA), and new employee generation benefits under Section 80JJAA.',
+          objective:
+              'Certifying claims for profits from industrial undertakings, SEZ units (Sec 10AA), and new employee generation benefits under Section 80JJAA.',
         ),
         _TaxAuditSubTrack(
           subTrack: '4. Minimum Alternate Tax (MAT) Scrutiny',
@@ -4970,7 +6485,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 40B; Form 29B',
           form3cdClause: 'Clause 37 (General Reporting)',
           deliverable: 'Book Profit & MAT Working Sheet',
-          objective: 'Auditing book profit calculations, adjustments for non-taxable reserves, and generating certified Form 29B for corporate clients.',
+          objective:
+              'Auditing book profit calculations, adjustments for non-taxable reserves, and generating certified Form 29B for corporate clients.',
         ),
         _TaxAuditSubTrack(
           subTrack: '5. Tax Audit Final Sign-Off & e-Portal Filing',
@@ -4978,14 +6494,19 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           rules: 'Rule 131; Notification No. 1/2021',
           form3cdClause: 'Final Sign-Off',
           deliverable: '1-Click Form 3CD JSON/XML + UDIN Certificate',
-          objective: 'Compiling the complete 44-clause dataset into the official Income Tax e-filing JSON schema, validating hashes, and generating the mandatory UDIN.',
+          objective:
+              'Compiling the complete 44-clause dataset into the official Income Tax e-filing JSON schema, validating hashes, and generating the mandatory UDIN.',
         ),
       ],
     ),
   ];
 
   // ─── TAX AUDIT MODULES (SECTION 44AB & FORM 3CD) ───
-  Widget _buildTaxAuditModuleView(_TaxAuditModule module, bool isMobile, int moduleIndex) {
+  Widget _buildTaxAuditModuleView(
+    _TaxAuditModule module,
+    bool isMobile,
+    int moduleIndex,
+  ) {
     final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
     final isCompact = !isMacOS && isMobile;
 
@@ -5008,7 +6529,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 children: [
                   Flexible(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFEF3C7),
                         borderRadius: BorderRadius.circular(5),
@@ -5028,7 +6552,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(LucideIcons.fileSpreadsheet, size: 16, color: Color(0xFFB45309)),
+                  const Icon(
+                    LucideIcons.fileSpreadsheet,
+                    size: 16,
+                    color: Color(0xFFB45309),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -5072,10 +6600,15 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 children: [
                   // Table Header
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
                     decoration: const BoxDecoration(
                       color: Color(0xFFFFFFFF),
-                      border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+                      border: Border(
+                        bottom: BorderSide(color: Color(0xFFF1F5F9)),
+                      ),
                     ),
                     child: const Row(
                       children: [
@@ -5161,12 +6694,17 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     final isLast = index == module.subTracks.length - 1;
 
                     return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 15,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         border: isLast
                             ? null
-                            : const Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+                            : const Border(
+                                bottom: BorderSide(color: Color(0xFFF1F5F9)),
+                              ),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -5240,11 +6778,16 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             child: Align(
                               alignment: Alignment.topLeft,
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFFFFBEB),
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: const Color(0xFFFDE68A)),
+                                  border: Border.all(
+                                    color: const Color(0xFFFDE68A),
+                                  ),
                                 ),
                                 child: Text(
                                   item.deliverable,
@@ -5284,7 +6827,7 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: Colors.white,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
@@ -5309,22 +6852,33 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                 if (moduleIndex > 0) {
                                   _activeSubTab = 5 + moduleIndex - 1;
                                 } else {
-                                  _activeSubTab = 4; // Statutory Dues Clock (PF/ESI)
+                                  _activeSubTab =
+                                      4; // Statutory Dues Clock (PF/ESI)
                                 }
                               });
                             },
                             icon: const Icon(LucideIcons.arrowLeft, size: 14),
                             label: Text(
-                              moduleIndex > 0 ? 'Prev: Mod $moduleIndex' : 'Prev: Dues Clock',
+                              moduleIndex > 0
+                                  ? 'Prev: Mod $moduleIndex'
+                                  : 'Prev: Dues Clock',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: const Color(0xFF334155),
                               side: const BorderSide(color: Color(0xFFCBD5E1)),
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 8,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                               backgroundColor: Colors.white,
                             ),
                           ),
@@ -5338,18 +6892,29 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                   _activeSubTab = 5 + moduleIndex + 1;
                                 });
                               },
-                              icon: const Icon(LucideIcons.arrowRight, size: 14),
+                              icon: const Icon(
+                                LucideIcons.arrowRight,
+                                size: 14,
+                              ),
                               label: Text(
                                 'Next: Mod ${moduleIndex + 2}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFFD97706),
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 8,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
                                 elevation: 0,
                               ),
                             ),
@@ -5358,16 +6923,25 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           Expanded(
                             child: Container(
                               alignment: Alignment.center,
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 8,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFFEF3C7),
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFFCD34D)),
+                                border: Border.all(
+                                  color: const Color(0xFFFCD34D),
+                                ),
                               ),
                               child: const Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(LucideIcons.checkCheck, size: 13, color: Color(0xFFB45309)),
+                                  Icon(
+                                    LucideIcons.checkCheck,
+                                    size: 13,
+                                    color: Color(0xFFB45309),
+                                  ),
                                   SizedBox(width: 4),
                                   Flexible(
                                     child: Text(
@@ -5406,13 +6980,21 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         moduleIndex > 0
                             ? 'Previous: Module $moduleIndex'
                             : 'Previous: Statutory Dues Clock',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF334155),
                         side: const BorderSide(color: Color(0xFFCBD5E1)),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                         backgroundColor: Colors.white,
                       ),
                     ),
@@ -5434,19 +7016,30 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         icon: const Icon(LucideIcons.arrowRight, size: 14),
                         label: Text(
                           'Next: Module ${moduleIndex + 2}',
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFD97706),
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                           elevation: 0,
                         ),
                       )
                     else
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFFEF3C7),
                           borderRadius: BorderRadius.circular(8),
@@ -5455,7 +7048,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(LucideIcons.checkCheck, size: 14, color: Color(0xFFB45309)),
+                            Icon(
+                              LucideIcons.checkCheck,
+                              size: 14,
+                              color: Color(0xFFB45309),
+                            ),
                             SizedBox(width: 6),
                             Text(
                               'All 5 Modules Ready',
@@ -5478,7 +7075,9 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
   // ─── GENERAL SUITE CONTENT FOR OTHER AUDITOR ROLES ───
   Widget _buildGeneralAuditorSuiteContent(bool isMobile) {
     final subTabs = _getSuiteSubTabs();
-    final currentSubTab = _activeSubTab < subTabs.length ? subTabs[_activeSubTab] : subTabs[0];
+    final currentSubTab = _activeSubTab < subTabs.length
+        ? subTabs[_activeSubTab]
+        : subTabs[0];
     final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
     final isCompact = !isMacOS && isMobile;
 
@@ -5495,7 +7094,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           if (isCompact) ...[
             Row(
               children: [
-                const Icon(LucideIcons.clipboardCheck, size: 16, color: Color(0xFF166534)),
+                const Icon(
+                  LucideIcons.clipboardCheck,
+                  size: 16,
+                  color: Color(0xFF166534),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -5530,7 +7133,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 },
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFF166534),
                     borderRadius: BorderRadius.circular(8),
@@ -5566,7 +7172,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     children: [
                       Row(
                         children: [
-                          const Icon(LucideIcons.clipboardCheck, size: 16, color: Color(0xFF166534)),
+                          const Icon(
+                            LucideIcons.clipboardCheck,
+                            size: 16,
+                            color: Color(0xFF166534),
+                          ),
                           const SizedBox(width: 8),
                           Text(
                             currentSubTab,
@@ -5581,7 +7191,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                       const SizedBox(height: 4),
                       Text(
                         'Automated compliance, verification checks and working papers for ${_getAuditorRoleDisplayName(_selectedAuditorIndex)}.',
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF6B7280),
+                        ),
                       ),
                     ],
                   ),
@@ -5598,7 +7211,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   },
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF166534),
                       borderRadius: BorderRadius.circular(8),
@@ -5606,7 +7222,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(LucideIcons.download, size: 14, color: Colors.white),
+                        Icon(
+                          LucideIcons.download,
+                          size: 14,
+                          color: Colors.white,
+                        ),
                         SizedBox(width: 8),
                         Text(
                           '1-Click Export (.PDF)',
@@ -5652,12 +7272,22 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                       ),
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFDCFCE7),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: const Text('UDIN COMPLIANT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                        child: const Text(
+                          'UDIN COMPLIANT',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF15803D),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -5675,12 +7305,22 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFDCFCE7),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: const Text('UDIN COMPLIANT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                        child: const Text(
+                          'UDIN COMPLIANT',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF15803D),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -5690,7 +7330,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   '• Verified data feeds from company trial balance and statutory ledgers.\n'
                   '• Checklists updated to the latest Ministry of Corporate Affairs (MCA) and technical standards.\n'
                   '• Ready for peer review packaging and partner digital certificate attachment.',
-                  style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700, height: 1.6),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: Colors.grey.shade700,
+                    height: 1.6,
+                  ),
                 ),
               ],
             ),
@@ -5833,7 +7477,9 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFF166534) : Colors.transparent,
+                    color: isSelected
+                        ? const Color(0xFF166534)
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -5842,15 +7488,21 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                       Icon(
                         _advisoryTabs[index].icon,
                         size: isMobile ? 13 : 15,
-                        color: isSelected ? Colors.white : const Color(0xFF6B7280),
+                        color: isSelected
+                            ? Colors.white
+                            : const Color(0xFF6B7280),
                       ),
                       const SizedBox(width: 6),
                       Text(
                         _advisoryTabs[index].label,
                         style: TextStyle(
                           fontSize: isMobile ? 11.5 : 12.5,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                          color: isSelected ? Colors.white : const Color(0xFF4B5563),
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.w500,
+                          color: isSelected
+                              ? Colors.white
+                              : const Color(0xFF4B5563),
                         ),
                       ),
                     ],
@@ -5877,7 +7529,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: AppColors.border),
           boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.01), blurRadius: 10, offset: const Offset(0, 4)),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.01),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
           ],
         ),
         child: Column(
@@ -5891,7 +7547,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     'FIN-PRO Business Command Centre',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.stylishDarkGreen),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.stylishDarkGreen,
+                    ),
                   ),
                 ),
               ],
@@ -5916,10 +7576,7 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        flex: 3,
-                        child: _buildComplianceChecklistCard(),
-                      ),
+                      Expanded(flex: 3, child: _buildComplianceChecklistCard()),
                       const SizedBox(width: 20),
                       Expanded(
                         flex: 2,
@@ -5941,36 +7598,9 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
       return _buildAuditorSuiteTab(isMobile);
     }
 
-    return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.01), blurRadius: 10, offset: const Offset(0, 4)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  'FIN-PRO Advisory: ${_advisoryTabs[_activeAdvisoryTab].label}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.stylishDarkGreen),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          _buildAdvisoryContent(isMobile),
-        ],
-      ),
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: isMobile ? 0 : 4),
+      child: _buildAdvisoryContent(isMobile),
     );
   }
 
@@ -5991,7 +7621,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               color: const Color(0xFFDCFCE7),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(LucideIcons.briefcase, color: Color(0xFF15803D), size: 20),
+            child: const Icon(
+              LucideIcons.briefcase,
+              color: Color(0xFF15803D),
+              size: 20,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -6005,10 +7639,17 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   children: [
                     const Text(
                       'FIN-PRO Command Centre',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.darkText,
+                      ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFDCFCE7),
                         borderRadius: BorderRadius.circular(6),
@@ -6055,14 +7696,22 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               Expanded(
                 child: Row(
                   children: [
-                    const Icon(LucideIcons.checkCircle, color: Color(0xFF166534), size: 16),
+                    const Icon(
+                      LucideIcons.checkCircle,
+                      color: Color(0xFF166534),
+                      size: 16,
+                    ),
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
                         'FIN-PRO-Assigned Compliance Checklist',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.darkText,
+                        ),
                       ),
                     ),
                   ],
@@ -6082,7 +7731,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     SizedBox(width: 4),
                     Text(
                       'All Caught Up!',
-                      style: TextStyle(color: Color(0xFF15803D), fontSize: 8.5, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        color: Color(0xFF15803D),
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ],
                 ),
@@ -6092,7 +7745,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           const SizedBox(height: 12),
           Text(
             "These are the live compliance and audit actions assigned to your account by your connected FIN-PRO. Mark them as 'Completed' or 'In Progress' to sync status in real time.",
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600, height: 1.4),
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey.shade600,
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: 20),
 
@@ -6113,12 +7770,20 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                       color: Color(0xFFDCFCE7),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(LucideIcons.check, color: Color(0xFF15803D), size: 24),
+                    child: const Icon(
+                      LucideIcons.check,
+                      color: Color(0xFF15803D),
+                      size: 24,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   const Text(
                     'No Active Tasks',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.darkText,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -6152,14 +7817,22 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               Expanded(
                 child: Row(
                   children: [
-                    const Icon(LucideIcons.users, color: Color(0xFF166534), size: 16),
+                    const Icon(
+                      LucideIcons.users,
+                      color: Color(0xFF166534),
+                      size: 16,
+                    ),
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
                         'Accountant Connection',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.darkText,
+                        ),
                       ),
                     ),
                   ],
@@ -6174,7 +7847,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 ),
                 child: const Text(
                   'Not Connected',
-                  style: TextStyle(color: Colors.black54, fontSize: 8.5, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    color: Colors.black54,
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
@@ -6182,7 +7859,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           const SizedBox(height: 12),
           Text(
             "Invite your FIN-PRO Advisory Partner to securely manage your taxes, scan transactions for compliance, and compile operational financial audits in real time.",
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600, height: 1.4),
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey.shade600,
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: 16),
           Container(
@@ -6210,19 +7891,32 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             child: ElevatedButton.icon(
               onPressed: () {
                 if (_emailController.text.trim().isNotEmpty) {
-                  AppSnackbar.show(context, "Invitation sent to ${_emailController.text.trim()}", type: SnackType.success);
+                  AppSnackbar.show(
+                    context,
+                    "Invitation sent to ${_emailController.text.trim()}",
+                    type: SnackType.success,
+                  );
                   _emailController.clear();
                 } else {
-                  AppSnackbar.show(context, "Please enter an advisor's email address.", type: SnackType.error);
+                  AppSnackbar.show(
+                    context,
+                    "Please enter an advisor's email address.",
+                    type: SnackType.error,
+                  );
                 }
               },
               icon: const Icon(LucideIcons.userPlus, size: 14),
-              label: const Text('Connect Advisor', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              label: const Text(
+                'Connect Advisor',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF166534),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 10),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 elevation: 0,
               ),
             ),
@@ -6230,7 +7924,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           const SizedBox(height: 20),
           const Text(
             'What you will share with your FIN-PRO:',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.darkText),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: AppColors.darkText,
+            ),
           ),
           const SizedBox(height: 12),
 
@@ -6304,14 +8002,22 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkText,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   desc,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 9, color: AppColors.secondaryText, height: 1.3),
+                  style: const TextStyle(
+                    fontSize: 9,
+                    color: AppColors.secondaryText,
+                    height: 1.3,
+                  ),
                 ),
               ],
             ),
@@ -6334,14 +8040,22 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.creditCard, color: Color(0xFF166534), size: 16),
+              const Icon(
+                LucideIcons.creditCard,
+                color: Color(0xFF166534),
+                size: 16,
+              ),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
                   'Professional Service Payment History',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkText,
+                  ),
                 ),
               ),
             ],
@@ -6357,7 +8071,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             child: const Center(
               child: Text(
                 'No payment history recorded yet.',
-                style: TextStyle(fontSize: 11, color: AppColors.secondaryText, fontStyle: FontStyle.italic),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: AppColors.secondaryText,
+                  fontStyle: FontStyle.italic,
+                ),
               ),
             ),
           ),
@@ -6406,17 +8124,37 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             children: [
               Row(
                 children: [
-                  _buildPracticeStatCard('Total Practice Clients', '0', 'Active Taxpayers Portal', const Color(0xFF15803D)),
+                  _buildPracticeStatCard(
+                    'Total Practice Clients',
+                    '${_taxpayerClients.length}',
+                    'Active Taxpayers Portal',
+                    const Color(0xFF15803D),
+                  ),
                   const SizedBox(width: 10),
-                  _buildPracticeStatCard('Awaiting Client Uploads', '0', 'Outbound requests pending', const Color(0xFFD97706)),
+                  _buildPracticeStatCard(
+                    'Awaiting Client Uploads',
+                    '1',
+                    'Outbound requests pending',
+                    const Color(0xFFD97706),
+                  ),
                 ],
               ),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  _buildPracticeStatCard('Open Compliance Tasks', '0', 'Filing checklist items', const Color(0xFFDC2626)),
+                  _buildPracticeStatCard(
+                    'Open Compliance Tasks',
+                    '2',
+                    'Filing checklist items',
+                    const Color(0xFFDC2626),
+                  ),
                   const SizedBox(width: 10),
-                  _buildPracticeStatCard('Timesheet Records', '0', 'Logged consulting blocks', const Color(0xFF2563EB)),
+                  _buildPracticeStatCard(
+                    'Timesheet Records',
+                    '0',
+                    'Logged consulting blocks',
+                    const Color(0xFF2563EB),
+                  ),
                 ],
               ),
             ],
@@ -6424,13 +8162,33 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
         else
           Row(
             children: [
-              _buildPracticeStatCard('Total Practice Clients', '0', 'Active Taxpayers Portal', const Color(0xFF15803D)),
+              _buildPracticeStatCard(
+                'Total Practice Clients',
+                '${_taxpayerClients.length}',
+                'Active Taxpayers Portal',
+                const Color(0xFF15803D),
+              ),
               const SizedBox(width: 12),
-              _buildPracticeStatCard('Awaiting Client Uploads', '0', 'Outbound requests pending', const Color(0xFFD97706)),
+              _buildPracticeStatCard(
+                'Awaiting Client Uploads',
+                '1',
+                'Outbound requests pending',
+                const Color(0xFFD97706),
+              ),
               const SizedBox(width: 12),
-              _buildPracticeStatCard('Open Compliance Tasks', '0', 'Filing checklist items', const Color(0xFFDC2626)),
+              _buildPracticeStatCard(
+                'Open Compliance Tasks',
+                '2',
+                'Filing checklist items',
+                const Color(0xFFDC2626),
+              ),
               const SizedBox(width: 12),
-              _buildPracticeStatCard('Timesheet Records', '0', 'Logged consulting blocks', const Color(0xFF2563EB)),
+              _buildPracticeStatCard(
+                'Timesheet Records',
+                '0',
+                'Logged consulting blocks',
+                const Color(0xFF2563EB),
+              ),
             ],
           ),
 
@@ -6454,6 +8212,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               Expanded(flex: 2, child: _buildQuickPracticeActionsCard()),
             ],
           ),
+        const SizedBox(height: 20),
+        _buildRule11AuditTrailCard(),
       ],
     );
   }
@@ -6493,18 +8253,29 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               children: [
                 Row(
                   children: [
-                    const Icon(LucideIcons.search, size: 16, color: Color(0xFF94A3B8)),
+                    const Icon(
+                      LucideIcons.search,
+                      size: 16,
+                      color: Color(0xFF94A3B8),
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
-                        onChanged: (v) => setState(() => _clientSearchQuery = v),
+                        onChanged: (v) =>
+                            setState(() => _clientSearchQuery = v),
                         decoration: const InputDecoration(
                           hintText: 'Search taxpayers by name or email...',
-                          hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                          hintStyle: TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFF94A3B8),
+                          ),
                           border: InputBorder.none,
                           isDense: true,
                         ),
-                        style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF0F172A),
+                        ),
                       ),
                     ),
                   ],
@@ -6514,17 +8285,31 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => setState(() => _showClientRequests = true),
-                        icon: const Icon(LucideIcons.helpCircle, size: 14, color: Color(0xFF2563EB)),
+                        onPressed: () =>
+                            setState(() => _showClientRequests = true),
+                        icon: const Icon(
+                          LucideIcons.helpCircle,
+                          size: 14,
+                          color: Color(0xFF2563EB),
+                        ),
                         label: const Text(
                           'Client Requests',
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF2563EB),
+                          ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFF2563EB), width: 1.2),
+                          side: const BorderSide(
+                            color: Color(0xFF2563EB),
+                            width: 1.2,
+                          ),
                           backgroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 10),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                         ),
                       ),
                     ),
@@ -6540,15 +8325,25 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             setState(() => _taxpayerClients.add(res));
                           }
                         },
-                        icon: const Icon(LucideIcons.plus, size: 14, color: Colors.white),
+                        icon: const Icon(
+                          LucideIcons.plus,
+                          size: 14,
+                          color: Colors.white,
+                        ),
                         label: const Text(
                           'Add Taxpayer Client',
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF166534),
                           padding: const EdgeInsets.symmetric(vertical: 10),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                         ),
                       ),
                     ),
@@ -6567,33 +8362,76 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             ),
             child: Row(
               children: [
-                const Icon(LucideIcons.search, size: 18, color: Color(0xFF94A3B8)),
+                const Icon(
+                  LucideIcons.search,
+                  size: 18,
+                  color: Color(0xFF94A3B8),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: TextField(
                     onChanged: (v) => setState(() => _clientSearchQuery = v),
                     decoration: const InputDecoration(
                       hintText: 'Search taxpayers by name or email...',
-                      hintStyle: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                      hintStyle: TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF94A3B8),
+                      ),
                       border: InputBorder.none,
                       isDense: true,
                     ),
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF0F172A),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16),
                 OutlinedButton.icon(
                   onPressed: () => setState(() => _showClientRequests = true),
-                  icon: const Icon(LucideIcons.helpCircle, size: 16, color: Color(0xFF2563EB)),
-                  label: const Text(
-                    'Client Requests',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                  icon: const Icon(
+                    LucideIcons.helpCircle,
+                    size: 16,
+                    color: Color(0xFF2563EB),
+                  ),
+                  label: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Client Requests',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF2563EB),
+                        ),
+                      ),
+                      SizedBox(width: 7),
+                      CircleAvatar(
+                        radius: 8,
+                        backgroundColor: Color(0xFFFEF2F2),
+                        child: Text(
+                          '1',
+                          style: TextStyle(
+                            fontSize: 9,
+                            color: Color(0xFFEF4444),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+                    side: const BorderSide(
+                      color: Color(0xFF2563EB),
+                      width: 1.5,
+                    ),
                     backgroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -6607,16 +8445,29 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                       setState(() => _taxpayerClients.add(res));
                     }
                   },
-                  icon: const Icon(LucideIcons.plus, size: 16, color: Colors.white),
+                  icon: const Icon(
+                    LucideIcons.plus,
+                    size: 16,
+                    color: Colors.white,
+                  ),
                   label: const Text(
                     'Add Taxpayer Client',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF166534),
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                     elevation: 0,
                   ),
                 ),
@@ -6635,7 +8486,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 // Table Header Row matching Screenshot 1
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(14),
@@ -6643,12 +8497,32 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   ),
                   child: Row(
                     children: [
-                      Expanded(flex: 3, child: _buildTableHeaderFilterBadge('TAXPAYER NAME')),
-                      Expanded(flex: 3, child: _buildTableHeaderFilterBadge('EMAIL ADDRESS')),
-                      Expanded(flex: 2, child: _buildTableHeaderFilterBadge('REGIME')),
-                      Expanded(flex: 3, child: _buildTableHeaderFilterBadge('EST. GROSS INCOME')),
-                      Expanded(flex: 2, child: _buildTableHeaderFilterBadge('PENDING FILINGS')),
-                      Expanded(flex: 2, child: _buildTableHeaderFilterBadge('STATUS')),
+                      Expanded(
+                        flex: 3,
+                        child: _buildTableHeaderFilterBadge('TAXPAYER NAME'),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: _buildTableHeaderFilterBadge('EMAIL ADDRESS'),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _buildTableHeaderFilterBadge('REGIME'),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: _buildTableHeaderFilterBadge(
+                          'EST. GROSS INCOME',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _buildTableHeaderFilterBadge('PENDING FILINGS'),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _buildTableHeaderFilterBadge('STATUS'),
+                      ),
                     ],
                   ),
                 ),
@@ -6663,7 +8537,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
@@ -6681,13 +8558,21 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                       color: const Color(0xFFDCFCE7),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: const Icon(LucideIcons.building, color: Color(0xFF15803D), size: 14),
+                                    child: const Icon(
+                                      LucideIcons.building,
+                                      color: Color(0xFF15803D),
+                                      size: 14,
+                                    ),
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
                                       c['name'] as String,
-                                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF0F172A),
+                                      ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
@@ -6698,7 +8583,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                               flex: 3,
                               child: Text(
                                 c['email'] as String,
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF64748B),
+                                ),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -6706,7 +8594,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                               flex: 2,
                               child: Text(
                                 c['regime'] as String,
-                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF334155),
+                                ),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -6714,7 +8606,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                               flex: 3,
                               child: Text(
                                 c['estIncome'] as String,
-                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF0F172A),
+                                ),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -6722,20 +8618,27 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                               flex: 2,
                               child: Text(
                                 c['pendingFilings'] as String,
-                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFFD97706)),
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFFD97706),
+                                ),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             Expanded(
                               flex: 2,
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
                                 decoration: BoxDecoration(
                                   color: isVerified
                                       ? const Color(0xFFDCFCE7)
                                       : isPending
-                                          ? const Color(0xFFFEF3C7)
-                                          : const Color(0xFFF1F5F9),
+                                      ? const Color(0xFFFEF3C7)
+                                      : const Color(0xFFF1F5F9),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -6746,8 +8649,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                     color: isVerified
                                         ? const Color(0xFF15803D)
                                         : isPending
-                                            ? const Color(0xFFB45309)
-                                            : const Color(0xFF475569),
+                                        ? const Color(0xFFB45309)
+                                        : const Color(0xFF475569),
                                   ),
                                   textAlign: TextAlign.center,
                                 ),
@@ -6765,10 +8668,7 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               return SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
-                child: SizedBox(
-                  width: 760,
-                  child: tableContent,
-                ),
+                child: SizedBox(width: 760, child: tableContent),
               );
             }
             return tableContent;
@@ -6806,7 +8706,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(LucideIcons.filter, size: 8.5, color: Color(0xFF94A3B8)),
-              Icon(LucideIcons.chevronDown, size: 8.5, color: Color(0xFF94A3B8)),
+              Icon(
+                LucideIcons.chevronDown,
+                size: 8.5,
+                color: Color(0xFF94A3B8),
+              ),
             ],
           ),
         ),
@@ -6827,7 +8731,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           _selectedLedgerRequest = null;
         });
       },
-      icon: const Icon(LucideIcons.arrowLeft, size: 14, color: Color(0xFF0F172A)),
+      icon: const Icon(
+        LucideIcons.arrowLeft,
+        size: 14,
+        color: Color(0xFF0F172A),
+      ),
       label: const Text(
         'Back to Clients',
         style: TextStyle(
@@ -6880,10 +8788,7 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             spacing: 10,
             runSpacing: 10,
             crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              backButton,
-              createButton,
-            ],
+            children: [backButton, createButton],
           ),
           const SizedBox(height: 12),
           const Row(
@@ -6906,10 +8811,7 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             children: [
               backButton,
               const SizedBox(width: 14),
-              const Text(
-                '🤝 ',
-                style: TextStyle(fontSize: 18),
-              ),
+              const Text('🤝 ', style: TextStyle(fontSize: 18)),
               const Text(
                 'Outbound Document Requests Ledger',
                 style: TextStyle(
@@ -6947,10 +8849,7 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     : _buildLedgerListCard(),
               ),
               const SizedBox(width: 24),
-              SizedBox(
-                width: 380,
-                child: _buildCollaborationSimulatorCard(),
-              ),
+              SizedBox(width: 380, child: _buildCollaborationSimulatorCard()),
             ],
           ),
       ],
@@ -6970,7 +8869,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
         children: [
           Builder(
             builder: (context) {
-              final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
+              final isMacOS =
+                  Theme.of(context).platform == TargetPlatform.macOS;
               final isMobile = MediaQuery.of(context).size.width < 950;
               if (!isMacOS && isMobile) {
                 return Column(
@@ -6988,7 +8888,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     const SizedBox(height: 4),
                     const Text(
                       'Click row to simulate collaboration',
-                      style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontStyle: FontStyle.italic),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF94A3B8),
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
                   ],
                 );
@@ -7007,7 +8911,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   ),
                   const Text(
                     'Click row to simulate collaboration',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontStyle: FontStyle.italic),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF94A3B8),
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
                 ],
               );
@@ -7021,11 +8929,19 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               padding: const EdgeInsets.all(36),
               child: const Column(
                 children: [
-                  Icon(LucideIcons.fileSpreadsheet, size: 36, color: Color(0xFF94A3B8)),
+                  Icon(
+                    LucideIcons.fileSpreadsheet,
+                    size: 36,
+                    color: Color(0xFF94A3B8),
+                  ),
                   SizedBox(height: 12),
                   Text(
                     'No outbound document requisitions found.',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF64748B)),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: Color(0xFF64748B),
+                    ),
                   ),
                   SizedBox(height: 4),
                   Text(
@@ -7054,10 +8970,12 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
 
                 Color statusBg = const Color(0xFFFEF3C7);
                 Color statusColor = const Color(0xFFD97706);
-                if (status.contains('Verified') || status.contains('Compliant')) {
+                if (status.contains('Verified') ||
+                    status.contains('Compliant')) {
                   statusBg = const Color(0xFFDCFCE7);
                   statusColor = const Color(0xFF15803D);
-                } else if (status.contains('Uploaded') || status.contains('Review')) {
+                } else if (status.contains('Uploaded') ||
+                    status.contains('Review')) {
                   statusBg = const Color(0xFFEFF6FF);
                   statusColor = const Color(0xFF2563EB);
                 }
@@ -7069,10 +8987,14 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: isSelected ? const Color(0xFFF0FDF4) : Colors.white,
+                      color: isSelected
+                          ? const Color(0xFFF0FDF4)
+                          : Colors.white,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isSelected ? const Color(0xFF166534) : const Color(0xFFE2E8F0),
+                        color: isSelected
+                            ? const Color(0xFF166534)
+                            : const Color(0xFFE2E8F0),
                         width: isSelected ? 1.5 : 1,
                       ),
                     ),
@@ -7082,14 +9004,22 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: isSelected ? const Color(0xFFDCFCE7) : const Color(0xFFF8FAFC),
+                            color: isSelected
+                                ? const Color(0xFFDCFCE7)
+                                : const Color(0xFFF8FAFC),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: isSelected ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0)),
+                            border: Border.all(
+                              color: isSelected
+                                  ? const Color(0xFF86EFAC)
+                                  : const Color(0xFFE2E8F0),
+                            ),
                           ),
                           child: Icon(
                             LucideIcons.fileText,
                             size: 16,
-                            color: isSelected ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                            color: isSelected
+                                ? const Color(0xFF15803D)
+                                : const Color(0xFF64748B),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -7101,13 +9031,21 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                 children: [
                                   Text(
                                     req['id'] as String? ?? '',
-                                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF64748B)),
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF64748B),
+                                    ),
                                   ),
                                   const SizedBox(width: 6),
                                   Flexible(
                                     child: Text(
                                       req['title'] as String? ?? '',
-                                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFF0F172A),
+                                      ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
@@ -7116,13 +9054,19 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                               const SizedBox(height: 3),
                               Text(
                                 '${req['client']} • ${req['category']}',
-                                style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: Color(0xFF64748B),
+                                ),
                                 overflow: TextOverflow.ellipsis,
                               ),
                               const SizedBox(height: 3),
                               Text(
                                 'Deadline: ${req['deadline'] ?? req['date']}',
-                                style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  color: Color(0xFF94A3B8),
+                                ),
                               ),
                             ],
                           ),
@@ -7132,20 +9076,40 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(color: priorityBg, borderRadius: BorderRadius.circular(6)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: priorityBg,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
                               child: Text(
                                 priority,
-                                style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: priorityColor),
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: priorityColor,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(color: statusBg, borderRadius: BorderRadius.circular(6)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: statusBg,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
                               child: Text(
                                 status,
-                                style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: statusColor),
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: statusColor,
+                                ),
                               ),
                             ),
                           ],
@@ -7195,7 +9159,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               ),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 36),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 36,
+                ),
                 child: const Center(
                   child: Text(
                     'Select a request from the ledger to simulate\ntaxpayer file uploads and audits.',
@@ -7226,17 +9193,28 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     children: [
                       Text(
                         _selectedLedgerRequest!['id'] as String? ?? '',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF166534)),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF166534),
+                        ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFDCFCE7),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
                           _selectedLedgerRequest!['status'] as String? ?? '',
-                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF15803D)),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF15803D),
+                          ),
                         ),
                       ),
                     ],
@@ -7244,16 +9222,26 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   const SizedBox(height: 8),
                   Text(
                     _selectedLedgerRequest!['title'] as String? ?? '',
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F172A),
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Client: ${_selectedLedgerRequest!['client']}',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF64748B),
+                    ),
                   ),
                   Text(
                     'Category: ${_selectedLedgerRequest!['category']}',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF64748B),
+                    ),
                   ),
                 ],
               ),
@@ -7266,24 +9254,37 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               child: OutlinedButton.icon(
                 onPressed: () {
                   setState(() {
-                    _selectedLedgerRequest!['status'] = 'File Uploaded (signed_doc.pdf)';
+                    _selectedLedgerRequest!['status'] =
+                        'File Uploaded (signed_doc.pdf)';
                   });
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Taxpayer simulated upload: signed_doc.pdf attached!'),
+                      content: Text(
+                        'Taxpayer simulated upload: signed_doc.pdf attached!',
+                      ),
                       backgroundColor: Color(0xFF2563EB),
                     ),
                   );
                 },
-                icon: const Icon(LucideIcons.uploadCloud, size: 14, color: Color(0xFF2563EB)),
+                icon: const Icon(
+                  LucideIcons.uploadCloud,
+                  size: 14,
+                  color: Color(0xFF2563EB),
+                ),
                 label: const Text(
                   'Simulate Taxpayer File Upload (PDF)',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF2563EB),
+                  ),
                 ),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: Color(0xFF93C5FD)),
                   padding: const EdgeInsets.symmetric(vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
               ),
             ),
@@ -7299,7 +9300,9 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   });
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Verification Audit complete: Requisition verified!'),
+                      content: Text(
+                        'Verification Audit complete: Requisition verified!',
+                      ),
                       backgroundColor: Color(0xFF166534),
                     ),
                   );
@@ -7313,7 +9316,9 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   backgroundColor: const Color(0xFF166534),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
               ),
             ),
@@ -7323,7 +9328,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             Center(
               child: TextButton(
                 onPressed: () => setState(() => _selectedLedgerRequest = null),
-                child: const Text('Clear Selection', style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                child: const Text(
+                  'Clear Selection',
+                  style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                ),
               ),
             ),
           ],
@@ -7332,12 +9340,17 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
     );
   }
 
-  Widget _buildPracticeStatCard(String label, String value, String subtitle, Color subColor) {
+  Widget _buildPracticeStatCard(
+    String label,
+    String value,
+    String subtitle,
+    Color subColor,
+  ) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFFE2E8F0)),
         ),
@@ -7348,19 +9361,31 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.secondaryText),
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: AppColors.secondaryText,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               value,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.darkText),
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: AppColors.darkText,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: subColor),
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.bold,
+                color: subColor,
+              ),
             ),
           ],
         ),
@@ -7372,7 +9397,7 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
@@ -7388,25 +9413,200 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   'Practice Activity Stream',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkText,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
-            child: const Center(
-              child: Text(
-                'No practice activities recorded yet. Add clients or create tasks to see live updates.',
-                style: TextStyle(fontSize: 11, color: AppColors.secondaryText, fontStyle: FontStyle.italic),
-                textAlign: TextAlign.center,
+            child: const Column(
+              children: [
+                _PracticeActivityItem(
+                  color: Color(0xFFD97706),
+                  title: 'Request for hbjkn issued to Client',
+                  timestamp: 'Recently',
+                ),
+                SizedBox(height: 14),
+                _PracticeActivityItem(
+                  color: Color(0xFF15803D),
+                  title: 'Client successfully verified document: adhar card',
+                  timestamp: 'Recently',
+                ),
+                SizedBox(height: 14),
+                _PracticeActivityItem(
+                  color: Color(0xFF0284C7),
+                  title: 'Working on: "draft return" for undefined',
+                  timestamp: 'Awaiting',
+                ),
+                SizedBox(height: 14),
+                _PracticeActivityItem(
+                  color: Color(0xFF15803D),
+                  title: 'Task complete: "investment" for undefined',
+                  timestamp: 'Awaiting',
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRule11AuditTrailCard() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                LucideIcons.shieldCheck,
+                color: Color(0xFF059669),
+                size: 17,
               ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Rule 11(g) Audit Trail',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkText,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'All Taxpayers',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF166534)),
+                    ),
+                    SizedBox(width: 8),
+                    Icon(
+                      LucideIcons.chevronDown,
+                      size: 14,
+                      color: Color(0xFF166534),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Compliance logs of Chartered Accountant actions and file modifications.',
+            style: TextStyle(fontSize: 11.5, color: AppColors.secondaryText),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                    width: 900,
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              'Date & Time',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.secondaryText,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              'Action / Event',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.secondaryText,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 1,
+                            child: Text(
+                              'Actor',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.secondaryText,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              'Client Context',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.secondaryText,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(
+                    child: Text(
+                      'No Rule 11(g) audit trail logs found.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppColors.secondaryText,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -7418,7 +9618,7 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
@@ -7434,7 +9634,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   'Quick Practice Actions',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkText,
+                  ),
                 ),
               ),
             ],
@@ -7443,26 +9647,39 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           _buildActionButton(
             label: 'Add New Practice Client',
             icon: LucideIcons.userPlus,
-            onPressed: () => showDialog(context: context, builder: (_) => const RegisterClientDialog()),
+            onPressed: () => showDialog(
+              context: context,
+              builder: (_) => const RegisterClientDialog(),
+            ),
           ),
           const SizedBox(height: 10),
           _buildActionButton(
             label: 'Request Client Document',
             icon: LucideIcons.helpCircle,
-            onPressed: () => showDialog(context: context, builder: (_) => const RequestDocumentDialog()),
+            onPressed: () => showDialog(
+              context: context,
+              builder: (_) => const RequestDocumentDialog(),
+            ),
           ),
           const SizedBox(height: 10),
           _buildActionButton(
             label: 'Create Operations Task',
             icon: LucideIcons.checkSquare,
-            onPressed: () => showDialog(context: context, builder: (_) => const AssignTaskDialog()),
+            onPressed: () => showDialog(
+              context: context,
+              builder: (_) => const AssignTaskDialog(),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildActionButton({required String label, required IconData icon, required VoidCallback onPressed}) {
+  Widget _buildActionButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) {
     return SizedBox(
       width: double.infinity,
       child: OutlinedButton.icon(
@@ -7470,13 +9687,19 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
         icon: Icon(icon, size: 14, color: const Color(0xFF166534)),
         label: Text(
           label,
-          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF166534)),
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF166534),
+          ),
         ),
         style: OutlinedButton.styleFrom(
           backgroundColor: const Color(0xFFF0FDF4),
           side: const BorderSide(color: Color(0xFFBBF7D0)),
           padding: const EdgeInsets.symmetric(vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       ),
     );
@@ -7486,37 +9709,273 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Expanded(
-              child: Text(
-                'Audit & Tax Tasks',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF111827)),
+        if (isMobile)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Operational Compliance checklist',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF111827),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            ElevatedButton.icon(
-              onPressed: () => showDialog(context: context, builder: (_) => const AssignTaskDialog()),
-              icon: const Icon(LucideIcons.plus, size: 14),
-              label: const Text('Assign Task', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF166534),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              const SizedBox(height: 12),
+              _buildNewOperationsTaskButton(),
+            ],
+          )
+        else
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Operational Compliance checklist',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF111827),
+                ),
               ),
-            ),
-          ],
-        ),
+              _buildNewOperationsTaskButton(),
+            ],
+          ),
         const SizedBox(height: 16),
-        _buildTaskCard('Verify GSTR-3B Input Tax Credit', 'Due: 15-08-2026', 'In Progress'),
-        const SizedBox(height: 10),
-        _buildTaskCard('Perform Stock Count Reconciliation', 'Due: 20-08-2026', 'Pending'),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: 980,
+              child: Column(
+                children: [
+                  Container(
+                    color: const Color(0xFFF8FAFC),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: const Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: Text(
+                            'TASK DESCRIPTION',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.secondaryText,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 3,
+                          child: Text(
+                            'TAXPAYER CLIENT',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.secondaryText,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            'DUE DATE',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.secondaryText,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 1,
+                          child: Text(
+                            'PRIORITY',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.secondaryText,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            'FILING LIFECYCLE STATUS',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.secondaryText,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  for (final task in _previewComplianceTasks)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: Color(0xFFF1F5F9)),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              task['description']!,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.darkText,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              task['client']!,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: AppColors.secondaryText,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  LucideIcons.calendar,
+                                  size: 13,
+                                  color: Color(0xFF8B5CF6),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  task['dueDate']!,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: AppColors.secondaryText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            flex: 1,
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEFF6FF),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  task['priority']!,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF2563EB),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: _buildTaskStatusBadge(task['status']!),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _buildNewOperationsTaskButton() {
+    return ElevatedButton.icon(
+      onPressed: () => showDialog(
+        context: context,
+        builder: (_) => const AssignTaskDialog(),
+      ),
+      icon: const Icon(LucideIcons.plus, size: 14),
+      label: const Text(
+        'New Operations Task',
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xFF15803D),
+        foregroundColor: Colors.white,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
+  }
+
+  Widget _buildTaskStatusBadge(String status) {
+    final isComplete = status == 'Completed';
+    final isInProgress = status == 'In Progress';
+    final color = isComplete
+        ? const Color(0xFF15803D)
+        : isInProgress
+        ? const Color(0xFF2563EB)
+        : const Color(0xFF64748B);
+    final background = isComplete
+        ? const Color(0xFFF0FDF4)
+        : isInProgress
+        ? const Color(0xFFEFF6FF)
+        : Colors.white;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: isComplete
+              ? const Color(0xFFBBF7D0)
+              : isInProgress
+              ? const Color(0xFFBFDBFE)
+              : const Color(0xFFCBD5E1),
+        ),
+      ),
+      child: Text(
+        '${isComplete
+            ? '✓ '
+            : isInProgress
+            ? '⚡ '
+            : '○ '}$status',
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.bold,
+          color: color,
+        ),
+      ),
     );
   }
 
@@ -7542,7 +10001,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     _showTeamRequests = false;
                   });
                 },
-                icon: const Icon(LucideIcons.arrowLeft, size: 13, color: Color(0xFF334155)),
+                icon: const Icon(
+                  LucideIcons.arrowLeft,
+                  size: 13,
+                  color: Color(0xFF334155),
+                ),
                 label: const Text(
                   'Back to Teams',
                   style: TextStyle(
@@ -7553,8 +10016,13 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 ),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: Color(0xFFCBD5E1)),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   backgroundColor: Colors.white,
                 ),
               ),
@@ -7593,7 +10061,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     _showTeamRequests = false;
                   });
                 },
-                icon: const Icon(LucideIcons.arrowLeft, size: 14, color: Color(0xFF334155)),
+                icon: const Icon(
+                  LucideIcons.arrowLeft,
+                  size: 14,
+                  color: Color(0xFF334155),
+                ),
                 label: const Text(
                   'Back to Teams',
                   style: TextStyle(
@@ -7604,8 +10076,13 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 ),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: Color(0xFFCBD5E1)),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   backgroundColor: Colors.white,
                 ),
               ),
@@ -7677,10 +10154,7 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               const SizedBox(height: 6),
               const Text(
                 'All team invitations and member requests have been fully processed.',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: Color(0xFF64748B),
-                ),
+                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -7707,7 +10181,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                       'Practice Team Members',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.darkText,
+                      ),
                     ),
                   ),
                 ],
@@ -7727,17 +10205,30 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           _showTeamRequests = true;
                         });
                       },
-                      icon: const Icon(LucideIcons.userCheck, size: 13, color: Color(0xFF2563EB)),
+                      icon: const Icon(
+                        LucideIcons.userCheck,
+                        size: 13,
+                        color: Color(0xFF2563EB),
+                      ),
                       label: const Text(
                         'Team Requests',
                         overflow: TextOverflow.ellipsis,
                         maxLines: 1,
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF2563EB),
+                        ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFF2563EB), width: 1.2),
+                        side: const BorderSide(
+                          color: Color(0xFF2563EB),
+                          width: 1.2,
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                         backgroundColor: Colors.white,
                       ),
                     ),
@@ -7745,19 +10236,27 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   const SizedBox(width: 8),
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: () => showDialog(context: context, builder: (_) => const InviteTeamDialog()),
+                      onPressed: () => showDialog(
+                        context: context,
+                        builder: (_) => const InviteTeamDialog(),
+                      ),
                       icon: const Icon(LucideIcons.plus, size: 13),
                       label: const Text(
                         'Add Team Member',
                         overflow: TextOverflow.ellipsis,
                         maxLines: 1,
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF166534),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                     ),
                   ),
@@ -7778,14 +10277,21 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         Text('👥 ', style: TextStyle(fontSize: 16)),
                         Text(
                           'Practice Team Members',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.darkText,
+                          ),
                         ),
                       ],
                     ),
                     SizedBox(height: 4),
                     Text(
                       'Manage roles, access control, and staff associations inside your advisory firm.',
-                      style: TextStyle(fontSize: 11, color: AppColors.secondaryText),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppColors.secondaryText,
+                      ),
                     ),
                   ],
                 ),
@@ -7797,25 +10303,52 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     _showTeamRequests = true;
                   });
                 },
-                icon: const Icon(LucideIcons.userCheck, size: 14, color: Color(0xFF2563EB)),
-                label: const Text('Team Requests', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                icon: const Icon(
+                  LucideIcons.userCheck,
+                  size: 14,
+                  color: Color(0xFF2563EB),
+                ),
+                label: const Text(
+                  'Team Requests',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF2563EB),
+                  ),
+                ),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: Color(0xFF2563EB), width: 1.2),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   backgroundColor: Colors.white,
                 ),
               ),
               const SizedBox(width: 8),
               ElevatedButton.icon(
-                onPressed: () => showDialog(context: context, builder: (_) => const InviteTeamDialog()),
+                onPressed: () => showDialog(
+                  context: context,
+                  builder: (_) => const InviteTeamDialog(),
+                ),
                 icon: const Icon(LucideIcons.plus, size: 14),
-                label: const Text('Add Team Member', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                label: const Text(
+                  'Add Team Member',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF166534),
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
               ),
             ],
@@ -7838,10 +10371,15 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 children: [
                   // Table Header Row
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 16,
+                    ),
                     decoration: const BoxDecoration(
                       color: Color(0xFFF8FAFC),
-                      border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
+                      border: Border(
+                        bottom: BorderSide(color: Color(0xFFE5E7EB)),
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -7883,7 +10421,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   // Member row (aruntest)
                   if (!_aruntestRemoved)
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 16,
+                      ),
                       child: Row(
                         children: [
                           // Team Member
@@ -7937,7 +10478,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             child: Align(
                               alignment: Alignment.centerLeft,
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFEFF6FF),
                                   borderRadius: BorderRadius.circular(12),
@@ -7959,7 +10503,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                             child: Align(
                               alignment: Alignment.centerLeft,
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFF0FDF4),
                                   borderRadius: BorderRadius.circular(12),
@@ -7993,11 +10540,19 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                   );
                                 },
                                 style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(color: Color(0xFFFECACA)),
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                  side: const BorderSide(
+                                    color: Color(0xFFFECACA),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 6,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
                                   minimumSize: Size.zero,
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
                                 ),
                                 child: const Text(
                                   'Remove',
@@ -8019,30 +10574,28 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                       child: Center(
                         child: Text(
                           'No team members found',
-                          style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF94A3B8),
+                          ),
                         ),
                       ),
                     ),
                 ],
               );
 
-              final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
+              final isMacOS =
+                  Theme.of(context).platform == TargetPlatform.macOS;
               if (!isMacOS && constraints.maxWidth < 750) {
                 return SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  child: SizedBox(
-                    width: 750,
-                    child: tableContent,
-                  ),
+                  child: SizedBox(width: 750, child: tableContent),
                 );
               }
               if (constraints.maxWidth < 650) {
                 return SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  child: SizedBox(
-                    width: 650,
-                    child: tableContent,
-                  ),
+                  child: SizedBox(width: 650, child: tableContent),
                 );
               }
               return tableContent;
@@ -8136,7 +10689,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   'Business Owner Details',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkText,
+                  ),
                 ),
               ),
             ],
@@ -8153,7 +10710,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             ),
             child: Builder(
               builder: (context) {
-                final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
+                final isMacOS =
+                    Theme.of(context).platform == TargetPlatform.macOS;
                 final isMobile = MediaQuery.of(context).size.width < 950;
                 if (!isMacOS && isMobile) {
                   return Column(
@@ -8164,30 +10722,64 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           CircleAvatar(
                             radius: 18,
                             backgroundColor: const Color(0xFFDCFCE7),
-                            child: const Text('U', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                            child: const Text(
+                              'H',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF15803D),
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 10),
                           const Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('uhgk', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkText)),
-                                Text('uhgk@gmail.com', style: TextStyle(fontSize: 10.5, color: AppColors.secondaryText)),
+                                Text(
+                                  'hellow',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.darkText,
+                                  ),
+                                ),
+                                Text(
+                                  'hellow@sri.com',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    color: AppColors.secondaryText,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
                           const SizedBox(width: 6),
-                          const Icon(LucideIcons.messageSquare, size: 14, color: Color(0xFF166534)),
+                          const Icon(
+                            LucideIcons.messageSquare,
+                            size: 14,
+                            color: Color(0xFF166534),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFDCFCE7),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text('Active Client', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                        child: const Text(
+                          'Active Client',
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF15803D),
+                          ),
+                        ),
                       ),
                     ],
                   );
@@ -8197,28 +10789,62 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     CircleAvatar(
                       radius: 18,
                       backgroundColor: const Color(0xFFDCFCE7),
-                      child: const Text('U', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                      child: const Text(
+                        'H',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF15803D),
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 10),
                     const Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('uhgk', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkText)),
-                          Text('uhgk@gmail.com', style: TextStyle(fontSize: 10.5, color: AppColors.secondaryText)),
+                          Text(
+                            'hellow',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.darkText,
+                            ),
+                          ),
+                          Text(
+                            'hellow@sri.com',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: AppColors.secondaryText,
+                            ),
+                          ),
                         ],
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFDCFCE7),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Text('Active Client', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                      child: const Text(
+                        'Active Client',
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF15803D),
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 6),
-                    const Icon(LucideIcons.messageSquare, size: 14, color: Color(0xFF166534)),
+                    const Icon(
+                      LucideIcons.messageSquare,
+                      size: 14,
+                      color: Color(0xFF166534),
+                    ),
                   ],
                 );
               },
@@ -8227,21 +10853,43 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
 
           const SizedBox(height: 14),
 
-          _buildDetailRow(LucideIcons.building, 'Business Name', 'uhgk'),
+          _buildDetailRow(LucideIcons.building, 'Business Name', 'hellow'),
           _buildDetailRow(LucideIcons.fileText, 'GSTIN', '07ABCDE1234F1Z5'),
-          _buildDetailRow(LucideIcons.briefcase, 'Business Type', 'Proprietorship'),
-          _buildDetailRow(LucideIcons.mail, 'Email', 'uhgk@gmail.com'),
+          _buildDetailRow(
+            LucideIcons.briefcase,
+            'Business Type',
+            'Proprietorship',
+          ),
+          _buildDetailRow(LucideIcons.mail, 'Email', 'hellow@sri.com'),
           _buildDetailRow(LucideIcons.phone, 'Mobile', '9876543210'),
-          _buildDetailRow(LucideIcons.mapPin, 'Address', '123 Business Street, New Delhi, Delhi - 110001, India'),
+          _buildDetailRow(
+            LucideIcons.mapPin,
+            'Address',
+            '123 Business Street, New Delhi, Delhi - 110001, India',
+          ),
           _buildDetailRow(LucideIcons.creditCard, 'PAN', 'ABCDE1234F'),
-          _buildDetailRow(LucideIcons.calendar, 'Date of Onboarding', '01/08/2026'),
-          _buildDetailRow(LucideIcons.checkCircle, 'Status', 'Active', isStatus: true),
+          _buildDetailRow(
+            LucideIcons.calendar,
+            'Date of Onboarding',
+            '01/08/2026',
+          ),
+          _buildDetailRow(
+            LucideIcons.checkCircle,
+            'Status',
+            'Active',
+            isStatus: true,
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildDetailRow(IconData icon, String label, String value, {bool isStatus = false}) {
+  Widget _buildDetailRow(
+    IconData icon,
+    String label,
+    String value, {
+    bool isStatus = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
@@ -8254,7 +10902,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, color: AppColors.secondaryText),
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppColors.secondaryText,
+              ),
             ),
           ),
           Expanded(
@@ -8263,12 +10914,22 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 ? Align(
                     alignment: Alignment.centerRight,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFDCFCE7),
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: const Text('Active', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+                      child: const Text(
+                        'Active',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF15803D),
+                        ),
+                      ),
                     ),
                   )
                 : Text(
@@ -8276,7 +10937,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                     textAlign: TextAlign.right,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.darkText,
+                    ),
                   ),
           ),
         ],
@@ -8296,9 +10961,19 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
         children: [
           const Icon(LucideIcons.timer, color: Color(0xFF166534), size: 22),
           const SizedBox(height: 6),
-          const Text('Audit Session Timer', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.darkText)),
+          const Text(
+            'Audit Session Timer',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: AppColors.darkText,
+            ),
+          ),
           const SizedBox(height: 2),
-          const Text('Track your professional audit hours for billing.', style: TextStyle(fontSize: 10.5, color: AppColors.secondaryText)),
+          const Text(
+            'Track your professional audit hours for billing.',
+            style: TextStyle(fontSize: 10.5, color: AppColors.secondaryText),
+          ),
           const SizedBox(height: 16),
 
           // Fields
@@ -8315,10 +10990,18 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
-                      value: 'uhgk',
+                      value: 'hellow',
                       isExpanded: true,
-                      style: const TextStyle(fontSize: 11, color: AppColors.darkText),
-                      items: const [DropdownMenuItem(value: 'uhgk', child: Text('uhgk'))],
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.darkText,
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'hellow',
+                          child: Text('hellow'),
+                        ),
+                      ],
                       onChanged: null,
                     ),
                   ),
@@ -8334,7 +11017,14 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
                 alignment: Alignment.center,
-                child: const Text('8/11/2026', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.darkText)),
+                child: const Text(
+                  '12/17/2026',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkText,
+                  ),
+                ),
               ),
             ],
           ),
@@ -8353,7 +11043,8 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               maxLines: 2,
               style: TextStyle(fontSize: 11),
               decoration: InputDecoration(
-                hintText: 'Example:\nGST Return Filing (GSTR-1)\nReview Purchase Bills',
+                hintText:
+                    'Example:\nGST Return Filing (GSTR-1)\nReview Purchase Bills\nTDS Calculation',
                 hintStyle: TextStyle(fontSize: 10, color: Colors.black38),
                 border: InputBorder.none,
                 isDense: true,
@@ -8376,15 +11067,35 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               children: [
                 Text(
                   '00:00:00',
-                  style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: AppColors.stylishDarkGreen, letterSpacing: 2),
+                  style: TextStyle(
+                    fontSize: 36,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.stylishDarkGreen,
+                    letterSpacing: 2,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Container(width: 6, height: 6, decoration: const BoxDecoration(color: Colors.grey, shape: BoxShape.circle)),
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: Colors.grey,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
                     const SizedBox(width: 6),
-                    const Text('READY TO START', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.grey, letterSpacing: 0.8)),
+                    const Text(
+                      'READY TO START',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -8398,12 +11109,17 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             child: ElevatedButton.icon(
               onPressed: () {},
               icon: const Icon(LucideIcons.play, size: 14),
-              label: const Text('Start Audit Session', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              label: const Text(
+                'Start Audit Session',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF166534),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 elevation: 0,
               ),
             ),
@@ -8419,11 +11135,159 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
 
     final headerRow = Row(
       children: [
-        Expanded(flex: 3, child: Text('Client Name', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade700))),
-        Expanded(flex: 3, child: Text('Email', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade700))),
-        Expanded(flex: 2, child: Text('Status', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade700))),
-        Expanded(flex: 3, child: Text('Checklist Progress', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade700))),
-        Expanded(flex: 2, child: Text('Action', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey.shade700))),
+        Expanded(
+          flex: 3,
+          child: Text(
+            'Client Name',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey.shade700,
+            ),
+          ),
+        ),
+        Expanded(
+          flex: 3,
+          child: Text(
+            'Email',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey.shade700,
+            ),
+          ),
+        ),
+        Expanded(
+          flex: 2,
+          child: Text(
+            'Status',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey.shade700,
+            ),
+          ),
+        ),
+        Expanded(
+          flex: 3,
+          child: Text(
+            'Checklist Progress',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey.shade700,
+            ),
+          ),
+        ),
+        Expanded(
+          flex: 2,
+          child: Text(
+            'Action',
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey.shade700,
+            ),
+          ),
+        ),
+      ],
+    );
+    final clientRow = Row(
+      children: [
+        const Expanded(
+          flex: 3,
+          child: Text(
+            'hellow',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: AppColors.darkText,
+            ),
+          ),
+        ),
+        const Expanded(
+          flex: 3,
+          child: Text(
+            'hellow@sri.com',
+            style: TextStyle(fontSize: 11, color: AppColors.secondaryText),
+          ),
+        ),
+        Expanded(
+          flex: 2,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFDCFCE7),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Text(
+                'Active',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF15803D),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          flex: 3,
+          child: Row(
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: const LinearProgressIndicator(
+                    value: 0,
+                    minHeight: 7,
+                    backgroundColor: Color(0xFFF1F5F9),
+                    color: Color(0xFF15803D),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                '0%',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.secondaryText,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          flex: 2,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: ElevatedButton(
+              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Checklist preview opened')),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF15803D),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: const Text(
+                'Open Checklist →',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+        ),
       ],
     );
 
@@ -8432,7 +11296,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
       children: [
         const Text(
           '📑 Workpaper — Select a Client',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.darkText),
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: AppColors.darkText,
+          ),
         ),
         const SizedBox(height: 4),
         const Text(
@@ -8443,7 +11311,7 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: Colors.white,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
@@ -8452,23 +11320,18 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
               if (isCompact)
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  child: SizedBox(
-                    width: 650,
-                    child: headerRow,
-                  ),
+                  child: SizedBox(width: 650, child: headerRow),
                 )
               else
                 headerRow,
               const Divider(height: 24, color: Color(0xFFE2E8F0)),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 36),
-                child: Center(
-                  child: Text(
-                    'No clients found. Add clients first in the Clients tab.',
-                    style: TextStyle(fontSize: 11, color: AppColors.secondaryText, fontStyle: FontStyle.italic),
-                  ),
-                ),
-              ),
+              if (isCompact)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(width: 650, child: clientRow),
+                )
+              else
+                clientRow,
             ],
           ),
         ),
@@ -8489,25 +11352,49 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             children: [
               Row(
                 children: [
-                  _buildConsultStatCard("Today's Earnings", '₹0', const Color(0xFF15803D)),
+                  _buildConsultStatCard(
+                    "Today's Earnings",
+                    '₹0',
+                    const Color(0xFF15803D),
+                  ),
                   const SizedBox(width: 8),
-                  _buildConsultStatCard('This Week', '₹0', const Color(0xFF2563EB)),
+                  _buildConsultStatCard(
+                    'This Week',
+                    '₹0',
+                    const Color(0xFF2563EB),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
               Row(
                 children: [
-                  _buildConsultStatCard('This Month', '₹0', const Color(0xFF2563EB)),
+                  _buildConsultStatCard(
+                    'This Month',
+                    '₹0',
+                    const Color(0xFF2563EB),
+                  ),
                   const SizedBox(width: 8),
-                  _buildConsultStatCard('Pending Payments', '₹0', const Color(0xFFD97706)),
+                  _buildConsultStatCard(
+                    'Pending Payments',
+                    '₹0',
+                    const Color(0xFFD97706),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
               Row(
                 children: [
-                  _buildConsultStatCard('Paid Payments', '₹0', const Color(0xFF15803D)),
+                  _buildConsultStatCard(
+                    'Paid Payments',
+                    '₹0',
+                    const Color(0xFF15803D),
+                  ),
                   const SizedBox(width: 8),
-                  _buildConsultStatCard('Total Revenue', '₹0', const Color(0xFF2563EB)),
+                  _buildConsultStatCard(
+                    'Total Revenue',
+                    '₹0',
+                    const Color(0xFF2563EB),
+                  ),
                 ],
               ),
             ],
@@ -8517,21 +11404,45 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             children: [
               Row(
                 children: [
-                  _buildConsultStatCard("Today's Earnings", '₹0', const Color(0xFF15803D)),
+                  _buildConsultStatCard(
+                    "Today's Earnings",
+                    '₹0',
+                    const Color(0xFF15803D),
+                  ),
                   const SizedBox(width: 8),
-                  _buildConsultStatCard('This Week', '₹0', const Color(0xFF2563EB)),
+                  _buildConsultStatCard(
+                    'This Week',
+                    '₹0',
+                    const Color(0xFF2563EB),
+                  ),
                   const SizedBox(width: 8),
-                  _buildConsultStatCard('This Month', '₹0', const Color(0xFF2563EB)),
+                  _buildConsultStatCard(
+                    'This Month',
+                    '₹0',
+                    const Color(0xFF2563EB),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
               Row(
                 children: [
-                  _buildConsultStatCard('Pending Payments', '₹0', const Color(0xFFD97706)),
+                  _buildConsultStatCard(
+                    'Pending Payments',
+                    '₹0',
+                    const Color(0xFFD97706),
+                  ),
                   const SizedBox(width: 8),
-                  _buildConsultStatCard('Paid Payments', '₹0', const Color(0xFF15803D)),
+                  _buildConsultStatCard(
+                    'Paid Payments',
+                    '₹0',
+                    const Color(0xFF15803D),
+                  ),
                   const SizedBox(width: 8),
-                  _buildConsultStatCard('Total Revenue', '₹0', const Color(0xFF2563EB)),
+                  _buildConsultStatCard(
+                    'Total Revenue',
+                    '₹0',
+                    const Color(0xFF2563EB),
+                  ),
                 ],
               ),
             ],
@@ -8541,21 +11452,45 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             children: [
               Row(
                 children: [
-                  _buildConsultStatCard("Today's Earnings", '₹0', const Color(0xFF15803D)),
+                  _buildConsultStatCard(
+                    "Today's Earnings",
+                    '₹0',
+                    const Color(0xFF15803D),
+                  ),
                   const SizedBox(width: 12),
-                  _buildConsultStatCard('This Week', '₹0', const Color(0xFF2563EB)),
+                  _buildConsultStatCard(
+                    'This Week',
+                    '₹0',
+                    const Color(0xFF2563EB),
+                  ),
                   const SizedBox(width: 12),
-                  _buildConsultStatCard('This Month', '₹0', const Color(0xFF2563EB)),
+                  _buildConsultStatCard(
+                    'This Month',
+                    '₹0',
+                    const Color(0xFF2563EB),
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  _buildConsultStatCard('Pending Payments', '₹0', const Color(0xFFD97706)),
+                  _buildConsultStatCard(
+                    'Pending Payments',
+                    '₹0',
+                    const Color(0xFFD97706),
+                  ),
                   const SizedBox(width: 12),
-                  _buildConsultStatCard('Paid Payments', '₹0', const Color(0xFF15803D)),
+                  _buildConsultStatCard(
+                    'Paid Payments',
+                    '₹0',
+                    const Color(0xFF15803D),
+                  ),
                   const SizedBox(width: 12),
-                  _buildConsultStatCard('Total Revenue', '₹0', const Color(0xFF2563EB)),
+                  _buildConsultStatCard(
+                    'Total Revenue',
+                    '₹0',
+                    const Color(0xFF2563EB),
+                  ),
                 ],
               ),
             ],
@@ -8597,9 +11532,24 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: AppColors.secondaryText)),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 10,
+                color: AppColors.secondaryText,
+              ),
+            ),
             const SizedBox(height: 4),
-            Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color)),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
           ],
         ),
       ),
@@ -8626,7 +11576,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   'Professional Billing History',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkText,
+                  ),
                 ),
               ),
             ],
@@ -8661,7 +11615,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   child: Center(
                     child: Text(
                       'No billing records found',
-                      style: TextStyle(fontSize: 11, color: AppColors.secondaryText, fontStyle: FontStyle.italic),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppColors.secondaryText,
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
                   ),
                 ),
@@ -8676,7 +11634,14 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
   Widget _buildTH(String text) {
     return Padding(
       padding: const EdgeInsets.only(right: 16),
-      child: Text(text, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey.shade600)),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+          color: Colors.grey.shade600,
+        ),
+      ),
     );
   }
 
@@ -8686,7 +11651,9 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF93C5FD).withValues(alpha: 0.5)),
+        border: Border.all(
+          color: const Color(0xFF93C5FD).withValues(alpha: 0.5),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -8704,7 +11671,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         'Latest Unbilled Audit Session',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.darkText,
+                        ),
                       ),
                     ),
                   ],
@@ -8716,7 +11687,14 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   color: const Color(0xFFEFF6FF),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Text('Awaiting Invoice', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                child: const Text(
+                  'Awaiting Invoice',
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF2563EB),
+                  ),
+                ),
               ),
             ],
           ),
@@ -8728,7 +11706,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 const SizedBox(height: 10),
                 const Text(
                   'All sessions have been billed.',
-                  style: TextStyle(fontSize: 11, color: AppColors.secondaryText, fontStyle: FontStyle.italic),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: AppColors.secondaryText,
+                    fontStyle: FontStyle.italic,
+                  ),
                 ),
               ],
             ),
@@ -8748,17 +11730,32 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('📊 Filing Compliance & Master Sheets', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.darkText)),
+              const Text(
+                '📊 Filing Compliance & Master Sheets',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.darkText,
+                ),
+              ),
               const SizedBox(height: 10),
               ElevatedButton.icon(
                 onPressed: () {},
                 icon: const Icon(LucideIcons.fileSpreadsheet, size: 14),
-                label: const Text('Compile Master Audit Sheet', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                label: const Text(
+                  'Compile Master Audit Sheet',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF166534),
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
               ),
             ],
@@ -8768,17 +11765,32 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Expanded(
-                child: Text('📊 Filing Compliance & Master Sheets', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.darkText)),
+                child: Text(
+                  '📊 Filing Compliance & Master Sheets',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkText,
+                  ),
+                ),
               ),
               ElevatedButton.icon(
                 onPressed: () {},
                 icon: const Icon(LucideIcons.fileSpreadsheet, size: 14),
-                label: const Text('Compile Master Audit Sheet', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                label: const Text(
+                  'Compile Master Audit Sheet',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF166534),
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
               ),
             ],
@@ -8814,7 +11826,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                 child: Center(
                   child: Text(
                     'No practice clients registered in workspace database.',
-                    style: TextStyle(fontSize: 11, color: AppColors.secondaryText, fontStyle: FontStyle.italic),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppColors.secondaryText,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
                 ),
               ),
@@ -8855,7 +11871,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                 color: const Color(0xFFDCFCE7),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: const Icon(LucideIcons.userCheck, color: Color(0xFF15803D), size: 18),
+                              child: const Icon(
+                                LucideIcons.userCheck,
+                                color: Color(0xFF15803D),
+                                size: 18,
+                              ),
                             ),
                             const SizedBox(width: 12),
                             const Expanded(
@@ -8866,14 +11886,21 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                     '🛡️ Senior CA Executive Advisory Desk',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.darkText,
+                                    ),
                                   ),
                                   SizedBox(height: 2),
                                   Text(
                                     'Senior Audit Leadership, Quality Review & Executive Compliance Sign-off',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 11, color: AppColors.secondaryText),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: AppColors.secondaryText,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -8882,7 +11909,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         ),
                         const SizedBox(height: 10),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF0FDF4),
                             borderRadius: BorderRadius.circular(20),
@@ -8891,13 +11921,21 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(LucideIcons.checkCircle2, size: 12, color: Color(0xFF15803D)),
+                              Icon(
+                                LucideIcons.checkCircle2,
+                                size: 12,
+                                color: Color(0xFF15803D),
+                              ),
                               SizedBox(width: 4),
                               Flexible(
                                 child: Text(
                                   'Senior CA Active Clearance',
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(color: Color(0xFF15803D), fontSize: 9.5, fontWeight: FontWeight.bold),
+                                  style: TextStyle(
+                                    color: Color(0xFF15803D),
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ],
@@ -8918,7 +11956,11 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                   color: const Color(0xFFDCFCE7),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Icon(LucideIcons.userCheck, color: Color(0xFF15803D), size: 18),
+                                child: const Icon(
+                                  LucideIcons.userCheck,
+                                  color: Color(0xFF15803D),
+                                  size: 18,
+                                ),
                               ),
                               const SizedBox(width: 12),
                               const Expanded(
@@ -8929,14 +11971,21 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                                       '🛡️ Senior CA Executive Advisory Desk',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.darkText),
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.darkText,
+                                      ),
                                     ),
                                     SizedBox(height: 2),
                                     Text(
                                       'Senior Audit Leadership, Quality Review & Executive Compliance Sign-off',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(fontSize: 11, color: AppColors.secondaryText),
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: AppColors.secondaryText,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -8946,7 +11995,10 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                         ),
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF0FDF4),
                             borderRadius: BorderRadius.circular(20),
@@ -8955,11 +12007,19 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(LucideIcons.checkCircle2, size: 12, color: Color(0xFF15803D)),
+                              Icon(
+                                LucideIcons.checkCircle2,
+                                size: 12,
+                                color: Color(0xFF15803D),
+                              ),
                               SizedBox(width: 4),
                               Text(
                                 'Senior CA Active Clearance',
-                                style: TextStyle(color: Color(0xFF15803D), fontSize: 9.5, fontWeight: FontWeight.bold),
+                                style: TextStyle(
+                                  color: Color(0xFF15803D),
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ],
                           ),
@@ -8973,21 +12033,54 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
                   if (isMobile)
                     Column(
                       children: [
-                        _buildSeniorCACard('HIGH RISK AUDITS', '0 Active', 'All clear & verified', const Color(0xFF15803D), isMobile: true),
+                        _buildSeniorCACard(
+                          'HIGH RISK AUDITS',
+                          '0 Active',
+                          'All clear & verified',
+                          const Color(0xFF15803D),
+                          isMobile: true,
+                        ),
                         const SizedBox(height: 10),
-                        _buildSeniorCACard('QUALITY SIGN-OFFS', '100% Passed', 'Compliance standard met', const Color(0xFF15803D), isMobile: true),
+                        _buildSeniorCACard(
+                          'QUALITY SIGN-OFFS',
+                          '100% Passed',
+                          'Compliance standard met',
+                          const Color(0xFF15803D),
+                          isMobile: true,
+                        ),
                         const SizedBox(height: 10),
-                        _buildSeniorCACard('SENIOR CONSULTANT DESK', 'Ready', 'Live advisory session active', const Color(0xFF2563EB), isMobile: true),
+                        _buildSeniorCACard(
+                          'SENIOR CONSULTANT DESK',
+                          'Ready',
+                          'Live advisory session active',
+                          const Color(0xFF2563EB),
+                          isMobile: true,
+                        ),
                       ],
                     )
                   else
                     Row(
                       children: [
-                        _buildSeniorCACard('HIGH RISK AUDITS', '0 Active', 'All clear & verified', const Color(0xFF15803D)),
+                        _buildSeniorCACard(
+                          'HIGH RISK AUDITS',
+                          '0 Active',
+                          'All clear & verified',
+                          const Color(0xFF15803D),
+                        ),
                         const SizedBox(width: 12),
-                        _buildSeniorCACard('QUALITY SIGN-OFFS', '100% Passed', 'Compliance standard met', const Color(0xFF15803D)),
+                        _buildSeniorCACard(
+                          'QUALITY SIGN-OFFS',
+                          '100% Passed',
+                          'Compliance standard met',
+                          const Color(0xFF15803D),
+                        ),
                         const SizedBox(width: 12),
-                        _buildSeniorCACard('SENIOR CONSULTANT DESK', 'Ready', 'Live advisory session active', const Color(0xFF2563EB)),
+                        _buildSeniorCACard(
+                          'SENIOR CONSULTANT DESK',
+                          'Ready',
+                          'Live advisory session active',
+                          const Color(0xFF2563EB),
+                        ),
                       ],
                     ),
                 ],
@@ -8999,7 +12092,13 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
     );
   }
 
-  Widget _buildSeniorCACard(String label, String value, String subtitle, Color subColor, {bool isMobile = false}) {
+  Widget _buildSeniorCACard(
+    String label,
+    String value,
+    String subtitle,
+    Color subColor, {
+    bool isMobile = false,
+  }) {
     final cardContent = Container(
       width: isMobile ? double.infinity : null,
       padding: const EdgeInsets.all(16),
@@ -9015,19 +12114,32 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: AppColors.secondaryText, letterSpacing: 0.5),
+            style: const TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.bold,
+              color: AppColors.secondaryText,
+              letterSpacing: 0.5,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
             value,
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: subColor),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: subColor,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: subColor),
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w600,
+              color: subColor,
+            ),
           ),
         ],
       ),
@@ -9039,7 +12151,12 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
     return Expanded(child: cardContent);
   }
 
-  Widget _buildClientCard(String name, String ref, String status, String phone) {
+  Widget _buildClientCard(
+    String name,
+    String ref,
+    String status,
+    String phone,
+  ) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -9051,24 +12168,53 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
         children: [
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(8)),
-            child: const Icon(LucideIcons.building, color: Color(0xFF15803D), size: 16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFDCFCE7),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(
+              LucideIcons.building,
+              color: Color(0xFF15803D),
+              size: 16,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text('Ref: $ref • Ph: $phone', style: const TextStyle(fontSize: 10.5, color: AppColors.secondaryText)),
+                Text(
+                  'Ref: $ref • Ph: $phone',
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.secondaryText,
+                  ),
+                ),
               ],
             ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(6)),
-            child: Text(status, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+            decoration: BoxDecoration(
+              color: const Color(0xFFDCFCE7),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              status,
+              style: const TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF15803D),
+              ),
+            ),
           ),
         ],
       ),
@@ -9085,22 +12231,48 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
       ),
       child: Row(
         children: [
-          const Icon(LucideIcons.checkSquare, color: Color(0xFF166534), size: 16),
+          const Icon(
+            LucideIcons.checkSquare,
+            color: Color(0xFF166534),
+            size: 16,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(task, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                Text(
+                  task,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(due, style: const TextStyle(fontSize: 10.5, color: AppColors.secondaryText)),
+                Text(
+                  due,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.secondaryText,
+                  ),
+                ),
               ],
             ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(6)),
-            child: Text(status, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF3C7),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              status,
+              style: const TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFFB45309),
+              ),
+            ),
           ),
         ],
       ),
@@ -9120,16 +12292,35 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
           CircleAvatar(
             radius: 16,
             backgroundColor: const Color(0xFFDCFCE7),
-            child: Text(name.substring(0, 1), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF15803D))),
+            child: Text(
+              name.substring(0, 1),
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF15803D),
+              ),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text('$role • $email', style: const TextStyle(fontSize: 10.5, color: AppColors.secondaryText)),
+                Text(
+                  '$role • $email',
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.secondaryText,
+                  ),
+                ),
               ],
             ),
           ),
@@ -9137,8 +12328,6 @@ class AuditHubPageState extends State<AuditHubPage> with SingleTickerProviderSta
       ),
     );
   }
-
-
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -9157,7 +12346,11 @@ class _StickyTabNavDelegate extends SliverPersistentHeaderDelegate {
   double get maxExtent => height;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
     return child;
   }
 
@@ -9219,3 +12412,52 @@ class _DashedRectPainter extends CustomPainter {
   }
 }
 
+class _PracticeActivityItem extends StatelessWidget {
+  const _PracticeActivityItem({
+    required this.color,
+    required this.title,
+    required this.timestamp,
+  });
+
+  final Color color;
+  final String title;
+  final String timestamp;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.darkText,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                timestamp,
+                style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

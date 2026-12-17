@@ -9,6 +9,7 @@ class IncomeRecord {
   final String paymentMode;
   final String? notes;
   final bool isRecurring;
+  final String incomeType;
   final String? accountKey;
 
   const IncomeRecord({
@@ -20,6 +21,7 @@ class IncomeRecord {
     required this.paymentMode,
     this.notes,
     this.isRecurring = false,
+    this.incomeType = 'income',
     this.accountKey,
   });
 
@@ -32,6 +34,7 @@ class IncomeRecord {
     String? paymentMode,
     String? notes,
     bool? isRecurring,
+    String? incomeType,
   }) {
     return IncomeRecord(
       id: id ?? this.id,
@@ -42,6 +45,7 @@ class IncomeRecord {
       paymentMode: paymentMode ?? this.paymentMode,
       notes: notes ?? this.notes,
       isRecurring: isRecurring ?? this.isRecurring,
+      incomeType: incomeType ?? this.incomeType,
       accountKey: accountKey,
     );
   }
@@ -52,6 +56,13 @@ class IncomeEntriesNotifier extends StateNotifier<List<IncomeRecord>> {
 
   void addRecord(IncomeRecord record) {
     state = [record, ...state];
+  }
+
+  void updateRecord(IncomeRecord updated) {
+    state = [
+      for (final item in state)
+        if (item.id == updated.id) updated else item,
+    ];
   }
 
   void removeRecord(String id) {
