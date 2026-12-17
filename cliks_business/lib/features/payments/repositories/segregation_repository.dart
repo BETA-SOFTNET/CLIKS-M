@@ -18,10 +18,10 @@ class SegregationRepository {
   const SegregationRepository({
     this.accountKey,
     this._httpClient,
-    String? baseUrlOverride,
+    this._baseUrlOverride,
     this._tokenReader,
     this._refreshHandler,
-  }) : _baseUrlOverride = baseUrlOverride;
+  });
 
   Future<Map<String, dynamic>> _request({
     required String method,

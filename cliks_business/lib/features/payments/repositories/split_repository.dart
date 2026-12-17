@@ -21,10 +21,10 @@ class SplitRepository {
   const SplitRepository({
     this.accountKey,
     this._httpClient,
-    String? baseUrlOverride,
+    this._baseUrlOverride,
     this._tokenReader,
     this._refreshHandler,
-  }) : _baseUrlOverride = baseUrlOverride;
+  });
 
   Future<Map<String, dynamic>> _request({
     required String method,
@@ -53,7 +53,9 @@ class SplitRepository {
           rawList['items'] ??
           rawList['rows'] ??
           rawList['data'];
-    } else rawList ??= json['splits'] ?? json['tickets'] ?? json['items'];
+    } else {
+      rawList ??= json['splits'] ?? json['tickets'] ?? json['items'];
+    }
     if (rawList == null) return <SplitGroup>[];
     if (rawList is! List) {
       throw const ApiException(
