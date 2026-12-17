@@ -17,14 +17,11 @@ class SegregationRepository {
 
   const SegregationRepository({
     this.accountKey,
-    http.Client? httpClient,
-    String? baseUrlOverride,
-    SegregationTokenReader? tokenReader,
-    SegregationRefreshHandler? refreshHandler,
-  }) : _httpClient = httpClient,
-       _baseUrlOverride = baseUrlOverride,
-       _tokenReader = tokenReader,
-       _refreshHandler = refreshHandler;
+    this._httpClient,
+    this._baseUrlOverride,
+    this._tokenReader,
+    this._refreshHandler,
+  });
 
   Future<Map<String, dynamic>> _request({
     required String method,

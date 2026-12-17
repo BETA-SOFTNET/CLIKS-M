@@ -20,14 +20,11 @@ class PeopleRepository {
 
   const PeopleRepository({
     this.accountKey,
-    http.Client? httpClient,
-    String? baseUrlOverride,
-    PeopleTokenReader? tokenReader,
-    PeopleRefreshHandler? refreshHandler,
-  }) : _httpClient = httpClient,
-       _baseUrlOverride = baseUrlOverride,
-       _tokenReader = tokenReader,
-       _refreshHandler = refreshHandler;
+    this._httpClient,
+    this._baseUrlOverride,
+    this._tokenReader,
+    this._refreshHandler,
+  });
 
   Future<Map<String, dynamic>> _request({
     required String method,
@@ -369,9 +366,9 @@ class PeopleRepository {
   }) async {
     final body = <String, dynamic>{
       if (amountPaise != null) 'amount': MoneyAmount.toJsonNumber(amountPaise),
-      if (dueDate != null) 'due_date': dueDate,
+      'due_date': ?dueDate,
       if (note != null) 'note': note.trim(),
-      if (status != null) 'status': status,
+      'status': ?status,
     };
     await _request(
       method: 'PUT',

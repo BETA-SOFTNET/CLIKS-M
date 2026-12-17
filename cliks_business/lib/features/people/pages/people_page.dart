@@ -2624,8 +2624,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                               paidBy: payerId,
                             );
                         if (!dialogCtx.mounted ||
-                            ModalRoute.of(dialogCtx)?.isCurrent != true)
+                            ModalRoute.of(dialogCtx)?.isCurrent != true) {
                           return;
+                        }
                         Navigator.of(dialogCtx).pop();
                         if (mounted) {
                           AppSnackbar.show(

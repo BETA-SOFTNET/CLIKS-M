@@ -98,11 +98,10 @@ class IncomeNotifier extends StateNotifier<IncomeState> {
   int _generation = 0;
 
   IncomeNotifier({
-    required IncomeRepository repository,
+    required this._repository,
     required String accountKey,
     String? initialFinancialAccountId,
-  }) : _repository = repository,
-       _accountKey = accountKey,
+  }) : _accountKey = accountKey,
        super(
          IncomeState(
            accountKey: accountKey,

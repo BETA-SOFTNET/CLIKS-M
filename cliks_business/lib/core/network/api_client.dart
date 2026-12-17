@@ -326,8 +326,9 @@ class ApiClient {
       }
       return token;
     } finally {
-      if (identical(_cliksExchanges[key], exchange))
+      if (identical(_cliksExchanges[key], exchange)) {
         _cliksExchanges.remove(key);
+      }
     }
   }
 
