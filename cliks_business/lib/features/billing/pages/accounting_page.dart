@@ -23,7 +23,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
 
   // Loan Map (no backend endpoint in contract; kept interactive in UI)
   final List<Map<String, dynamic>> _loans = [];
-  bool _useSnowball = true;
+  final bool _useSnowball = true;
   final TextEditingController _extraRepaymentController =
       TextEditingController();
 
