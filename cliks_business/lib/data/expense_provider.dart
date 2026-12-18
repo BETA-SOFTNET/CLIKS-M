@@ -28,16 +28,37 @@ class ExpenseRecord {
     if (id == null || id.isEmpty) {
       throw const FormatException('An expense is missing its ID.');
     }
-    final amount = double.tryParse(json['amount']?.toString() ?? '');
-    final date = DateTime.tryParse(json['date']?.toString() ?? '');
+    final rawAmount = json['amount'] ?? json['expense_amount'];
+    final amount = double.tryParse(rawAmount?.toString().trim() ?? '');
+    final rawDate =
+        json['date'] ?? json['expense_date'] ?? json['created_at'];
+    final date = DateTime.tryParse(rawDate?.toString().trim() ?? '');
+    final rawCategory = _firstNonEmpty([
+      json['category'],
+      json['category_name'],
+    ]) ?? '';
+    final rawNotes = _firstNonEmpty([
+      json['notes'],
+      json['description'],
+      json['payee_name'],
+      json['expense_number'],
+    ]);
     return ExpenseRecord(
       id: id,
       amount: amount != null && amount.isFinite ? amount : null,
-      category: json['category']?.toString().trim() ?? '',
+      category: rawCategory,
       date: date,
       paymentMode: json['payment_mode']?.toString().trim() ?? '',
-      notes: json['notes']?.toString().trim(),
+      notes: rawNotes,
     );
+  }
+
+  static String? _firstNonEmpty(List<dynamic> candidates) {
+    for (final c in candidates) {
+      final s = c?.toString().trim();
+      if (s != null && s.isNotEmpty) return s;
+    }
+    return null;
   }
 
   bool get hasMissingDetails =>
@@ -92,15 +113,20 @@ class ExpenseRepository {
     final year = date.year.toString().padLeft(4, '0');
     final month = date.month.toString().padLeft(2, '0');
     final day = date.day.toString().padLeft(2, '0');
+    final formattedDate = '$year-$month-$day';
     await _request(
       id == null ? 'POST' : 'PUT',
       id == null ? '/expenses' : '/expenses/${Uri.encodeComponent(id)}',
       body: {
         'category': category,
+        'category_name': category,
         'amount': amount,
-        'date': '$year-$month-$day',
+        'expense_amount': amount,
+        'date': formattedDate,
+        'expense_date': formattedDate,
         'payment_mode': paymentMode,
         'notes': notes,
+        'description': notes,
       },
     );
   }

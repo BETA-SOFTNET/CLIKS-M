@@ -119,61 +119,9 @@ class AuditHubPageState extends State<AuditHubPage>
 
   final List<Map<String, dynamic>> _outboundDocumentRequests = [];
 
-  final List<Map<String, dynamic>> _taxpayerClients = [
-    {
-      'name': 'hellow',
-      'email': 'hellow@sri.com',
-      'regime': 'New Regime',
-      'estIncome': '₹33,794,724',
-      'pendingFilings': '✓ Up to date',
-      'status': 'Active',
-    },
-  ];
+  final List<Map<String, dynamic>> _taxpayerClients = [];
 
-  final List<Map<String, String>> _previewComplianceTasks = const [
-    {
-      'description': 'draft return',
-      'client': 'adithya birla',
-      'dueDate': '2026-11-18',
-      'priority': 'Medium',
-      'status': 'In Progress',
-    },
-    {
-      'description': 'investment',
-      'client': 'Rohan Sharma',
-      'dueDate': '2026-10-16',
-      'priority': 'Medium',
-      'status': 'Completed',
-    },
-    {
-      'description': 'draft return',
-      'client': 'Rohan Sharma',
-      'dueDate': '2026-10-16',
-      'priority': 'Medium',
-      'status': 'Pending',
-    },
-    {
-      'description': 'ghhj',
-      'client': 'ravinew2004',
-      'dueDate': '2026-12-12',
-      'priority': 'Medium',
-      'status': 'Completed',
-    },
-    {
-      'description': 'gst file upload',
-      'client': 'Rohan Sharma',
-      'dueDate': '2026-08-29',
-      'priority': 'Medium',
-      'status': 'Completed',
-    },
-    {
-      'description': 'Desc , for the task',
-      'client': 'ravinew2004',
-      'dueDate': '2026-08-27',
-      'priority': 'Medium',
-      'status': 'Completed',
-    },
-  ];
+  final List<Map<String, String>> _previewComplianceTasks = [];
 
   bool _aruntestRemoved = false;
   final TextEditingController _emailController = TextEditingController();
@@ -8139,7 +8087,7 @@ class AuditHubPageState extends State<AuditHubPage>
                   const SizedBox(width: 10),
                   _buildPracticeStatCard(
                     'Awaiting Client Uploads',
-                    '1',
+                    '${_outboundDocumentRequests.length}',
                     'Outbound requests pending',
                     const Color(0xFFD97706),
                   ),
@@ -8150,7 +8098,7 @@ class AuditHubPageState extends State<AuditHubPage>
                 children: [
                   _buildPracticeStatCard(
                     'Open Compliance Tasks',
-                    '2',
+                    '${_previewComplianceTasks.length}',
                     'Filing checklist items',
                     const Color(0xFFDC2626),
                   ),
@@ -8177,14 +8125,14 @@ class AuditHubPageState extends State<AuditHubPage>
               const SizedBox(width: 12),
               _buildPracticeStatCard(
                 'Awaiting Client Uploads',
-                '1',
+                '${_outboundDocumentRequests.length}',
                 'Outbound requests pending',
                 const Color(0xFFD97706),
               ),
               const SizedBox(width: 12),
               _buildPracticeStatCard(
                 'Open Compliance Tasks',
-                '2',
+                '${_previewComplianceTasks.length}',
                 'Filing checklist items',
                 const Color(0xFFDC2626),
               ),

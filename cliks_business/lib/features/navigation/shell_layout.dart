@@ -301,7 +301,8 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                       child: Row(
                         children: [
                           if (isDesktop &&
-                              navigation.currentModule != AppModule.profile)
+                              navigation.currentModule != AppModule.profile &&
+                              navigation.currentRoute != AppRoute.subscription)
                             const Sidebar(),
                           Expanded(
                             child: RefreshIndicator(
@@ -580,7 +581,9 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
           bottomNavigationBar: (!isDesktop && !isOverlay && !isSplitCalculator)
               ? _buildStylishBottomBar(context, ref, navigation)
               : null,
-          drawer: (isDesktop || navigation.currentModule == AppModule.profile)
+          drawer: (isDesktop ||
+                  navigation.currentModule == AppModule.profile ||
+                  navigation.currentRoute == AppRoute.subscription)
               ? null
               : const Drawer(child: Sidebar()),
         ),

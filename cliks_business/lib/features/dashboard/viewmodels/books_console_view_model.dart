@@ -134,16 +134,18 @@ class BooksConsoleState {
 /// Riverpod 2 Notifier ViewModel for the Books Console Dashboard.
 class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
   BooksConsoleRepository get _repository =>
-      ref.read(booksConsoleRepositoryProvider);
+      ref.watch(booksConsoleRepositoryProvider);
 
   @override
   BooksConsoleState build() {
     const initialTimeframe = BooksConsoleTimeframe.fy2026_27;
     const initialYear = 2026;
-    final initialData = _repository.getInitialData(
+    final repo = ref.watch(booksConsoleRepositoryProvider);
+    final initialData = repo.getInitialData(
       timeframe: initialTimeframe,
       year: initialYear,
     );
+    Future.microtask(_reloadData);
 
     return BooksConsoleState(
       timeframe: initialTimeframe,

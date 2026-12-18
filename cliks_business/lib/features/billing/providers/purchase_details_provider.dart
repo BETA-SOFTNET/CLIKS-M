@@ -337,7 +337,12 @@ class PurchaseDetailsNotifier extends StateNotifier<PurchaseDetailsState> {
   }
 
   String _friendlyError(Object error) {
-    if (error is ApiException) return error.message;
+    if (error is ApiException) {
+      if (error.statusCode == 404 || error.statusCode == 405) {
+        return 'Unavailable: this endpoint is not enabled on the Cliks Business server yet.';
+      }
+      return error.message;
+    }
     if (error is FormatException) return error.message;
     return 'Unable to load purchase data. Please try again.';
   }

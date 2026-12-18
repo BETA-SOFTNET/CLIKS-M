@@ -4,6 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../data/income_provider.dart';
 import '../providers/accounting_provider.dart';
+import '../providers/books_reports_provider.dart';
+import '../repositories/books_reports_repository.dart';
 
 enum _ReportCategoryFilter {
   all,
@@ -282,165 +284,32 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     double totalIncome,
     double totalExpenses,
   ) {
-    final netSavings = totalIncome - totalExpenses;
+    final reportsData =
+        ref.read(booksReportsProvider).valueOrNull ??
+        const BooksReportsData.empty();
+
     showDialog(
       context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        item.icon,
-                        size: 18,
-                        color: const Color(0xFF15803D),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        item.title,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      icon: const Icon(LucideIcons.x, size: 18),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  item.description,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _modalMetric(
-                          'TOTAL INCOME',
-                          '₹${_formatCommaDouble(totalIncome)}',
-                          const Color(0xFF16A34A),
-                        ),
-                      ),
-                      Expanded(
-                        child: _modalMetric(
-                          'TOTAL EXPENSES',
-                          '₹${_formatCommaDouble(totalExpenses)}',
-                          const Color(0xFFDC2626),
-                        ),
-                      ),
-                      Expanded(
-                        child: _modalMetric(
-                          'NET SAVINGS',
-                          '${netSavings < 0 ? '-' : ''}₹${_formatCommaDouble(netSavings.abs())}',
-                          netSavings < 0
-                              ? const Color(0xFFDC2626)
-                              : const Color(0xFF16A34A),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        _showFeedback('${item.title} exported as CSV.');
-                      },
-                      icon: const Icon(LucideIcons.download, size: 14),
-                      label: const Text('Export CSV'),
-                    ),
-                    const SizedBox(width: 10),
-                    ElevatedButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF14532D),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: const Text('Close'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
+      builder: (ctx) => _ReportDetailDialog(
+        item: item,
+        totalIncome: totalIncome,
+        totalExpenses: totalExpenses,
+        incomeRecords: reportsData.incomes,
+        accountingEntries: reportsData.expenses,
+        reportsData: reportsData,
+        formatCommaDouble: _formatCommaDouble,
+        onExport: (format) => _showFeedback('${item.title} exported ($format).'),
       ),
-    );
-  }
-
-  Widget _modalMetric(String label, String value, Color color) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF64748B),
-          ),
-        ),
-        const SizedBox(height: 4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: color,
-            ),
-          ),
-        ),
-      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final incomeRecords = ref.watch(incomeEntriesProvider);
-    final accountingEntries = ref.watch(accountingEntriesProvider);
+    final reportsAsync = ref.watch(booksReportsProvider);
+    final reportsData =
+        reportsAsync.valueOrNull ?? const BooksReportsData.empty();
+    final incomeRecords = reportsData.incomes;
+    final accountingEntries = reportsData.expenses;
 
     final totalIncome = incomeRecords.fold<double>(
       0.0,
@@ -467,7 +336,19 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(),
+            _buildHeader(isLoading: reportsAsync.isLoading),
+            if (reportsAsync.isLoading)
+              const Padding(
+                padding: EdgeInsets.only(top: 10),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.all(Radius.circular(4)),
+                  child: LinearProgressIndicator(
+                    minHeight: 3,
+                    backgroundColor: Color(0xFFE2E8F0),
+                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF14532D)),
+                  ),
+                ),
+              ),
             const SizedBox(height: 20),
             _buildTop3Kpis(width, totalIncome, totalExpenses, netSavings),
             const SizedBox(height: 18),
@@ -508,7 +389,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
   // ---------------------------------------------------------------------------
   // 1. Header
   // ---------------------------------------------------------------------------
-  Widget _buildHeader() {
+  Widget _buildHeader({bool isLoading = false}) {
     return Row(
       children: [
         Container(
@@ -545,6 +426,17 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                 style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
               ),
             ],
+          ),
+        ),
+        IconButton(
+          tooltip: 'Refresh Reports',
+          onPressed: isLoading
+              ? null
+              : () => ref.invalidate(booksReportsProvider),
+          icon: const Icon(
+            LucideIcons.refreshCw,
+            size: 18,
+            color: Color(0xFF14532D),
           ),
         ),
       ],
@@ -1725,6 +1617,2751 @@ class _TblHead extends StatelessWidget {
         fontSize: 12,
         fontWeight: FontWeight.w600,
         color: Color(0xFF475569),
+      ),
+    );
+  }
+}
+
+class _ReportDonutPainter extends CustomPainter {
+  const _ReportDonutPainter({
+    required this.values,
+    required this.colors,
+  });
+
+  final List<double> values;
+  final List<Color> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final total = values.fold<double>(0.0, (s, v) => s + (v > 0 ? v : 0.0));
+    if (total <= 0) return;
+
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.shortestSide - 22) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    var startAngle = -1.5707963267948966;
+
+    for (var i = 0; i < values.length; i++) {
+      final v = values[i];
+      if (v <= 0) continue;
+      final sweep = (v / total) * 6.283185307179586;
+      final paint = Paint()
+        ..color = colors[i % colors.length]
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 22
+        ..strokeCap = StrokeCap.butt;
+      canvas.drawArc(rect, startAngle, sweep, false, paint);
+      startAngle += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReportDonutPainter oldDelegate) {
+    return oldDelegate.values != values || oldDelegate.colors != colors;
+  }
+}
+
+
+enum _VisualizationView { tabular, graph, split }
+
+enum _ChartType { bar, line, pie }
+
+class _ReportDetailDialog extends StatefulWidget {
+  final _ReportCardItem item;
+  final double totalIncome;
+  final double totalExpenses;
+  final List<IncomeRecord> incomeRecords;
+  final List<AccountingEntry> accountingEntries;
+  final BooksReportsData reportsData;
+  final String Function(double) formatCommaDouble;
+  final void Function(String format) onExport;
+
+  const _ReportDetailDialog({
+    required this.item,
+    required this.totalIncome,
+    required this.totalExpenses,
+    required this.incomeRecords,
+    required this.accountingEntries,
+    required this.reportsData,
+    required this.formatCommaDouble,
+    required this.onExport,
+  });
+
+  @override
+  State<_ReportDetailDialog> createState() => _ReportDetailDialogState();
+}
+
+class _ReportDetailDialogState extends State<_ReportDetailDialog> {
+  DateTime? _startDate;
+  DateTime? _endDate;
+  String _selectedFilterOption = 'All';
+  String _selectedFinancialYear = 'All Financial Years';
+  String _selectedTaxRegime = 'All Regimes';
+  _VisualizationView _viewMode = _VisualizationView.split;
+  _ChartType _chartType = _ChartType.bar;
+
+  bool get _isIncomeStatement => widget.item.title == 'Income Statement';
+  bool get _isExpenseStatement => widget.item.title == 'Expense Statement';
+  bool get _isIncomeVsExpense => widget.item.title == 'Income vs Expense';
+  bool get _isCategoryExpenses =>
+      widget.item.title == 'Category-wise Expenses';
+  bool get _isIncomeSourceAnalysis =>
+      widget.item.title == 'Income Source Analysis';
+  bool get _isAccountBalance => widget.item.title == 'Account Balance Report';
+  bool get _isInvestmentReport =>
+      widget.item.title == 'Investment Performance' ||
+      widget.item.title == 'Investment Portfolio';
+  bool get _isTaxReport =>
+      widget.item.title == 'Tax & Deductions Report' ||
+      widget.item.title == 'TDS & Tax Payment Report';
+  bool get _isRenewalStatus => widget.item.title == 'Renewal Status Report';
+  bool get _isUpcomingRenewalCosts =>
+      widget.item.title == 'Upcoming Renewal Costs';
+  bool get _isBillsScheduledPayments =>
+      widget.item.title == 'Bills & Scheduled Payments';
+  bool get _isTransactionStatement =>
+      widget.item.title == 'Transaction Statement';
+  bool get _isReceivablesReport => widget.item.title == 'Receivables Report';
+  bool get _isPayablesReport => widget.item.title == 'Payables Report';
+  bool get _isPersonalLending =>
+      widget.item.title == 'Personal Lending Statement';
+  bool get _isSplitCollectReport =>
+      widget.item.title == 'Split & Collect Report';
+  bool get _isPaymentsTransactionsModule =>
+      _isTransactionStatement ||
+      _isReceivablesReport ||
+      _isPayablesReport ||
+      _isPersonalLending ||
+      _isSplitCollectReport;
+
+  String get _filterDefaultLabel =>
+      (_isExpenseStatement || _isCategoryExpenses)
+      ? 'All Categories'
+      : ((_isIncomeStatement || _isIncomeSourceAnalysis)
+            ? 'All Sources'
+            : (_isBillsScheduledPayments ? 'All Statuses' : 'All Records'));
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedFilterOption = _filterDefaultLabel;
+    if (_isCategoryExpenses || _isIncomeSourceAnalysis || _isRenewalStatus) {
+      _chartType = _ChartType.pie;
+    }
+  }
+
+  List<String> get _filterOptions {
+    if (_isExpenseStatement || _isCategoryExpenses) {
+      final cats = widget.accountingEntries.map((e) => e.category).toSet();
+      return ['All Categories', ...cats];
+    }
+    if (_isIncomeStatement || _isIncomeSourceAnalysis) {
+      final sources = widget.incomeRecords.map((r) => r.sourceName).toSet();
+      return ['All Sources', ...sources];
+    }
+    if (_isBillsScheduledPayments) {
+      return const ['All Statuses', 'Upcoming', 'Completed', 'Overdue'];
+    }
+    return ['All Records'];
+  }
+
+  String _periodLabel() {
+    if (_startDate == null && _endDate == null) return 'All Dates';
+    final start = _startDate != null ? _dmy(_startDate!) : 'Start';
+    final end = _endDate != null ? _dmy(_endDate!) : 'End';
+    return '$start to $end';
+  }
+
+  String _dmy(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
+
+  String _displayDate(DateTime d) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${d.day.toString().padLeft(2, '0')} ${months[d.month - 1]} ${d.year}';
+  }
+
+  bool _inDateRange(DateTime? d) {
+    if (d == null) return _startDate == null && _endDate == null;
+    if (_startDate != null && d.isBefore(_startDate!)) return false;
+    if (_endDate != null && d.isAfter(_endDate!)) return false;
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filteredIncomes = widget.incomeRecords.where((r) {
+      if (!_inDateRange(r.date)) return false;
+      if (_isIncomeStatement &&
+          _selectedFilterOption != 'All Sources' &&
+          r.sourceName != _selectedFilterOption) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    final filteredExpenses = widget.accountingEntries.where((e) {
+      if (_isExpenseStatement &&
+          _selectedFilterOption != 'All Categories' &&
+          e.category != _selectedFilterOption) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    final incomeTotal = filteredIncomes.fold<double>(
+      0.0,
+      (sum, r) => sum + r.amount,
+    );
+    final expenseTotal = filteredExpenses.fold<double>(
+      0.0,
+      (sum, e) => sum + e.amount,
+    );
+    final netSavings = incomeTotal - expenseTotal;
+
+    return Dialog(
+      backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1060, maxHeight: 740),
+        child: Column(
+          children: [
+            // 1. Header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 18, 16, 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      widget.item.icon,
+                      size: 18,
+                      color: const Color(0xFF15803D),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.item.title,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F3F2B),
+                          ),
+                        ),
+                        Text(
+                          widget.item.description,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(LucideIcons.x, size: 18),
+                    color: const Color(0xFF64748B),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+
+            // 2. Scrollable Body
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Period + Filter Bar
+                    if (_isTaxReport ||
+                        _isIncomeStatement ||
+                        _isExpenseStatement ||
+                        _isIncomeVsExpense ||
+                        _isCategoryExpenses ||
+                        _isIncomeSourceAnalysis)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: _isTaxReport
+                            ? Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: [
+                                  _inlineDropdown(
+                                    value: _selectedFinancialYear,
+                                    items: const [
+                                      'All Financial Years',
+                                      'FY 2026-27',
+                                      'FY 2025-26',
+                                    ],
+                                    onChanged: (v) => setState(
+                                      () => _selectedFinancialYear = v,
+                                    ),
+                                  ),
+                                  _inlineDropdown(
+                                    value: _selectedTaxRegime,
+                                    items: const [
+                                      'All Regimes',
+                                      'New Regime',
+                                      'Old Regime',
+                                    ],
+                                    onChanged: (v) =>
+                                        setState(() => _selectedTaxRegime = v),
+                                  ),
+                                ],
+                              )
+                            : Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        LucideIcons.calendar,
+                                        size: 15,
+                                        color: Color(0xFF475569),
+                                      ),
+                                      SizedBox(width: 6),
+                                      Text(
+                                        'Period:',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF334155),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  _dateButton(
+                                    label: _startDate == null
+                                        ? 'dd-mm-yyyy'
+                                        : _dmy(_startDate!),
+                                    onTap: () async {
+                                      final p = await showDatePicker(
+                                        context: context,
+                                        initialDate:
+                                            _startDate ?? DateTime.now(),
+                                        firstDate: DateTime(2020),
+                                        lastDate: DateTime(2035),
+                                      );
+                                      if (p != null) {
+                                        setState(() => _startDate = p);
+                                      }
+                                    },
+                                  ),
+                                  const Text(
+                                    'to',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                  _dateButton(
+                                    label: _endDate == null
+                                        ? 'dd-mm-yyyy'
+                                        : _dmy(_endDate!),
+                                    onTap: () async {
+                                      final p = await showDatePicker(
+                                        context: context,
+                                        initialDate: _endDate ?? DateTime.now(),
+                                        firstDate: DateTime(2020),
+                                        lastDate: DateTime(2035),
+                                      );
+                                      if (p != null) {
+                                        setState(() => _endDate = p);
+                                      }
+                                    },
+                                  ),
+                                  if (!_isIncomeVsExpense &&
+                                      !_isRenewalStatus &&
+                                      !_isUpcomingRenewalCosts &&
+                                      !_isPaymentsTransactionsModule)
+                                    _inlineDropdown(
+                                      value: _filterOptions.contains(
+                                        _selectedFilterOption,
+                                      )
+                                          ? _selectedFilterOption
+                                          : _filterOptions.first,
+                                      items: _filterOptions,
+                                      onChanged: (v) => setState(
+                                        () => _selectedFilterOption = v,
+                                      ),
+                                    ),
+                                  if (_startDate != null || _endDate != null)
+                                    TextButton(
+                                      onPressed: () => setState(() {
+                                        _startDate = null;
+                                        _endDate = null;
+                                      }),
+                                      child: const Text('Clear'),
+                                    ),
+                                ],
+                              ),
+                      ),
+                    const SizedBox(height: 12),
+
+                    // Visualization View Bar
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Visualization view',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF475569),
+                          ),
+                        ),
+                        Wrap(
+                          spacing: 6,
+                          children: [
+                            _viewToggleBtn(
+                              'Tabular View',
+                              _VisualizationView.tabular,
+                            ),
+                            _viewToggleBtn(
+                              'Integrated Graph View',
+                              _VisualizationView.graph,
+                            ),
+                            _viewToggleBtn(
+                              'Dual Split View',
+                              _VisualizationView.split,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Summary Pills
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        if (_isIncomeStatement) ...[
+                          _summaryPill(
+                            'Total Records:',
+                            '${filteredIncomes.length}',
+                          ),
+                          _summaryPill(
+                            'Total Income:',
+                            '₹${widget.formatCommaDouble(incomeTotal)}',
+                          ),
+                        ] else if (_isExpenseStatement) ...[
+                          _summaryPill(
+                            'Total Records:',
+                            '${filteredExpenses.length}',
+                          ),
+                          _summaryPill(
+                            'Total Expenses:',
+                            '₹${widget.formatCommaDouble(expenseTotal)}',
+                          ),
+                        ] else if (_isCategoryExpenses) ...[
+                          _summaryPill(
+                            'Categories:',
+                            '${filteredExpenses.map((e) => e.category).toSet().length}',
+                          ),
+                          _summaryPill(
+                            'Total Expenses:',
+                            '₹${widget.formatCommaDouble(expenseTotal)}',
+                          ),
+                        ] else if (_isIncomeSourceAnalysis) ...[
+                          _summaryPill(
+                            'Sources:',
+                            '${filteredIncomes.map((r) => r.sourceName).toSet().length}',
+                          ),
+                          _summaryPill(
+                            'Total Income:',
+                            '₹${widget.formatCommaDouble(incomeTotal)}',
+                          ),
+                        ] else if (_isAccountBalance) ...[
+                          _summaryPill(
+                            'Total Accounts:',
+                            '${widget.reportsData.accounts.length}',
+                          ),
+                          _summaryPill(
+                            'Total Available Balance:',
+                            '₹${widget.formatCommaDouble(widget.reportsData.accounts.fold<double>(0.0, (s, a) => s + BooksReportsRepository.toDouble(a['balance'] ?? a['current_balance'])))}',
+                          ),
+                        ] else if (_isInvestmentReport) ...[
+                          () {
+                            final invested = widget.reportsData.investments
+                                .fold<double>(
+                                  0.0,
+                                  (s, x) =>
+                                      s +
+                                      BooksReportsRepository.toDouble(
+                                        x['invested_amount'] ?? x['amount'],
+                                      ),
+                                );
+                            final current = widget.reportsData.investments
+                                .fold<double>(
+                                  0.0,
+                                  (s, x) =>
+                                      s +
+                                      BooksReportsRepository.toDouble(
+                                        x['current_value'] ?? x['amount'],
+                                      ),
+                                );
+                            final pl = current - invested;
+                            final pct = invested > 0
+                                ? (pl / invested) * 100
+                                : 0.0;
+                            return Wrap(
+                              spacing: 10,
+                              runSpacing: 8,
+                              children: [
+                                _summaryPill(
+                                  'Total Profit / Loss:',
+                                  '${pl < 0 ? '-' : ''}₹${widget.formatCommaDouble(pl.abs())}',
+                                ),
+                                _summaryPill(
+                                  'Overall Return:',
+                                  '${pct >= 0 ? '+' : ''}${pct.toStringAsFixed(2)}%',
+                                ),
+                              ],
+                            );
+                          }(),
+                        ] else if (_isTaxReport) ...[
+                          _summaryPill(
+                            'Tax Years:',
+                            '${widget.reportsData.taxes.length}',
+                          ),
+                          _summaryPill(
+                            'Total Estimated Tax:',
+                            '₹${widget.formatCommaDouble(widget.reportsData.taxes.fold<double>(0.0, (s, t) => s + BooksReportsRepository.toDouble(t['estimated_tax'] ?? t['tax_amount'])))}',
+                          ),
+                        ] else if (_isRenewalStatus) ...[
+                          _summaryPill(
+                            'Active:',
+                            '${widget.reportsData.renewals.where((r) => BooksReportsRepository.toStr(r['status'], 'active').toLowerCase() == 'active').length}',
+                          ),
+                          _summaryPill(
+                            'Expiring Soon:',
+                            '${widget.reportsData.renewals.where((r) => BooksReportsRepository.toStr(r['status']).toLowerCase().contains('expiring')).length}',
+                          ),
+                          _summaryPill(
+                            'Expired:',
+                            '${widget.reportsData.renewals.where((r) => BooksReportsRepository.toStr(r['status']).toLowerCase() == 'expired').length}',
+                          ),
+                        ] else if (_isUpcomingRenewalCosts) ...[
+                          _summaryPill(
+                            'Upcoming Renewals:',
+                            '${widget.reportsData.renewals.length}',
+                          ),
+                          _summaryPill(
+                            'Expected Renewal Cost:',
+                            '₹${widget.formatCommaDouble(widget.reportsData.renewals.fold<double>(0.0, (s, r) => s + BooksReportsRepository.toDouble(r['amount'] ?? r['expected_cost'])))}',
+                          ),
+                        ] else if (_isBillsScheduledPayments) ...[
+                          _summaryPill(
+                            'Upcoming:',
+                            '₹${widget.formatCommaDouble(widget.reportsData.plannedPayments.where((p) => BooksReportsRepository.toStr(p['status'], 'pending').toLowerCase() != 'completed' && BooksReportsRepository.toStr(p['status']).toLowerCase() != 'overdue').fold<double>(0.0, (s, p) => s + BooksReportsRepository.toDouble(p['amount'])))}',
+                          ),
+                          _summaryPill(
+                            'Completed:',
+                            '₹${widget.formatCommaDouble(widget.reportsData.plannedPayments.where((p) => BooksReportsRepository.toStr(p['status']).toLowerCase() == 'completed').fold<double>(0.0, (s, p) => s + BooksReportsRepository.toDouble(p['amount'])))}',
+                          ),
+                          _summaryPill(
+                            'Overdue:',
+                            '₹${widget.formatCommaDouble(widget.reportsData.plannedPayments.where((p) => BooksReportsRepository.toStr(p['status']).toLowerCase() == 'overdue').fold<double>(0.0, (s, p) => s + BooksReportsRepository.toDouble(p['amount'])))}',
+                          ),
+                        ] else if (_isTransactionStatement) ...[
+                          _summaryPill(
+                            'Total Transactions:',
+                            '${widget.reportsData.transactions.length}',
+                          ),
+                          _summaryPill(
+                            'Total Volume:',
+                            '₹${widget.formatCommaDouble(widget.reportsData.transactions.fold<double>(0.0, (s, t) => s + BooksReportsRepository.toDouble(t['amount'])))}',
+                          ),
+                        ] else if (_isReceivablesReport) ...[
+                          _summaryPill(
+                            'Total Records:',
+                            '${widget.reportsData.peopleTransactions.where((t) => BooksReportsRepository.toStr(t['type']).toLowerCase().contains('receiv') || BooksReportsRepository.toStr(t['direction']).toLowerCase() == 'lent').length}',
+                          ),
+                          _summaryPill(
+                            'Total Outstanding:',
+                            '₹${widget.formatCommaDouble(widget.reportsData.peopleTransactions.where((t) => BooksReportsRepository.toStr(t['type']).toLowerCase().contains('receiv') || BooksReportsRepository.toStr(t['direction']).toLowerCase() == 'lent').fold<double>(0.0, (s, t) => s + BooksReportsRepository.toDouble(t['outstanding'] ?? t['amount'])))}',
+                          ),
+                        ] else if (_isPayablesReport) ...[
+                          _summaryPill(
+                            'Total Obligations:',
+                            '${widget.reportsData.debts.length}',
+                          ),
+                          _summaryPill(
+                            'Total Outstanding Payables:',
+                            '₹${widget.formatCommaDouble(widget.reportsData.debts.fold<double>(0.0, (s, d) => s + BooksReportsRepository.toDouble(d['outstanding'] ?? d['amount'])))}',
+                          ),
+                        ] else if (_isPersonalLending) ...[
+                          () {
+                            final lent = widget.reportsData.peopleTransactions
+                                .where(
+                                  (t) =>
+                                      BooksReportsRepository.toStr(
+                                        t['direction'],
+                                      ).toLowerCase() ==
+                                      'lent',
+                                )
+                                .fold<double>(
+                                  0.0,
+                                  (s, t) =>
+                                      s +
+                                      BooksReportsRepository.toDouble(
+                                        t['amount'],
+                                      ),
+                                );
+                            final borrowed = widget
+                                .reportsData
+                                .peopleTransactions
+                                .where(
+                                  (t) =>
+                                      BooksReportsRepository.toStr(
+                                        t['direction'],
+                                      ).toLowerCase() ==
+                                      'borrowed',
+                                )
+                                .fold<double>(
+                                  0.0,
+                                  (s, t) =>
+                                      s +
+                                      BooksReportsRepository.toDouble(
+                                        t['amount'],
+                                      ),
+                                );
+                            final net = lent - borrowed;
+                            return Wrap(
+                              spacing: 10,
+                              runSpacing: 8,
+                              children: [
+                                _summaryPill(
+                                  'Total Lent:',
+                                  '₹${widget.formatCommaDouble(lent)}',
+                                ),
+                                _summaryPill(
+                                  'Total Borrowed:',
+                                  '₹${widget.formatCommaDouble(borrowed)}',
+                                ),
+                                _summaryPill(
+                                  'Net Position:',
+                                  '${net < 0 ? '-' : ''}₹${widget.formatCommaDouble(net.abs())}',
+                                ),
+                              ],
+                            );
+                          }(),
+                        ] else if (_isSplitCollectReport) ...[
+                          _summaryPill(
+                            'Total Shared:',
+                            '₹${widget.formatCommaDouble(widget.reportsData.splitExpenses.fold<double>(0.0, (s, x) => s + BooksReportsRepository.toDouble(x['total_amount'] ?? x['amount'])))}',
+                          ),
+                          _summaryPill(
+                            'Pending Settlements:',
+                            '₹${widget.formatCommaDouble(widget.reportsData.splitExpenses.fold<double>(0.0, (s, x) => s + BooksReportsRepository.toDouble(x['pending_amount'])))}',
+                          ),
+                        ] else ...[
+                          _summaryPill(
+                            'Total Income:',
+                            '₹${widget.formatCommaDouble(incomeTotal)}',
+                          ),
+                          _summaryPill(
+                            'Total Expenses:',
+                            '₹${widget.formatCommaDouble(expenseTotal)}',
+                          ),
+                          _summaryPill(
+                            'Net Savings:',
+                            '${netSavings < 0 ? '-' : ''}₹${widget.formatCommaDouble(netSavings.abs())}',
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Main Content (Chart + Table)
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final isWide = constraints.maxWidth >= 780;
+                        final chartWidget = _buildChartCard(
+                          incomeTotal,
+                          expenseTotal,
+                          filteredIncomes,
+                          filteredExpenses,
+                        );
+                        final tableWidget = _buildTableCard(
+                          filteredIncomes,
+                          filteredExpenses,
+                          incomeTotal,
+                          expenseTotal,
+                          netSavings,
+                        );
+
+                        if (_viewMode == _VisualizationView.tabular) {
+                          return tableWidget;
+                        }
+                        if (_viewMode == _VisualizationView.graph) {
+                          return chartWidget;
+                        }
+                        if (isWide) {
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(flex: 5, child: chartWidget),
+                              const SizedBox(width: 16),
+                              Expanded(flex: 6, child: tableWidget),
+                            ],
+                          );
+                        }
+                        return Column(
+                          children: [
+                            chartWidget,
+                            const SizedBox(height: 14),
+                            tableWidget,
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // 3. Footer
+            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 10,
+                children: [
+                  Text(
+                    _isTaxReport
+                        ? 'Period: $_selectedFinancialYear'
+                        : 'Period: ${_periodLabel()}',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => widget.onExport('CSV'),
+                        icon: const Icon(LucideIcons.download, size: 14),
+                        label: const Text('Export CSV'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => widget.onExport('Excel'),
+                        icon: const Icon(LucideIcons.fileSpreadsheet, size: 14),
+                        label: const Text('Export Excel'),
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: () => widget.onExport('PDF'),
+                        icon: const Icon(LucideIcons.fileText, size: 14),
+                        label: const Text('Export PDF'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF14532D),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => widget.onExport('Print'),
+                        icon: const Icon(LucideIcons.printer, size: 14),
+                        label: const Text('Print'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _inlineDropdown({
+    required String value,
+    required List<String> items,
+    required ValueChanged<String> onChanged,
+  }) {
+    return Container(
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value,
+          style: const TextStyle(
+            fontSize: 12.5,
+            color: Color(0xFF0F172A),
+            fontWeight: FontWeight.w600,
+          ),
+          items: items
+              .map((o) => DropdownMenuItem(value: o, child: Text(o)))
+              .toList(),
+          onChanged: (v) {
+            if (v != null) onChanged(v);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _dateButton({required String label, required VoidCallback onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)),
+            ),
+            const SizedBox(width: 8),
+            const Icon(
+              LucideIcons.calendar,
+              size: 14,
+              color: Color(0xFF64748B),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _viewToggleBtn(String label, _VisualizationView view) {
+    final active = _viewMode == view;
+    return InkWell(
+      onTap: () => setState(() => _viewMode = view),
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: active ? const Color(0xFFF0FDF4) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: active ? const Color(0xFF166534) : Colors.transparent,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+            color: active ? const Color(0xFF14532D) : const Color(0xFF475569),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _summaryPill(String label, String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '$label ',
+            style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF0F3F2B),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<({String label, int count, double total})> _groupedCategoryExpenses(
+    List<AccountingEntry> expenses,
+  ) {
+    final map = <String, ({int count, double total})>{};
+    for (final e in expenses) {
+      final key = e.category.trim().isEmpty ? 'General' : e.category.trim();
+      final prev = map[key] ?? (count: 0, total: 0.0);
+      map[key] = (count: prev.count + 1, total: prev.total + e.amount);
+    }
+    final list = map.entries
+        .map((e) => (label: e.key, count: e.value.count, total: e.value.total))
+        .toList();
+    list.sort((a, b) => b.total.compareTo(a.total));
+    return list;
+  }
+
+  List<({String label, int count, double total})> _groupedIncomeSources(
+    List<IncomeRecord> incomes,
+  ) {
+    final map = <String, ({int count, double total})>{};
+    for (final r in incomes) {
+      final key = r.sourceName.trim().isEmpty ? 'Other' : r.sourceName.trim();
+      final prev = map[key] ?? (count: 0, total: 0.0);
+      map[key] = (count: prev.count + 1, total: prev.total + r.amount);
+    }
+    final list = map.entries
+        .map((e) => (label: e.key, count: e.value.count, total: e.value.total))
+        .toList();
+    list.sort((a, b) => b.total.compareTo(a.total));
+    return list;
+  }
+
+  static const _segmentPalette = <Color>[
+    Color(0xFF166534),
+    Color(0xFF059669),
+    Color(0xFF2563EB),
+    Color(0xFFD97706),
+    Color(0xFF7C3AED),
+    Color(0xFFDC2626),
+    Color(0xFF0891B2),
+    Color(0xFF4F46E5),
+  ];
+
+  Widget _buildChartCard(
+    double incomeTotal,
+    double expenseTotal,
+    List<IncomeRecord> incomes,
+    List<AccountingEntry> expenses,
+  ) {
+    final months = const [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final monthlyVals = List<double>.filled(12, 0.0);
+    if (_isIncomeStatement) {
+      for (final r in incomes) {
+        monthlyVals[r.date.month - 1] += r.amount;
+      }
+    } else if (_isExpenseStatement) {
+      monthlyVals[11] = expenseTotal;
+    } else {
+      monthlyVals[11] = incomeTotal > expenseTotal ? incomeTotal : expenseTotal;
+    }
+    final maxVal = monthlyVals.fold<double>(
+      1.0,
+      (m, v) => v > m ? v : m,
+    );
+
+    final isGroupedPieModule = _isCategoryExpenses || _isIncomeSourceAnalysis;
+    final isEmptyAxisModule =
+        _isAccountBalance ||
+        _isInvestmentReport ||
+        _isTaxReport ||
+        _isUpcomingRenewalCosts ||
+        _isReceivablesReport ||
+        _isPayablesReport ||
+        _isPersonalLending ||
+        _isSplitCollectReport;
+    final groupedItems = _isCategoryExpenses
+        ? _groupedCategoryExpenses(expenses)
+        : _isIncomeSourceAnalysis
+        ? _groupedIncomeSources(incomes)
+        : const <({String label, int count, double total})>[];
+    final positiveSegments = groupedItems.where((g) => g.total > 0).toList();
+    final zeroSegments = groupedItems.where((g) => g.total <= 0).toList();
+    final groupedSum = positiveSegments.fold<double>(0.0, (s, g) => s + g.total);
+    final zeroSum = zeroSegments.fold<double>(0.0, (s, g) => s + g.total);
+
+    final showLineBtn =
+        _isIncomeStatement ||
+        _isExpenseStatement ||
+        _isIncomeVsExpense ||
+        _isUpcomingRenewalCosts ||
+        _isTransactionStatement ||
+        _isPersonalLending;
+    final showPieBtn =
+        !_isIncomeVsExpense &&
+        !_isInvestmentReport &&
+        !_isUpcomingRenewalCosts &&
+        !_isPersonalLending;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECFDF5),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  LucideIcons.chartColumn,
+                  size: 15,
+                  color: Color(0xFF15803D),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${widget.item.title} chart',
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F3F2B),
+                      ),
+                    ),
+                    Text(
+                      _isTaxReport ? _selectedFinancialYear : _periodLabel(),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Row(
+                  children: [
+                    _chartTypeBtn('Bar', LucideIcons.chartColumn, _ChartType.bar),
+                    if (showLineBtn)
+                      _chartTypeBtn(
+                        'Line',
+                        LucideIcons.trendingUp,
+                        _ChartType.line,
+                      ),
+                    if (showPieBtn)
+                      _chartTypeBtn(
+                        'Pie',
+                        LucideIcons.pieChart,
+                        _ChartType.pie,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (!((isGroupedPieModule || _isRenewalStatus) &&
+              _chartType == _ChartType.pie)) ...[
+            Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF166534),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  _isAccountBalance
+                      ? 'Balance'
+                      : _isInvestmentReport
+                      ? 'Invested'
+                      : _isTaxReport
+                      ? 'Taxable Income'
+                      : _isUpcomingRenewalCosts
+                      ? 'Expected Cost'
+                      : _isBillsScheduledPayments
+                      ? 'Amount'
+                      : _isRenewalStatus
+                      ? 'Renewals'
+                      : _isTransactionStatement
+                      ? 'Volume'
+                      : (_isReceivablesReport || _isPayablesReport)
+                      ? 'Outstanding'
+                      : _isPersonalLending
+                      ? 'Amount'
+                      : _isSplitCollectReport
+                      ? 'Collected'
+                      : (_isExpenseStatement || _isCategoryExpenses)
+                      ? 'Expenses'
+                      : 'Income',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (_isIncomeVsExpense ||
+                    _isInvestmentReport ||
+                    _isTaxReport ||
+                    _isSplitCollectReport) ...[
+                  const SizedBox(width: 14),
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF2563EB),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    _isInvestmentReport
+                        ? 'Current Value'
+                        : _isTaxReport
+                        ? 'Estimated Tax'
+                        : _isSplitCollectReport
+                        ? 'Pending'
+                        : 'Expenses',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (isEmptyAxisModule)
+            _buildEmptyAxisChart(
+              yLabel: _isAccountBalance
+                  ? 'Balance'
+                  : _isInvestmentReport
+                  ? 'Invested'
+                  : _isUpcomingRenewalCosts
+                  ? 'Expected Cost'
+                  : _isReceivablesReport || _isPayablesReport
+                  ? 'Outstanding'
+                  : _isPersonalLending
+                  ? 'Amount'
+                  : _isSplitCollectReport
+                  ? 'Collected'
+                  : 'Taxable Income',
+              xLabel: _isAccountBalance
+                  ? 'Account Name'
+                  : _isInvestmentReport
+                  ? 'Holding'
+                  : _isUpcomingRenewalCosts
+                  ? 'Renewal'
+                  : _isReceivablesReport
+                  ? 'Person'
+                  : _isPayablesReport
+                  ? 'Lender / Counterparty'
+                  : _isPersonalLending
+                  ? 'Direction'
+                  : _isSplitCollectReport
+                  ? 'Split'
+                  : 'Financial Year',
+            )
+          else if (_isTransactionStatement) ...[
+            if (_chartType == _ChartType.pie)
+              Column(
+                children: [
+                  SizedBox(
+                    height: 136,
+                    child: Center(
+                      child: Container(
+                        width: 120,
+                        height: 120,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFFCBD5E1),
+                            width: 24,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Text(
+                          'No data',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'No records found for the selected period.',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                  ),
+                ],
+              )
+            else
+              _buildStatusAxisChart(
+                yLabel: '',
+                xLabel: '',
+                statuses: const [
+                  'Jan',
+                  'Feb',
+                  'Mar',
+                  'Apr',
+                  'May',
+                  'Jun',
+                  'Jul',
+                  'Aug',
+                  'Sep',
+                  'Oct',
+                  'Nov',
+                  'Dec',
+                ],
+              ),
+          ] else if (_isRenewalStatus || _isBillsScheduledPayments) ...[
+            if (_chartType == _ChartType.pie)
+              Column(
+                children: [
+                  SizedBox(
+                    height: 136,
+                    child: Center(
+                      child: Container(
+                        width: 120,
+                        height: 120,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFFCBD5E1),
+                            width: 24,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Text(
+                          'No data',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'No records found for the selected period.',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                  ),
+                ],
+              )
+            else if (_isBillsScheduledPayments)
+              _buildStatusAxisChart(
+                yLabel: 'Amount',
+                xLabel: 'Status',
+                statuses: const ['Upcoming', 'Completed', 'Overdue'],
+              )
+            else
+              _buildStatusAxisChart(
+                yLabel: 'Renewals',
+                xLabel: 'Status',
+                statuses: const ['Active', 'Expiring Soon', 'Expired'],
+              ),
+          ] else if (isGroupedPieModule) ...[
+            if (_chartType == _ChartType.pie)
+              _buildGroupedDonutChart(
+                positiveSegments: positiveSegments,
+                zeroSegmentsCount: zeroSegments.length,
+                zeroSum: zeroSum,
+                totalSum: groupedSum,
+              )
+            else
+              _buildGroupedBarChart(groupedItems),
+          ] else
+            SizedBox(
+              height: 160,
+              child: _chartType == _ChartType.pie
+                  ? Center(
+                      child: Container(
+                        width: 120,
+                        height: 120,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFF166534),
+                            width: 24,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Text(
+                          '100%',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F3F2B),
+                          ),
+                        ),
+                      ),
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: List.generate(12, (i) {
+                        final h = ((monthlyVals[i] / maxVal) * 124).clamp(
+                          3.0,
+                          124.0,
+                        );
+                        return Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Container(
+                                width: 12,
+                                height: h,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF166534),
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                months[i],
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ),
+            ),
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'About this chart',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  _isCategoryExpenses
+                      ? 'See total spending in each expense category. Pie segments show each category\'s share of positive spending.'
+                      : _isIncomeSourceAnalysis
+                      ? 'Compare income from each source and see how much each contributes to the total.'
+                      : _isAccountBalance
+                      ? 'Compare available balances across the selected accounts.'
+                      : _isInvestmentReport
+                      ? 'Compare the invested amount with the current value of each holding.'
+                      : _isTaxReport
+                      ? 'Compare taxable income with estimated tax by financial year and selected regime.'
+                      : _isRenewalStatus
+                      ? 'Count renewals by active, expiring soon and expired status.'
+                      : _isUpcomingRenewalCosts
+                      ? 'Compare expected costs across upcoming renewals in the selected period.'
+                      : _isBillsScheduledPayments
+                      ? 'Compare scheduled payment amounts by status for the selected dates.'
+                      : _isTransactionStatement
+                      ? 'Review transaction volume by month for the selected categories and date range.'
+                      : _isReceivablesReport
+                      ? 'Compare outstanding balances owed to you by contact.'
+                      : _isPayablesReport
+                      ? 'Compare outstanding balances you owe to lenders and other counterparties.'
+                      : _isPersonalLending
+                      ? 'Compare the total amounts lent and borrowed for the selected period and status.'
+                      : _isSplitCollectReport
+                      ? 'Compare amounts collected with balances still pending for each split.'
+                      : _isExpenseStatement
+                      ? 'Monthly totals show spending in the selected categories and date range.'
+                      : _isIncomeVsExpense
+                      ? 'Compare income and expenses side by side for each month.'
+                      : 'Monthly totals show income from the selected sources and date range.',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatusAxisChart({
+    required String yLabel,
+    required String xLabel,
+    required List<String> statuses,
+  }) {
+    const ticks = ['₹1,000', '₹750', '₹500', '₹250', '₹0'];
+    return Column(
+      children: [
+        SizedBox(
+          height: 136,
+          child: Row(
+            children: [
+              RotatedBox(
+                quarterTurns: 3,
+                child: Text(
+                  yLabel,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Color(0xFF64748B),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: ticks
+                      .map(
+                        (t) => Row(
+                          children: [
+                            SizedBox(
+                              width: 42,
+                              child: Text(
+                                t,
+                                textAlign: TextAlign.right,
+                                style: const TextStyle(
+                                  fontSize: 9.5,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Divider(
+                                height: 1,
+                                color: Color(0xFFF1F5F9),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsets.only(left: 62),
+          child: Row(
+            children: statuses
+                .map(
+                  (s) => Expanded(
+                    child: Text(
+                      s,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          xLabel,
+          style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B)),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'No records found for the selected period.',
+          style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmptyAxisChart({required String yLabel, required String xLabel}) {
+    const ticks = ['₹1,000', '₹750', '₹500', '₹250', '₹0'];
+    return Column(
+      children: [
+        SizedBox(
+          height: 136,
+          child: Row(
+            children: [
+              RotatedBox(
+                quarterTurns: 3,
+                child: Text(
+                  yLabel,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Color(0xFF64748B),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: ticks
+                      .map(
+                        (t) => Row(
+                          children: [
+                            SizedBox(
+                              width: 42,
+                              child: Text(
+                                t,
+                                textAlign: TextAlign.right,
+                                style: const TextStyle(
+                                  fontSize: 9.5,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Divider(
+                                height: 1,
+                                color: Color(0xFFF1F5F9),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          xLabel,
+          style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'No records found for the selected period.',
+          style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGroupedDonutChart({
+    required List<({String label, int count, double total})> positiveSegments,
+    required int zeroSegmentsCount,
+    required double zeroSum,
+    required double totalSum,
+  }) {
+    if (positiveSegments.isEmpty) {
+      return const SizedBox(
+        height: 160,
+        child: Center(
+          child: Text(
+            'No records found for the selected period.',
+            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+          ),
+        ),
+      );
+    }
+
+    final legendSlices = positiveSegments.take(8).toList();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 132,
+            height: 132,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                CustomPaint(
+                  size: const Size(124, 124),
+                  painter: _ReportDonutPainter(
+                    values: positiveSegments.map((s) => s.total).toList(),
+                    colors: List.generate(
+                      positiveSegments.length,
+                      (i) => _segmentPalette[i % _segmentPalette.length],
+                    ),
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Segments',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Color(0xFF64748B),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Text(
+                      '${positiveSegments.length}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F3F2B),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                ...List.generate(legendSlices.length, (i) {
+                  final seg = legendSlices[i];
+                  final pct = totalSum > 0
+                      ? ((seg.total / totalSum) * 100).toStringAsFixed(1)
+                      : '0.0';
+                  final color = _segmentPalette[i % _segmentPalette.length];
+                  return SizedBox(
+                    width: 148,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 9,
+                          height: 9,
+                          decoration: BoxDecoration(
+                            color: color,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            '${seg.label}  $pct% (₹${widget.formatCommaDouble(seg.total)})',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+                if (zeroSegmentsCount > 0)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF94A3B8),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Not represented (₹${widget.formatCommaDouble(zeroSum)})',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF475569),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGroupedBarChart(
+    List<({String label, int count, double total})> items,
+  ) {
+    final visible = items.take(8).toList();
+    if (visible.isEmpty) {
+      return const SizedBox(
+        height: 160,
+        child: Center(
+          child: Text(
+            'No records found for the selected period.',
+            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+          ),
+        ),
+      );
+    }
+    final maxVal = visible.fold<double>(1.0, (m, g) => g.total > m ? g.total : m);
+    return SizedBox(
+      height: 160,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: List.generate(visible.length, (i) {
+          final g = visible[i];
+          final h = ((g.total / maxVal) * 124).clamp(4.0, 124.0);
+          return Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Container(
+                  width: 18,
+                  height: h,
+                  decoration: BoxDecoration(
+                    color: _segmentPalette[i % _segmentPalette.length],
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  g.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _chartTypeBtn(String label, IconData icon, _ChartType type) {
+    final active = _chartType == type;
+    return InkWell(
+      onTap: () => setState(() => _chartType = type),
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: BoxDecoration(
+          color: active ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: active ? const Color(0xFFE2E8F0) : Colors.transparent,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 12, color: const Color(0xFF334155)),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _simpleApiRow(List<Widget> children) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+      ),
+      child: Row(children: children),
+    );
+  }
+
+  Widget _buildTableCard(
+    List<IncomeRecord> incomes,
+    List<AccountingEntry> expenses,
+    double incomeTotal,
+    double expenseTotal,
+    double netSavings,
+  ) {
+    final categoryGroups = _isCategoryExpenses
+        ? _groupedCategoryExpenses(expenses)
+        : const <({String label, int count, double total})>[];
+    final sourceGroups = _isIncomeSourceAnalysis
+        ? _groupedIncomeSources(incomes)
+        : const <({String label, int count, double total})>[];
+    final categoryTotal = categoryGroups.fold<double>(
+      0.0,
+      (s, g) => s + (g.total > 0 ? g.total : 0.0),
+    );
+    final sourceTotal = sourceGroups.fold<double>(
+      0.0,
+      (s, g) => s + (g.total > 0 ? g.total : 0.0),
+    );
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+            ),
+            child: Row(
+              children: _isCategoryExpenses
+                  ? const [
+                      Expanded(flex: 3, child: _TblHead('CATEGORY')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('ENTRIES'),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('SHARE'),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('TOTAL SPENT'),
+                        ),
+                      ),
+                    ]
+                  : _isIncomeSourceAnalysis
+                  ? const [
+                      Expanded(flex: 3, child: _TblHead('INCOME SOURCE')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('ENTRIES'),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('SHARE'),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('TOTAL INCOME'),
+                        ),
+                      ),
+                    ]
+                  : _isAccountBalance
+                  ? const [
+                      Expanded(flex: 3, child: _TblHead('ACCOUNT NAME')),
+                      Expanded(flex: 2, child: _TblHead('ACCOUNT TYPE')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('BALANCE'),
+                        ),
+                      ),
+                    ]
+                  : _isInvestmentReport
+                  ? const [
+                      Expanded(flex: 2, child: _TblHead('HOLDING')),
+                      Expanded(flex: 2, child: _TblHead('INVESTED')),
+                      Expanded(flex: 2, child: _TblHead('CURRENT VALUE')),
+                      Expanded(flex: 2, child: _TblHead('PROFIT / LOSS')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('RETURN %'),
+                        ),
+                      ),
+                    ]
+                  : _isTaxReport
+                  ? const [
+                      Expanded(flex: 2, child: _TblHead('FINANCIAL YEAR')),
+                      Expanded(flex: 2, child: _TblHead('REGIME')),
+                      Expanded(flex: 2, child: _TblHead('GROSS INCOME')),
+                      Expanded(flex: 3, child: _TblHead('ELIGIBLE DEDUCTIONS')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('TAXABLE INCOME'),
+                        ),
+                      ),
+                    ]
+                  : _isRenewalStatus
+                  ? const [
+                      Expanded(flex: 3, child: _TblHead('RENEWAL NAME')),
+                      Expanded(flex: 2, child: _TblHead('CATEGORY')),
+                      Expanded(flex: 2, child: _TblHead('EXPIRY DATE')),
+                      Expanded(flex: 2, child: _TblHead('STATUS')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('AMOUNT'),
+                        ),
+                      ),
+                    ]
+                  : _isUpcomingRenewalCosts
+                  ? const [
+                      Expanded(flex: 3, child: _TblHead('RENEWAL')),
+                      Expanded(flex: 2, child: _TblHead('RENEWAL DATE')),
+                      Expanded(flex: 2, child: _TblHead('BILLING CYCLE')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('EXPECTED COST'),
+                        ),
+                      ),
+                    ]
+                  : _isBillsScheduledPayments
+                  ? const [
+                      Expanded(flex: 3, child: _TblHead('BILL / PAYMENT')),
+                      Expanded(flex: 2, child: _TblHead('DUE DATE')),
+                      Expanded(flex: 2, child: _TblHead('CATEGORY')),
+                      Expanded(flex: 2, child: _TblHead('STATUS')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('AMOUNT'),
+                        ),
+                      ),
+                    ]
+                  : _isTransactionStatement
+                  ? const [
+                      Expanded(flex: 2, child: _TblHead('DATE')),
+                      Expanded(flex: 3, child: _TblHead('DESCRIPTION')),
+                      Expanded(flex: 2, child: _TblHead('TYPE')),
+                      Expanded(flex: 2, child: _TblHead('CATEGORY')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('AMOUNT'),
+                        ),
+                      ),
+                    ]
+                  : _isReceivablesReport
+                  ? const [
+                      Expanded(flex: 2, child: _TblHead('DATE')),
+                      Expanded(flex: 2, child: _TblHead('PERSON')),
+                      Expanded(flex: 2, child: _TblHead('TO RECEIVE')),
+                      Expanded(flex: 2, child: _TblHead('RECEIVED')),
+                      Expanded(flex: 2, child: _TblHead('OUTSTANDING')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('STATUS'),
+                        ),
+                      ),
+                    ]
+                  : _isPayablesReport
+                  ? const [
+                      Expanded(flex: 3, child: _TblHead('LENDER / COUNTERPARTY')),
+                      Expanded(flex: 2, child: _TblHead('TYPE')),
+                      Expanded(flex: 2, child: _TblHead('TOTAL PAYABLE')),
+                      Expanded(flex: 2, child: _TblHead('PAID')),
+                      Expanded(flex: 2, child: _TblHead('OUTSTANDING')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('STATUS'),
+                        ),
+                      ),
+                    ]
+                  : _isPersonalLending
+                  ? const [
+                      Expanded(flex: 2, child: _TblHead('DATE')),
+                      Expanded(flex: 2, child: _TblHead('PERSON')),
+                      Expanded(flex: 2, child: _TblHead('DIRECTION')),
+                      Expanded(flex: 2, child: _TblHead('AMOUNT')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('STATUS'),
+                        ),
+                      ),
+                    ]
+                  : _isSplitCollectReport
+                  ? const [
+                      Expanded(flex: 2, child: _TblHead('DATE')),
+                      Expanded(flex: 3, child: _TblHead('GROUP / EXPENSE')),
+                      Expanded(flex: 2, child: _TblHead('TOTAL SHARED')),
+                      Expanded(flex: 2, child: _TblHead('COLLECTED')),
+                      Expanded(flex: 2, child: _TblHead('PENDING')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('STATUS'),
+                        ),
+                      ),
+                    ]
+                  : _isIncomeVsExpense
+                  ? const [
+                      Expanded(flex: 2, child: _TblHead('PERIOD')),
+                      Expanded(flex: 2, child: _TblHead('INCOME')),
+                      Expanded(flex: 2, child: _TblHead('EXPENSES')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('REMAINING SAVINGS'),
+                        ),
+                      ),
+                    ]
+                  : _isExpenseStatement
+                  ? const [
+                      Expanded(flex: 2, child: _TblHead('DATE')),
+                      Expanded(flex: 3, child: _TblHead('DESCRIPTION / PAYEE')),
+                      Expanded(flex: 2, child: _TblHead('CATEGORY')),
+                      Expanded(flex: 2, child: _TblHead('PAYMENT METHOD')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('AMOUNT'),
+                        ),
+                      ),
+                    ]
+                  : const [
+                      Expanded(flex: 2, child: _TblHead('DATE')),
+                      Expanded(flex: 2, child: _TblHead('SOURCE')),
+                      Expanded(flex: 2, child: _TblHead('CATEGORY')),
+                      Expanded(flex: 2, child: _TblHead('PAYMENT METHOD')),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead('AMOUNT'),
+                        ),
+                      ),
+                    ],
+            ),
+          ),
+          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          if (_isAccountBalance) ...[
+            if (widget.reportsData.accounts.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 36),
+                child: Center(
+                  child: Text(
+                    'No records found for the selected period.',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                  ),
+                ),
+              )
+            else
+              ...widget.reportsData.accounts.map(
+                (a) => _simpleApiRow([
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      BooksReportsRepository.toStr(
+                        a['name'] ?? a['account_name'],
+                        'Account',
+                      ),
+                      style: const TextStyle(fontSize: 12.5),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      BooksReportsRepository.toStr(
+                        a['type'] ?? a['account_type'],
+                        'Bank/Cash',
+                      ),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '₹${widget.formatCommaDouble(BooksReportsRepository.toDouble(a['balance'] ?? a['current_balance']))}',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
+          ] else if (_isInvestmentReport) ...[
+            if (widget.reportsData.investments.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 36),
+                child: Center(
+                  child: Text(
+                    'No records found for the selected period.',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                  ),
+                ),
+              )
+            else
+              ...widget.reportsData.investments.map((inv) {
+                final invested = BooksReportsRepository.toDouble(
+                  inv['invested_amount'] ?? inv['amount'],
+                );
+                final current = BooksReportsRepository.toDouble(
+                  inv['current_value'] ?? inv['amount'],
+                );
+                final pl = current - invested;
+                final ret = invested > 0 ? (pl / invested) * 100 : 0.0;
+                return _simpleApiRow([
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      BooksReportsRepository.toStr(inv['name'], 'Holding'),
+                      style: const TextStyle(fontSize: 12.5),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      '₹${widget.formatCommaDouble(invested)}',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      '₹${widget.formatCommaDouble(current)}',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      '${pl < 0 ? '-' : ''}₹${widget.formatCommaDouble(pl.abs())}',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '${ret >= 0 ? '+' : ''}${ret.toStringAsFixed(2)}%',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ]);
+              }),
+          ] else if (_isTaxReport) ...[
+            if (widget.reportsData.taxes.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 36),
+                child: Center(
+                  child: Text(
+                    'No records found for the selected period.',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                  ),
+                ),
+              )
+            else
+              ...widget.reportsData.taxes.map(
+                (t) => _simpleApiRow([
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      BooksReportsRepository.toStr(
+                        t['financial_year'] ?? t['fy'],
+                        'FY 2026-27',
+                      ),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      BooksReportsRepository.toStr(t['regime'], 'New'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      '₹${widget.formatCommaDouble(BooksReportsRepository.toDouble(t['gross_income']))}',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      '₹${widget.formatCommaDouble(BooksReportsRepository.toDouble(t['deductions'] ?? t['eligible_deductions']))}',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '₹${widget.formatCommaDouble(BooksReportsRepository.toDouble(t['taxable_income']))}',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
+          ] else if (_isBillsScheduledPayments) ...[
+            if (widget.reportsData.plannedPayments.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 36),
+                child: Center(
+                  child: Text(
+                    'No records found for the selected period.',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                  ),
+                ),
+              )
+            else
+              ...widget.reportsData.plannedPayments.map(
+                (p) => _simpleApiRow([
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      BooksReportsRepository.toStr(
+                        p['title'] ?? p['name'],
+                        'Scheduled Payment',
+                      ),
+                      style: const TextStyle(fontSize: 12.5),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      BooksReportsRepository.toStr(p['due_date'], '—'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      BooksReportsRepository.toStr(p['category'], 'Bill'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      BooksReportsRepository.toStr(p['status'], 'Upcoming'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '₹${widget.formatCommaDouble(BooksReportsRepository.toDouble(p['amount']))}',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
+          ] else if (_isTransactionStatement) ...[
+            if (widget.reportsData.transactions.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 36),
+                child: Center(
+                  child: Text(
+                    'No records found for the selected period.',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                  ),
+                ),
+              )
+            else
+              ...widget.reportsData.transactions.map(
+                (tx) => _simpleApiRow([
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      BooksReportsRepository.toStr(tx['date'], '—'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      BooksReportsRepository.toStr(
+                        tx['description'] ?? tx['notes'],
+                        '—',
+                      ),
+                      style: const TextStyle(fontSize: 12.5),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      BooksReportsRepository.toStr(tx['type'], 'Transaction'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      BooksReportsRepository.toStr(tx['category'], 'General'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '₹${widget.formatCommaDouble(BooksReportsRepository.toDouble(tx['amount']))}',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
+          ] else if (_isRenewalStatus ||
+              _isUpcomingRenewalCosts ||
+              _isReceivablesReport ||
+              _isPayablesReport ||
+              _isPersonalLending ||
+              _isSplitCollectReport)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 36),
+              child: Center(
+                child: Text(
+                  'No records found for the selected period.',
+                  style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                ),
+              ),
+            )
+          else if (_isCategoryExpenses) ...[
+            if (categoryGroups.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('No records found for the selected period.'),
+              )
+            else
+              ...categoryGroups.map((g) {
+                final share = categoryTotal > 0 && g.total > 0
+                    ? (g.total / categoryTotal) * 100
+                    : 0.0;
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: Color(0xFFF1F5F9)),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          g.label,
+                          style: const TextStyle(fontSize: 12.5),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            '${g.count}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            '${share.toStringAsFixed(1)}%',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            '₹${widget.formatCommaDouble(g.total)}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+          ] else if (_isIncomeSourceAnalysis) ...[
+            if (sourceGroups.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('No records found for the selected period.'),
+              )
+            else
+              ...sourceGroups.map((g) {
+                final share = sourceTotal > 0 && g.total > 0
+                    ? (g.total / sourceTotal) * 100
+                    : 0.0;
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: Color(0xFFF1F5F9)),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          g.label,
+                          style: const TextStyle(fontSize: 12.5),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            '${g.count}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            '${share.toStringAsFixed(1)}%',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            '₹${widget.formatCommaDouble(g.total)}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+          ] else if (_isIncomeVsExpense)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              child: Row(
+                children: [
+                  const Expanded(flex: 2, child: Text('Dec 2026')),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      '₹${widget.formatCommaDouble(incomeTotal)}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      '₹${widget.formatCommaDouble(expenseTotal)}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '${netSavings < 0 ? '-' : ''}₹${widget.formatCommaDouble(netSavings.abs())}',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (_isExpenseStatement) ...[
+            if (expenses.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('No expense records found.'),
+              )
+            else
+              ...expenses.map(
+                (e) => Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: Color(0xFFF1F5F9)),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: Text(e.date, style: const TextStyle(fontSize: 12)),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          e.title,
+                          style: const TextStyle(fontSize: 12.5),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          e.category,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          e.paymentMode,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            '₹${widget.formatCommaDouble(e.amount)}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ] else ...[
+            if (incomes.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('No income records found.'),
+              )
+            else
+              ...incomes.map(
+                (r) => Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: Color(0xFFF1F5F9)),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          _displayDate(r.date),
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          r.sourceName,
+                          style: const TextStyle(fontSize: 12.5),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          r.category,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          r.paymentMode,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            '₹${widget.formatCommaDouble(r.amount)}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ],
       ),
     );
   }

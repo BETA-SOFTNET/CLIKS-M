@@ -12,6 +12,7 @@ class SubscriptionPage extends StatefulWidget {
 
 class _SubscriptionPageState extends State<SubscriptionPage> {
   bool _showAllPlansComparison = false;
+  final Set<String> _expandedCalculators = <String>{};
 
   void _showUpgradeDialog(BuildContext context, String planTitle) {
     showDialog(
@@ -187,7 +188,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       child: const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _RenewalValue(label: 'NEXT RENEWAL', value: '29 Dec 2026'),
+          _RenewalValue(label: 'NEXT RENEWAL', value: '31 Dec 2026'),
           SizedBox(
             height: 34,
             child: VerticalDivider(color: Colors.white30, width: 28),
@@ -295,6 +296,10 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           'Investment Portfolio (Excluding Rebalancing) & Basic Loan Map',
           'Manual Bills, Renewals & Monthly Financial Reports',
           'Unlimited Transactions, 2 Financial Groups & 15 Bill Splits',
+          '▶ Basic Financial Calculators',
+          'Financial Planner & 5 Segregation Wallets',
+          '5 Store Links & Standard Referral Rewards',
+          'Basic Financial Analytics, Point History, Calendar, Notes, SSL/TLS & Basic Support',
         ],
       ),
       _ComparisonPlan(
@@ -314,6 +319,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           '5 Investment Comparisons & Debt Snowball Analysis',
           'Manual Bills, Renewals, Point History & Warranty Vault',
           'Custom Reports, Data Export & 2 Bank Accounts',
+          '15 Financial Groups & Unlimited Bill Splits',
+          '▶ Standard Financial Calculators',
+          'Financial Planner & 15 Segregation Wallets',
+          'FIN-PRO Preview, Financial Tools & Auditor Invites',
+          '10 Store Links & 1.5x Referral Rewards',
+          'Standard Financial Analytics, Calendar, Notes, Ad-Free Access, SSL/TLS & Priority Support',
         ],
       ),
       _ComparisonPlan(
@@ -333,6 +344,14 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           '10 Investment Comparisons & Advanced Loan Map',
           'Debt Snowball & Avalanche Strategies',
           'Automatic Bills, Renewals, Warranty Vault & SpendWise (Up to 3 Products)',
+          'Advanced Reports, CA Tax Pack & Point History Export',
+          'Manual Reconciliation, 5 Bank Accounts & Low-Balance Alerts',
+          'Connected People Network, Unlimited Groups & Bill Splits',
+          '▶ Advanced Financial Calculators',
+          'Financial Planner & Unlimited Segregation Wallets',
+          'Full FIN-PRO, Financial Tools & Auditor Invites',
+          '20 Store Links & 2x Referral Rewards with Deal Credits',
+          'Advanced Financial Analytics, Calendar, Notes, Ad-Free Access, SSL/TLS & Dedicated Support',
         ],
       ),
       _ComparisonPlan(
@@ -352,6 +371,17 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           'Full Income & Expense Management',
           'Unlimited Investment Comparisons & Segregation Goals',
           'Full Loan Management & Debt Payoff Planner',
+          'Automatic Bills, Renewals & Warranty Vault',
+          'Full SpendWise Access',
+          'Advanced Financial Reports, CA Tax Pack & Data Export',
+          'Auto-Reconciliation, Bulk Voucher Audit & 10 Bank Accounts',
+          'Full People Network & Unlimited Financial Groups',
+          'Unlimited Split & Collect with Document Upload & Reminders',
+          '▶ Full Access to Financial Calculators',
+          'Financial Planner & Unlimited Segregation Wallets',
+          'Full FIN-PRO, Financial Tools, Document Download & Auditor Invites',
+          'Unlimited Store Links & 3x Referral Rewards with Deal Credits',
+          'All Financial Analytics Cards, Point History, Calendar, Notes, Ad-Free Access, SSL/TLS & Dedicated Support',
         ],
       ),
     ];
@@ -500,17 +530,19 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               border: Border.all(color: const Color(0xFFF1F5F9)),
             ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: isFree
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
               children: [
                 if (isFree)
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
+                      horizontal: 10,
+                      vertical: 4,
                     ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF16A34A),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
@@ -518,7 +550,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                         Icon(
                           LucideIcons.sparkles,
                           color: Colors.white,
-                          size: 10,
+                          size: 11,
                         ),
                         SizedBox(width: 4),
                         Text(
@@ -526,7 +558,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                           style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
-                            fontSize: 9,
+                            fontSize: 10,
                           ),
                         ),
                       ],
@@ -542,8 +574,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                       decoration: TextDecoration.lineThrough,
                     ),
                   ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Row(
+                  mainAxisAlignment: isFree
+                      ? MainAxisAlignment.center
+                      : MainAxisAlignment.start,
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
@@ -623,34 +658,111 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           for (final feature in plan.included)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 3),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(LucideIcons.check, size: 13, color: plan.accent),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      feature,
-                      style: const TextStyle(
-                        fontSize: 9.5,
-                        height: 1.18,
-                        color: Color(0xFF1F2937),
+            if (feature.startsWith('▶ ')) ...[
+              InkWell(
+                onTap: () => setState(() {
+                  if (_expandedCalculators.contains(plan.title)) {
+                    _expandedCalculators.remove(plan.title);
+                  } else {
+                    _expandedCalculators.add(plan.title);
+                  }
+                }),
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 14,
+                        height: 14,
+                        margin: const EdgeInsets.only(top: 1),
+                        decoration: BoxDecoration(
+                          color: plan.accent,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          LucideIcons.check,
+                          size: 9,
+                          color: Colors.white,
+                        ),
                       ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          _expandedCalculators.contains(plan.title)
+                              ? feature.replaceFirst('▶ ', '▼ ')
+                              : feature,
+                          style: TextStyle(
+                            fontSize: 10,
+                            height: 1.25,
+                            fontWeight: FontWeight.w700,
+                            color: plan.accent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_expandedCalculators.contains(plan.title))
+                Padding(
+                  padding: const EdgeInsets.only(left: 21, bottom: 6),
+                  child: Text(
+                    'EMI, SIP, FD, RD, GST & Compound Interest calculators included.',
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      color: Colors.grey.shade700,
+                      height: 1.25,
                     ),
                   ),
-                ],
+                ),
+            ] else
+              Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 14,
+                      height: 14,
+                      margin: const EdgeInsets.only(top: 1),
+                      decoration: BoxDecoration(
+                        color: plan.accent,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        LucideIcons.check,
+                        size: 9,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        feature,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          height: 1.25,
+                          color: Color(0xFF1F2937),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          Center(
+          const SizedBox(height: 2),
+          Align(
+            alignment: Alignment.centerLeft,
             child: TextButton(
               onPressed: onShowAllFeatures,
               style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFF166534),
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                foregroundColor: plan.accent,
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 textStyle: const TextStyle(
@@ -3190,21 +3302,31 @@ class _AllPlansComparisonDashboardState
               ),
               child: Row(
                 children: [
-                  Icon(
-                    expanded ? LucideIcons.minus : LucideIcons.plus,
-                    size: 15,
-                    color: const Color(0xFF475569),
+                  Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      expanded ? LucideIcons.minus : LucideIcons.plus,
+                      size: 13,
+                      color: const Color(0xFF475569),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.all(5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFDCFCE7),
+                      color: const Color(0xFF087443),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Icon(
                       group.icon,
-                      color: const Color(0xFF15803D),
+                      color: Colors.white,
                       size: 14,
                     ),
                   ),
@@ -3314,12 +3436,17 @@ class _FeatureValueCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final isAvailable = value == 'Available';
     final isLocked = value == 'Locked';
-    final color = isAvailable
+    final isUnlimited = value == 'Unlimited';
+    final color = isUnlimited
+        ? Colors.white
+        : isAvailable
         ? const Color(0xFF16A34A)
         : isLocked
         ? const Color(0xFFDC2626)
-        : const Color(0xFF475569);
-    final background = isAvailable
+        : const Color(0xFF334155);
+    final background = isUnlimited
+        ? const Color(0xFF059669)
+        : isAvailable
         ? const Color(0xFFDCFCE7)
         : isLocked
         ? const Color(0xFFFEE2E2)
@@ -3336,7 +3463,13 @@ class _FeatureValueCell extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (isAvailable)
+              if (isUnlimited)
+                const Icon(
+                  LucideIcons.sparkles,
+                  color: Colors.white,
+                  size: 11,
+                )
+              else if (isAvailable)
                 const Icon(
                   LucideIcons.circleCheck,
                   color: Color(0xFF16A34A),
@@ -3348,7 +3481,8 @@ class _FeatureValueCell extends StatelessWidget {
                   color: Color(0xFFDC2626),
                   size: 11,
                 ),
-              if (isAvailable || isLocked) const SizedBox(width: 4),
+              if (isUnlimited || isAvailable || isLocked)
+                const SizedBox(width: 4),
               Text(
                 value,
                 style: TextStyle(

@@ -189,40 +189,6 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                       ),
                     ),
                   ),
-                  SizedBox(width: veryNarrow ? 2 : 5),
-                  Tooltip(
-                    message: 'Quick toolbar',
-                    child: InkWell(
-                      key: const ValueKey('mobile-quick-toolbar'),
-                      onTap: () => _showMobileQuickToolbar(
-                        context,
-                        ref,
-                        navigation.currentRoute,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                      child: _compactActionSurface(
-                        icon: LucideIcons.slidersHorizontal,
-                        veryNarrow: veryNarrow,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: veryNarrow ? 2 : 5),
-                  Tooltip(
-                    message: 'Account Settings',
-                    child: InkWell(
-                      key: const ValueKey('mobile-account-settings'),
-                      onTap: () {
-                        ref
-                            .read(macosAccountMenuVisibleProvider.notifier)
-                            .update((v) => !v);
-                      },
-                      borderRadius: BorderRadius.circular(10),
-                      child: _compactActionSurface(
-                        icon: LucideIcons.circleUser,
-                        veryNarrow: veryNarrow,
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),

@@ -906,12 +906,13 @@ class Sidebar extends ConsumerWidget {
         children: [
           const SizedBox(height: 8),
 
-          // 1. Storage Card (Compact size)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
+          // 1. Storage Card (Compact size) — hidden from sidebar without removing code
+          if (false)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
                   final isDesktopStorage =
@@ -1781,41 +1782,51 @@ class _SidebarBottomFixed extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 1. Storage Card
-          _buildStorageCard(context, ref),
-          const SizedBox(height: 8),
+          // 1. Storage Card — hidden from sidebar without removing code
+          if (false) ...[
+            _buildStorageCard(context, ref),
+            const SizedBox(height: 8),
+          ],
 
           // 2. Dual Badges Capsule (Subscription Button)
           _buildSubscriptionBadgesCard(context, ref, navigation),
           const SizedBox(height: 8),
 
-          // 3. Settings Card
-          _buildActionCard(
-            context: context,
-            icon: LucideIcons.settings,
-            label: 'Settings',
-            onTap: () {
-              final scaffold = Scaffold.maybeOf(context);
-              if (scaffold != null && scaffold.isDrawerOpen) {
-                Navigator.pop(context);
-              }
-              ref.read(navigationProvider.notifier).setRoute(AppRoute.settings);
-            },
-          ),
-          const SizedBox(height: 8),
-
-          // 4. Help & Support Card
-          _buildActionCard(
-            context: context,
-            icon: LucideIcons.helpCircle,
-            label: 'Help & Support',
-            onTap: () {
-              final scaffold = Scaffold.maybeOf(context);
-              if (scaffold != null && scaffold.isDrawerOpen) {
-                Navigator.pop(context);
-              }
-              ref.read(navigationProvider.notifier).setRoute(AppRoute.help);
-            },
+          // 3 & 4. Settings and Help & Support in a Row (mobile view only)
+          Row(
+            children: [
+              Expanded(
+                child: _buildActionCard(
+                  context: context,
+                  icon: LucideIcons.settings,
+                  label: 'Settings',
+                  onTap: () {
+                    final scaffold = Scaffold.maybeOf(context);
+                    if (scaffold != null && scaffold.isDrawerOpen) {
+                      Navigator.pop(context);
+                    }
+                    ref
+                        .read(navigationProvider.notifier)
+                        .setRoute(AppRoute.settings);
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildActionCard(
+                  context: context,
+                  icon: LucideIcons.helpCircle,
+                  label: 'Help & Support',
+                  onTap: () {
+                    final scaffold = Scaffold.maybeOf(context);
+                    if (scaffold != null && scaffold.isDrawerOpen) {
+                      Navigator.pop(context);
+                    }
+                    ref.read(navigationProvider.notifier).setRoute(AppRoute.help);
+                  },
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -2116,7 +2127,7 @@ class _SidebarBottomFixed extends ConsumerWidget {
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
@@ -2124,20 +2135,24 @@ class _SidebarBottomFixed extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              Icon(icon, size: 16, color: const Color(0xFF334155)),
-              const SizedBox(width: 9),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Color(0xFF1E293B),
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12.5,
+              Icon(icon, size: 15, color: const Color(0xFF334155)),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF1E293B),
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 4),
               const Icon(
                 LucideIcons.chevronRight,
-                size: 14,
+                size: 13,
                 color: Color(0xFF94A3B8),
               ),
             ],

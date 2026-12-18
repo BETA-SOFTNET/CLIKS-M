@@ -207,11 +207,18 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     final isIncome = _activeTab == 0;
     final entries = (payments.valueOrNull ?? const <RecordedPayment>[])
         .where((entry) => entry.isIncome == isIncome)
-        .indexed
         .toList();
     if (entries.isEmpty) return null;
+
+    // Entries are rendered directly inside the main table when ledger items
+    // from /payments/reports are empty, avoiding a duplicate card above it.
+    final ledgerState = isIncome
+        ? ref.watch(customerReceivablesProvider)
+        : ref.watch(supplierPayablesProvider);
+    if (ledgerState.items.isEmpty) return null;
+    final indexed = entries.indexed.toList();
     final undated = DateTime.fromMillisecondsSinceEpoch(0);
-    entries.sort((a, b) {
+    indexed.sort((a, b) {
       final order = (b.$2.date ?? undated).compareTo(a.$2.date ?? undated);
       return order == 0 ? a.$1.compareTo(b.$1) : order;
     });
@@ -219,7 +226,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     final formatter = MaterialLocalizations.of(context);
     final query = _searchQuery.trim().toLowerCase();
     final rows = <Widget>[];
-    for (final (_, entry) in entries) {
+    for (final (_, entry) in indexed) {
       final date = entry.date;
       final details = [
         if (entry.category?.isNotEmpty == true) entry.category!,
@@ -313,13 +320,67 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     TransactionAccountContext accountContext,
     PaymentReportState reportState,
   ) {
+    final recorded =
+        ref.watch(recordedPaymentsProvider).valueOrNull ??
+        const <RecordedPayment>[];
+    final recordedInflowPaise = recorded
+        .where((e) => e.isIncome)
+        .fold<int>(0, (sum, e) => sum + (e.amountPaise ?? 0));
+    final recordedOutflowPaise = recorded
+        .where((e) => !e.isIncome)
+        .fold<int>(0, (sum, e) => sum + (e.amountPaise ?? 0));
+
     final inflowStr = _formatMetricValue(
       reportState: reportState,
-      selector: (s) => s.totalInflowPaise,
+      selector: (s) =>
+          (s.totalInflowPaise ?? 0) > 0
+              ? s.totalInflowPaise
+              : recordedInflowPaise,
     );
     final outflowStr = _formatMetricValue(
       reportState: reportState,
-      selector: (s) => s.totalOutflowPaise,
+      selector: (s) =>
+          (s.totalOutflowPaise ?? 0) > 0
+              ? s.totalOutflowPaise
+              : recordedOutflowPaise,
+    );
+    final accounts = reportState.summary?.accounts;
+    final registersBalancePaise = (accounts != null && accounts.isNotEmpty)
+        ? accounts.fold<int>(
+            0,
+            (sum, r) => sum + (r.currentBalancePaise ?? 0),
+          )
+        : null;
+    final availableBalanceStr = _formatMetricValue(
+      reportState: reportState,
+      selector: (s) {
+        if (s.availableBalancePaise != null) return s.availableBalancePaise;
+        if (registersBalancePaise != null) return registersBalancePaise;
+        final inflow =
+            (s.totalInflowPaise ?? 0) > 0
+                ? s.totalInflowPaise!
+                : recordedInflowPaise;
+        final outflow =
+            (s.totalOutflowPaise ?? 0) > 0
+                ? s.totalOutflowPaise!
+                : recordedOutflowPaise;
+        return inflow - outflow;
+      },
+    );
+    final netCashBalanceStr = _formatMetricValue(
+      reportState: reportState,
+      selector: (s) {
+        if (s.netCashBalancePaise != null) return s.netCashBalancePaise;
+        final inflow =
+            (s.totalInflowPaise ?? 0) > 0
+                ? s.totalInflowPaise!
+                : recordedInflowPaise;
+        final outflow =
+            (s.totalOutflowPaise ?? 0) > 0
+                ? s.totalOutflowPaise!
+                : recordedOutflowPaise;
+        return inflow - outflow;
+      },
     );
     final addButton = ElevatedButton.icon(
       onPressed: accountContext.isAccountSelected ? _showAddTransaction : null,
@@ -507,10 +568,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                   width: width,
                   child: _buildHeroChip(
                     'AVAILABLE BALANCES',
-                    _formatMetricValue(
-                      reportState: reportState,
-                      selector: (summary) => summary.availableBalancePaise,
-                    ),
+                    availableBalanceStr,
                     LucideIcons.wallet,
                     const Color(0xFFDFEAFF),
                     const Color(0xFF3B82F6),
@@ -520,10 +578,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                   width: width,
                   child: _buildHeroChip(
                     'NET CASH BALANCE',
-                    _formatMetricValue(
-                      reportState: reportState,
-                      selector: (summary) => summary.netCashBalancePaise,
-                    ),
+                    netCashBalanceStr,
                     LucideIcons.circleCheck,
                     const Color(0xFFD8F7F1),
                     const Color(0xFF0F9F93),
@@ -817,8 +872,17 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
       );
     }
 
+    final recorded =
+        ref.watch(recordedPaymentsProvider).valueOrNull ??
+        const <RecordedPayment>[];
+
     if (_activeTab == 1) {
-      final payablesState = ref.watch(supplierPayablesProvider);
+      final rawPayables = ref.watch(supplierPayablesProvider);
+      final payablesState = _mergeRecordedIntoLedger(
+        base: rawPayables,
+        recorded: recorded,
+        isIncome: false,
+      );
       return _buildLedgerSection(
         isMobile: isMobile,
         state: payablesState,
@@ -840,7 +904,12 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
       );
     }
 
-    final receivablesState = ref.watch(customerReceivablesProvider);
+    final rawReceivables = ref.watch(customerReceivablesProvider);
+    final receivablesState = _mergeRecordedIntoLedger(
+      base: rawReceivables,
+      recorded: recorded,
+      isIncome: true,
+    );
     return _buildLedgerSection(
       isMobile: isMobile,
       state: receivablesState,
@@ -859,6 +928,44 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
       emptySubtitle:
           'No customer payment receipts were returned for this account.',
       onRetry: () => ref.read(paymentReportProvider.notifier).refresh(),
+    );
+  }
+
+  ScopedCapabilityState<PaymentLedgerRecord> _mergeRecordedIntoLedger({
+    required ScopedCapabilityState<PaymentLedgerRecord> base,
+    required List<RecordedPayment> recorded,
+    required bool isIncome,
+  }) {
+    if (base.items.isNotEmpty) return base;
+    final matching = recorded.where((e) => e.isIncome == isIncome).toList();
+    if (matching.isEmpty) return base;
+
+    final undated = DateTime.fromMillisecondsSinceEpoch(0);
+    matching.sort((a, b) => (b.date ?? undated).compareTo(a.date ?? undated));
+
+    final rows = matching.map((e) {
+      final d = e.date;
+      final dateStr = d == null
+          ? '—'
+          : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+      return PaymentLedgerRecord(
+        id: e.id,
+        accountKey: base.accountKey,
+        date: dateStr,
+        partyName: e.description.isEmpty ? e.id : e.description,
+        invoiceLinked: e.category?.isNotEmpty == true ? e.category! : '—',
+        totalOriginalPaise: e.amountPaise,
+        paidAmountPaise: e.amountPaise,
+        mode: e.paymentMode?.isNotEmpty == true ? e.paymentMode! : '—',
+        reconciliationStatus: e.status?.isNotEmpty == true
+            ? e.status!
+            : 'RECORDED',
+      );
+    }).toList(growable: false);
+
+    return ScopedCapabilityState<PaymentLedgerRecord>.loaded(
+      accountKey: base.accountKey,
+      items: rows,
     );
   }
 

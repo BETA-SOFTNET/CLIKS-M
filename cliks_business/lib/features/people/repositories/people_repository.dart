@@ -147,6 +147,7 @@ class PeopleRepository {
         if (company != null && company.trim().isNotEmpty)
           'company': company.trim(),
         'phone': phone.trim(),
+        'email': bnxmail.trim(),
         'bnxmail': bnxmail.trim(),
       },
     );
@@ -175,6 +176,7 @@ class PeopleRepository {
         if (company != null && company.trim().isNotEmpty)
           'company': company.trim(),
         'phone': phone.trim(),
+        'email': bnxmail.trim(),
         'bnxmail': bnxmail.trim(),
       },
     );
