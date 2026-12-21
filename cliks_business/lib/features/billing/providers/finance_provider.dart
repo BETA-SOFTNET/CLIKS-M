@@ -82,9 +82,8 @@ class FinanceNotifier extends StateNotifier<FinanceState> {
 
   FinanceNotifier({
     required FinanceRepository repository,
-    required String accountKey,
+    required this._accountKey,
   }) : _repo = repository,
-       _accountKey = accountKey,
        super(const FinanceState(isLoading: true)) {
     loadAll();
   }
