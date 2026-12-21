@@ -105,13 +105,21 @@ class CalculatorEmptyResults {
     ),
     'loan_comparison': CalcResult(
       [
-        CalcValue('Offer A EMI', 0),
-        CalcValue('Offer B EMI', 0),
-        CalcValue('Offer A Interest', 0),
-        CalcValue('Offer B Interest', 0),
-        CalcValue('Interest Difference', 0),
-        CalcValue('Lower-Interest Offer', 0, type: CalcValueType.integer),
+        CalcValue('Better Option', 0, displayText: 'Not calculated'),
+        CalcValue('Total Savings', 0),
+        CalcValue('Loan A EMI', 0),
+        CalcValue('Loan B EMI', 0),
       ],
+      breakdown: [
+        CalcValue('Loan A Tenure', 0, displayText: '0 months'),
+        CalcValue('Loan B Tenure', 0, displayText: '0 months'),
+        CalcValue('Loan A Total Interest', 0),
+        CalcValue('Loan B Total Interest', 0),
+        CalcValue('Loan A Total Repayment', 0),
+        CalcValue('Loan B Total Repayment', 0),
+      ],
+      explanation:
+          'Compares total repayment outflow across two reducing-balance loan offers.',
     ),
     'loan_eligibility': CalcResult(
       [
@@ -137,10 +145,20 @@ class CalculatorEmptyResults {
     ),
     'income_tax': CalcResult(
       [
-        CalcValue('Estimated Tax Including Cess', 0),
+        CalcValue('Total Tax Liability', 0),
         CalcValue('Taxable Income', 0),
-        CalcValue('Estimated After-Tax Income', 0),
+        CalcValue('Standard Deduction', 0),
+        CalcValue('Effective Tax Rate', 0, type: CalcValueType.percent),
       ],
+      breakdown: [
+        CalcValue('Financial Year', 2026, displayText: 'FY 2026-27 (AY 2027-28)'),
+        CalcValue('Slab Tax (Before 87A Rebate)', 0),
+        CalcValue('Section 87A Rebate', 0, displayText: '-₹0'),
+        CalcValue('Surcharge', 0),
+        CalcValue('Health & Education Cess (4%)', 0),
+      ],
+      explanation:
+          'Calculated using verified Indian Income Tax slabs for FY 2026-27.',
     ),
     'salary_hike': CalcResult(
       [
@@ -192,10 +210,12 @@ class CalculatorEmptyResults {
     'salary': CalcResult(
       [
         CalcValue('Estimated Monthly Take-Home', 0),
-        CalcValue('Gross Monthly Salary', 0),
-        CalcValue('Monthly Deductions', 0),
-        CalcValue('Estimated Annual Take-Home', 0),
+        CalcValue('Annual Take-Home', 0),
+        CalcValue('Estimated Annual Tax (New)', 0),
+        CalcValue('Annual EPF + Prof. Tax', 0),
       ],
+      explanation:
+          'Estimated under New Tax Regime (FY 2026-27) minus employee EPF and Professional Tax.',
     ),
     'fd': CalcResult(
       [
@@ -223,10 +243,12 @@ class CalculatorEmptyResults {
     ),
     'lumpsum': CalcResult(
       [
-        CalcValue('Future Value', 0),
-        CalcValue('Original Investment', 0),
-        CalcValue('Estimated Growth', 0),
+        CalcValue('Estimated Maturity Value', 0),
+        CalcValue('Invested Amount', 0),
+        CalcValue('Estimated Returns', 0),
       ],
+      explanation:
+          'Market-linked returns are projected assuming annual compounding.',
     ),
     'epf': CalcResult(
       [
@@ -240,14 +262,12 @@ class CalculatorEmptyResults {
     ),
     'sip': CalcResult(
       [
-        CalcValue('Estimated Future Value', 0),
-        CalcValue('Invested Amount', 0),
-        CalcValue('Estimated Gain', 0),
+        CalcValue('Estimated Maturity Value', 0),
+        CalcValue('Total Invested', 0),
+        CalcValue('Estimated Market Returns', 0),
       ],
-      breakdown: [
-        CalcValue('Invested', 0),
-        CalcValue('Gain', 0),
-      ],
+      explanation:
+          'Market-linked returns are estimated and not guaranteed; compounded monthly.',
     ),
     'chit_fund': CalcResult(
       [
@@ -263,10 +283,12 @@ class CalculatorEmptyResults {
     ),
     'ppf': CalcResult(
       [
-        CalcValue('Estimated Corpus', 0),
-        CalcValue('New Contributions', 0),
-        CalcValue('Estimated Interest', 0),
+        CalcValue('PPF Maturity Value', 0),
+        CalcValue('Total Invested', 0),
+        CalcValue('Tax-Free Interest', 0),
       ],
+      explanation:
+          'Max ₹1,50,000/year PPF cap applied; EEE tax-exempt under Indian law.',
     ),
     'roi': CalcResult(
       [
@@ -278,10 +300,12 @@ class CalculatorEmptyResults {
     ),
     'swp': CalcResult(
       [
-        CalcValue('Remaining Corpus', 0),
+        CalcValue('Remaining Balance', 0),
         CalcValue('Total Withdrawn', 0),
-        CalcValue('Withdrawals Made', 0, type: CalcValueType.integer),
+        CalcValue('Initial Corpus', 0),
       ],
+      explanation:
+          'Market-linked return assumption; withdrawals happen monthly at end of period.',
     ),
     'simple_interest': CalcResult(
       [
@@ -358,6 +382,8 @@ class CalculatorEmptyResults {
         CalcValue('Emergency Reserve Impact', 0),
         CalcValue('Remaining Available Cash', 0),
       ],
+      explanation:
+          'Simulation Only — No Real Transactions. The EMI scenario assumes one installment within 30 days. The 30-day balance subtracts planned savings once. The emergency reserve is earmarked from that balance. Difference means EMI minus Cash. Savings impact compares affordable planned savings against the baseline. Reserve impact shows any shortfall against the reserve target.',
     ),
     'price_comparison': CalcResult(
       [
@@ -384,8 +410,10 @@ class CalculatorEmptyResults {
     ),
     'percentage': CalcResult(
       [
-        CalcValue('Calculated Result', 0),
+        CalcValue('0% of 0', 0, type: CalcValueType.decimal),
+        CalcValue('0 as % of 0', 0, type: CalcValueType.percent),
       ],
+      explanation: 'Standard bidirectional percentage calculation.',
     ),
     'discount': CalcResult(
       [

@@ -162,6 +162,26 @@ class SplitMutationController {
     }
   }
 
+  Future<void> updateSplit({
+    required String splitId,
+    required String title,
+    String? description,
+  }) async {
+    final ctx = _requireContext();
+    try {
+      await _ref
+          .read(splitRepositoryProvider)
+          .updateSplit(
+            splitId: splitId,
+            title: title,
+            description: description,
+          );
+      _refreshIfSameContext(ctx.userAccountKey);
+    } on ApiException catch (e) {
+      throw SplitMutationException(e.message);
+    }
+  }
+
   Future<void> deleteSplit(String splitId) async {
     final ctx = _requireContext();
     try {
@@ -220,6 +240,21 @@ class SplitMutationController {
       await _ref
           .read(splitRepositoryProvider)
           .inviteParticipant(splitId: splitId, bnxmail: bnxmail);
+      _refreshIfSameContext(ctx.userAccountKey);
+    } on ApiException catch (e) {
+      throw SplitMutationException(e.message);
+    }
+  }
+
+  Future<void> respondToInvitation({
+    required String splitId,
+    required String action,
+  }) async {
+    final ctx = _requireContext();
+    try {
+      await _ref
+          .read(splitRepositoryProvider)
+          .respondToInvitation(splitId: splitId, action: action);
       _refreshIfSameContext(ctx.userAccountKey);
     } on ApiException catch (e) {
       throw SplitMutationException(e.message);

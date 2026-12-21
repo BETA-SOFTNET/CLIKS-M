@@ -29,6 +29,7 @@ dependencies:
   file_saver: ^0.4.0
   pdf: ^3.13.1
   printing: ^5.15.1
+  flutter_cashfree_pg_sdk: ^2.8.1+57
 
 dev_dependencies:
   flutter_test:

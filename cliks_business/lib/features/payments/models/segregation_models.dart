@@ -26,6 +26,7 @@ class GoalWallet {
   final String? targetDate;
   final String? notes;
   final String? status;
+  final bool isClaimedFlag;
 
   const GoalWallet({
     required this.id,
@@ -35,12 +36,16 @@ class GoalWallet {
     this.targetDate,
     this.notes,
     this.status,
+    this.isClaimedFlag = false,
   });
 
   bool get isTargetMet =>
       targetAmountPaise > 0 && currentAmountPaise >= targetAmountPaise;
 
-  bool get isClaimed => (status ?? '').toLowerCase().contains('claim');
+  bool get isClaimed {
+    final s = (status ?? '').toLowerCase();
+    return isClaimedFlag || s.contains('claim') || s == 'completed';
+  }
 
   double get progressRatio => targetAmountPaise > 0
       ? (currentAmountPaise / targetAmountPaise).clamp(0.0, 1.0)
@@ -76,6 +81,9 @@ class GoalWallet {
       ),
       notes: _parseNullableString(json['notes'] ?? json['description']),
       status: _parseNullableString(json['status']),
+      isClaimedFlag: json['is_claimed'] == true ||
+          json['claimed'] == true ||
+          json['claimed_at'] != null,
     );
   }
 }

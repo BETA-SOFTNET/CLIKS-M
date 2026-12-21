@@ -4,14 +4,18 @@ import '../../core/math_utils.dart';
 import '../../../models/calculators.dart';
 
 CalcResult calculateSip(Map<String, double> v) {
-final months=v['years']!.toInt()*12;
-  final total=v['monthly']!*months;
-  final future=futureValueMonthly(v['monthly']!,v['return']!,months);
-  return CalcResult([
-    CalcValue('Estimated Future Value',future),CalcValue('Invested Amount',total),
-    CalcValue('Estimated Gain',future-total),
-  ],breakdown:[CalcValue('Invested',total),CalcValue('Gain',nonNegative(future-total))],
-  explanation:'Assumes deposits at each month end and a constant return; mutual fund returns are not guaranteed.');
+  final months = v['years']!.toInt() * 12;
+  final total = v['monthly']! * months;
+  final future = futureValueMonthly(v['monthly']!, v['return']!, months);
+  return CalcResult(
+    [
+      CalcValue('Estimated Maturity Value', future),
+      CalcValue('Total Invested', total),
+      CalcValue('Estimated Market Returns', nonNegative(future - total)),
+    ],
+    explanation:
+        'Market-linked returns are estimated and not guaranteed; compounded monthly.',
+  );
 }
 
 final sipDefinition = CalculatorDefinition(
@@ -21,9 +25,9 @@ final sipDefinition = CalculatorDefinition(
   category: CalculatorCategory.savingsInvestment,
   icon: LucideIcons.trendingUp,
   fields: [
-    amount('monthly', 'Monthly SIP', min: 0.01),
-    rate('return', 'Expected Annual Return (%)', initial: '12'),
-    count('years', 'Investment Years', max: 60),
+    amount('monthly', 'Monthly SIP Amount', min: 0.01),
+    rate('return', 'Expected Return (% p.a.)'),
+    count('years', 'Duration (Years)', max: 60),
   ],
   calculate: calculateSip,
   assumptions: 'Estimated result; actual terms and rounding may differ.',

@@ -6,6 +6,7 @@ import '../models/planner_models.dart';
 import '../models/transaction_models.dart';
 import '../providers/planner_providers.dart';
 import '../providers/transaction_providers.dart';
+import '../widgets/my_plans_section.dart';
 import '../widgets/schedule_payment_dialog.dart';
 
 class PlannerPage extends ConsumerStatefulWidget {
@@ -897,116 +898,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
   }
 
   Widget _buildMyPlansTab(PlannerListState<FinancialGoalRecord> goalsState) {
-    if (goalsState.status == PlannerDataStatus.loading) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 64),
-        child: Center(
-          child: CircularProgressIndicator(color: Color(0xFF17633D)),
-        ),
-      );
-    }
-    if (goalsState.status == PlannerDataStatus.error) {
-      return _buildErrorCard(
-        goalsState.errorMessage ?? 'Failed to load financial goals.',
-        onRetry: () => ref.read(financialGoalsProvider.notifier).refresh(),
-      );
-    }
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5ECE7)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Financial Goals & Plans',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
-                  ),
-                ),
-              ),
-              ElevatedButton.icon(
-                onPressed: _openCreateGoalDialog,
-                icon: const Icon(LucideIcons.plus, size: 14),
-                label: const Text('Add Goal'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF17633D),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  textStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (goalsState.items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      LucideIcons.calendar,
-                      color: Color(0xFFCBD5E1),
-                      size: 34,
-                    ),
-                    SizedBox(height: 12),
-                    Text(
-                      'No active plans found.',
-                      style: TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            ...goalsState.items.map((goal) {
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  goal.title,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: Text(
-                  [
-                    if (goal.targetAmountPaise != null)
-                      'Target: ${MoneyAmount.formatRupees(goal.targetAmountPaise!, withSpace: false)}',
-                    if (goal.targetDate != null) 'Due: ${goal.targetDate}',
-                  ].join(' • '),
-                ),
-                trailing: IconButton(
-                  icon: const Icon(LucideIcons.trash2, size: 16),
-                  onPressed: () => _runBusy(
-                    goal.id,
-                    () => ref
-                        .read(plannerMutationProvider)
-                        .deleteFinancialGoal(goal.id),
-                    successMessage: 'Goal deleted.',
-                  ),
-                ),
-              );
-            }),
-        ],
-      ),
-    );
+    return const MyPlansSection();
   }
 
   Widget _buildEmptyStateCard(bool isMobile) {

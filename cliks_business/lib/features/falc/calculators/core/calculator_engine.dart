@@ -16,6 +16,9 @@ class CalculatorEngine {
     final parsed = <String, double>{};
     final errors = <String, String>{};
     for (final field in definition.fields) {
+      if (field.type == CalcFieldType.text) {
+        continue;
+      }
       final input = (raw[field.key] ?? field.initial ?? '').trim().replaceAll(',', '');
       if (input.isEmpty) {
         if (field.optional) {

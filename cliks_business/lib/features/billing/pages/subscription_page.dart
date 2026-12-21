@@ -20,6 +20,52 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
   bool _isAllPlansComparisonExpanded = false;
   final Set<String> _expandedIndividualPlans = <String>{};
   final Set<String> _expandedCalculators = <String>{};
+  String _billingCycle = 'annual';
+  bool _isCheckoutInProgress = false;
+
+  String _backendPlanName(String planTitle) {
+    switch (planTitle.trim().toLowerCase()) {
+      case 'standard':
+      case 'standard plan':
+      case 'book plus':
+        return 'Book Plus';
+      case 'growth':
+      case 'growth plan':
+        return 'Growth';
+      case 'elite':
+      case 'elite plan':
+        return 'Elite';
+      default:
+        return planTitle.trim();
+    }
+  }
+
+  bool _isPlanActive(String planTitle, SubscriptionMeData? userPlan) {
+    final active = (userPlan?.effectivePersonalPlan ??
+            userPlan?.displayPlanName ??
+            'free')
+        .trim()
+        .toLowerCase();
+    switch (planTitle.trim().toLowerCase()) {
+      case 'free':
+      case 'free plan':
+        return active.isEmpty || active == 'free' || active == 'free plan';
+      case 'standard':
+      case 'standard plan':
+      case 'book plus':
+        return active == 'standard' ||
+            active == 'standard plan' ||
+            active == 'book plus';
+      case 'growth':
+      case 'growth plan':
+        return active == 'growth' || active == 'growth plan';
+      case 'elite':
+      case 'elite plan':
+        return active == 'elite' || active == 'elite plan';
+      default:
+        return false;
+    }
+  }
 
   int _planMonthlyAmount(String planTitle) {
     switch (planTitle.trim().toLowerCase()) {
@@ -80,6 +126,213 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
       'Dec',
     ];
     return '${dt.day.toString().padLeft(2, '0')} ${months[dt.month - 1]} ${dt.year}';
+  }
+
+  void _showPaymentNotConfirmedDialog(
+    BuildContext context, {
+    String? details,
+    String? orderId,
+    String? planName,
+    String? planTitle,
+  }) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: const Text(
+          'Payment not confirmed',
+          style: TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF0F172A),
+          ),
+        ),
+        content: Text(
+          details ??
+              'Cliks could not find this order or its verification endpoint (HTTP 404). Keep your order reference and contact support before paying again.',
+          style: const TextStyle(
+            fontSize: 14,
+            height: 1.45,
+            color: Color(0xFF334155),
+          ),
+        ),
+        actions: [
+          if (orderId != null &&
+              orderId.isNotEmpty &&
+              planName != null &&
+              planName.isNotEmpty)
+            TextButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                _verifyOrderAndActivate(
+                  context,
+                  orderId: orderId,
+                  planName: planName,
+                  planTitle: planTitle ?? planName,
+                );
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFF15803D),
+                textStyle: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
+              ),
+              child: const Text('Recheck status'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFF14532D),
+              textStyle: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            ),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _verifyOrderAndActivate(
+    BuildContext context, {
+    required String orderId,
+    required String planName,
+    required String planTitle,
+  }) async {
+    try {
+      final verified = await ref
+          .read(subscriptionProvider.notifier)
+          .verifyPayment(orderId: orderId, planName: planName);
+      if (!context.mounted) return;
+      if (verified.status.trim().toUpperCase() == 'PAID') {
+        final activeLabel =
+            verified.tier.isNotEmpty ? verified.tier : planTitle;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Plan activated: $activeLabel'),
+            backgroundColor: const Color(0xFF15803D),
+          ),
+        );
+      } else {
+        _showPaymentNotConfirmedDialog(
+          context,
+          orderId: orderId,
+          planName: planName,
+          planTitle: planTitle,
+          details:
+              'Payment for order $orderId is currently "${verified.status.isNotEmpty ? verified.status : 'PENDING'}". Tap Recheck status to verify again without creating a new charge.',
+        );
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+      final statusSuffix = e is ApiException && e.statusCode != null
+          ? ' (HTTP ${e.statusCode})'
+          : '';
+      _showPaymentNotConfirmedDialog(
+        context,
+        orderId: orderId,
+        planName: planName,
+        planTitle: planTitle,
+        details:
+            'Cliks could not confirm order $orderId$statusSuffix. Tap Recheck status to retry verification without paying again.',
+      );
+    }
+  }
+
+  Future<void> _startDirectUpgradeCheckout(
+    BuildContext context,
+    String planTitle,
+    SubscriptionMeData? userPlan,
+  ) async {
+    if (_isCheckoutInProgress || ref.read(subscriptionProvider).isMutating) {
+      return;
+    }
+    setState(() => _isCheckoutInProgress = true);
+    final resolvedPlan = userPlan ?? ref.read(subscriptionProvider).userPlan;
+    final planName = _backendPlanName(planTitle);
+    final amount = _billingCycle == 'annual'
+        ? _planAnnualAmount(planTitle)
+        : _planMonthlyAmount(planTitle);
+    try {
+      final order = await ref.read(subscriptionProvider.notifier).createOrder(
+            amount: amount,
+            planName: planName,
+            billingCycle: _billingCycle,
+            customerName: (resolvedPlan?.name ?? '').trim().isNotEmpty
+                ? resolvedPlan!.name.trim()
+                : 'Customer',
+            customerEmail: (resolvedPlan?.email ?? '').trim().isNotEmpty
+                ? resolvedPlan!.email.trim()
+                : 'customer@cliks.in',
+            customerPhone: '9999999999',
+          );
+      if (order.paymentSessionId.trim().isEmpty) {
+        if (context.mounted) {
+          _showPaymentNotConfirmedDialog(
+            context,
+            orderId: order.orderId,
+            planName: planName,
+            planTitle: planTitle,
+            details:
+                'Server returned an incomplete Cashfree session for order ${order.orderId}.',
+          );
+        }
+        return;
+      }
+
+      final outcome = await openCashfreeCheckout(
+        orderId: order.orderId,
+        paymentSessionId: order.paymentSessionId,
+        mode: order.cfEnvironment,
+      );
+      if (!context.mounted) return;
+      switch (outcome.status) {
+        case CashfreeCheckoutStatus.verified:
+          await _verifyOrderAndActivate(
+            context,
+            orderId: outcome.orderId ?? order.orderId,
+            planName: planName,
+            planTitle: planTitle,
+          );
+          break;
+        case CashfreeCheckoutStatus.cancelled:
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Payment cancelled.')),
+          );
+          break;
+        case CashfreeCheckoutStatus.missingSession:
+        case CashfreeCheckoutStatus.failed:
+          _showPaymentNotConfirmedDialog(
+            context,
+            orderId: order.orderId,
+            planName: planName,
+            planTitle: planTitle,
+            details: outcome.message ??
+                'Cliks could not connect to Cashfree checkout for order ${order.orderId}. Keep your order reference and contact support before paying again.',
+          );
+          break;
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+      final statusSuffix = e is ApiException && e.statusCode != null
+          ? ' (HTTP ${e.statusCode})'
+          : '';
+      _showPaymentNotConfirmedDialog(
+        context,
+        details:
+            'Cliks could not find this order or its verification endpoint$statusSuffix. Keep your order reference and contact support before paying again.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isCheckoutInProgress = false);
+      }
+    }
   }
 
   void _showUpgradeDialog(
@@ -220,6 +473,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                               width: double.infinity,
                               child: OutlinedButton.icon(
                                 onPressed: () => openCashfreeCheckout(
+                                  orderId: createdOrder!.orderId,
                                   paymentSessionId:
                                       createdOrder!.paymentSessionId,
                                   mode: createdOrder!.cfEnvironment,
@@ -307,10 +561,25 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                                 isSubmitting = false;
                               });
                             }
-                            await openCashfreeCheckout(
+                            final outcome = await openCashfreeCheckout(
+                              orderId: order.orderId,
                               paymentSessionId: order.paymentSessionId,
                               mode: order.cfEnvironment,
                             );
+                            if (outcome.status !=
+                                    CashfreeCheckoutStatus.verified &&
+                                outcome.status !=
+                                    CashfreeCheckoutStatus.cancelled &&
+                                context.mounted) {
+                              _showPaymentNotConfirmedDialog(
+                                context,
+                                orderId: order.orderId,
+                                planName: planTitle,
+                                planTitle: planTitle,
+                                details: outcome.message ??
+                                    'Cliks could not connect to Cashfree checkout for order ${order.orderId}. Keep your order reference and contact support before paying again.',
+                              );
+                            }
                           } catch (e) {
                             if (ctx.mounted) {
                               setDialogState(() {
@@ -319,6 +588,17 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                                     ? e.message
                                     : e.toString();
                               });
+                            }
+                            if (context.mounted) {
+                              final statusSuffix =
+                                  e is ApiException && e.statusCode != null
+                                      ? ' (HTTP ${e.statusCode})'
+                                      : '';
+                              _showPaymentNotConfirmedDialog(
+                                context,
+                                details:
+                                    'Cliks could not find this order or its verification endpoint$statusSuffix. Keep your order reference and contact support before paying again.',
+                              );
                             }
                           }
                         },
@@ -358,7 +638,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    'Plan verified (${verified.status}): ${verified.tier.isNotEmpty ? verified.tier : planTitle}',
+                                  'Plan verified (${verified.status}): ${verified.tier.isNotEmpty ? verified.tier : planTitle}',
                                   ),
                                 ),
                               );
@@ -371,6 +651,17 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                                     ? e.message
                                     : e.toString();
                               });
+                            }
+                            if (context.mounted) {
+                              final statusSuffix =
+                                  e is ApiException && e.statusCode != null
+                                      ? ' (HTTP ${e.statusCode})'
+                                      : '';
+                              _showPaymentNotConfirmedDialog(
+                                context,
+                                details:
+                                    'Cliks could not find this order or its verification endpoint$statusSuffix. Keep your order reference and contact support before paying again.',
+                              );
                             }
                           }
                         },
@@ -432,39 +723,6 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                         valueColor: AlwaysStoppedAnimation<Color>(
                           Color(0xFF087443),
                         ),
-                      ),
-                    ),
-                  ),
-                if (subState.errorMessage != null && subState.userPlan == null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFFECACA)),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              subState.errorMessage!,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                color: Color(0xFFDC2626),
-                              ),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () =>
-                                ref.read(subscriptionProvider.notifier).refresh(),
-                            child: const Text('Retry'),
-                          ),
-                        ],
                       ),
                     ),
                   ),
@@ -530,40 +788,48 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
         ),
       ],
     );
-    final billingBadge = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFDCFCE7),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 10,
-        children: [
-          const Text(
-            'Annual Billing Cycle',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF166534),
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: const Color(0xFF15803D),
-              borderRadius: BorderRadius.circular(7),
-            ),
-            child: const Text(
-              'ACTIVE',
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
+    final billingBadge = InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => setState(() {
+        _billingCycle = _billingCycle == 'annual' ? 'monthly' : 'annual';
+      }),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFFDCFCE7),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 10,
+          children: [
+            Text(
+              _billingCycle == 'annual'
+                  ? 'Annual Billing Cycle'
+                  : 'Monthly Billing Cycle',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF166534),
               ),
             ),
-          ),
-        ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFF15803D),
+                borderRadius: BorderRadius.circular(7),
+              ),
+              child: const Text(
+                'ACTIVE',
+                style: TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -983,6 +1249,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     final isFree = plan.oldPrice == null;
     final isPopular = plan.title == 'Growth';
     final isElite = plan.title == 'Elite';
+    final isCurrentPlan = _isPlanActive(plan.title, subState.userPlan);
     final isExpanded = _expandedIndividualPlans.contains(plan.title);
 
     return Column(
@@ -1039,7 +1306,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              isPopular ? 'MOST POPULAR' : plan.badge,
+                              isCurrentPlan
+                                  ? 'CURRENT PLAN'
+                                  : (isPopular ? 'MOST POPULAR' : plan.badge),
                               style: TextStyle(
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w800,
@@ -1301,47 +1570,53 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 5),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 13),
-                child: SizedBox(
-                  height: 42,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      if (isFree) {
-                        setState(() => _expandedIndividualPlans.add('Standard'));
-                        return;
-                      }
-                      _showUpgradeDialog(
-                        context,
-                        plan.title,
-                        subState.userPlan,
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF14532D),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      side: const BorderSide(color: Color(0xFF2E7D5B)),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(11),
+              if (!isFree) ...[
+                const SizedBox(height: 5),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 13),
+                  child: SizedBox(
+                    height: 42,
+                    child: ElevatedButton(
+                      onPressed: isCurrentPlan ||
+                              _isCheckoutInProgress ||
+                              subState.isMutating
+                          ? null
+                          : () {
+                              _startDirectUpgradeCheckout(
+                                context,
+                                plan.title,
+                                subState.userPlan,
+                              );
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF14532D),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        side: const BorderSide(color: Color(0xFF2E7D5B)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                      textStyle: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            isCurrentPlan ? 'Current plan' : 'Upgrade your plan',
+                          ),
+                          if (!isCurrentPlan) ...[
+                            const SizedBox(width: 6),
+                            const Icon(LucideIcons.arrowRight, size: 15),
+                          ],
+                        ],
                       ),
-                    ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text('Upgrade your plan'),
-                        SizedBox(width: 6),
-                        Icon(LucideIcons.arrowRight, size: 15),
-                      ],
                     ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -1395,15 +1670,20 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (isFree || isPopular) ...[
+                        if (isFree ||
+                            isPopular ||
+                            plan.title == 'Standard' ||
+                            isElite) ...[
                           Container(
                             width: 18,
                             height: 18,
                             margin: const EdgeInsets.only(top: 1),
                             decoration: BoxDecoration(
-                              color: isFree
-                                  ? const Color(0xFF15803D)
-                                  : plan.accent,
+                              color: isElite
+                                  ? const Color(0xFF9E7004)
+                                  : isPopular
+                                      ? plan.accent
+                                      : const Color(0xFF15803D),
                               shape: BoxShape.circle,
                             ),
                             alignment: Alignment.center,
@@ -1428,13 +1708,176 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                             ),
                           ),
                         Expanded(
-                          child: Text(
-                            plan.included[i],
-                            style: const TextStyle(
-                              color: Color(0xFF14251F),
-                              fontSize: 13,
-                              height: 1.45,
-                            ),
+                          child: Builder(
+                            builder: (context) {
+                              final item = plan.included[i];
+                              final List<String>? subItems =
+                                  (isFree &&
+                                          item == 'Basic Financial Calculators')
+                                      ? const [
+                                          'EMI Calculator',
+                                          'Simple Interest',
+                                          'Compound Interest',
+                                          'Basic Salary Calculator',
+                                          'Monthly Budget Calculator',
+                                          'Basic Daily Finance Calculators',
+                                        ]
+                                      : (plan.title == 'Standard' &&
+                                              item ==
+                                                  'Standard Financial Calculators')
+                                          ? const [
+                                              'Home Loan',
+                                              'Vehicle Loan',
+                                              'SIP',
+                                              'FD',
+                                              'RD',
+                                              'Income Tax Calculator',
+                                              'Net Worth',
+                                              'Home Affordability',
+                                              'Standard Daily Finance Calculators',
+                                            ]
+                                          : (isPopular &&
+                                                  item ==
+                                                      'Advanced Financial Calculators')
+                                              ? const [
+                                                  'Loan Prepayment',
+                                                  'Lumpsum',
+                                                  'PPF',
+                                                  'EPF',
+                                                  'NPS',
+                                                  'Advanced Tax & Salary Calculators',
+                                                  'Financial Simulator',
+                                                  'Inflation Impact',
+                                                  'Advanced Daily Finance Calculators',
+                                                ]
+                                              : (isElite &&
+                                                      item ==
+                                                          'Full Access to Financial Calculators')
+                                                  ? const [
+                                                      'EMI Calculator',
+                                                      'Loan Eligibility Calculator',
+                                                      'Loan Interest Calculator',
+                                                      'Loan Prepayment Calculator',
+                                                      'Loan Comparison Calculator',
+                                                      'Debt-to-Income Calculator',
+                                                      'Credit Card Payoff Calculator',
+                                                      'Credit Card Minimum Payment Calculator',
+                                                      'Credit Card Utilization Calculator',
+                                                      'Loan Processing Fee Calculator',
+                                                      'Home Loan Calculator',
+                                                      'Vehicle Loan Calculator',
+                                                      'SIP Calculator',
+                                                      'Lumpsum Calculator',
+                                                      'FD Calculator',
+                                                      'RD Calculator',
+                                                      'PPF Calculator',
+                                                      'EPF Calculator',
+                                                      'Compound Interest Calculator',
+                                                      'Simple Interest Calculator',
+                                                      'ROI Calculator',
+                                                      'CAGR Calculator',
+                                                      'SWP Calculator',
+                                                      'NPS Calculator',
+                                                      'Chit Fund Calculator',
+                                                      'Income Tax Calculator',
+                                                      'Old vs New Regime Calculator',
+                                                      'GST Calculator',
+                                                      'HRA Calculator',
+                                                      'Salary Calculator',
+                                                      'Gratuity Calculator',
+                                                      'TDS Calculator',
+                                                      'Salary Hike Calculator',
+                                                      'Leave Deduction Calculator',
+                                                      'Home Affordability Calculator',
+                                                      'Monthly Budget Calculator',
+                                                      'Net Worth Calculator',
+                                                      'Financial Simulator',
+                                                      'Retirement & Future Wealth Planner',
+                                                      'Discount Calculator',
+                                                      'Percentage Calculator',
+                                                      'Fuel Cost Calculator',
+                                                      'Electricity Cost Calculator',
+                                                      'Currency Converter',
+                                                      'Price Comparison Calculator',
+                                                      'Gold Purchase Calculator',
+                                                    ]
+                                                  : null;
+                              if (subItems == null) {
+                                return Text(
+                                  item,
+                                  style: const TextStyle(
+                                    color: Color(0xFF14251F),
+                                    fontSize: 13,
+                                    height: 1.45,
+                                  ),
+                                );
+                              }
+                              final headerColor = isElite
+                                  ? const Color(0xFF9E7004)
+                                  : isPopular
+                                      ? plan.accent
+                                      : const Color(0xFF15803D);
+                              final expandKey = '${plan.title}_$item';
+                              final isSubExpanded =
+                                  _expandedCalculators.contains(expandKey);
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(6),
+                                    onTap: () => setState(() {
+                                      if (isSubExpanded) {
+                                        _expandedCalculators.remove(expandKey);
+                                      } else {
+                                        _expandedCalculators.add(expandKey);
+                                      }
+                                    }),
+                                    child: Row(
+                                      children: [
+                                        Text(
+                                          isSubExpanded ? '▼ ' : '▶ ',
+                                          style: TextStyle(
+                                            color: headerColor,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        Expanded(
+                                          child: Text(
+                                            item,
+                                            style: TextStyle(
+                                              color: headerColor,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.45,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (isSubExpanded) ...[
+                                    const SizedBox(height: 6),
+                                    for (final calc in subItems)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          left: 14,
+                                          top: 4,
+                                          bottom: 2,
+                                        ),
+                                        child: Text(
+                                          calc,
+                                          style: const TextStyle(
+                                            color: Color(0xFF334155),
+                                            fontSize: 12.5,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ],
+                              );
+                            },
                           ),
                         ),
                       ],

@@ -170,6 +170,40 @@ class SegregationMutationController {
     }
   }
 
+  Future<GoalWallet> updateWallet({
+    required int walletId,
+    required String name,
+    required int targetAmountPaise,
+    String? description,
+  }) async {
+    final ctx = _requireContext();
+    final repo = _ref.read(segregationRepositoryProvider);
+    try {
+      final updated = await repo.updateWallet(
+        walletId: walletId,
+        name: name,
+        targetAmountPaise: targetAmountPaise,
+        description: description,
+      );
+      _refreshIfSameContext(ctx.userAccountKey);
+      return updated;
+    } on ApiException catch (e) {
+      throw SegregationMutationException(e.message);
+    }
+  }
+
+  Future<int?> claimWallet(int walletId) async {
+    final ctx = _requireContext();
+    final repo = _ref.read(segregationRepositoryProvider);
+    try {
+      final claimedPaise = await repo.claimWallet(walletId);
+      _refreshIfSameContext(ctx.userAccountKey);
+      return claimedPaise;
+    } on ApiException catch (e) {
+      throw SegregationMutationException(e.message);
+    }
+  }
+
   Future<int?> recordTransaction({
     required int walletId,
     required String type,

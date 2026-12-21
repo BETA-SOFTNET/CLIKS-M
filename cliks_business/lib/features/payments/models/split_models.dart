@@ -118,6 +118,9 @@ class SplitGroup {
   final String? description;
   final String? currency;
   final int totalAmountPaise;
+  final String? myStatus;
+  final String? myRole;
+  final bool isPendingInvite;
   final List<SplitParticipant> participants;
   final List<SplitExpenseEntry> expenses;
 
@@ -127,6 +130,9 @@ class SplitGroup {
     this.description,
     this.currency,
     required this.totalAmountPaise,
+    this.myStatus,
+    this.myRole,
+    this.isPendingInvite = false,
     this.participants = const [],
     this.expenses = const [],
   });
@@ -163,6 +169,23 @@ class SplitGroup {
     );
     final computedTotal = expenses.fold<int>(0, (s, e) => s + e.amountPaise);
 
+    final myStatus = _parseNullableString(
+      json['my_status'] ??
+          json['invitation_status'] ??
+          json['invite_status'] ??
+          json['member_status'] ??
+          json['status'],
+    );
+    final myRole = _parseNullableString(
+      json['my_role'] ?? json['role'] ?? json['permission'],
+    );
+    final statusLower = (myStatus ?? '').toLowerCase();
+    final isPendingInvite =
+        json['is_pending'] == true ||
+        json['pending'] == true ||
+        statusLower.contains('pending') ||
+        statusLower.contains('invited');
+
     return SplitGroup(
       id: _parseRequiredId(
         json['id'] ?? json['_id'] ?? json['split_id'] ?? json['group_id'],
@@ -172,6 +195,9 @@ class SplitGroup {
       description: _parseNullableString(json['description']),
       currency: _parseNullableString(json['currency']),
       totalAmountPaise: totalFromField ?? computedTotal,
+      myStatus: myStatus,
+      myRole: myRole,
+      isPendingInvite: isPendingInvite,
       participants: participants,
       expenses: expenses,
     );

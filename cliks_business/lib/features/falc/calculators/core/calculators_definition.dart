@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/calculators.dart';
 
-enum CalcFieldType { decimal, integer, choice }
+enum CalcFieldType { decimal, integer, choice, text }
 enum CalcValueType { currency, percent, decimal, integer, months }
 
 class CalcOption {
@@ -57,6 +57,10 @@ CalcField numeric(String key, String label, {double min = 0, double max = 100000
 CalcField select(String key, String label, List<CalcOption> options, {String? initial}) => CalcField(
   key: key, label: label, type: CalcFieldType.choice,
   options: options, initial: initial ?? options.first.value.toString(),
+);
+CalcField textInput(String key, String label, {bool optional = true}) => CalcField(
+  key: key, label: label, type: CalcFieldType.text,
+  optional: optional, hint: 'Enter a value',
 );
 
 class CalcValue {

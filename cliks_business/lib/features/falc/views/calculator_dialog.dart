@@ -268,11 +268,14 @@ class _CalculatorDialogState
                       // ==================================
 
                       if (widget.definition.id == 'fd' ||
-                          widget.definition.id == 'compound_interest') ...[
+                          widget.definition.id == 'compound_interest' ||
+                          widget.definition.id == 'lumpsum') ...[
                         const SizedBox(height: 24),
                         _FdProjectionTable(
                           inputs: state.inputs,
                           hasResult: state.result != null,
+                          defaultFrequency:
+                              widget.definition.id == 'lumpsum' ? 1 : 4,
                         ),
                       ],
 
@@ -319,6 +322,30 @@ class _CalculatorDialogState
                       if (widget.definition.id == 'loan_prepayment') ...[
                         const SizedBox(height: 24),
                         _LoanPrepaymentScheduleTable(
+                          inputs: state.inputs,
+                          hasResult: state.result != null,
+                        ),
+                      ],
+
+                      // ==================================
+                      // SIP PROJECTION TABLE
+                      // ==================================
+
+                      if (widget.definition.id == 'sip') ...[
+                        const SizedBox(height: 24),
+                        _SipProjectionTable(
+                          inputs: state.inputs,
+                          hasResult: state.result != null,
+                        ),
+                      ],
+
+                      // ==================================
+                      // PPF PROJECTION TABLE
+                      // ==================================
+
+                      if (widget.definition.id == 'ppf') ...[
+                        const SizedBox(height: 24),
+                        _PpfProjectionTable(
                           inputs: state.inputs,
                           hasResult: state.result != null,
                         ),
@@ -455,6 +482,186 @@ class _CalculatorDialogState
   // INPUT FORM
   // ========================================
 
+  List<Widget> _buildFormFields(
+    CalculatorFormState state,
+    CalculatorFormNotifier notifier,
+  ) {
+    final fields = widget.definition.fields;
+    final widgets = <Widget>[];
+    final isSim = widget.definition.id == 'financial_simulator';
+    final isSimEmi = isSim &&
+        (double.tryParse(state.inputs['paymentMethod'] ?? '0') ?? 0) >= 0.5;
+    for (var i = 0; i < fields.length; i++) {
+      final field = fields[i];
+      if (isSim &&
+          !isSimEmi &&
+          (field.key == 'down' ||
+              field.key == 'apr' ||
+              field.key == 'months')) {
+        continue;
+      }
+      if (isSim && field.key == 'cash') {
+        widgets.add(
+          const Padding(
+            padding: EdgeInsets.only(bottom: 10),
+            child: Text(
+              'Financial Baseline',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: _darkGreen,
+              ),
+            ),
+          ),
+        );
+      }
+      final nextField = i + 1 < fields.length ? fields[i + 1] : null;
+      final isPairedUnit = nextField != null &&
+          nextField.type == CalcFieldType.choice &&
+          (nextField.key == 'unit' ||
+              nextField.key == 'tenureUnit' ||
+              nextField.key == 'unitA' ||
+              nextField.key == 'unitB');
+
+      widgets.add(
+        Text(
+          field.label,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: _darkGreen,
+          ),
+        ),
+      );
+      widgets.add(const SizedBox(height: 8));
+
+      if (isPairedUnit) {
+        i++;
+        final unitVal = double.tryParse(
+          state.inputs[nextField.key] ?? nextField.initial ?? '',
+        );
+        final isYears =
+            (nextField.key == 'unit' && unitVal == 1) ||
+            (nextField.key != 'unit' && unitVal == 12);
+        widgets.add(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 3,
+                child: TextField(
+                  enabled: !_busy,
+                  controller: _controllers[field.key],
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: true,
+                  ),
+                  decoration: _inputDecoration(
+                    isYears ? 'Enter years' : 'Enter months',
+                    state.errors[field.key],
+                  ),
+                  onChanged: (value) {
+                    notifier.setInput(field.key, value);
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: DropdownButtonFormField<double>(
+                  isExpanded: true,
+                  key: ValueKey(
+                    '${widget.definition.id}_${nextField.key}_${state.inputs[nextField.key]}',
+                  ),
+                  value: unitVal,
+                  decoration: _inputDecoration(
+                    null,
+                    state.errors[nextField.key],
+                  ),
+                  items: [
+                    for (final option in nextField.options)
+                      DropdownMenuItem<double>(
+                        value: option.value,
+                        child: Text(
+                          option.label,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: _busy
+                      ? null
+                      : (value) {
+                          if (value != null) {
+                            notifier.setInput(
+                              nextField.key,
+                              value.toString(),
+                            );
+                          }
+                        },
+                ),
+              ),
+            ],
+          ),
+        );
+      } else if (field.type == CalcFieldType.choice) {
+        widgets.add(
+          DropdownButtonFormField<double>(
+            isExpanded: true,
+            key: ValueKey(
+              '${widget.definition.id}_${field.key}_${state.inputs[field.key]}',
+            ),
+            value: double.tryParse(
+              state.inputs[field.key] ?? field.initial ?? '',
+            ),
+            decoration: _inputDecoration(
+              null,
+              state.errors[field.key],
+            ),
+            items: [
+              for (final option in field.options)
+                DropdownMenuItem<double>(
+                  value: option.value,
+                  child: Text(
+                    option.label,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: _busy
+                ? null
+                : (value) {
+                    if (value != null) {
+                      notifier.setInput(field.key, value.toString());
+                    }
+                  },
+          ),
+        );
+      } else {
+        widgets.add(
+          TextField(
+            enabled: !_busy,
+            controller: _controllers[field.key],
+            keyboardType: field.type == CalcFieldType.text
+                ? TextInputType.text
+                : const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: true,
+                  ),
+            decoration: _inputDecoration(
+              field.hint ?? 'Enter a value',
+              state.errors[field.key],
+            ),
+            onChanged: (value) {
+              notifier.setInput(field.key, value);
+            },
+          ),
+        );
+      }
+      widgets.add(const SizedBox(height: 18));
+    }
+    return widgets;
+  }
+
   Widget _inputForm(
     CalculatorFormState state,
     CalculatorFormNotifier notifier,
@@ -471,80 +678,36 @@ class _CalculatorDialogState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final field in widget.definition.fields) ...[
-            Text(
-              field.label,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: _darkGreen,
+          ..._buildFormFields(state, notifier),
+
+          if (widget.definition.id == 'financial_simulator') ...[
+            SizedBox(
+              height: 44,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _green,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                onPressed: _busy
+                    ? null
+                    : () {
+                        FocusScope.of(context).unfocus();
+                        notifier.setInput(
+                          'paymentMethod',
+                          state.inputs['paymentMethod'] ?? '0',
+                        );
+                      },
+                child: const Text('Run Simulation'),
               ),
             ),
-
-            const SizedBox(height: 8),
-
-            if (field.type == CalcFieldType.choice)
-              DropdownButtonFormField<double>(
-                key: ValueKey(
-                  '${widget.definition.id}_'
-                  '${field.key}_'
-                  '${state.inputs[field.key]}',
-                ),
-
-                value: double.tryParse(
-                  state.inputs[field.key] ??
-                      field.initial ??
-                      '',
-                ),
-
-                decoration: _inputDecoration(
-                  null,
-                  state.errors[field.key],
-                ),
-
-                items: [
-                  for (final option in field.options)
-                    DropdownMenuItem<double>(
-                      value: option.value,
-                      child: Text(option.label),
-                    ),
-                ],
-
-                onChanged: _busy
-                    ? null
-                    : (value) {
-                        if (value != null) {
-                          notifier.setInput(
-                            field.key,
-                            value.toString(),
-                          );
-                        }
-                      },
-              )
-            else
-              TextField(
-                enabled: !_busy,
-                controller: _controllers[field.key],
-                keyboardType:
-                    const TextInputType.numberWithOptions(
-                  decimal: true,
-                  signed: true,
-                ),
-
-                decoration: _inputDecoration(
-                  field.hint ?? 'Enter a value',
-                  state.errors[field.key],
-                ),
-
-                onChanged: (value) {
-                  notifier.setInput(
-                    field.key,
-                    value,
-                  );
-                },
-              ),
-
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
           ],
 
           // Field validation errors remain supported.
@@ -631,7 +794,9 @@ class _CalculatorDialogState
                     width: tileWidth,
                     child: _metricTile(
                       result.values[i],
-                      highlighted: i == 0,
+                      highlighted: widget.definition.id == 'financial_simulator'
+                          ? i == 5
+                          : i == 0,
                       isPreview: isPreview,
                     ),
                   ),
@@ -649,6 +814,10 @@ class _CalculatorDialogState
             widget.definition.id == 'home_loan' ||
             widget.definition.id == 'loan_interest' ||
             widget.definition.id == 'loan_prepayment' ||
+            widget.definition.id == 'loan_comparison' ||
+            widget.definition.id == 'sip' ||
+            widget.definition.id == 'lumpsum' ||
+            widget.definition.id == 'ppf' ||
             widget.definition.id == 'tax_regime') ...[
           const SizedBox(height: 18),
           _visualBreakdownCard(state, isPreview: isPreview),
@@ -665,6 +834,11 @@ class _CalculatorDialogState
             widget.definition.id == 'home_loan') ...[
           const SizedBox(height: 18),
           isPreview ? _emptyEmiDetails() : _emiDetails(state),
+        ],
+
+        if (widget.definition.id == 'financial_simulator') ...[
+          const SizedBox(height: 16),
+          _simulatorChartsSection(state, isPreview: isPreview),
         ],
 
         if (!isPreview && result.explanation.isNotEmpty) ...[
@@ -688,6 +862,157 @@ class _CalculatorDialogState
             fontSize: 11,
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _simulatorChartsSection(
+    CalculatorFormState state, {
+    required bool isPreview,
+  }) {
+    String money(double v) => formatCalcValue(CalcValue('', v));
+
+    final price = double.tryParse(state.inputs['price']?.trim() ?? '') ?? 0;
+    final cash = double.tryParse(state.inputs['cash']?.trim() ?? '') ?? 0;
+    final inflow = double.tryParse(state.inputs['inflow']?.trim() ?? '') ?? 0;
+    final bills = double.tryParse(state.inputs['bills']?.trim() ?? '') ?? 0;
+    final existingEmis =
+        double.tryParse(state.inputs['existingEmis']?.trim() ?? '') ?? 0;
+    final plannedSavings =
+        double.tryParse(state.inputs['plannedSavings']?.trim() ?? '') ?? 0;
+    final down = (double.tryParse(state.inputs['down']?.trim() ?? '') ?? 0)
+        .clamp(0.0, price);
+    final apr = double.tryParse(state.inputs['apr']?.trim() ?? '') ?? 12;
+    final months =
+        (int.tryParse(state.inputs['months']?.trim() ?? '') ?? 12).clamp(1, 600);
+
+    final principal = (price - down).clamp(0.0, double.infinity);
+    final monthlyRate = apr / 1200;
+    final emi = principal <= 0
+        ? 0.0
+        : monthlyRate == 0
+            ? principal / months
+            : (principal * monthlyRate * math.pow(1 + monthlyRate, months)) /
+                (math.pow(1 + monthlyRate, months) - 1);
+    final emiLifetime = down + (emi * months);
+    final immediatePayment =
+        !isPreview && state.result != null && state.result!.values.length > 1
+            ? state.result!.values[1].value
+            : 0.0;
+    final afterPurchaseCash = cash - immediatePayment;
+    final base = cash + inflow - bills - existingEmis - plannedSavings;
+    final cash30Day = base - price;
+    final emi30Day = base - down - emi;
+
+    Widget chartCard(
+      String title,
+      List<({String label, double value, Color color})> bars,
+    ) {
+      final maxAbs = bars.fold<double>(
+        0.0,
+        (m, b) => math.max(m, b.value.abs()),
+      );
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: _darkGreen,
+              ),
+            ),
+            const SizedBox(height: 8),
+            if (isPreview)
+              const Text(
+                'No results to chart yet.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              )
+            else
+              for (final bar in bars) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        bar.label,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: Color(0xFF475569),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      money(bar.value),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: bar.color,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: maxAbs <= 0
+                        ? 0
+                        : (bar.value.abs() / maxAbs).clamp(0.0, 1.0),
+                    minHeight: 7,
+                    backgroundColor: const Color(0xFFE2E8F0),
+                    valueColor: AlwaysStoppedAnimation<Color>(bar.color),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        chartCard('Cash vs EMI Lifetime Cost', [
+          (label: 'Cash Purchase', value: price, color: const Color(0xFF166534)),
+          (label: 'EMI Purchase', value: emiLifetime, color: const Color(0xFF2563EB)),
+        ]),
+        const SizedBox(height: 10),
+        chartCard('Cash Balance Before and Immediately After Purchase', [
+          (label: 'Before Purchase', value: cash, color: const Color(0xFF166534)),
+          (
+            label: 'Immediately After',
+            value: afterPurchaseCash,
+            color: afterPurchaseCash < 0
+                ? const Color(0xFFDC2626)
+                : const Color(0xFF059669),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        chartCard('Projected 30-Day Cash Flow', [
+          (
+            label: 'Cash Scenario',
+            value: cash30Day,
+            color: cash30Day < 0
+                ? const Color(0xFFDC2626)
+                : const Color(0xFF166534),
+          ),
+          (
+            label: 'EMI Scenario',
+            value: emi30Day,
+            color: emi30Day < 0
+                ? const Color(0xFFDC2626)
+                : const Color(0xFF2563EB),
+          ),
+        ]),
       ],
     );
   }
@@ -800,6 +1125,64 @@ class _CalculatorDialogState
           value: newInterest,
           color: const Color(0xFF166534),
         ),
+      ];
+    } else if (widget.definition.id == 'loan_comparison') {
+      final loanATotal = isPreview
+          ? 0.0
+          : (state.result?.breakdown.length ?? 0) > 4
+              ? state.result!.breakdown[4].value
+              : 0.0;
+      final loanBTotal = isPreview
+          ? 0.0
+          : (state.result?.breakdown.length ?? 0) > 5
+              ? state.result!.breakdown[5].value
+              : 0.0;
+      segments = [
+        (
+          label: 'Loan A Total',
+          value: loanATotal,
+          color: const Color(0xFF166534),
+        ),
+        (
+          label: 'Loan B Total',
+          value: loanBTotal,
+          color: const Color(0xFF2563EB),
+        ),
+      ];
+    } else if (widget.definition.id == 'sip' ||
+        widget.definition.id == 'lumpsum') {
+      final invested = isPreview
+          ? 0.0
+          : (state.result?.values.length ?? 0) > 1
+              ? state.result!.values[1].value
+              : 0.0;
+      final returns = isPreview
+          ? 0.0
+          : (state.result?.values.length ?? 0) > 2
+              ? state.result!.values[2].value
+              : 0.0;
+      segments = [
+        (label: 'Invested', value: invested, color: const Color(0xFF2563EB)),
+        (
+          label: widget.definition.id == 'ppf' ? 'Interest' : 'Est. Returns',
+          value: returns,
+          color: const Color(0xFF166534),
+        ),
+      ];
+    } else if (widget.definition.id == 'ppf') {
+      final invested = isPreview
+          ? 0.0
+          : (state.result?.values.length ?? 0) > 1
+              ? state.result!.values[1].value
+              : 0.0;
+      final interest = isPreview
+          ? 0.0
+          : (state.result?.values.length ?? 0) > 2
+              ? state.result!.values[2].value
+              : 0.0;
+      segments = [
+        (label: 'Invested', value: invested, color: const Color(0xFF2563EB)),
+        (label: 'Interest', value: interest, color: const Color(0xFF166534)),
       ];
     } else if (widget.definition.id == 'net_worth') {
       final assets = isPreview
@@ -1708,19 +2091,24 @@ class _FdProjectionTable extends StatelessWidget {
   const _FdProjectionTable({
     required this.inputs,
     required this.hasResult,
+    this.defaultFrequency = 4,
   });
 
   final Map<String, String> inputs;
   final bool hasResult;
+  final double defaultFrequency;
 
   String _money(double value) => formatCalcValue(CalcValue('', value));
 
   @override
   Widget build(BuildContext context) {
     final principal = double.tryParse(inputs['principal']?.trim() ?? '');
-    final rate = double.tryParse(inputs['rate']?.trim() ?? '');
+    final rate = double.tryParse(
+      (inputs['rate'] ?? inputs['return'])?.trim() ?? '',
+    );
     final years = int.tryParse(inputs['years']?.trim() ?? '');
-    final frequency = double.tryParse(inputs['frequency']?.trim() ?? '') ?? 4;
+    final frequency =
+        double.tryParse(inputs['frequency']?.trim() ?? '') ?? defaultFrequency;
 
     final rows = <({
       int year,
@@ -2505,6 +2893,382 @@ class _LoanPrepaymentScheduleTable extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 12.5,
                               color: Color(0xFFD97706),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            _money(row.balance),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: _darkGreen,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PpfProjectionTable extends StatelessWidget {
+  const _PpfProjectionTable({
+    required this.inputs,
+    required this.hasResult,
+  });
+
+  final Map<String, String> inputs;
+  final bool hasResult;
+
+  String _money(double value) => formatCalcValue(CalcValue('', value));
+
+  @override
+  Widget build(BuildContext context) {
+    final annualRaw = double.tryParse(inputs['annual']?.trim() ?? '');
+    final rate = double.tryParse(inputs['rate']?.trim() ?? '');
+    final years = int.tryParse(inputs['years']?.trim() ?? '');
+
+    final rows = <({
+      int year,
+      double contribution,
+      double interest,
+      double balance,
+    })>[];
+
+    if (hasResult &&
+        annualRaw != null &&
+        annualRaw > 0 &&
+        rate != null &&
+        rate >= 0 &&
+        years != null &&
+        years >= 15) {
+      final annual = annualRaw.clamp(0.0, 150000.0);
+      var balance = 0.0;
+      for (var y = 1; y <= years; y++) {
+        final interest = (balance + annual) * (rate / 100);
+        balance = (balance + annual) + interest;
+        rows.add((
+          year: y,
+          contribution: annual,
+          interest: interest,
+          balance: balance,
+        ));
+      }
+    }
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _border),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: 760,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 12,
+                ),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF0FDF4),
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(14),
+                    topRight: Radius.circular(14),
+                  ),
+                ),
+                child: const Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'PERIOD ENDING',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: _darkGreen,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'CONTRIBUTION',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: _darkGreen,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'INTEREST / RETURNS',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: _darkGreen,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'ACCUMULATED BALANCE',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: _darkGreen,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (rows.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                  child: Text(
+                    'No investment projections to display.',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  ),
+                )
+              else
+                for (final row in rows)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 10,
+                    ),
+                    decoration: const BoxDecoration(
+                      border: Border(top: BorderSide(color: _border)),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Year ${row.year}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            _money(row.contribution),
+                            style: const TextStyle(fontSize: 12.5),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            _money(row.interest),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: _green,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            _money(row.balance),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: _darkGreen,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SipProjectionTable extends StatelessWidget {
+  const _SipProjectionTable({
+    required this.inputs,
+    required this.hasResult,
+  });
+
+  final Map<String, String> inputs;
+  final bool hasResult;
+
+  String _money(double value) => formatCalcValue(CalcValue('', value));
+
+  @override
+  Widget build(BuildContext context) {
+    final monthly = double.tryParse(inputs['monthly']?.trim() ?? '');
+    final annualRate = double.tryParse(inputs['return']?.trim() ?? '');
+    final years = int.tryParse(inputs['years']?.trim() ?? '');
+
+    final rows = <({
+      int year,
+      double contribution,
+      double interest,
+      double balance,
+    })>[];
+
+    if (hasResult &&
+        monthly != null &&
+        monthly > 0 &&
+        annualRate != null &&
+        annualRate >= 0 &&
+        years != null &&
+        years > 0) {
+      final monthlyRate = annualRate / 1200;
+      var balance = 0.0;
+      for (var y = 1; y <= years; y++) {
+        var annualInterest = 0.0;
+        for (var m = 0; m < 12; m++) {
+          final interest = balance * monthlyRate;
+          annualInterest += interest;
+          balance = balance + interest + monthly;
+        }
+        rows.add((
+          year: y,
+          contribution: monthly * 12,
+          interest: annualInterest,
+          balance: balance,
+        ));
+      }
+    }
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _border),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: 760,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 12,
+                ),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF0FDF4),
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(14),
+                    topRight: Radius.circular(14),
+                  ),
+                ),
+                child: const Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'PERIOD ENDING',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: _darkGreen,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'CONTRIBUTION',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: _darkGreen,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'INTEREST / RETURNS',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: _darkGreen,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'ACCUMULATED BALANCE',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: _darkGreen,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (rows.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                  child: Text(
+                    'No investment projections to display.',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  ),
+                )
+              else
+                for (final row in rows)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 10,
+                    ),
+                    decoration: const BoxDecoration(
+                      border: Border(top: BorderSide(color: _border)),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Year ${row.year}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            _money(row.contribution),
+                            style: const TextStyle(fontSize: 12.5),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            _money(row.interest),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: _green,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),

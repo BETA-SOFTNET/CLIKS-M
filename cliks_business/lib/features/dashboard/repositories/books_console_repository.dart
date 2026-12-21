@@ -156,13 +156,14 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
     }
 
     // /home/books-dashboard returns 404 on the backend; aggregate from live
-    // /transactions, /goal-wallets, /investments, and /people endpoints instead.
+    // /transactions, /income, /goal-wallets, /investments, /people, and /expenses endpoints.
     final results = await Future.wait([
       _safeGet('/transactions'),
       _safeGet('/goal-wallets'),
       _safeGet('/investments'),
       _safeGet('/people'),
       _safeGet('/expenses'),
+      _safeGet('/income'),
     ]);
 
     final Map<String, dynamic>? summaryRes = null;
@@ -171,6 +172,7 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
     final investments = _extractList(results[2]);
     final people = _extractList(results[3]);
     final expenses = _extractList(results[4]);
+    final incomes = _extractList(results[5]);
 
     final monthlyIncome = List<double>.filled(12, 0.0);
     final monthlyExpense = List<double>.filled(12, 0.0);
@@ -186,7 +188,9 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       final isIncome = type == 'income' || type == 'inflow';
 
       if (isIncome) {
-        txIncomeTotal += amount;
+        if (incomes.isEmpty) {
+          txIncomeTotal += amount;
+        }
       } else {
         txExpenseTotal += amount;
       }
@@ -196,9 +200,30 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
         final idx = dt.month - 1;
         if (idx >= 0 && idx < 12) {
           if (isIncome) {
-            monthlyIncome[idx] += amount;
+            if (incomes.isEmpty) {
+              monthlyIncome[idx] += amount;
+            }
           } else {
             monthlyExpense[idx] += amount;
+          }
+        }
+      }
+    }
+
+    if (incomes.isNotEmpty) {
+      for (final inc in incomes) {
+        final rawAmt = _numVal(inc['amount']);
+        final amt = rawAmt > 0 ? rawAmt : _numVal(inc['income_amount']);
+        if (amt <= 0) continue;
+        txIncomeTotal += amt;
+        final rawDate =
+            inc['income_date'] ?? inc['date'] ?? inc['created_at'];
+        final dt = DateTime.tryParse(rawDate?.toString().trim() ?? '');
+        if (dt != null && dt.year == year) {
+          hasTxForYear = true;
+          final idx = dt.month - 1;
+          if (idx >= 0 && idx < 12) {
+            monthlyIncome[idx] += amt;
           }
         }
       }

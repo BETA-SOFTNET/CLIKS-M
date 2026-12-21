@@ -67,246 +67,275 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
 
     return ColoredBox(
       color: headerColor,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // ROW 1 — existing menu access + Cliks brand + actions.
-          SizedBox(
-            height: 64,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: veryNarrow ? 5 : 10),
-              child: Row(
-                children: [
-                  if (navigation.currentModule != AppModule.profile)
-                    Builder(
-                      builder: (buttonContext) => IconButton(
-                        tooltip: 'Open menu',
-                        onPressed: () =>
-                            Scaffold.maybeOf(buttonContext)?.openDrawer(),
-                        constraints: const BoxConstraints(
-                          minWidth: 32,
-                          minHeight: 38,
-                        ),
-                        padding: const EdgeInsets.all(4),
-                        icon: const Icon(
-                          LucideIcons.menu,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: InkWell(
-                      onTap: () => ref.read(navigationProvider.notifier)
-                          .setModuleAndRoute(
-                            AppModule.books,
-                            AppRoute.dashboard,
-                          ),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: veryNarrow ? 25 : 29,
-                            height: veryNarrow ? 25 : 29,
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEAFAE3),
-                              borderRadius: BorderRadius.circular(7),
-                            ),
-                            child: Image.asset(
-                              'assets/cliks_logo.png',
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  const Icon(Icons.verified_outlined,
-                                      color: Color(0xFF166534), size: 21),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              'Cliks',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: veryNarrow ? 15 : 18,
-                                letterSpacing: -0.4,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  // Notifications: the same sample menu as the desktop bar.
-                  PopupMenuButton<String>(
-                    tooltip: 'Notifications',
-                    padding: EdgeInsets.zero,
-                    offset: const Offset(0, 38),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: _compactActionSurface(
-                      icon: LucideIcons.bell,
-                      badge: true,
-                      veryNarrow: veryNarrow,
-                    ),
-                    itemBuilder: (context) => [
-                      _buildNotificationItem(
-                        title: 'New Invoice Created',
-                        subtitle: 'INV-158091 was saved successfully.',
-                        time: '2 mins ago',
-                        icon: LucideIcons.fileCheck,
-                        iconColor: const Color(0xFF166534),
-                      ),
-                      _buildNotificationItem(
-                        title: 'Points Updated',
-                        subtitle: 'You collected 500 referral points!',
-                        time: '1 hour ago',
-                        icon: LucideIcons.sparkles,
-                        iconColor: const Color(0xFFF2C94C),
-                      ),
-                      _buildNotificationItem(
-                        title: 'Backup Successful',
-                        subtitle: 'Cloud reconciliation database synced.',
-                        time: 'Yesterday',
-                        icon: LucideIcons.database,
-                        iconColor: const Color(0xFF2F80ED),
-                      ),
-                    ],
-                  ),
-                  SizedBox(width: veryNarrow ? 2 : 5),
-                  Tooltip(
-                    message: 'FIN PRO',
-                    child: InkWell(
-                      key: const ValueKey('mobile-fin-pro'),
-                      onTap: () => ref.read(navigationProvider.notifier)
-                          .setModuleAndRoute(
-                            AppModule.books,
-                            AppRoute.auditHub,
-                          ),
-                      borderRadius: BorderRadius.circular(10),
-                      child: _compactActionSurface(
-                        icon: LucideIcons.briefcase,
-                        veryNarrow: veryNarrow,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // ROW 2 — Live Global Search (autocomplete, results overlay).
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              veryNarrow ? 8 : 12,
-              0,
-              veryNarrow ? 8 : 12,
-              12,
-            ),
-            child: Autocomplete<_SearchFeature>(
-              key: const ValueKey('mobile-live-global-search'),
-              displayStringForOption: (feature) => feature.title,
-              optionsBuilder: _findSearchFeatures,
-              optionsViewOpenDirection: OptionsViewOpenDirection.down,
-              onSelected: (feature) {
-                // Selecting a page must switch its module as well as its route.
-                ref.read(navigationProvider.notifier)
-                    .setModuleAndRoute(feature.module, feature.route);
-                FocusScope.of(context).unfocus();
-                // RawAutocomplete puts the selected title in the input; clear
-                // it on the next frame so the next search starts empty.
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted) _compactSearchController?.clear();
-                });
-              },
-              fieldViewBuilder: (
-                fieldContext,
-                fieldController,
-                fieldFocusNode,
-                onFieldSubmitted,
-              ) {
-                _compactSearchController = fieldController;
-                return ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: fieldController,
-                  builder: (fieldContext, current, _) => Container(
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.24),
-                      ),
-                    ),
-                    child: TextField(
-                      key: const ValueKey('mobile-global-search-field'),
-                      controller: fieldController,
-                      focusNode: fieldFocusNode,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
-                      cursorColor: Colors.white,
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: (value) {
-                        if (_findSearchFeatures(
-                          TextEditingValue(text: value),
-                        ).isNotEmpty) {
-                          onFieldSubmitted(); // Enter selects highlighted result.
-                        } else {
-                          _submitCompactSearch(context, ref, value);
-                        }
-                      },
-                      decoration: InputDecoration(
-                        hintText: 'Global Search — pages, tools, features',
-                        hintStyle: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 13,
-                        ),
-                        prefixIcon: const Icon(
-                          LucideIcons.search,
-                          color: Colors.white70,
-                          size: 19,
-                        ),
-                        suffixIcon: current.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Clear search',
-                                onPressed: fieldController.clear,
-                                icon: const Icon(
-                                  LucideIcons.x,
-                                  color: Colors.white70,
-                                  size: 18,
+      child: SizedBox(
+        height: 64,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: veryNarrow ? 5 : 10),
+          child: _isSearchExpanded
+              ? Row(
+                  children: [
+                    Expanded(
+                      child: Autocomplete<_SearchFeature>(
+                        key: const ValueKey('mobile-live-global-search'),
+                        displayStringForOption: (feature) => feature.title,
+                        optionsBuilder: _findSearchFeatures,
+                        optionsViewOpenDirection: OptionsViewOpenDirection.down,
+                        onSelected: (feature) {
+                          ref.read(navigationProvider.notifier)
+                              .setModuleAndRoute(feature.module, feature.route);
+                          FocusScope.of(context).unfocus();
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) {
+                              _compactSearchController?.clear();
+                              setState(() => _isSearchExpanded = false);
+                            }
+                          });
+                        },
+                        fieldViewBuilder: (
+                          fieldContext,
+                          fieldController,
+                          fieldFocusNode,
+                          onFieldSubmitted,
+                        ) {
+                          _compactSearchController = fieldController;
+                          return ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: fieldController,
+                            builder: (fieldContext, current, _) => Container(
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.28),
                                 ),
                               ),
-                        isDense: true,
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 13,
+                              child: TextField(
+                                key: const ValueKey(
+                                  'mobile-global-search-field',
+                                ),
+                                controller: fieldController,
+                                focusNode: fieldFocusNode,
+                                autofocus: true,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                ),
+                                cursorColor: Colors.white,
+                                textInputAction: TextInputAction.search,
+                                onSubmitted: (value) {
+                                  if (_findSearchFeatures(
+                                    TextEditingValue(text: value),
+                                  ).isNotEmpty) {
+                                    onFieldSubmitted();
+                                  } else {
+                                    _submitCompactSearch(context, ref, value);
+                                  }
+                                },
+                                decoration: InputDecoration(
+                                  hintText:
+                                      'Global Search — pages, tools, features',
+                                  hintStyle: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 13,
+                                  ),
+                                  prefixIcon: const Icon(
+                                    LucideIcons.search,
+                                    color: Colors.white70,
+                                    size: 18,
+                                  ),
+                                  suffixIcon: IconButton(
+                                    tooltip: current.text.isEmpty
+                                        ? 'Close search'
+                                        : 'Clear search',
+                                    onPressed: () {
+                                      if (current.text.isNotEmpty) {
+                                        fieldController.clear();
+                                      } else {
+                                        FocusScope.of(context).unfocus();
+                                        setState(
+                                          () => _isSearchExpanded = false,
+                                        );
+                                      }
+                                    },
+                                    icon: const Icon(
+                                      LucideIcons.x,
+                                      color: Colors.white70,
+                                      size: 18,
+                                    ),
+                                  ),
+                                  isDense: true,
+                                  filled: false,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 11,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                        optionsViewBuilder: (optionsContext, onPick, options) =>
+                            _buildSearchOptionsOverlay(
+                              optionsContext,
+                              onPick,
+                              options,
+                              popupWidth: MediaQuery.sizeOf(optionsContext).width -
+                                  (veryNarrow ? 10 : 20),
+                            ),
+                      ),
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    if (navigation.currentModule != AppModule.profile)
+                      Builder(
+                        builder: (buttonContext) => IconButton(
+                          tooltip: 'Open menu',
+                          onPressed: () =>
+                              Scaffold.maybeOf(buttonContext)?.openDrawer(),
+                          constraints: const BoxConstraints(
+                            minWidth: 32,
+                            minHeight: 38,
+                          ),
+                          padding: const EdgeInsets.all(4),
+                          icon: const Icon(
+                            LucideIcons.menu,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: InkWell(
+                          onTap: () => ref
+                              .read(navigationProvider.notifier)
+                              .setModuleAndRoute(
+                                AppModule.books,
+                                AppRoute.dashboard,
+                              ),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: veryNarrow ? 25 : 29,
+                                height: veryNarrow ? 25 : 29,
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEAFAE3),
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                                child: Image.asset(
+                                  'assets/cliks_logo.png',
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(
+                                        Icons.verified_outlined,
+                                        color: Color(0xFF166534),
+                                        size: 21,
+                                      ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'Cliks',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: veryNarrow ? 15 : 18,
+                                    letterSpacing: -0.4,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                );
-              },
-              optionsViewBuilder: (optionsContext, onPick, options) =>
-                  _buildSearchOptionsOverlay(
-                    optionsContext,
-                    onPick,
-                    options,
-                    popupWidth: MediaQuery.sizeOf(optionsContext).width -
-                        (veryNarrow ? 16 : 24),
-                  ),
-            ),
-          ),
-        ],
+                    const SizedBox(width: 6),
+                    Tooltip(
+                      message: 'Global Search',
+                      child: InkWell(
+                        key: const ValueKey('mobile-search-toggle'),
+                        onTap: () {
+                          setState(() {
+                            _isSearchExpanded = true;
+                          });
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        child: _compactActionSurface(
+                          icon: LucideIcons.search,
+                          veryNarrow: veryNarrow,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: veryNarrow ? 2 : 5),
+                    // Notifications: the same sample menu as the desktop bar.
+                    PopupMenuButton<String>(
+                      tooltip: 'Notifications',
+                      padding: EdgeInsets.zero,
+                      offset: const Offset(0, 38),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: _compactActionSurface(
+                        icon: LucideIcons.bell,
+                        badge: true,
+                        veryNarrow: veryNarrow,
+                      ),
+                      itemBuilder: (context) => [
+                        _buildNotificationItem(
+                          title: 'New Invoice Created',
+                          subtitle: 'INV-158091 was saved successfully.',
+                          time: '2 mins ago',
+                          icon: LucideIcons.fileCheck,
+                          iconColor: const Color(0xFF166534),
+                        ),
+                        _buildNotificationItem(
+                          title: 'Points Updated',
+                          subtitle: 'You collected 500 referral points!',
+                          time: '1 hour ago',
+                          icon: LucideIcons.sparkles,
+                          iconColor: const Color(0xFFF2C94C),
+                        ),
+                        _buildNotificationItem(
+                          title: 'Backup Successful',
+                          subtitle: 'Cloud reconciliation database synced.',
+                          time: 'Yesterday',
+                          icon: LucideIcons.database,
+                          iconColor: const Color(0xFF2F80ED),
+                        ),
+                      ],
+                    ),
+                    SizedBox(width: veryNarrow ? 2 : 5),
+                    Tooltip(
+                      message: 'FIN PRO',
+                      child: InkWell(
+                        key: const ValueKey('mobile-fin-pro'),
+                        onTap: () => ref
+                            .read(navigationProvider.notifier)
+                            .setModuleAndRoute(
+                              AppModule.books,
+                              AppRoute.auditHub,
+                            ),
+                        borderRadius: BorderRadius.circular(10),
+                        child: _compactActionSurface(
+                          icon: LucideIcons.briefcase,
+                          veryNarrow: veryNarrow,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }

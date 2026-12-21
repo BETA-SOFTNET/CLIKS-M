@@ -104,19 +104,53 @@ class SegregationRepository {
     }
   }
 
+  Future<GoalWallet> updateWallet({
+    required int walletId,
+    required String name,
+    required int targetAmountPaise,
+    String? description,
+  }) async {
+    final json = await _request(
+      method: 'PATCH',
+      path: '/goal-wallets/$walletId',
+      body: <String, dynamic>{
+        'name': name.trim(),
+        'target_amount': MoneyAmount.toJsonNumber(targetAmountPaise),
+        if (description != null && description.trim().isNotEmpty)
+          'description': description.trim(),
+      },
+    );
+    try {
+      final raw = json['data'];
+      if (raw is Map) {
+        final map = raw is Map<String, dynamic>
+            ? raw
+            : Map<String, dynamic>.from(raw);
+        return GoalWallet.fromJson(map);
+      }
+      throw const ApiException(
+        statusCode: 0,
+        message: 'Malformed wallet response from server.',
+      );
+    } on FormatException catch (e) {
+      throw ApiException(statusCode: 0, message: e.message);
+    }
+  }
+
   Future<int?> recordTransaction({
     required int walletId,
     required String type, // 'deposit' | 'withdraw'
     required int amountPaise,
     String? notes,
   }) async {
+    if (type == 'withdraw') {
+      return claimWallet(walletId);
+    }
     final json = await _request(
       method: 'POST',
-      path: '/goal-wallets/$walletId/transactions',
+      path: '/goal-wallets/$walletId/add-money',
       body: <String, dynamic>{
-        'type': type,
         'amount': MoneyAmount.toJsonNumber(amountPaise),
-        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       },
     );
     try {
@@ -125,6 +159,25 @@ class SegregationRepository {
         return MoneyAmount.parseJsonNullablePaise(
           data['current_amount'],
           fieldName: 'current_amount',
+        );
+      }
+      return null;
+    } on FormatException catch (e) {
+      throw ApiException(statusCode: 0, message: e.message);
+    }
+  }
+
+  Future<int?> claimWallet(int walletId) async {
+    final json = await _request(
+      method: 'POST',
+      path: '/goal-wallets/$walletId/claim',
+    );
+    try {
+      final data = json['data'];
+      if (data is Map && data['claimed_amount'] != null) {
+        return MoneyAmount.parseJsonNullablePaise(
+          data['claimed_amount'],
+          fieldName: 'claimed_amount',
         );
       }
       return null;

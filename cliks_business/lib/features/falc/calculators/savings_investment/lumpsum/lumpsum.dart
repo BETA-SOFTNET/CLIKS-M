@@ -17,17 +17,12 @@ CalcResult calculateLumpsum(Map<String, double> values) {
 
   return CalcResult(
     [
-      CalcValue('Future Value', futureValue),
-      CalcValue('Original Investment', principal),
-      CalcValue('Estimated Growth', estimatedGrowth),
-    ],
-    breakdown: [
-      CalcValue('Investment', principal),
-      CalcValue('Growth', estimatedGrowth),
+      CalcValue('Estimated Maturity Value', futureValue),
+      CalcValue('Invested Amount', principal),
+      CalcValue('Estimated Returns', estimatedGrowth),
     ],
     explanation:
-        'Compound annual growth at a constant assumed rate, '
-        'excluding taxes and fees.',
+        'Market-linked returns are projected assuming annual compounding.',
   );
 }
 
@@ -41,17 +36,16 @@ final lumpsumDefinition = CalculatorDefinition(
   fields: [
     amount(
       'principal',
-      'Initial Investment',
+      'Lumpsum Amount',
       min: 0.01,
     ),
     rate(
       'return',
-      'Annual Growth (%)',
-      initial: '10',
+      'Expected Return (% p.a.)',
     ),
     count(
       'years',
-      'Investment Years',
+      'Duration (Years)',
       max: 80,
     ),
   ],

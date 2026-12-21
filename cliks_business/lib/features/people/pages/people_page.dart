@@ -10,6 +10,7 @@ import '../models/people_models.dart';
 import '../providers/people_providers.dart';
 import '../widgets/create_group_dialog.dart';
 import '../widgets/enroll_contact_dialog.dart';
+import '../widgets/group_ledger_widgets.dart';
 import '../widgets/record_transaction_dialog.dart';
 import '../widgets/schedule_reminder_panel.dart';
 
@@ -1241,94 +1242,218 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
               spacing: 14,
               runSpacing: 14,
               children: filtered.map((group) {
-                return InkWell(
-                  onTap: () => setState(() => _selectedGroup = group),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    width: isMobile ? double.infinity : 310,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFAFDFB),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: _cardBorder),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE8F7EE),
-                                borderRadius: BorderRadius.circular(9),
-                              ),
-                              child: const Icon(
-                                LucideIcons.folderKanban,
-                                size: 17,
-                                color: _primaryGreen,
+                final contributed = group.totalPoolPaise ?? 0;
+                final expensesTotal = group.transactions.fold<int>(
+                  0,
+                  (sum, t) => sum + t.amountPaise,
+                );
+                return Container(
+                  width: isMobile ? double.infinity : 310,
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: _cardBorder),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEFF6FF),
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: const Text(
+                              'BUSINESS SYNDICATE',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF2563EB),
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                group.name,
-                                overflow: TextOverflow.ellipsis,
+                          ),
+                          Row(
+                            children: [
+                              const Icon(
+                                LucideIcons.users,
+                                size: 13,
+                                color: Color(0xFF64748B),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                '${group.effectiveMemberCount} active',
                                 style: const TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0F172A),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF475569),
                                 ),
                               ),
-                            ),
-                            const Icon(
-                              LucideIcons.chevronRight,
-                              size: 16,
-                              color: Color(0xFF64748B),
-                            ),
-                          ],
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        group.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A),
                         ),
-                        if ((group.description ?? '').isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            group.description!,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF64748B),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        (group.description ?? '').trim().isNotEmpty
+                            ? group.description!
+                            : 'Collaborative financial group',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'CONTRIBUTED',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    MoneyAmount.formatRupees(
+                                      contributed,
+                                      withSpace: false,
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF17633D),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'EXPENSES',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    MoneyAmount.formatRupees(
+                                      expensesTotal,
+                                      withSpace: false,
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFFDC2626),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              '${group.effectiveMemberCount} member${group.effectiveMemberCount == 1 ? '' : 's'}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: _primaryGreen,
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              onPressed: () =>
+                                  setState(() => _selectedGroup = group),
+                              icon: const Icon(
+                                LucideIcons.folderOpen,
+                                size: 15,
                               ),
-                            ),
-                            if (group.totalPoolPaise != null)
-                              Text(
-                                MoneyAmount.formatRupees(
-                                  group.totalPoolPaise!,
-                                  withSpace: false,
+                              label: const Text('Open Ledger'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: _primaryGreen,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
                                 ),
-                                style: const TextStyle(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                textStyle: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0F172A),
                                 ),
                               ),
-                          ],
-                        ),
-                      ],
-                    ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          InkWell(
+                            onTap: () => _runBusyAction(
+                              'del_group_${group.id}',
+                              () => ref
+                                  .read(peopleMutationProvider)
+                                  .deleteGroup(group.id),
+                              successMessage: 'Group deleted.',
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: const Color(0xFFFECACA),
+                                ),
+                              ),
+                              child: const Icon(
+                                LucideIcons.trash2,
+                                size: 16,
+                                color: Color(0xFFDC2626),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 );
               }).toList(),
@@ -2246,197 +2371,43 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                   ref.invalidate(peopleGroupDetailProvider(group.id)),
             ),
             data: (detail) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: _cardBorder),
-                    ),
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              detail.name,
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                                color: _darkGreenText,
-                              ),
-                            ),
-                            if ((detail.description ?? '').isNotEmpty) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                detail.description!,
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: Color(0xFF64748B),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: () => _openInviteMemberDialog(detail),
-                              icon: const Icon(LucideIcons.userPlus, size: 14),
-                              label: const Text('Invite Member'),
-                            ),
-                            ElevatedButton.icon(
-                              onPressed: () => _openGroupTxDialog(detail),
-                              icon: const Icon(LucideIcons.plus, size: 14),
-                              label: const Text('Add Group Expense'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: _primaryGreen,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: _cardBorder),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Members (${detail.members.length})',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        if (detail.members.isEmpty)
-                          const Text(
-                            'No members yet. Invite partners using @bnxmail.com.',
-                            style: TextStyle(color: Color(0xFF64748B)),
-                          )
-                        else
-                          ...detail.members.map(
-                            (m) => ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(m.name),
-                              subtitle: Text(
-                                [
-                                  if ((m.bnxmail ?? '').isNotEmpty) m.bnxmail!,
-                                  if ((m.note ?? '').isNotEmpty)
-                                    'Note: ${m.note}',
-                                ].join(' • '),
-                              ),
-                              trailing: IconButton(
-                                icon: const Icon(
-                                  LucideIcons.userMinus,
-                                  size: 16,
-                                ),
-                                onPressed: () => _runBusyAction(
-                                  'rm_member_${m.id}',
-                                  () => ref
-                                      .read(peopleMutationProvider)
-                                      .removeGroupMember(
-                                        groupId: detail.id,
-                                        memberId: m.id,
-                                      ),
-                                  successMessage: 'Member removed.',
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: _cardBorder),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Group Transactions (${detail.transactions.length})',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        if (detail.transactions.isEmpty)
-                          const Text(
-                            'No group transactions recorded yet.',
-                            style: TextStyle(color: Color(0xFF64748B)),
-                          )
-                        else
-                          ...detail.transactions.map(
-                            (tx) => ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(tx.description ?? 'Group expense'),
-                              subtitle: Text(
-                                'Paid by ${tx.paidBy ?? '-'} • ${tx.date ?? '-'}',
-                              ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    MoneyAmount.formatRupees(
-                                      tx.amountPaise,
-                                      withSpace: false,
-                                    ),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(
-                                      LucideIcons.trash2,
-                                      size: 15,
-                                    ),
-                                    onPressed: () => _runBusyAction(
-                                      'del_gtx_${tx.id}',
-                                      () => ref
-                                          .read(peopleMutationProvider)
-                                          .deleteGroupTransaction(
-                                            groupId: detail.id,
-                                            transactionId: tx.id,
-                                          ),
-                                      successMessage:
-                                          'Group transaction deleted.',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
+              return GroupLedgerView(
+                group: detail,
+                isMobile: isMobile,
+                onBack: () => setState(() => _selectedGroup = null),
+                onInviteMember: () => _openInviteMemberDialog(detail),
+                onRecordEntry: () => _openGroupTxDialog(detail),
+                onRemoveMember: (m) => _runBusyAction(
+                  'rm_member_${m.id}',
+                  () => ref
+                      .read(peopleMutationProvider)
+                      .removeGroupMember(
+                        groupId: detail.id,
+                        memberId: m.id,
+                      ),
+                  successMessage: 'Member removed.',
+                ),
+                onDeleteTransaction: (tx) => _runBusyAction(
+                  'del_gtx_${tx.id}',
+                  () => ref
+                      .read(peopleMutationProvider)
+                      .deleteGroupTransaction(
+                        groupId: detail.id,
+                        transactionId: tx.id,
+                      ),
+                  successMessage: 'Group transaction deleted.',
+                ),
+                onSavePrivateNote: (m, note) => _runBusyAction(
+                  'note_${m.id}',
+                  () => ref
+                      .read(peopleMutationProvider)
+                      .saveMemberNote(
+                        groupId: detail.id,
+                        memberId: m.id,
+                        note: note,
+                      ),
+                  successMessage: 'Private note saved.',
+                ),
               );
             },
           ),
@@ -2446,224 +2417,45 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
   }
 
   Future<void> _openInviteMemberDialog(FinancialGroup group) async {
-    final controller = TextEditingController();
-    String? errorText;
-    await showDialog<void>(
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final route = DialogRoute<String>(
       context: context,
-      builder: (dialogCtx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('Invite to ${group.name}'),
-          content: TextField(
-            controller: controller,
-            decoration: InputDecoration(
-              labelText: 'Partner @bnxmail.com',
-              hintText: 'partner@bnxmail.com',
-              errorText: errorText,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final email = controller.text.trim();
-                if (!email.contains('@')) {
-                  setDialogState(() => errorText = 'Enter a valid email');
-                  return;
-                }
-                Navigator.of(dialogCtx).pop();
-                await _runBusyAction(
-                  'invite_${group.id}',
-                  () => ref
-                      .read(peopleMutationProvider)
-                      .inviteGroupMember(groupId: group.id, bnxmail: email),
-                  successMessage: 'Invitation sent to $email.',
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _primaryGreen,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Send Invite'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => const InvitePartnerGroupDialog(),
     );
-    controller.dispose();
+    final email = await navigator.push(route);
+    await route.completed;
+    if (!mounted || email == null || email.isEmpty) return;
+    await _runBusyAction(
+      'invite_${group.id}',
+      () => ref
+          .read(peopleMutationProvider)
+          .inviteGroupMember(groupId: group.id, bnxmail: email),
+      successMessage: 'Invitation sent to $email.',
+    );
   }
 
   Future<void> _openGroupTxDialog(FinancialGroup group) async {
     final accountKey = ref
         .read(transactionAccountContextProvider)
         .userAccountKey;
-    final payers = {
-      for (final member in group.members)
-        if (member.id > 0) member.id: member.name,
-    };
-    if (payers.isEmpty) {
-      AppSnackbar.show(
-        context,
-        'Add a group member before recording an expense.',
-        type: SnackType.error,
-      );
-      return;
-    }
-    final amountCtrl = TextEditingController();
-    final descCtrl = TextEditingController();
-    int? selectedPayer = payers.length == 1 ? payers.keys.single : null;
-    String? err;
-    var isSubmitting = false;
-
     final navigator = Navigator.of(context, rootNavigator: true);
-    final route = DialogRoute<void>(
+    final route = DialogRoute<bool>(
       context: context,
-      builder: (dialogCtx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('Add Expense • ${group.name}'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (err != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    err!,
-                    style: const TextStyle(
-                      color: Color(0xFFDC2626),
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              TextField(
-                controller: amountCtrl,
-                enabled: !isSubmitting,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: [
-                  const CurrencyInputFormatter(
-                    integerDigits: 12,
-                    decimalDigits: 2,
-                  ),
-                ],
-                decoration: const InputDecoration(labelText: 'Amount (₹)'),
-              ),
-              TextField(
-                controller: descCtrl,
-                enabled: !isSubmitting,
-                decoration: const InputDecoration(labelText: 'Description'),
-              ),
-              DropdownButtonFormField<int>(
-                initialValue: selectedPayer,
-                decoration: const InputDecoration(labelText: 'Paid By'),
-                items: [
-                  for (final payer in payers.entries)
-                    DropdownMenuItem(
-                      value: payer.key,
-                      child: Text(payer.value),
-                    ),
-                ],
-                onChanged: isSubmitting
-                    ? null
-                    : (value) => setDialogState(() => selectedPayer = value),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: isSubmitting
-                  ? null
-                  : () => Navigator.of(dialogCtx).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: isSubmitting
-                  ? null
-                  : () async {
-                      final paise = MoneyAmount.tryParseInputToPaise(
-                        amountCtrl.text,
-                      );
-                      final description = descCtrl.text.trim();
-                      final payerId = selectedPayer;
-                      if (ref
-                              .read(transactionAccountContextProvider)
-                              .userAccountKey !=
-                          accountKey) {
-                        setDialogState(
-                          () => err =
-                              'The active account changed. Reopen this form to continue.',
-                        );
-                        return;
-                      }
-                      if (paise == null || paise <= 0) {
-                        setDialogState(
-                          () => err = 'Enter a valid positive amount',
-                        );
-                        return;
-                      }
-                      if (description.isEmpty || payerId == null) {
-                        setDialogState(
-                          () => err = 'Description and Paid By are required',
-                        );
-                        return;
-                      }
-                      setDialogState(() {
-                        isSubmitting = true;
-                        err = null;
-                      });
-                      try {
-                        await ref
-                            .read(peopleMutationProvider)
-                            .createGroupTransaction(
-                              groupId: group.id,
-                              amountPaise: paise,
-                              description: description,
-                              paidBy: payerId,
-                            );
-                        if (!dialogCtx.mounted ||
-                            ModalRoute.of(dialogCtx)?.isCurrent != true) {
-                          return;
-                        }
-                        Navigator.of(dialogCtx).pop();
-                        if (mounted) {
-                          AppSnackbar.show(
-                            context,
-                            'Group transaction added.',
-                            type: SnackType.success,
-                          );
-                        }
-                      } on PeopleMutationException catch (error) {
-                        if (!ctx.mounted) return;
-                        setDialogState(() {
-                          isSubmitting = false;
-                          err = error.message;
-                        });
-                      } catch (_) {
-                        if (!ctx.mounted) return;
-                        setDialogState(() {
-                          isSubmitting = false;
-                          err =
-                              'Could not add the group transaction. Please try again.';
-                        });
-                      }
-                    },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _primaryGreen,
-                foregroundColor: Colors.white,
-              ),
-              child: Text(isSubmitting ? 'Saving…' : 'Save'),
-            ),
-          ],
-        ),
+      builder: (_) => RecordGroupTransactionDialog(
+        group: group,
+        accountKey: accountKey,
+        ref: ref,
       ),
     );
-    await navigator.push(route);
+    final saved = await navigator.push(route);
     await route.completed;
-    amountCtrl.dispose();
-    descCtrl.dispose();
+    if (saved == true && mounted) {
+      AppSnackbar.show(
+        context,
+        'Group transaction added.',
+        type: SnackType.success,
+      );
+    }
   }
 
   Widget _buildSelectAccountCard() {

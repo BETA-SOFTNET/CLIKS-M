@@ -23,7 +23,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
 
   // Loan Map (no backend endpoint in contract; kept interactive in UI)
   final List<Map<String, dynamic>> _loans = [];
-  final bool _useSnowball = true;
+  bool _useSnowball = true;
   final TextEditingController _extraRepaymentController =
       TextEditingController();
 
@@ -941,178 +941,466 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     final principalCtrl = TextEditingController();
     final rateCtrl = TextEditingController();
     final emiCtrl = TextEditingController();
+    final tenureCtrl = TextEditingController();
+    final notesCtrl = TextEditingController();
     String loanType = 'Personal Loan';
+    DateTime? startDate;
     DateTime? nextDueDate;
     bool enableReminders = true;
+    int remindDaysBefore = 3;
 
-    showDialog(
+    InputDecoration cleanFieldDeco() => InputDecoration(
+          filled: true,
+          fillColor: Colors.white,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 12,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: Color(0xFF14532D), width: 1.3),
+          ),
+        );
+
+    showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setModalState) => Dialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Add Loan',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(LucideIcons.x, size: 18),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: nameCtrl,
-                    decoration: _modalInputDecoration(label: 'LOAN NAME *'),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: loanType,
-                    decoration: _modalInputDecoration(label: 'LOAN TYPE'),
-                    items: const [
-                      'Personal Loan',
-                      'Home Loan',
-                      'Vehicle Loan',
-                      'Business Loan',
-                      'Education Loan',
-                    ]
-                        .map((t) => DropdownMenuItem(value: t, child: Text(t)))
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setModalState(() => loanType = v);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: lenderCtrl,
-                    decoration: _modalInputDecoration(label: 'LENDER NAME'),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: principalCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: _modalInputDecoration(
-                            label: 'PRINCIPAL (₹) *',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextField(
-                          controller: emiCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: _modalInputDecoration(
-                            label: 'MONTHLY EMI (₹)',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextField(
-                          controller: rateCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: _modalInputDecoration(
-                            label: 'RATE (%)',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _datePickerTile(
-                    date: nextDueDate,
-                    onPick: () async {
-                      final picked = await showDatePicker(
-                        context: context,
-                        initialDate: nextDueDate ?? DateTime.now(),
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime(2040),
-                      );
-                      if (picked != null) {
-                        setModalState(() => nextDueDate = picked);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  CheckboxListTile(
-                    value: enableReminders,
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Enable EMI reminders'),
-                    onChanged: (v) =>
-                        setModalState(() => enableReminders = v ?? false),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        child: const Text('Cancel'),
-                      ),
-                      const SizedBox(width: 10),
-                      ElevatedButton(
-                        onPressed: () {
-                          final name = nameCtrl.text.trim();
-                          final principal =
-                              double.tryParse(principalCtrl.text.trim()) ??
-                              double.tryParse(originalAmtCtrl.text.trim()) ??
-                              0;
-                          if (name.isEmpty || principal <= 0) {
-                            _showFeedback(
-                              'Enter loan name and principal.',
-                              isError: true,
-                            );
-                            return;
-                          }
-                          setState(() {
-                            _loans.add({
-                              'name': name,
-                              'type': loanType,
-                              'principal': principal,
-                              'emi': double.tryParse(emiCtrl.text.trim()) ?? 0,
-                              'rate':
-                                  double.tryParse(rateCtrl.text.trim()) ?? 0,
-                              'nextDueDate': nextDueDate,
-                              'enableReminders': enableReminders,
-                            });
-                          });
-                          Navigator.pop(ctx);
-                          _showFeedback('Loan "$name" saved.');
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF14532D),
-                          foregroundColor: Colors.white,
-                        ),
-                        child: const Text('Save Loan'),
-                      ),
-                    ],
-                  ),
-                ],
+        builder: (context, setModalState) {
+          final maxDialogHeight =
+              (MediaQuery.sizeOf(context).height -
+                      MediaQuery.viewInsetsOf(context).bottom -
+                      40)
+                  .clamp(280.0, 900.0);
+
+          Future<void> pickDate({required bool isStart}) async {
+            final current = isStart ? startDate : nextDueDate;
+            final picked = await showDatePicker(
+              context: context,
+              initialDate: current ?? DateTime.now(),
+              firstDate: DateTime(2000),
+              lastDate: DateTime(2050),
+            );
+            if (picked != null) {
+              setModalState(() {
+                if (isStart) {
+                  startDate = picked;
+                } else {
+                  nextDueDate = picked;
+                }
+              });
+            }
+          }
+
+          final fields = <Widget>[
+            _labeledField(
+              'LOAN NAME',
+              TextField(controller: nameCtrl, decoration: cleanFieldDeco()),
+            ),
+            _labeledField(
+              'LOAN TYPE',
+              DropdownButtonFormField<String>(
+                initialValue: loanType,
+                isExpanded: true,
+                decoration: cleanFieldDeco(),
+                items: const [
+                  'Personal Loan',
+                  'Home Loan',
+                  'Vehicle Loan',
+                  'Education Loan',
+                  'Business Loan',
+                  'Credit Card',
+                  'Other',
+                ]
+                    .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setModalState(() => loanType = v);
+                },
               ),
             ),
-          ),
-        ),
+            _labeledField(
+              'LENDER NAME',
+              TextField(controller: lenderCtrl, decoration: cleanFieldDeco()),
+            ),
+            _labeledField(
+              'ORIGINAL LOAN AMOUNT',
+              TextField(
+                controller: originalAmtCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: cleanFieldDeco(),
+              ),
+            ),
+            _labeledField(
+              'CURRENT OUTSTANDING PRINCIPAL',
+              TextField(
+                controller: principalCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: cleanFieldDeco(),
+              ),
+            ),
+            _labeledField(
+              'ANNUAL INTEREST RATE (%)',
+              TextField(
+                controller: rateCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: cleanFieldDeco(),
+              ),
+            ),
+            _labeledField(
+              'MONTHLY EMI',
+              TextField(
+                controller: emiCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: cleanFieldDeco(),
+              ),
+            ),
+            _labeledField(
+              'REMAINING TENURE (MONTHS)',
+              TextField(
+                controller: tenureCtrl,
+                keyboardType: TextInputType.number,
+                decoration: cleanFieldDeco(),
+              ),
+            ),
+            _labeledField(
+              'LOAN START DATE',
+              _datePickerTile(
+                date: startDate,
+                onPick: () => pickDate(isStart: true),
+              ),
+            ),
+            _labeledField(
+              'NEXT EMI DUE DATE',
+              _datePickerTile(
+                date: nextDueDate,
+                onPick: () => pickDate(isStart: false),
+              ),
+            ),
+          ];
+
+          return Dialog(
+            backgroundColor: Colors.white,
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 20,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 760,
+                maxHeight: maxDialogHeight,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(22),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isDesktop = constraints.maxWidth >= 560;
+
+                    Widget buildGrid() {
+                      if (!isDesktop) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (int i = 0; i < fields.length; i++) ...[
+                              if (i > 0) const SizedBox(height: 12),
+                              fields[i],
+                            ],
+                          ],
+                        );
+                      }
+                      final rows = <Widget>[];
+                      for (int i = 0; i < fields.length; i += 3) {
+                        if (i > 0) rows.add(const SizedBox(height: 14));
+                        rows.add(
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: fields[i]),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: i + 1 < fields.length
+                                    ? fields[i + 1]
+                                    : const SizedBox(),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: i + 2 < fields.length
+                                    ? fields[i + 2]
+                                    : const SizedBox(),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: rows,
+                      );
+                    }
+
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'Add Loan',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF14532D),
+                                ),
+                              ),
+                            ),
+                            InkWell(
+                              onTap: () => Navigator.pop(ctx),
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  LucideIcons.x,
+                                  size: 16,
+                                  color: Color(0xFF334155),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        buildGrid(),
+                        const SizedBox(height: 16),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF0FDF4),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: const Color(0xFFDCFCE7),
+                            ),
+                          ),
+                          child: Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 10,
+                            runSpacing: 8,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: Checkbox(
+                                      value: enableReminders,
+                                      activeColor: const Color(0xFF2563EB),
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      onChanged: (v) => setModalState(
+                                        () => enableReminders = v ?? false,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Text(
+                                    'Enable EMI reminders',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF14532D),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text(
+                                    'Remind me',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: Color(0xFF475569),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    height: 34,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: const Color(0xFFCBD5E1),
+                                      ),
+                                    ),
+                                    child: DropdownButtonHideUnderline(
+                                      child: DropdownButton<int>(
+                                        value: remindDaysBefore,
+                                        isDense: true,
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          color: Color(0xFF0F172A),
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                        items: const [0, 1, 3, 5, 7, 14]
+                                            .map(
+                                              (d) => DropdownMenuItem<int>(
+                                                value: d,
+                                                child: Text('$d days before'),
+                                              ),
+                                            )
+                                            .toList(),
+                                        onChanged: enableReminders
+                                            ? (v) {
+                                                if (v != null) {
+                                                  setModalState(
+                                                    () => remindDaysBefore = v,
+                                                  );
+                                                }
+                                              }
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _labeledField(
+                          'NOTES (OPTIONAL)',
+                          TextField(
+                            controller: notesCtrl,
+                            maxLines: 3,
+                            decoration: cleanFieldDeco(),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              style: TextButton.styleFrom(
+                                backgroundColor: const Color(0xFFF1F5F9),
+                                foregroundColor: const Color(0xFF0F172A),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              child: const Text(
+                                'Cancel',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            ElevatedButton(
+                              onPressed: () {
+                                final name = nameCtrl.text.trim();
+                                final principal =
+                                    double.tryParse(principalCtrl.text.trim()) ??
+                                        double.tryParse(
+                                          originalAmtCtrl.text.trim(),
+                                        ) ??
+                                        0;
+                                if (name.isEmpty || principal <= 0) {
+                                  _showFeedback(
+                                    'Enter loan name and principal.',
+                                    isError: true,
+                                  );
+                                  return;
+                                }
+                                setState(() {
+                                  _loans.add({
+                                    'name': name,
+                                    'type': loanType,
+                                    'lender': lenderCtrl.text.trim(),
+                                    'originalAmount':
+                                        double.tryParse(
+                                          originalAmtCtrl.text.trim(),
+                                        ) ??
+                                        principal,
+                                    'principal': principal,
+                                    'emi':
+                                        double.tryParse(emiCtrl.text.trim()) ??
+                                        0,
+                                    'rate':
+                                        double.tryParse(rateCtrl.text.trim()) ??
+                                        0,
+                                    'tenureMonths':
+                                        int.tryParse(tenureCtrl.text.trim()) ??
+                                        0,
+                                    'startDate': startDate,
+                                    'nextDueDate': nextDueDate,
+                                    'enableReminders': enableReminders,
+                                    'remindDaysBefore': remindDaysBefore,
+                                    'notes': notesCtrl.text.trim(),
+                                  });
+                                });
+                                Navigator.pop(ctx);
+                                _showFeedback('Loan "$name" saved.');
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF14532D),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              child: const Text(
+                                'Save Loan',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -1282,20 +1570,6 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 costVal,
               ),
               const SizedBox(height: 18),
-              _buildSalaryAndPensionCard(
-                isMobile,
-                accountKey,
-                repo,
-                state.salaries,
-                state.pensions,
-              ),
-              const SizedBox(height: 18),
-              _buildPropertyAndRentCard(
-                accountKey,
-                repo,
-                state.properties,
-              ),
-              const SizedBox(height: 18),
               _buildLoanMapCard(width),
               const SizedBox(height: 18),
               _buildBillsAndRemindersCard(
@@ -1367,16 +1641,6 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
       spacing: 10,
       runSpacing: 8,
       children: [
-        OutlinedButton.icon(
-          onPressed: isLoading ? null : notifier.loadAll,
-          icon: const Icon(LucideIcons.refreshCw, size: 15),
-          label: Text(isLoading ? 'Syncing...' : 'Refresh'),
-        ),
-        OutlinedButton.icon(
-          onPressed: () => _showFinanceSettingsDialog(accountKey, repo),
-          icon: const Icon(LucideIcons.settings, size: 15),
-          label: const Text('Settings'),
-        ),
         OutlinedButton.icon(
           onPressed: () {
             ref

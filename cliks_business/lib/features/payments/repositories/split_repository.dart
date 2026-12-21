@@ -111,14 +111,27 @@ class SplitRepository {
     required String title,
     String? description,
   }) async {
-    await _request(
-      method: 'PUT',
-      path: '/split-expenses/$splitId',
-      body: <String, dynamic>{
-        'title': title.trim(),
-        if (description != null) 'description': description.trim(),
-      },
-    );
+    final body = <String, dynamic>{
+      'title': title.trim(),
+      if (description != null) 'description': description.trim(),
+    };
+    try {
+      await _request(
+        method: 'PUT',
+        path: '/split-expenses/$splitId',
+        body: body,
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) {
+        await _request(
+          method: 'PATCH',
+          path: '/split-expenses/$splitId',
+          body: body,
+        );
+        return;
+      }
+      rethrow;
+    }
   }
 
   Future<void> deleteSplit(String splitId) async {
@@ -139,6 +152,7 @@ class SplitRepository {
       method: 'POST',
       path: '/split-expenses/$splitId/expenses',
       body: <String, dynamic>{
+        'title': description.trim(),
         'description': description.trim(),
         'amount': MoneyAmount.toJsonNumber(amountPaise),
         'paid_by': paidBy,
@@ -157,6 +171,7 @@ class SplitRepository {
       method: 'PUT',
       path: '/split-expenses/$splitId/expenses/$expenseId',
       body: <String, dynamic>{
+        'title': description.trim(),
         'description': description.trim(),
         'amount': MoneyAmount.toJsonNumber(amountPaise),
       },
@@ -177,10 +192,14 @@ class SplitRepository {
     required String splitId,
     required String bnxmail,
   }) async {
+    final normalized = bnxmail.trim();
     await _request(
       method: 'POST',
       path: '/split-expenses/$splitId/invite',
-      body: <String, dynamic>{'bnxmail': bnxmail.trim()},
+      body: <String, dynamic>{
+        'email': normalized,
+        'bnxmail': normalized,
+      },
     );
   }
 

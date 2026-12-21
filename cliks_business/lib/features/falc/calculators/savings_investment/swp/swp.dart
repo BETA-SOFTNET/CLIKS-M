@@ -5,21 +5,26 @@ import '../../core/math_utils.dart';
 import '../../../models/calculators.dart';
 
 CalcResult calculateSwp(Map<String, double> v) {
-var balance=v['principal']!;
-  var withdrawn=0.0;
-  var actual=0;
-  for(var m=0;m<v['months']!.toInt();m++) {
-    if(balance<=0.000001) break;
-    balance*=1+v['rate']!/1200;
-    final payment=math.min(balance,v['withdraw']!);
-    balance=nonNegative(balance-payment);
-    withdrawn+=payment;
-    actual++;
+  final initialCorpus = v['principal']!;
+  var balance = initialCorpus;
+  var withdrawn = 0.0;
+  final months = (v['years']!.toInt() * 12).clamp(1, 1200);
+  for (var m = 0; m < months; m++) {
+    if (balance <= 0.000001) break;
+    balance *= 1 + v['rate']! / 1200;
+    final payment = math.min(balance, v['withdraw']!);
+    balance = nonNegative(balance - payment);
+    withdrawn += payment;
   }
-  return CalcResult([
-    CalcValue('Remaining Corpus',balance),CalcValue('Total Withdrawn',withdrawn),
-    CalcValue('Withdrawals Made',actual.toDouble(),type:CalcValueType.integer),
-  ],explanation:'Withdrawals are applied at month-end; return is hypothetical and constant.');
+  return CalcResult(
+    [
+      CalcValue('Remaining Balance', balance),
+      CalcValue('Total Withdrawn', withdrawn),
+      CalcValue('Initial Corpus', initialCorpus),
+    ],
+    explanation:
+        'Market-linked return assumption; withdrawals happen monthly at end of period.',
+  );
 }
 
 final swpDefinition = CalculatorDefinition(
@@ -29,10 +34,10 @@ final swpDefinition = CalculatorDefinition(
   category: CalculatorCategory.savingsInvestment,
   icon: LucideIcons.wallet,
   fields: [
-    amount('principal', 'Opening Investment Corpus', min: 0.01),
+    amount('principal', 'Initial Corpus', min: 0.01),
     amount('withdraw', 'Monthly Withdrawal', min: 0.01),
-    rate('rate', 'Expected Annual Return (%)', initial: '7'),
-    count('months', 'Withdrawal Months', max: 1200),
+    rate('rate', 'Expected Return (% p.a.)'),
+    count('years', 'Duration (Years)', max: 100),
   ],
   calculate: calculateSwp,
   assumptions: 'Estimated result; actual terms and rounding may differ.',

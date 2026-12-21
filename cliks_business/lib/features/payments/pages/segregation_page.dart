@@ -21,11 +21,15 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
   bool _searchOpen = false;
   String _selectedFilter = 'all'; // 'all', 'growing', 'met', 'claimed'
   final Set<int> _busyWalletIds = <int>{};
+  final Set<int> _claimedWalletIds = <int>{};
 
   @override
   void initState() {
     super.initState();
   }
+
+  bool _isClaimed(GoalWallet w) =>
+      w.isClaimed || _claimedWalletIds.contains(w.id);
 
   void _resetForContextSwitch() {
     setState(() {
@@ -61,217 +65,160 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
     }
   }
 
-  Future<void> _openWalletTransactionModal(
-    GoalWallet wallet, {
-    required String type, // 'deposit' | 'withdraw'
-  }) async {
+  Future<void> _openFundSegregationDialog(GoalWallet wallet) async {
     final accountKey = ref
         .read(transactionAccountContextProvider)
         .userAccountKey;
-    final amountCtrl = TextEditingController();
-    final notesCtrl = TextEditingController();
-    String? err;
-    bool isSubmitting = false;
-
-    final navigator = Navigator.of(context);
-    final route = ModalBottomSheetRoute<void>(
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetCtx) => StatefulBuilder(
-        builder: (ctx, setSheetState) {
-          return Padding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 20,
-              left: 22,
-              right: 22,
-              top: 16,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  type == 'deposit'
-                      ? 'Add Funds • ${wallet.name}'
-                      : 'Withdraw Funds • ${wallet.name}',
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF07543D),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Current Balance: ${MoneyAmount.formatRupees(wallet.currentAmountPaise, withSpace: false)} / ${MoneyAmount.formatRupees(wallet.targetAmountPaise, withSpace: false)}',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-                if (err != null) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    err!,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFFDC2626),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                TextField(
-                  controller: amountCtrl,
-                  enabled: !isSubmitting,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    const CurrencyInputFormatter(
-                      integerDigits: 12,
-                      decimalDigits: 2,
-                    ),
-                    LengthLimitingTextInputFormatter(15),
-                  ],
-                  decoration: InputDecoration(
-                    labelText: 'Amount (₹)',
-                    prefixText: '₹ ',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: notesCtrl,
-                  enabled: !isSubmitting,
-                  decoration: InputDecoration(
-                    labelText: 'Notes (optional)',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: ElevatedButton(
-                    onPressed: isSubmitting
-                        ? null
-                        : () async {
-                            final paise = MoneyAmount.tryParseInputToPaise(
-                              amountCtrl.text,
-                            );
-                            if (ref
-                                    .read(transactionAccountContextProvider)
-                                    .userAccountKey !=
-                                accountKey) {
-                              setSheetState(
-                                () => err =
-                                    'The active account changed. Reopen this form to continue.',
-                              );
-                              return;
-                            }
-                            if (paise == null || paise <= 0) {
-                              setSheetState(
-                                () => err = 'Enter a valid amount > ₹0',
-                              );
-                              return;
-                            }
-                            if (type == 'withdraw' &&
-                                paise > wallet.currentAmountPaise) {
-                              setSheetState(
-                                () => err = 'Insufficient wallet balance.',
-                              );
-                              return;
-                            }
-                            setSheetState(() {
-                              isSubmitting = true;
-                              err = null;
-                            });
-                            try {
-                              await ref
-                                  .read(segregationMutationProvider)
-                                  .recordTransaction(
-                                    walletId: wallet.id,
-                                    type: type,
-                                    amountPaise: paise,
-                                    notes: notesCtrl.text.trim(),
-                                  );
-                              if (!sheetCtx.mounted ||
-                                  ModalRoute.of(sheetCtx)?.isCurrent != true) {
-                                return;
-                              }
-                              Navigator.of(sheetCtx).pop();
-                              if (mounted) {
-                                AppSnackbar.show(
-                                  context,
-                                  type == 'deposit'
-                                      ? 'Funds deposited to ${wallet.name}.'
-                                      : 'Funds withdrawn from ${wallet.name}.',
-                                  type: SnackType.success,
-                                );
-                              }
-                            } on SegregationMutationException catch (e) {
-                              if (!ctx.mounted) return;
-                              setSheetState(() {
-                                isSubmitting = false;
-                                err = e.message;
-                              });
-                            } catch (_) {
-                              if (!ctx.mounted) return;
-                              setSheetState(() {
-                                isSubmitting = false;
-                                err = 'Transaction failed. Please try again.';
-                              });
-                            }
-                          },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF17633D),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: isSubmitting
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(
-                            type == 'deposit' ? 'Deposit Funds' : 'Withdraw',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final route = DialogRoute<bool>(
+      context: context,
+      builder: (_) => _FundSegregationDialog(
+        wallet: wallet,
+        accountKey: accountKey,
+        ref: ref,
       ),
     );
-    await navigator.push(route);
+    final ok = await navigator.push(route);
     await route.completed;
-    amountCtrl.dispose();
-    notesCtrl.dispose();
+    if (ok == true && mounted) {
+      AppSnackbar.show(
+        context,
+        'Funds added to ${wallet.name}.',
+        type: SnackType.success,
+      );
+    }
+  }
+
+  Future<void> _claimGoal(GoalWallet wallet) async {
+    if (_busyWalletIds.contains(wallet.id)) return;
+    if (wallet.currentAmountPaise <= 0) {
+      AppSnackbar.show(
+        context,
+        'No allocated funds to claim.',
+        type: SnackType.warning,
+      );
+      return;
+    }
+    final accountKey = ref
+        .read(transactionAccountContextProvider)
+        .userAccountKey;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Claim Goal Funds?'),
+        content: Text(
+          'Claim ${MoneyAmount.formatRupees(wallet.currentAmountPaise, withSpace: false)} from "${wallet.name}" back to your standard balance?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFC25E00),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Claim Goal!'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted ||
+        confirmed != true ||
+        ref.read(transactionAccountContextProvider).userAccountKey !=
+            accountKey) {
+      return;
+    }
+
+    setState(() => _busyWalletIds.add(wallet.id));
+    try {
+      await ref.read(segregationMutationProvider).claimWallet(wallet.id);
+      if (mounted) {
+        setState(() => _claimedWalletIds.add(wallet.id));
+        AppSnackbar.show(
+          context,
+          'Claimed ${MoneyAmount.formatRupees(wallet.currentAmountPaise, withSpace: false)} from ${wallet.name}.',
+          type: SnackType.success,
+        );
+      }
+    } on SegregationMutationException catch (e) {
+      if (mounted) {
+        AppSnackbar.show(context, e.message, type: SnackType.error);
+      }
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          'Failed to claim goal. Please try again.',
+          type: SnackType.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busyWalletIds.remove(wallet.id));
+    }
+  }
+
+  Future<void> _openEditWalletDialog(GoalWallet wallet) async {
+    final accountKey = ref
+        .read(transactionAccountContextProvider)
+        .userAccountKey;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final route = DialogRoute<bool>(
+      context: context,
+      builder: (_) => _EditWalletDialog(
+        wallet: wallet,
+        accountKey: accountKey,
+        ref: ref,
+      ),
+    );
+    final ok = await navigator.push(route);
+    await route.completed;
+    if (ok == true && mounted) {
+      AppSnackbar.show(
+        context,
+        'Wallet updated.',
+        type: SnackType.success,
+      );
+    }
+  }
+
+  void _showWalletHistoryDialog(GoalWallet wallet) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${wallet.name} • Details'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Saved Allocated: ${MoneyAmount.formatRupees(wallet.currentAmountPaise, withSpace: false)}',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Target Ceiling: ${MoneyAmount.formatRupees(wallet.targetAmountPaise, withSpace: false)}',
+            ),
+            if ((wallet.targetDate ?? '').isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text('Target Date: ${wallet.targetDate}'),
+            ],
+            if ((wallet.notes ?? '').isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text('Notes: ${wallet.notes}'),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _deleteWallet(GoalWallet wallet) async {
@@ -335,9 +282,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
   List<GoalWallet> _applyFilters(List<GoalWallet> wallets) {
     return wallets.where((w) {
       final matchesFilter = switch (_selectedFilter) {
-        'growing' => !w.isTargetMet && !w.isClaimed,
-        'met' => w.isTargetMet && !w.isClaimed,
-        'claimed' => w.isClaimed,
+        'growing' => !w.isTargetMet && !_isClaimed(w),
+        'met' => w.isTargetMet && !_isClaimed(w),
+        'claimed' => _isClaimed(w),
         _ => true,
       };
       final q = _searchQuery.toLowerCase();
@@ -678,10 +625,10 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
 
   Widget _buildFilterBar(List<GoalWallet> wallets) {
     final growingCount = wallets
-        .where((w) => !w.isTargetMet && !w.isClaimed)
+        .where((w) => !w.isTargetMet && !_isClaimed(w))
         .length;
-    final metCount = wallets.where((w) => w.isTargetMet && !w.isClaimed).length;
-    final claimedCount = wallets.where((w) => w.isClaimed).length;
+    final metCount = wallets.where((w) => w.isTargetMet && !_isClaimed(w)).length;
+    final claimedCount = wallets.where((w) => _isClaimed(w)).length;
 
     final filters = [
       {'id': 'all', 'label': 'All Containers', 'count': wallets.length},
@@ -730,159 +677,402 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
     );
   }
 
+  String _formatWalletTargetText(GoalWallet w) {
+    final raw = (w.targetDate ?? '').trim();
+    if (raw.isEmpty) {
+      return w.isTargetMet ? 'Target Met' : 'In Progress';
+    }
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) {
+      return w.isTargetMet ? 'Target Date: $raw · Target Met' : 'Target Date: $raw';
+    }
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final dateStr = '${months[parsed.month - 1]} ${parsed.day}, ${parsed.year}';
+    if (w.isTargetMet) {
+      return 'Target Date: $dateStr · Target Met';
+    }
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final targetDay = DateTime(parsed.year, parsed.month, parsed.day);
+    final days = targetDay.difference(today).inDays;
+    if (days > 0) {
+      return 'Target Date: $dateStr · $days days remaining';
+    } else if (days == 0) {
+      return 'Target Date: $dateStr · Due today';
+    }
+    return 'Target Date: $dateStr';
+  }
+
   Widget _buildWalletCardsSection(bool isMobile, List<GoalWallet> wallets) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final cardWidth = isMobile
             ? constraints.maxWidth
+            : (constraints.maxWidth - 32) / 3 > 280
+            ? (constraints.maxWidth - 32) / 3
             : (constraints.maxWidth - 16) / 2;
         return Wrap(
           spacing: 16,
           runSpacing: 16,
           children: wallets.map((w) {
             final isBusy = _busyWalletIds.contains(w.id);
-            final statusColor = w.isClaimed
-                ? const Color(0xFF2563EB)
-                : w.isTargetMet
-                ? const Color(0xFFE11D48)
-                : const Color(0xFF17633D);
-            final statusLabel = w.isClaimed
+            final isClaimed = _isClaimed(w);
+            final isMet = w.isTargetMet && !isClaimed;
+            final topBarColor = isMet || isClaimed
+                ? const Color(0xFF17633D)
+                : const Color(0xFFCBD5E1);
+            final badgeText = isClaimed
                 ? 'CLAIMED'
-                : w.isTargetMet
-                ? 'TARGET MET'
-                : 'IN PROGRESS';
+                : isMet
+                ? '🎯 TARGET MET'
+                : '🌱 GROWING';
 
             return Container(
               width: cardWidth,
-              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: const Color(0xFFE5ECE7)),
               ),
+              clipBehavior: Clip.antiAlias,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          w.name,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          statusLabel,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: statusColor,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Delete wallet',
-                        onPressed: isBusy ? null : () => _deleteWallet(w),
-                        icon: const Icon(
-                          LucideIcons.trash2,
-                          size: 15,
-                          color: Color(0xFF94A3B8),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        MoneyAmount.formatRupees(
-                          w.currentAmountPaise,
-                          withSpace: false,
-                        ),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF07543D),
-                        ),
-                      ),
-                      Text(
-                        'of ${MoneyAmount.formatRupees(w.targetAmountPaise, withSpace: false)} (${w.progressPercent}%)',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      value: w.progressRatio,
-                      minHeight: 7,
-                      backgroundColor: const Color(0xFFF1F5F9),
-                      color: statusColor,
-                    ),
-                  ),
-                  if ((w.targetDate ?? '').isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      'Target Date: ${w.targetDate}',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: Color(0xFF64748B),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: isBusy
-                              ? null
-                              : () => _openWalletTransactionModal(
-                                  w,
-                                  type: 'withdraw',
+                  Container(height: 5, color: topBarColor),
+                  Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    w.name,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFDCFCE7),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      badgeText,
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFF166534),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Wallet Details',
+                              onPressed: () => _showWalletHistoryDialog(w),
+                              icon: const Icon(
+                                LucideIcons.history,
+                                size: 16,
+                                color: Color(0xFF17633D),
+                              ),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 30,
+                                minHeight: 30,
+                              ),
+                            ),
+                            PopupMenuButton<String>(
+                              padding: EdgeInsets.zero,
+                              icon: const Icon(
+                                LucideIcons.ellipsisVertical,
+                                size: 16,
+                                color: Color(0xFF64748B),
+                              ),
+                              color: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              onSelected: (action) {
+                                if (action == 'edit') {
+                                  _openEditWalletDialog(w);
+                                } else if (action == 'delete' && !isBusy) {
+                                  _deleteWallet(w);
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        LucideIcons.pencil,
+                                        size: 14,
+                                        color: Color(0xFF17633D),
+                                      ),
+                                      SizedBox(width: 10),
+                                      Text(
+                                        'Edit Wallet',
+                                        style: TextStyle(fontSize: 13),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                          icon: const Icon(LucideIcons.minus, size: 14),
-                          label: const Text('Withdraw'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: isBusy
-                              ? null
-                              : () => _openWalletTransactionModal(
-                                  w,
-                                  type: 'deposit',
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        LucideIcons.trash2,
+                                        size: 14,
+                                        color: Color(0xFFDC2626),
+                                      ),
+                                      SizedBox(width: 10),
+                                      Text(
+                                        'Delete',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: Color(0xFFDC2626),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                          icon: const Icon(LucideIcons.plus, size: 14),
-                          label: const Text('Add Funds'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF17633D),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
+                              ],
+                            ),
+                          ],
+                        ),
+                        if ((w.notes ?? '').isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            w.notes!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'Saved Allocated',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                  Text(
+                                    MoneyAmount.formatRupees(
+                                      w.currentAmountPaise,
+                                      withSpace: false,
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'Target Ceiling',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                  Text(
+                                    MoneyAmount.formatRupees(
+                                      w.targetAmountPaise,
+                                      withSpace: false,
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 14),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _formatWalletTargetText(w),
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${w.progressPercent}%',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF17633D),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: LinearProgressIndicator(
+                            value: w.progressRatio,
+                            minHeight: 7,
+                            backgroundColor: const Color(0xFFE2E8F0),
+                            color: const Color(0xFF17633D),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: isBusy
+                                    ? null
+                                    : () => _openFundSegregationDialog(w),
+                                icon: const Icon(LucideIcons.plus, size: 14),
+                                label: const Text('Add Cash'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFECFDF5),
+                                  foregroundColor: const Color(0xFF17633D),
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 11,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: isMet
+                                  ? ElevatedButton(
+                                      onPressed: isBusy
+                                          ? null
+                                          : () => _claimGoal(w),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(
+                                          0xFFC25E00,
+                                        ),
+                                        foregroundColor: Colors.white,
+                                        elevation: 0,
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 11,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                        ),
+                                        textStyle: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      child: const Text('Claim Goal!'),
+                                    )
+                                  : ElevatedButton.icon(
+                                      onPressed: null,
+                                      icon: const Icon(
+                                        LucideIcons.lock,
+                                        size: 13,
+                                      ),
+                                      label: Text(
+                                        isClaimed ? 'Claimed' : 'Locked',
+                                      ),
+                                      style: ElevatedButton.styleFrom(
+                                        disabledBackgroundColor: const Color(
+                                          0xFFF1F5F9,
+                                        ),
+                                        disabledForegroundColor: const Color(
+                                          0xFF94A3B8,
+                                        ),
+                                        elevation: 0,
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 11,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                        ),
+                                        textStyle: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -1007,6 +1197,597 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
             style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _FundSegregationDialog extends StatefulWidget {
+  const _FundSegregationDialog({
+    required this.wallet,
+    required this.accountKey,
+    required this.ref,
+  });
+
+  final GoalWallet wallet;
+  final String? accountKey;
+  final WidgetRef ref;
+
+  @override
+  State<_FundSegregationDialog> createState() => _FundSegregationDialogState();
+}
+
+class _FundSegregationDialogState extends State<_FundSegregationDialog> {
+  final TextEditingController _amountCtrl = TextEditingController();
+  String? _err;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _amountCtrl.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final paise = MoneyAmount.tryParseInputToPaise(_amountCtrl.text);
+    if (widget.ref.read(transactionAccountContextProvider).userAccountKey !=
+        widget.accountKey) {
+      setState(
+        () => _err =
+            'The active account changed. Reopen this form to continue.',
+      );
+      return;
+    }
+    if (paise == null || paise <= 0) {
+      setState(() => _err = 'Enter a valid amount > ₹0');
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+      _err = null;
+    });
+
+    try {
+      await widget.ref
+          .read(segregationMutationProvider)
+          .recordTransaction(
+            walletId: widget.wallet.id,
+            type: 'deposit',
+            amountPaise: paise,
+            notes: 'Fund Segregation',
+          );
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } on SegregationMutationException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _err = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _err = 'Transaction failed. Please try again.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final maxHeight =
+        (MediaQuery.sizeOf(context).height -
+                MediaQuery.viewInsetsOf(context).bottom -
+                40)
+            .clamp(240.0, 560.0);
+    final paise = MoneyAmount.tryParseInputToPaise(_amountCtrl.text) ?? 0;
+    final canSubmit = paise > 0 && !_isSubmitting;
+
+    return Dialog(
+      backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 420, maxHeight: maxHeight),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Fund Segregation',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF14532D),
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    onTap: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(false),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        LucideIcons.x,
+                        size: 15,
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFDCFCE7),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        LucideIcons.target,
+                        size: 17,
+                        color: Color(0xFF17633D),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'TARGETING WALLET',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.4,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            widget.wallet.name,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_err != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _err!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFFDC2626),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              const Text(
+                'ALLOCATION VALUE (INR)',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF475569),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _amountCtrl,
+                enabled: !_isSubmitting,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [
+                  const CurrencyInputFormatter(
+                    integerDigits: 12,
+                    decimalDigits: 2,
+                  ),
+                  LengthLimitingTextInputFormatter(15),
+                ],
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
+                decoration: InputDecoration(
+                  hintText: '100',
+                  prefixText: '₹ ',
+                  prefixStyle: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0F172A),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFF17633D)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: Color(0xFF17633D),
+                      width: 1.3,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: Color(0xFF17633D),
+                      width: 1.6,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Row(
+                children: [
+                  Icon(
+                    LucideIcons.circleAlert,
+                    size: 13,
+                    color: Color(0xFF64748B),
+                  ),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Money is transferred from standard balances.',
+                      style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: ElevatedButton.icon(
+                  onPressed: canSubmit ? _submit : null,
+                  icon: _isSubmitting
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(LucideIcons.arrowRight, size: 16),
+                  iconAlignment: IconAlignment.end,
+                  label: Text(
+                    _isSubmitting ? 'Processing...' : 'Execute Push',
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF17633D),
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: const Color(0xFFCBD5E1),
+                    disabledForegroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EditWalletDialog extends StatefulWidget {
+  const _EditWalletDialog({
+    required this.wallet,
+    required this.accountKey,
+    required this.ref,
+  });
+
+  final GoalWallet wallet;
+  final String? accountKey;
+  final WidgetRef ref;
+
+  @override
+  State<_EditWalletDialog> createState() => _EditWalletDialogState();
+}
+
+class _EditWalletDialogState extends State<_EditWalletDialog> {
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _targetCtrl;
+  late final TextEditingController _descCtrl;
+  String? _err;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(text: widget.wallet.name);
+    _targetCtrl = TextEditingController(
+      text: (widget.wallet.targetAmountPaise / 100).toStringAsFixed(0),
+    );
+    _descCtrl = TextEditingController(text: widget.wallet.notes ?? '');
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _targetCtrl.dispose();
+    _descCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final name = _nameCtrl.text.trim();
+    final targetPaise = MoneyAmount.tryParseInputToPaise(_targetCtrl.text);
+    if (name.isEmpty) {
+      setState(() => _err = 'Enter a wallet name.');
+      return;
+    }
+    if (targetPaise == null || targetPaise <= 0) {
+      setState(() => _err = 'Enter a valid target amount > ₹0.');
+      return;
+    }
+    if (widget.ref.read(transactionAccountContextProvider).userAccountKey !=
+        widget.accountKey) {
+      setState(
+        () => _err =
+            'The active account changed. Reopen this form to continue.',
+      );
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+      _err = null;
+    });
+
+    try {
+      await widget.ref
+          .read(segregationMutationProvider)
+          .updateWallet(
+            walletId: widget.wallet.id,
+            name: name,
+            targetAmountPaise: targetPaise,
+            description: _descCtrl.text.trim(),
+          );
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } on SegregationMutationException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _err = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _err = 'Failed to update wallet.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final maxHeight =
+        (MediaQuery.sizeOf(context).height -
+                MediaQuery.viewInsetsOf(context).bottom -
+                40)
+            .clamp(260.0, 620.0);
+
+    return Dialog(
+      backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 440, maxHeight: maxHeight),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Edit Goal Wallet',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF14532D),
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    onTap: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(false),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        LucideIcons.x,
+                        size: 15,
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (_err != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _err!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFFDC2626),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              const Text(
+                'WALLET NAME',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF475569),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _nameCtrl,
+                enabled: !_isSubmitting,
+                decoration: InputDecoration(
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'TARGET AMOUNT (₹)',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF475569),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _targetCtrl,
+                enabled: !_isSubmitting,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: const [
+                  CurrencyInputFormatter(integerDigits: 12, decimalDigits: 2),
+                ],
+                decoration: InputDecoration(
+                  prefixText: '₹ ',
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'DESCRIPTION (OPTIONAL)',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF475569),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _descCtrl,
+                enabled: !_isSubmitting,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(false),
+                    child: const Text('Cancel'),
+                  ),
+                  const SizedBox(width: 10),
+                  ElevatedButton(
+                    onPressed: _isSubmitting ? null : _submit,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF14532D),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: Text(
+                      _isSubmitting ? 'Saving...' : 'Save Changes',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

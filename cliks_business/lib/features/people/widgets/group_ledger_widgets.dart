@@ -1,0 +1,1728 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../widgets/app_ui_kit.dart';
+import '../../payments/models/transaction_models.dart';
+import '../../payments/providers/transaction_providers.dart';
+import '../models/people_models.dart';
+import '../providers/people_providers.dart';
+
+class GroupLedgerView extends ConsumerStatefulWidget {
+  const GroupLedgerView({
+    super.key,
+    required this.group,
+    required this.isMobile,
+    required this.onBack,
+    required this.onInviteMember,
+    required this.onRecordEntry,
+    required this.onRemoveMember,
+    required this.onDeleteTransaction,
+    required this.onSavePrivateNote,
+  });
+
+  final FinancialGroup group;
+  final bool isMobile;
+  final VoidCallback onBack;
+  final VoidCallback onInviteMember;
+  final VoidCallback onRecordEntry;
+  final Future<void> Function(FinancialGroupMember member) onRemoveMember;
+  final Future<void> Function(FinancialGroupTransaction tx) onDeleteTransaction;
+  final Future<void> Function(FinancialGroupMember member, String note)
+  onSavePrivateNote;
+
+  @override
+  ConsumerState<GroupLedgerView> createState() => _GroupLedgerViewState();
+}
+
+class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
+  int _activeSubTab = 0; // 0: Overview, 1: Transactions, 2: Members
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = widget.group;
+    final totalContributed = detail.totalPoolPaise ?? 0;
+    final totalExpenses = detail.transactions.fold<int>(
+      0,
+      (sum, t) => sum + t.amountPaise,
+    );
+    final netFundInHand = totalContributed - totalExpenses;
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(widget.isMobile ? 16 : 20),
+            color: const Color(0xFF17633D),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        LucideIcons.folderKanban,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: widget.isMobile ? 220 : 380,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                detail.name,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  'SYNDICATE',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if ((detail.description ?? '').isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              detail.description!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.white.withValues(alpha: 0.8),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: widget.onRecordEntry,
+                      icon: const Icon(LucideIcons.plus, size: 14),
+                      label: const Text('Record Entry'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: widget.onInviteMember,
+                      icon: const Icon(LucideIcons.userPlus, size: 14),
+                      label: const Text('Invite Member'),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: Colors.white.withValues(alpha: 0.12),
+                        foregroundColor: Colors.white,
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.28),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    InkWell(
+                      onTap: widget.onBack,
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          LucideIcons.x,
+                          size: 16,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  _subTab(
+                    index: 0,
+                    icon: LucideIcons.pieChart,
+                    label: 'Net Balances & Overview',
+                  ),
+                  _subTab(
+                    index: 1,
+                    icon: LucideIcons.arrowLeftRight,
+                    label: 'Transactions (${detail.transactions.length})',
+                  ),
+                  _subTab(
+                    index: 2,
+                    icon: LucideIcons.users,
+                    label: 'Members (${detail.members.length})',
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(widget.isMobile ? 16 : 20),
+            child: switch (_activeSubTab) {
+              0 => _buildOverviewTab(
+                detail,
+                totalContributed: totalContributed,
+                totalExpenses: totalExpenses,
+                netFundInHand: netFundInHand,
+              ),
+              1 => _buildTransactionsTab(detail),
+              _ => _buildMembersTab(detail),
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _subTab({
+    required int index,
+    required IconData icon,
+    required String label,
+  }) {
+    final active = _activeSubTab == index;
+    return InkWell(
+      onTap: () => setState(() => _activeSubTab = index),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: active ? const Color(0xFF17633D) : Colors.transparent,
+              width: 2.2,
+            ),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 14,
+              color: active
+                  ? const Color(0xFF17633D)
+                  : const Color(0xFF64748B),
+            ),
+            const SizedBox(width: 7),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                color: active
+                    ? const Color(0xFF17633D)
+                    : const Color(0xFF64748B),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOverviewTab(
+    FinancialGroup detail, {
+    required int totalContributed,
+    required int totalExpenses,
+    required int netFundInHand,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final cols = constraints.maxWidth >= 760
+                ? 4
+                : (constraints.maxWidth >= 420 ? 2 : 1);
+            final cardW =
+                (constraints.maxWidth - (cols - 1) * 12) / cols;
+
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                _metricTile(
+                  width: cardW,
+                  label: 'TOTAL CONTRIBUTED',
+                  value: MoneyAmount.formatRupees(
+                    totalContributed,
+                    withSpace: false,
+                  ),
+                  bg: const Color(0xFFECFDF5),
+                  labelColor: const Color(0xFF17633D),
+                  valueColor: const Color(0xFF14532D),
+                ),
+                _metricTile(
+                  width: cardW,
+                  label: 'TOTAL EXPENSES',
+                  value: MoneyAmount.formatRupees(
+                    totalExpenses,
+                    withSpace: false,
+                  ),
+                  bg: const Color(0xFFFEF2F2),
+                  labelColor: const Color(0xFFB91C1C),
+                  valueColor: const Color(0xFF991B1B),
+                ),
+                _metricTile(
+                  width: cardW,
+                  label: 'NET FUND IN HAND',
+                  value: MoneyAmount.formatRupees(
+                    netFundInHand,
+                    withSpace: false,
+                  ),
+                  bg: const Color(0xFFEFF6FF),
+                  labelColor: const Color(0xFF1D4ED8),
+                  valueColor: const Color(0xFF1E40AF),
+                ),
+                _metricTile(
+                  width: cardW,
+                  label: 'TARGET POOL',
+                  value: detail.totalPoolPaise != null &&
+                          detail.totalPoolPaise! > 0
+                      ? MoneyAmount.formatRupees(
+                          detail.totalPoolPaise!,
+                          withSpace: false,
+                        )
+                      : 'Open Pool',
+                  bg: const Color(0xFFF8FAFC),
+                  labelColor: const Color(0xFF475569),
+                  valueColor: const Color(0xFF0F172A),
+                ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 12),
+        Container(
+          width: widget.isMobile ? double.infinity : 260,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0FDF4),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFBBF7D0)),
+          ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    'TO GIVE (PRIVATE)',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF17633D),
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Icon(LucideIcons.lock, size: 11, color: Color(0xFF17633D)),
+                  SizedBox(width: 3),
+                  Text(
+                    'Only You',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF17633D),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 6),
+              Text(
+                '₹0',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF14532D),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        const Row(
+          children: [
+            Icon(LucideIcons.shieldCheck, size: 16, color: Color(0xFF17633D)),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Member Financial Positions & Net Dues',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (detail.members.isEmpty)
+          const Text(
+            'No members yet. Invite partners using @bnxmail.com.',
+            style: TextStyle(color: Color(0xFF64748B)),
+          )
+        else
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 720),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(12),
+                        ),
+                      ),
+                      child: const Row(
+                        children: [
+                          SizedBox(
+                            width: 170,
+                            child: Text(
+                              'Member',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 120,
+                            child: Text(
+                              'Role / Status',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 90,
+                            child: Text(
+                              'Total Paid',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 90,
+                            child: Text(
+                              'Contributed',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 75,
+                            child: Text(
+                              'Owed',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 95,
+                            child: Text(
+                              'Net Balance',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 120,
+                            child: Text(
+                              'Money to Give',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF17633D),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ...detail.members.asMap().entries.map((entry) {
+                      final idx = entry.key;
+                      final m = entry.value;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: const BoxDecoration(
+                          border: Border(
+                            top: BorderSide(color: Color(0xFFE2E8F0)),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 170,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    m.name,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  if ((m.bnxmail ?? '').isNotEmpty)
+                                    Text(
+                                      m.bnxmail!,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(
+                              width: 120,
+                              child: Wrap(
+                                spacing: 4,
+                                children: [
+                                  _miniPill(
+                                    idx == 0 ? 'admin' : (m.role ?? 'member'),
+                                    bg: const Color(0xFFF1F5F9),
+                                    fg: const Color(0xFF334155),
+                                  ),
+                                  _miniPill(
+                                    'Active',
+                                    bg: const Color(0xFFECFDF5),
+                                    fg: const Color(0xFF17633D),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(
+                              width: 90,
+                              child: Text(
+                                '₹0',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            const SizedBox(
+                              width: 90,
+                              child: Text(
+                                '₹0',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF17633D),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(
+                              width: 75,
+                              child: Text(
+                                '₹0',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFFDC2626),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(
+                              width: 95,
+                              child: Text(
+                                '₹0',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 120,
+                              child: OutlinedButton.icon(
+                                onPressed: () => _openNoteDialog(m),
+                                icon: const Icon(LucideIcons.lock, size: 12),
+                                label: Text(
+                                  (m.note ?? '').isNotEmpty
+                                      ? 'Edit Note'
+                                      : '+ Note to Give',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFF0FDF4),
+                                  foregroundColor: const Color(0xFF17633D),
+                                  side: const BorderSide(
+                                    color: Color(0xFFBBF7D0),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 6,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  textStyle: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildTransactionsTab(FinancialGroup detail) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Shared Financial Entries',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF0F172A),
+              ),
+            ),
+            ElevatedButton.icon(
+              onPressed: widget.onRecordEntry,
+              icon: const Icon(LucideIcons.plus, size: 14),
+              label: const Text('Record Entry'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF17633D),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (detail.transactions.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 34),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: const Center(
+              child: Text(
+                'No financial transactions logged yet. Click "Record Entry" to log contributions, expenditures, or settlements.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              ),
+            ),
+          )
+        else
+          ...detail.transactions.map((tx) {
+            return Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tx.description ?? 'Group Entry',
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Paid by ${tx.paidBy ?? '-'} • ${tx.date ?? '-'}',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    MoneyAmount.formatRupees(tx.amountPaise, withSpace: false),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF17633D),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      LucideIcons.trash2,
+                      size: 15,
+                      color: Color(0xFFDC2626),
+                    ),
+                    onPressed: () => widget.onDeleteTransaction(tx),
+                  ),
+                ],
+              ),
+            );
+          }),
+      ],
+    );
+  }
+
+  Widget _buildMembersTab(FinancialGroup detail) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 10,
+          children: [
+            const Text(
+              'Group Governance & Participants',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF0F172A),
+              ),
+            ),
+            ElevatedButton.icon(
+              onPressed: widget.onInviteMember,
+              icon: const Icon(LucideIcons.userPlus, size: 14),
+              label: const Text('Invite Partner'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF17633D),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (detail.members.isEmpty)
+          const Text(
+            'No members yet. Invite partners using @bnxmail.com.',
+            style: TextStyle(color: Color(0xFF64748B)),
+          )
+        else
+          Wrap(
+            spacing: 14,
+            runSpacing: 14,
+            children: detail.members.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final m = entry.value;
+              final isAdmin = idx == 0;
+              return Container(
+                width: widget.isMobile ? double.infinity : 270,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            m.name,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                        _miniPill(
+                          isAdmin ? 'ADMIN' : (m.role ?? 'MEMBER').toUpperCase(),
+                          bg: const Color(0xFFF1F5F9),
+                          fg: const Color(0xFF334155),
+                        ),
+                      ],
+                    ),
+                    if ((m.bnxmail ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(
+                            LucideIcons.mail,
+                            size: 12,
+                            color: Color(0xFF64748B),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              m.bnxmail!,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0FDF4),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                LucideIcons.lock,
+                                size: 12,
+                                color: Color(0xFF17633D),
+                              ),
+                              const SizedBox(width: 6),
+                              const Expanded(
+                                child: Text(
+                                  'My Private Note (Only for me)',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF14532D),
+                                  ),
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () => _openNoteDialog(m),
+                                child: const Text(
+                                  '+ Note to Give',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF17633D),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            (m.note ?? '').isNotEmpty
+                                ? m.note!
+                                : 'No private commitment set yet',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF17633D),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(
+                              LucideIcons.check,
+                              size: 13,
+                              color: Color(0xFF17633D),
+                            ),
+                            SizedBox(width: 5),
+                            Text(
+                              'Active Member',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF17633D),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (!isAdmin)
+                          InkWell(
+                            onTap: () => widget.onRemoveMember(m),
+                            child: const Icon(
+                              LucideIcons.userMinus,
+                              size: 15,
+                              color: Color(0xFFDC2626),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _openNoteDialog(FinancialGroupMember m) async {
+    final ctrl = TextEditingController(text: m.note ?? '');
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Private Note • ${m.name}'),
+        content: TextField(
+          controller: ctrl,
+          maxLines: 2,
+          decoration: const InputDecoration(
+            hintText: 'e.g. Owes ₹500',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF17633D),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Save Note'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (saved != null && saved.isNotEmpty) {
+      await widget.onSavePrivateNote(m, saved);
+    }
+  }
+
+  Widget _metricTile({
+    required double width,
+    required String label,
+    required String value,
+    required Color bg,
+    required Color labelColor,
+    required Color valueColor,
+  }) {
+    return Container(
+      width: width,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              color: labelColor,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: valueColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _miniPill(String text, {required Color bg, required Color fg}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: fg),
+      ),
+    );
+  }
+}
+
+class RecordGroupTransactionDialog extends StatefulWidget {
+  const RecordGroupTransactionDialog({
+    super.key,
+    required this.group,
+    required this.accountKey,
+    required this.ref,
+  });
+
+  final FinancialGroup group;
+  final String? accountKey;
+  final WidgetRef ref;
+
+  @override
+  State<RecordGroupTransactionDialog> createState() =>
+      _RecordGroupTransactionDialogState();
+}
+
+class _RecordGroupTransactionDialogState
+    extends State<RecordGroupTransactionDialog> {
+  final TextEditingController _amountCtrl = TextEditingController();
+  final TextEditingController _descCtrl = TextEditingController();
+  final TextEditingController _catCtrl = TextEditingController(text: 'General');
+
+  String _entryType = 'Group Expense';
+  DateTime _date = DateTime.now();
+  String? _err;
+  bool _isSubmitting = false;
+
+  static const List<String> _entryTypes = [
+    'Group Expense',
+    'Member Deposit',
+    'Member Loan',
+    'Settlement',
+  ];
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    _descCtrl.dispose();
+    _catCtrl.dispose();
+    super.dispose();
+  }
+
+  String _formatDate(DateTime d) {
+    final dd = d.day.toString().padLeft(2, '0');
+    final mm = d.month.toString().padLeft(2, '0');
+    return '$dd-$mm-${d.year}';
+  }
+
+  Future<void> _submit() async {
+    final paise = MoneyAmount.tryParseInputToPaise(_amountCtrl.text);
+    final desc = _descCtrl.text.trim();
+    if (widget.ref.read(transactionAccountContextProvider).userAccountKey !=
+        widget.accountKey) {
+      setState(
+        () => _err =
+            'The active account changed. Reopen this form to continue.',
+      );
+      return;
+    }
+    if (paise == null || paise <= 0) {
+      setState(() => _err = 'Enter a valid amount > ₹0.');
+      return;
+    }
+    if (desc.isEmpty) {
+      setState(() => _err = 'Title / Description is required.');
+      return;
+    }
+    final payerId = widget.group.members.isNotEmpty
+        ? widget.group.members.first.id
+        : 1;
+
+    setState(() {
+      _isSubmitting = true;
+      _err = null;
+    });
+
+    try {
+      await widget.ref
+          .read(peopleMutationProvider)
+          .createGroupTransaction(
+            groupId: widget.group.id,
+            amountPaise: paise,
+            description: '$_entryType: $desc',
+            paidBy: payerId > 0 ? payerId : 1,
+          );
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } on PeopleMutationException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _err = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _err = 'Failed to save entry.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final maxHeight =
+        (MediaQuery.sizeOf(context).height -
+                MediaQuery.viewInsetsOf(context).bottom -
+                40)
+            .clamp(280.0, 680.0);
+
+    return Dialog(
+      backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 460, maxHeight: maxHeight),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final twoCol = constraints.maxWidth >= 360;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Record Group Transaction',
+                          style: TextStyle(
+                            fontSize: 17.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                      InkWell(
+                        onTap: _isSubmitting
+                            ? null
+                            : () => Navigator.of(context).pop(false),
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            LucideIcons.x,
+                            size: 15,
+                            color: Color(0xFF334155),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_err != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      _err!,
+                      style: const TextStyle(
+                        color: Color(0xFFDC2626),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  if (twoCol)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: _entryTypeField()),
+                        const SizedBox(width: 12),
+                        Expanded(child: _amountField()),
+                      ],
+                    )
+                  else ...[
+                    _entryTypeField(),
+                    const SizedBox(height: 12),
+                    _amountField(),
+                  ],
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Title / Description *',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _descCtrl,
+                    enabled: !_isSubmitting,
+                    decoration: _deco(
+                      hint: 'e.g. Supplier Batch Payment or Initial Capital',
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  if (twoCol)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: _categoryField()),
+                        const SizedBox(width: 12),
+                        Expanded(child: _dateField()),
+                      ],
+                    )
+                  else ...[
+                    _categoryField(),
+                    const SizedBox(height: 12),
+                    _dateField(),
+                  ],
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: TextButton(
+                          onPressed: _isSubmitting
+                              ? null
+                              : () => Navigator.of(context).pop(false),
+                          style: TextButton.styleFrom(
+                            backgroundColor: const Color(0xFFF1F5F9),
+                            foregroundColor: const Color(0xFF0F172A),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: const Text(
+                            'Cancel',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 3,
+                        child: ElevatedButton(
+                          onPressed: _isSubmitting ? null : _submit,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF17633D),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: Text(
+                            _isSubmitting ? 'Saving...' : 'Save Entry',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _entryTypeField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Entry Type',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF0F172A),
+          ),
+        ),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<String>(
+          initialValue: _entryType,
+          isExpanded: true,
+          decoration: _deco(),
+          items: _entryTypes
+              .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+              .toList(),
+          onChanged: _isSubmitting
+              ? null
+              : (v) {
+                  if (v != null) setState(() => _entryType = v);
+                },
+        ),
+      ],
+    );
+  }
+
+  Widget _amountField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Amount *',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF0F172A),
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _amountCtrl,
+          enabled: !_isSubmitting,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            const CurrencyInputFormatter(integerDigits: 12, decimalDigits: 2),
+          ],
+          decoration: _deco(hint: '0.00'),
+        ),
+      ],
+    );
+  }
+
+  Widget _categoryField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Category',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF0F172A),
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _catCtrl,
+          enabled: !_isSubmitting,
+          decoration: _deco(),
+        ),
+      ],
+    );
+  }
+
+  Widget _dateField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Date',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF0F172A),
+          ),
+        ),
+        const SizedBox(height: 6),
+        InkWell(
+          onTap: _isSubmitting
+              ? null
+              : () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _date,
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime(2050),
+                  );
+                  if (picked != null && mounted) setState(() => _date = picked);
+                },
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(_formatDate(_date), style: const TextStyle(fontSize: 13)),
+                const Icon(LucideIcons.calendar, size: 15),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  InputDecoration _deco({String? hint}) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+      filled: true,
+      fillColor: Colors.white,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFF17633D), width: 1.3),
+      ),
+    );
+  }
+}
+
+class InvitePartnerGroupDialog extends StatefulWidget {
+  const InvitePartnerGroupDialog({super.key});
+
+  @override
+  State<InvitePartnerGroupDialog> createState() =>
+      _InvitePartnerGroupDialogState();
+}
+
+class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
+  final TextEditingController _nameCtrl = TextEditingController();
+  final TextEditingController _emailCtrl = TextEditingController();
+  String _role = 'Member (Can view ledger & contribute)';
+  String? _err;
+
+  static const List<String> _roles = [
+    'Member (Can view ledger & contribute)',
+    'Manager (Can record & edit transactions)',
+    'Auditor (Read-only financial auditor)',
+  ];
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _emailCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final email = _emailCtrl.text.trim();
+    if (!email.contains('@')) {
+      setState(() => _err = 'Enter a valid @bnxmail.com email.');
+      return;
+    }
+    Navigator.of(context).pop(email);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final maxHeight =
+        (MediaQuery.sizeOf(context).height -
+                MediaQuery.viewInsetsOf(context).bottom -
+                40)
+            .clamp(280.0, 620.0);
+
+    return Dialog(
+      backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 440, maxHeight: maxHeight),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Invite Partner to Group',
+                      style: TextStyle(
+                        fontSize: 17.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    onTap: () => Navigator.of(context).pop(),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        LucideIcons.x,
+                        size: 15,
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Partner Name',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _nameCtrl,
+                decoration: _deco(hint: 'e.g. Ramesh Patel'),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Partner @bnxmail.com Email *',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _emailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                decoration: _deco(hint: 'partner@bnxmail.com', error: _err),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Only official @bnxmail.com accounts can receive financial invitations',
+                style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Assigned Access Role',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              const SizedBox(height: 6),
+              DropdownButtonFormField<String>(
+                initialValue: _role,
+                isExpanded: true,
+                decoration: _deco(),
+                items: _roles
+                    .map(
+                      (r) => DropdownMenuItem(
+                        value: r,
+                        child: Text(r, style: const TextStyle(fontSize: 12.5)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => _role = v);
+                },
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(
+                        backgroundColor: const Color(0xFFF1F5F9),
+                        foregroundColor: const Color(0xFF0F172A),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text(
+                        'Cancel',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 3,
+                    child: ElevatedButton(
+                      onPressed: _submit,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF17633D),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text(
+                        'Dispatch Invitation',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _deco({String? hint, String? error}) {
+    return InputDecoration(
+      hintText: hint,
+      errorText: error,
+      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+      filled: true,
+      fillColor: Colors.white,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFF17633D), width: 1.3),
+      ),
+    );
+  }
+}
