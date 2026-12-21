@@ -21,17 +21,12 @@ CalcResult calculateFd(Map<String, double> values) {
 
   return CalcResult(
     [
-      CalcValue('Maturity Amount', maturityAmount),
-      CalcValue('Interest Earned', interestEarned),
-      CalcValue('Initial Deposit', principal),
-    ],
-    breakdown: [
-      CalcValue('Principal', principal),
-      CalcValue('Interest', interestEarned),
+      CalcValue('Maturity Amount (Guaranteed)', maturityAmount),
+      CalcValue('Principal Deposited', principal),
+      CalcValue('Total Interest Earned', interestEarned),
     ],
     explanation:
-        'Interest is compounded at the selected frequency. '
-        'Actual bank FD terms may differ.',
+        'Fixed deposit returns compounded ${frequency.toInt()}x/year (before TDS if applicable).',
   );
 }
 
@@ -39,7 +34,7 @@ final fdDefinition = CalculatorDefinition(
   id: 'fd',
   title: 'FD Calculator',
   description:
-      'Calculate fixed deposit maturity amount and interest.',
+      'Calculate fixed deposit maturity amount and guaranteed interest.',
   category: CalculatorCategory.savingsInvestment,
   icon: LucideIcons.landmark,
   fields: [
@@ -50,21 +45,20 @@ final fdDefinition = CalculatorDefinition(
     ),
     rate(
       'rate',
-      'Annual Interest Rate (%)',
-      initial: '7',
+      'Interest Rate (% p.a.)',
     ),
     count(
       'years',
-      'Term (Years)',
+      'Tenure (Years)',
       max: 40,
     ),
     select(
       'frequency',
       'Compounding',
       const [
-        CalcOption(1, 'Annual'),
-        CalcOption(2, 'Half-Yearly'),
         CalcOption(4, 'Quarterly'),
+        CalcOption(1, 'Yearly'),
+        CalcOption(2, 'Half-Yearly'),
         CalcOption(12, 'Monthly'),
       ],
       initial: '4',

@@ -28,6 +28,13 @@ class EmiScheduleTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pText = inputs['principal']?.trim() ?? '';
+    final rText = inputs['apr']?.trim() ?? '';
+    final tText = inputs['tenure']?.trim() ?? '';
+    if (pText.isEmpty || rText.isEmpty || tText.isEmpty) {
+      return _emptyScheduleTable();
+    }
+
     EmiSchedule schedule;
 
     // Validate the input and generate the schedule
@@ -289,6 +296,107 @@ class EmiScheduleTable extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _emptyScheduleTable() {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _border),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: 760,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 12,
+                ),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF0FDF4),
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(14),
+                    topRight: Radius.circular(14),
+                  ),
+                ),
+                child: const Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'MONTH',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: _darkGreen,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'EMI',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: _darkGreen,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'PRINCIPAL PAID',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: _darkGreen,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'INTEREST PAID',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: _darkGreen,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'BALANCE',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: _darkGreen,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                child: Text(
+                  'No repayments to display.',
+                  style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

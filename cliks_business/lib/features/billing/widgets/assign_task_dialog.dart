@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class AssignTaskDialog extends StatefulWidget {
-  const AssignTaskDialog({super.key});
+  final void Function(Map<String, String> task)? onTaskAssigned;
+
+  const AssignTaskDialog({super.key, this.onTaskAssigned});
 
   @override
   State<AssignTaskDialog> createState() => _AssignTaskDialogState();
@@ -74,6 +76,15 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
   void _handleAssignTask() {
     final title = _titleController.text.trim();
     final clientName = _selectedClient ?? 'Client';
+    final due = _dueDateController.text.trim();
+
+    widget.onTaskAssigned?.call({
+      'description': title.isEmpty ? 'Compliance Task' : title,
+      'client': clientName,
+      'dueDate': due.isEmpty ? '—' : due,
+      'priority': _selectedPriority,
+      'status': 'Pending',
+    });
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

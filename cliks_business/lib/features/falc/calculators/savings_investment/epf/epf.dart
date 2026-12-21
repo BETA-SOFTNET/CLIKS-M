@@ -5,54 +5,37 @@ import '../../core/calculators_definition.dart';
 import '../../../models/calculators.dart';
 
 CalcResult calculateEpf(Map<String, double> values) {
-  double corpus = values['opening']!;
-  double totalContributions = 0;
-  double monthlySalary = values['basic']!;
-
+  final monthlySalary = values['basic']!;
   final employeePercentage = values['employeePct']!;
   final employerPercentage = values['employerPct']!;
-  final annualGrowth = values['growth']!;
   final annualInterest = values['rate']!;
   final years = values['years']!.toInt();
 
+  final monthlyContribution =
+      monthlySalary * (employeePercentage + employerPercentage) / 100;
   final monthlyInterestRate = annualInterest / 1200;
 
-  for (int year = 0; year < years; year++) {
-    final monthlyContribution = monthlySalary *
-        (employeePercentage + employerPercentage) /
-        100;
+  var corpus = 0.0;
+  var totalContributions = 0.0;
 
-    for (int month = 0; month < 12; month++) {
-      corpus =
-          (corpus + monthlyContribution) *
-          (1 + monthlyInterestRate);
-
+  for (var year = 0; year < years; year++) {
+    for (var month = 0; month < 12; month++) {
+      corpus = (corpus + monthlyContribution) * (1 + monthlyInterestRate);
       totalContributions += monthlyContribution;
     }
-
-    monthlySalary *= 1 + annualGrowth / 100;
   }
 
-  final interestEarned =
-      corpus - values['opening']! - totalContributions;
+  final interestEarned = corpus - totalContributions;
 
   return CalcResult(
     [
-      CalcValue('Estimated EPF Balance', corpus),
-      CalcValue('New EPF Contributions', totalContributions),
-      CalcValue('Estimated Interest', interestEarned),
-    ],
-    breakdown: [
-      CalcValue(
-        'Contributions and Opening Balance',
-        totalContributions + values['opening']!,
-      ),
-      CalcValue('Interest', interestEarned),
+      CalcValue('Estimated EPF Corpus', corpus),
+      CalcValue('Total Contributions', totalContributions),
+      CalcValue('Interest Earned', interestEarned),
+      CalcValue('Monthly Contribution', monthlyContribution),
     ],
     explanation:
-        'Simplified monthly compounding model. '
-        'Employer contribution should exclude EPS. '
-        'Actual EPFO interest calculation and allocation rules differ.',
+        'Assumes constant basic salary and EPFO-notified annual interest rate.',
   );
 }
 
@@ -66,38 +49,25 @@ final epfDefinition = CalculatorDefinition(
   fields: [
     amount(
       'basic',
-      'Monthly EPF-Eligible Salary',
+      'Monthly Basic + DA',
       min: 0.01,
     ),
     rate(
       'employeePct',
-      'Employee EPF (%)',
-      initial: '12',
+      'Employee Share (%)',
     ),
     rate(
       'employerPct',
-      'Employer EPF-Only (%)',
-      initial: '3.67',
-    ),
-    rate(
-      'growth',
-      'Annual Salary Growth (%)',
-      initial: '5',
+      'Employer EPF Share (%)',
     ),
     rate(
       'rate',
-      'Assumed EPF Interest (%)',
-      initial: '8.25',
+      'EPF Interest Rate (%)',
     ),
     count(
       'years',
-      'Years to Invest',
+      'Years to Retirement',
       max: 50,
-    ),
-    amount(
-      'opening',
-      'Existing EPF Balance',
-      initial: '0',
     ),
   ],
   calculate: calculateEpf,

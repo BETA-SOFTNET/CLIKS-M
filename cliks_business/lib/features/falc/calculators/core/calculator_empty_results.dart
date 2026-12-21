@@ -10,30 +10,30 @@ class CalculatorEmptyResults {
     'debt_to_income': CalcResult(
       [
         CalcValue('Debt-to-Income Ratio', 0, type: CalcValueType.percent),
-        CalcValue('Total Monthly Debt', 0),
-        CalcValue('Income After Debt', 0),
+        CalcValue('Risk Band', 0, displayText: 'Not calculated'),
+        CalcValue('Monthly Debt', 0),
+        CalcValue('Remaining Income', 0),
       ],
     ),
     'credit_card_minimum': CalcResult(
       [
-        CalcValue('Simulated Months', 0, type: CalcValueType.months),
-        CalcValue('Interest Paid', 0),
-        CalcValue('Remaining Balance', 0),
-        CalcValue('Total Payments', 0),
+        CalcValue('Estimated Monthly Payment', 0),
+        CalcValue('Total Interest', 0),
+        CalcValue('Total Repayment', 0),
+        CalcValue('Estimated Payoff Duration', 0, type: CalcValueType.months),
       ],
+      explanation:
+          'Payment is the greater of the entered percentage of the statement balance or the fixed minimum amount, capped at the amount due. No new purchases are included.',
     ),
     'loan_interest': CalcResult(
       [
-        CalcValue('Monthly EMI', 0),
-        CalcValue('Principal', 0),
         CalcValue('Total Interest', 0),
+        CalcValue('Monthly EMI', 0),
         CalcValue('Total Repayment', 0),
-        CalcValue('Loan Tenure', 0, type: CalcValueType.months),
-        CalcValue('Annual Interest Rate', 0, type: CalcValueType.percent),
+        CalcValue('Effective Cost %', 0, type: CalcValueType.percent),
       ],
       breakdown: [
-        CalcValue('Principal', 0),
-        CalcValue('Interest', 0),
+        CalcValue('Loan Tenure', 0, displayText: '0 months'),
       ],
     ),
     'emi': CalcResult(
@@ -43,54 +43,50 @@ class CalculatorEmptyResults {
         CalcValue('Total Interest', 0),
         CalcValue('Total Repayment', 0),
       ],
-      breakdown: [
-        CalcValue('Principal', 0),
-        CalcValue('Total Interest', 0),
-      ],
     ),
     'loan_prepayment': CalcResult(
       [
         CalcValue('Interest Saved', 0),
-        CalcValue('New Monthly Payment', 0),
-        CalcValue('Old Total Interest', 0),
-        CalcValue('New Total Interest', 0),
-        CalcValue('Months Saved', 0, type: CalcValueType.months),
+        CalcValue('Months Saved', 0, type: CalcValueType.integer),
+        CalcValue('Original Interest', 0),
+        CalcValue('New Interest', 0),
       ],
+      breakdown: [
+        CalcValue('Original Loan Tenure', 0, displayText: '0 months'),
+        CalcValue('Regular Monthly EMI', 0),
+        CalcValue('Extra Monthly Prepayment', 0),
+        CalcValue('New Payoff Duration', 0, displayText: '0 months'),
+      ],
+      explanation:
+          'Assumes consistent extra monthly principal prepayment with zero prepayment penalty.',
     ),
     'home_loan': CalcResult(
       [
         CalcValue('Monthly EMI', 0),
-        CalcValue('Principal', 0),
+        CalcValue('Principal Amount', 0),
         CalcValue('Total Interest', 0),
         CalcValue('Total Repayment', 0),
-        CalcValue('Loan Tenure', 0, type: CalcValueType.months),
-        CalcValue('Annual Interest Rate', 0, type: CalcValueType.percent),
-      ],
-      breakdown: [
-        CalcValue('Principal', 0),
-        CalcValue('Interest', 0),
       ],
     ),
     'loan_processing_fee': CalcResult(
       [
-        CalcValue('Net Disbursement', 0),
-        CalcValue('Total Fees and Taxes', 0),
         CalcValue('Processing Fee', 0),
-        CalcValue('GST on Processing Fee', 0),
+        CalcValue('Tax on Processing Fee', 0),
+        CalcValue('Total Charges', 0),
+        CalcValue('Net Loan Disbursement', 0),
+      ],
+      breakdown: [
+        CalcValue('Other Charges', 0),
+        CalcValue('Charges are', 0, displayText: 'Deducted from loan amount'),
+        CalcValue('Charges paid separately', 0),
       ],
     ),
     'vehicle_loan': CalcResult(
       [
         CalcValue('Monthly EMI', 0),
-        CalcValue('Principal', 0),
+        CalcValue('Principal Amount', 0),
         CalcValue('Total Interest', 0),
         CalcValue('Total Repayment', 0),
-        CalcValue('Loan Tenure', 0, type: CalcValueType.months),
-        CalcValue('Annual Interest Rate', 0, type: CalcValueType.percent),
-      ],
-      breakdown: [
-        CalcValue('Principal', 0),
-        CalcValue('Interest', 0),
       ],
     ),
     'credit_card_payoff': CalcResult(
@@ -119,17 +115,24 @@ class CalculatorEmptyResults {
     ),
     'loan_eligibility': CalcResult(
       [
-        CalcValue('Estimated Eligible Loan', 0),
-        CalcValue('Affordable EMI', 0),
-        CalcValue('Current EMI', 0),
-        CalcValue('Target FOIR', 0, type: CalcValueType.percent),
+        CalcValue('Eligible Loan Amount', 0),
+        CalcValue('Max Affordable EMI', 0),
+        CalcValue('Monthly Income', 0),
+        CalcValue('Existing EMIs', 0),
       ],
+      breakdown: [
+        CalcValue('FOIR Ratio Applied', 0, displayText: '0%'),
+        CalcValue('Interest Rate', 0, displayText: '0% p.a.'),
+        CalcValue('Loan Tenure', 0, displayText: '0 months'),
+      ],
+      explanation:
+          'Assumes 0% Fixed Obligation to Income Ratio (FOIR) net of existing EMIs.',
     ),
     'leave_deduction': CalcResult(
       [
         CalcValue('Leave Deduction', 0),
-        CalcValue('Salary After Deduction', 0),
-        CalcValue('Per-Day Salary', 0),
+        CalcValue('Net Salary Payable', 0),
+        CalcValue('Per-Day Rate', 0),
       ],
     ),
     'income_tax': CalcResult(
@@ -141,24 +144,26 @@ class CalculatorEmptyResults {
     ),
     'salary_hike': CalcResult(
       [
-        CalcValue('New Annual Salary', 0),
-        CalcValue('Annual Increase', 0),
-        CalcValue('New Monthly Salary', 0),
+        CalcValue('Revised Salary', 0),
+        CalcValue('Increment Amount', 0),
+        CalcValue('Annual Revised CTC', 0),
       ],
     ),
     'tax_regime': CalcResult(
       [
-        CalcValue('Lower Estimated Tax', 0),
+        CalcValue('Recommended Regime', 0, displayText: 'Not calculated'),
+        CalcValue('Tax Saved', 0),
         CalcValue('New Regime Tax', 0),
         CalcValue('Old Regime Tax', 0),
-        CalcValue('Tax Difference', 0),
-        CalcValue('Lower Tax Regime (1=New, 2=Old)', 0, type: CalcValueType.integer),
       ],
+      explanation:
+          'Side-by-side comparison for FY 2026-27 using verified Indian tax slabs.',
     ),
     'gratuity': CalcResult(
       [
-        CalcValue('Estimated Payable Gratuity', 0),
-        CalcValue('Formula Amount Before Cap', 0),
+        CalcValue('Estimated Gratuity', 0),
+        CalcValue('Eligibility Status', 0, displayText: 'Not calculated'),
+        CalcValue('Monthly Basic + DA', 0),
       ],
     ),
     'tds': CalcResult(
@@ -170,20 +175,18 @@ class CalculatorEmptyResults {
     ),
     'gst': CalcResult(
       [
-        CalcValue('Total Including GST', 0),
-        CalcValue('Base Amount', 0),
+        CalcValue('Total Amount (Incl. GST)', 0),
+        CalcValue('Base Amount (Excl. GST)', 0),
         CalcValue('Total GST', 0),
-        CalcValue('CGST', 0),
-        CalcValue('SGST', 0),
-        CalcValue('IGST', 0),
+        CalcValue('CGST / SGST (Each)', 0),
       ],
     ),
     'hra': CalcResult(
       [
-        CalcValue('Estimated HRA Exemption', 0),
+        CalcValue('Exempt HRA (Sec 10(13A))', 0),
         CalcValue('Taxable HRA', 0),
-        CalcValue('Rent Minus 10% Salary', 0),
-        CalcValue('40/50% Salary Limit', 0),
+        CalcValue('Rent Paid - 10% Basic', 0),
+        CalcValue('50% of Basic', 0),
       ],
     ),
     'salary': CalcResult(
@@ -196,22 +199,26 @@ class CalculatorEmptyResults {
     ),
     'fd': CalcResult(
       [
-        CalcValue('Maturity Amount', 0),
-        CalcValue('Interest Earned', 0),
-        CalcValue('Initial Deposit', 0),
+        CalcValue('Maturity Amount (Guaranteed)', 0),
+        CalcValue('Principal Deposited', 0),
+        CalcValue('Total Interest Earned', 0),
       ],
     ),
     'compound_interest': CalcResult(
       [
-        CalcValue('Future Value', 0),
-        CalcValue('Compound Interest', 0),
+        CalcValue('Total Amount', 0),
         CalcValue('Principal', 0),
+        CalcValue('Compound Interest', 0),
       ],
+      explanation:
+          'A = P × (1 + r/n)^(n×t) with n = 4 compounding periods/year.',
     ),
     'cagr': CalcResult(
       [
-        CalcValue('CAGR', 0, type: CalcValueType.percent),
-        CalcValue('Absolute Gain/Loss', 0),
+        CalcValue('CAGR %', 0, type: CalcValueType.percent),
+        CalcValue('Total Growth', 0),
+        CalcValue('Initial Value', 0),
+        CalcValue('Final Value', 0),
       ],
     ),
     'lumpsum': CalcResult(
@@ -223,10 +230,13 @@ class CalculatorEmptyResults {
     ),
     'epf': CalcResult(
       [
-        CalcValue('Estimated EPF Balance', 0),
-        CalcValue('New EPF Contributions', 0),
-        CalcValue('Estimated Interest', 0),
+        CalcValue('Estimated EPF Corpus', 0),
+        CalcValue('Total Contributions', 0),
+        CalcValue('Interest Earned', 0),
+        CalcValue('Monthly Contribution', 0),
       ],
+      explanation:
+          'Assumes constant basic salary and EPFO-notified annual interest rate.',
     ),
     'sip': CalcResult(
       [
@@ -241,10 +251,14 @@ class CalculatorEmptyResults {
     ),
     'chit_fund': CalcResult(
       [
-        CalcValue('Face Value', 0),
-        CalcValue('Illustrative Auction Payout', 0),
-        CalcValue('Illustrative Member Dividend', 0),
-        CalcValue('Organizer Commission', 0),
+        CalcValue('Total Contribution', 0),
+        CalcValue('Estimated Dividend', 0),
+        CalcValue('Estimated Net Payout', 0),
+        CalcValue('Estimated Net Benefit', 0),
+      ],
+      breakdown: [
+        CalcValue('Auction Discount Amount', 0),
+        CalcValue('Foreman Commission (shown separately)', 0),
       ],
     ),
     'ppf': CalcResult(
@@ -256,8 +270,9 @@ class CalculatorEmptyResults {
     ),
     'roi': CalcResult(
       [
-        CalcValue('Return on Investment', 0, type: CalcValueType.percent),
-        CalcValue('Net Gain/Loss', 0),
+        CalcValue('ROI %', 0, type: CalcValueType.percent),
+        CalcValue('Net Gain / Loss', 0),
+        CalcValue('Amount Invested', 0),
         CalcValue('Final Value', 0),
       ],
     ),
@@ -277,34 +292,44 @@ class CalculatorEmptyResults {
     ),
     'nps': CalcResult(
       [
-        CalcValue('Projected NPS Corpus', 0),
-        CalcValue('Lumpsum Amount', 0),
-        CalcValue('Annuity Purchase Amount', 0),
-        CalcValue('Illustrative Monthly Pension', 0),
+        CalcValue('Estimated NPS Corpus', 0),
+        CalcValue('Lumpsum Withdrawal', 0),
+        CalcValue('Annuity Corpus', 0),
+        CalcValue('Total Invested', 0),
       ],
     ),
     'rd': CalcResult(
       [
-        CalcValue('Estimated Maturity', 0),
-        CalcValue('Contributions', 0),
+        CalcValue('Maturity Amount', 0),
+        CalcValue('Total Deposited', 0),
         CalcValue('Interest Earned', 0),
       ],
     ),
     'home_affordability': CalcResult(
       [
-        CalcValue('Estimated Affordable Home Price', 0),
-        CalcValue('Loan Capacity', 0),
-        CalcValue('Affordable New EMI', 0),
-        CalcValue('Down Payment', 0),
+        CalcValue('Affordable Home Price', 0),
+        CalcValue('Max Home Loan', 0),
+        CalcValue('Max Monthly EMI (45%)', 0),
+        CalcValue('Loan Tenure', 0, type: CalcValueType.months),
       ],
     ),
     'retirement': CalcResult(
       [
+        CalcValue(
+          'Years Until Retirement',
+          0,
+          type: CalcValueType.integer,
+        ),
+        CalcValue('Estimated Retirement Corpus', 0),
         CalcValue('Required Retirement Corpus', 0),
-        CalcValue('Projected Corpus', 0),
-        CalcValue('Expected Shortfall', 0),
-        CalcValue('Monthly Expense At Retirement', 0),
-        CalcValue('Years to Retirement', 0, type: CalcValueType.integer),
+        CalcValue('Total Invested Amount', 0),
+        CalcValue('Estimated Investment Returns', 0),
+        CalcValue(
+          'Inflation-Adjusted Monthly Retirement Expenses',
+          0,
+        ),
+        CalcValue('Retirement Funding Surplus or Shortfall', 0),
+        CalcValue('Required Monthly Investment', 0),
       ],
     ),
     'net_worth': CalcResult(
@@ -316,34 +341,37 @@ class CalculatorEmptyResults {
     ),
     'monthly_budget': CalcResult(
       [
-        CalcValue('Planned Savings', 0),
-        CalcValue('Needs Budget', 0),
-        CalcValue('Wants Budget', 0),
-        CalcValue('Current Unspent Income', 0),
-        CalcValue('Unallocated Percentage', 0, type: CalcValueType.percent),
+        CalcValue('Unallocated / Balance', 0),
+        CalcValue('Total Allocated', 0),
+        CalcValue('Savings Rate', 0, type: CalcValueType.percent),
       ],
     ),
     'financial_simulator': CalcResult(
       [
-        CalcValue('30-Day Balance With EMI', 0),
-        CalcValue('30-Day Balance If Cash Purchase', 0),
-        CalcValue('Loan EMI', 0),
+        CalcValue('Available Balance Before Purchase', 0),
+        CalcValue('Immediate Purchase Payment', 0),
+        CalcValue('Monthly EMI', 0),
         CalcValue('Total Loan Interest', 0),
+        CalcValue('Total Purchase Cost', 0),
+        CalcValue('Projected Balance After 30 Days', 0),
+        CalcValue('Savings Impact', 0),
+        CalcValue('Emergency Reserve Impact', 0),
+        CalcValue('Remaining Available Cash', 0),
       ],
     ),
     'price_comparison': CalcResult(
       [
-        CalcValue('Package A Unit Price', 0),
-        CalcValue('Package B Unit Price', 0),
-        CalcValue('Better Value (1=A, 2=B)', 0, type: CalcValueType.integer),
-        CalcValue('Savings Per Unit', 0),
+        CalcValue('Better Value', 0, displayText: 'Not calculated'),
+        CalcValue('Option A Unit Price', 0),
+        CalcValue('Option B Unit Price', 0),
       ],
     ),
     'electricity_cost': CalcResult(
       [
         CalcValue('Monthly Electricity Cost', 0),
-        CalcValue('Daily Electricity Cost', 0),
-        CalcValue('Monthly Units (kWh)', 0, type: CalcValueType.decimal),
+        CalcValue('Daily Units (kWh)', 0, type: CalcValueType.decimal),
+        CalcValue('Daily Cost', 0),
+        CalcValue('Annual Cost', 0),
       ],
     ),
     'fuel_cost': CalcResult(
@@ -362,22 +390,23 @@ class CalculatorEmptyResults {
     'discount': CalcResult(
       [
         CalcValue('Final Price', 0),
-        CalcValue('Total Savings', 0),
+        CalcValue('You Save', 0),
+        CalcValue('Original Price', 0),
       ],
     ),
     'gold_purchase': CalcResult(
       [
-        CalcValue('Estimated Final Price', 0),
-        CalcValue('Gold Base Value', 0),
-        CalcValue('Wastage Charge', 0),
-        CalcValue('Making Charge', 0),
-        CalcValue('GST', 0),
+        CalcValue('Gold Value', 0),
+        CalcValue('Making Charges', 0),
+        CalcValue('Wastage Amount', 0),
+        CalcValue('Tax Amount', 0),
+        CalcValue('Final Purchase Price', 0),
       ],
     ),
     'currency_converter': CalcResult(
       [
-        CalcValue('Converted Amount (Target Currency)', 0, type: CalcValueType.decimal),
-        CalcValue('Exchange Rate Used', 0, type: CalcValueType.decimal),
+        CalcValue('Converted (INR)', 0, displayText: '₹0'),
+        CalcValue('Manual Exchange Rate (1 USD)', 0, displayText: '0 INR'),
       ],
     ),
   };

@@ -3,28 +3,57 @@ import '../../core/calculators_definition.dart';
 import '../../../models/calculators.dart';
 
 CalcResult calculateGst(Map<String, double> v) {
-final base=v['mode']==1?v['amount']!/(1+v['gst']!/100):v['amount']!;
-  final tax=base*v['gst']!/100;
-  final inter=v['supply']==1;
-  return CalcResult([
-    CalcValue('Total Including GST',base+tax),CalcValue('Base Amount',base),
-    CalcValue('Total GST',tax),CalcValue('CGST',inter?0:tax/2),
-    CalcValue('SGST',inter?0:tax/2),CalcValue('IGST',inter?tax:0),
-  ],explanation:'User-supplied GST rate and intra/inter-state treatment. Verify product classification and legal eligibility.');
+  final amount = v['amount']!;
+  final slab = v['gst'] ?? 18;
+  final isInclusive = (v['mode'] ?? 0) >= 0.5;
+  final base = isInclusive ? amount / (1 + slab / 100) : amount;
+  final tax = base * slab / 100;
+  final total = base + tax;
+  final slabStr = slab % 1 == 0 ? slab.toStringAsFixed(0) : slab.toStringAsFixed(2);
+  final modeLabel = isInclusive ? 'GST Inclusive' : 'GST Exclusive';
+
+  return CalcResult(
+    [
+      CalcValue('Total Amount (Incl. GST)', total),
+      CalcValue('Base Amount (Excl. GST)', base),
+      CalcValue('Total GST', tax),
+      CalcValue('CGST / SGST (Each)', tax / 2),
+    ],
+    explanation: 'Mode: $modeLabel at $slabStr% GST.',
+  );
 }
 
 final gstDefinition = CalculatorDefinition(
   id: 'gst',
   title: 'GST Calculator',
-  description: 'Calculate GST-inclusive and GST-exclusive amounts with CGST/SGST split.',
+  description:
+      'Calculate GST-inclusive and GST-exclusive amounts with CGST/SGST split.',
   category: CalculatorCategory.taxSalary,
   icon: LucideIcons.receipt,
   fields: [
-    amount('amount', 'Entered Amount', min: 0.01),
-    rate('gst', 'GST Rate (%)', max: 40, initial: '18'),
-    select('mode', 'Price Includes GST?', const [CalcOption(0, 'No, add GST'), CalcOption(1, 'Yes, extract GST')]),
-    select('supply', 'Tax Type', const [CalcOption(0, 'Intra-State (CGST + SGST)'), CalcOption(1, 'Inter-State (IGST)')]),
+    amount('amount', 'Amount', min: 0.01),
+    select(
+      'gst',
+      'GST Slab (%)',
+      const [
+        CalcOption(0, '0%'),
+        CalcOption(5, '5%'),
+        CalcOption(12, '12%'),
+        CalcOption(18, '18%'),
+        CalcOption(28, '28%'),
+      ],
+      initial: '18',
+    ),
+    select(
+      'mode',
+      'Calculation Mode',
+      const [
+        CalcOption(0, 'Add GST (Exclusive)'),
+        CalcOption(1, 'Remove GST (Inclusive)'),
+      ],
+      initial: '0',
+    ),
   ],
   calculate: calculateGst,
-  assumptions: 'Estimated result; actual terms and rounding may differ.',
+  assumptions: 'Mode: GST Exclusive at 18% GST.',
 );

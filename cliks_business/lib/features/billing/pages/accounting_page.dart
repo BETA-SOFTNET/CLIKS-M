@@ -1961,7 +1961,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             physics: const NeverScrollableScrollPhysics(),
             crossAxisSpacing: 10,
             mainAxisSpacing: 10,
-            childAspectRatio: screenWidth >= 1000 ? 1.55 : 2.1,
+            childAspectRatio: screenWidth >= 1000
+                ? 1.55
+                : (screenWidth >= 600 ? 1.85 : 1.45),
             children: stats
                 .map(
                   (s) => Container(
@@ -1982,6 +1984,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                             color: Color(0xFF64748B),
                           ),
                           maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 6),
                         FittedBox(
@@ -2345,11 +2348,209 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     );
   }
 
+  ({
+    double totalInterest,
+    double interestSavings,
+    int monthsToPayoff,
+    int monthsSaved,
+    List<Map<String, dynamic>> orderedLoans,
+    String? debtFreeLabel,
+  }) _computeDebtPayoff(double extraMonthly) {
+    if (_loans.isEmpty) {
+      return (
+        totalInterest: 0.0,
+        interestSavings: 0.0,
+        monthsToPayoff: 0,
+        monthsSaved: 0,
+        orderedLoans: const [],
+        debtFreeLabel: null,
+      );
+    }
+
+    final ordered = List<Map<String, dynamic>>.from(_loans);
+    ordered.sort((a, b) {
+      if (_useSnowball) {
+        return _numVal(a['principal']).compareTo(_numVal(b['principal']));
+      }
+      return _numVal(b['rate']).compareTo(_numVal(a['rate']));
+    });
+
+    ({double interest, int months}) simulate(double extra) {
+      final balances = ordered.map((l) => _numVal(l['principal'])).toList();
+      final rates = ordered.map((l) => _numVal(l['rate']) / 1200.0).toList();
+      final emis = ordered.map((l) {
+        final e = _numVal(l['emi']);
+        if (e > 0) return e;
+        return math.max(1000.0, _numVal(l['principal']) * 0.03);
+      }).toList();
+
+      var totalInt = 0.0;
+      var months = 0;
+      while (months < 600 && balances.any((b) => b > 0.01)) {
+        months++;
+        var extraLeft = extra;
+        for (var i = 0; i < balances.length; i++) {
+          if (balances[i] <= 0.01) continue;
+          final interest = balances[i] * rates[i];
+          totalInt += interest;
+          var payment = emis[i];
+          if (extraLeft > 0) {
+            payment += extraLeft;
+            extraLeft = 0;
+          }
+          final owed = balances[i] + interest;
+          if (payment >= owed) {
+            extraLeft += payment - owed;
+            balances[i] = 0;
+          } else {
+            balances[i] = owed - payment;
+          }
+        }
+      }
+      return (interest: totalInt, months: months);
+    }
+
+    final base = simulate(0.0);
+    final withExtra = simulate(extraMonthly > 0 ? extraMonthly : 0.0);
+    final now = DateTime.now();
+    final targetDate = DateTime(now.year, now.month + withExtra.months, 1);
+    const monthNames = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final label = '${monthNames[targetDate.month - 1]} ${targetDate.year}';
+
+    return (
+      totalInterest: withExtra.interest,
+      interestSavings: math.max(0.0, base.interest - withExtra.interest),
+      monthsToPayoff: withExtra.months,
+      monthsSaved: math.max(0, base.months - withExtra.months),
+      orderedLoans: ordered,
+      debtFreeLabel: label,
+    );
+  }
+
   Widget _buildLoanMapCard(double screenWidth) {
+    final isMobile = screenWidth < 680;
     final extraMonthly =
         double.tryParse(_extraRepaymentController.text.trim()) ?? 0.0;
+    final payoff = _computeDebtPayoff(extraMonthly);
+    final debtFreeLabel = payoff.debtFreeLabel ?? 'Not calculated';
+
+    final upcomingReminders = _loans
+        .where((l) => l['enableReminders'] == true && l['nextDueDate'] is DateTime)
+        .toList()
+      ..sort(
+        (a, b) => (a['nextDueDate'] as DateTime).compareTo(
+          b['nextDueDate'] as DateTime,
+        ),
+      );
+
+    Widget kpiCard(
+      String title,
+      String value,
+      String subtitle,
+      IconData icon,
+    ) {
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF475569),
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFECFDF5),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(icon, size: 15, color: const Color(0xFF14532D)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF0F172A),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget plannerMetricTile(String label, String value) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF0FDF4),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF475569),
+                letterSpacing: 0.3,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF0F172A),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 16 : 22),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -2358,13 +2559,55 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          // Header
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 12,
             children: [
-              const Expanded(
-                child: Text(
-                  'Loan Map',
-                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      LucideIcons.landmark,
+                      size: 19,
+                      color: Color(0xFF14532D),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Loan Map',
+                          style: TextStyle(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Manage multiple loans, track outstanding balances and plan faster debt repayment.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               ElevatedButton.icon(
                 onPressed: _showAddLoanDialog,
@@ -2373,16 +2616,504 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF14532D),
                   foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            _loans.isEmpty
-                ? 'No loans added yet. Click + Add Loan to start tracking.'
-                : '${_loans.length} active loans • Total Debt: ₹${_formatCommaDouble(_totalOutstandingDebt)} • Extra/mo: ₹${_formatCommaDouble(extraMonthly)}',
-            style: const TextStyle(color: Color(0xFF64748B)),
+          const SizedBox(height: 18),
+
+          // 4 KPI Cards
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cols = constraints.maxWidth >= 820
+                  ? 4
+                  : constraints.maxWidth >= 460
+                  ? 2
+                  : 1;
+              const gap = 12.0;
+              final cardW = (constraints.maxWidth - (cols - 1) * gap) / cols;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  SizedBox(
+                    width: cardW,
+                    child: kpiCard(
+                      'TOTAL OUTSTANDING DEBT',
+                      '₹${_formatCommaDouble(_totalOutstandingDebt)}',
+                      'Current principal and settled charges',
+                      LucideIcons.shieldCheck,
+                    ),
+                  ),
+                  SizedBox(
+                    width: cardW,
+                    child: kpiCard(
+                      'TOTAL MONTHLY EMI',
+                      '₹${_formatCommaDouble(_totalMonthlyEmi)}',
+                      'Active loan minimum payments',
+                      LucideIcons.calendar,
+                    ),
+                  ),
+                  SizedBox(
+                    width: cardW,
+                    child: kpiCard(
+                      'ACTIVE LOANS',
+                      '${_loans.length}',
+                      'Loans not fully settled',
+                      LucideIcons.landmark,
+                    ),
+                  ),
+                  SizedBox(
+                    width: cardW,
+                    child: kpiCard(
+                      'ESTIMATED DEBT-FREE DATE',
+                      debtFreeLabel,
+                      'Estimate based on current plan',
+                      LucideIcons.checkCircle2,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 18),
+
+          // Your Loans
+          const Text(
+            'Your Loans',
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (_loans.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0FDF4),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFDCFCE7)),
+              ),
+              child: const Center(
+                child: Text(
+                  'No loans added yet. Click + Add Loan to start tracking.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                ),
+              ),
+            )
+          else
+            Column(
+              children: [
+                for (var i = 0; i < _loans.length; i++)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                (_loans[i]['name'] ?? 'Loan').toString(),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.5,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${_loans[i]['type'] ?? 'Loan'} • Rate: ${_numVal(_loans[i]['rate']).toStringAsFixed(1)}% • EMI: ₹${_formatCommaDouble(_numVal(_loans[i]['emi']))}',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          '₹${_formatCommaDouble(_numVal(_loans[i]['principal']))}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        IconButton(
+                          tooltip: 'Remove loan',
+                          onPressed: () => setState(() => _loans.removeAt(i)),
+                          icon: const Icon(
+                            LucideIcons.trash2,
+                            size: 16,
+                            color: Color(0xFFDC2626),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          const SizedBox(height: 16),
+
+          // Upcoming EMI Reminders
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(
+                      LucideIcons.calendar,
+                      size: 16,
+                      color: Color(0xFF14532D),
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Upcoming EMI Reminders',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (upcomingReminders.isEmpty)
+                  const Text(
+                    'No upcoming EMI dates are available.',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  )
+                else
+                  ...upcomingReminders.map((l) {
+                    final dt = l['nextDueDate'] as DateTime;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${l['name']} (${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year})',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: Color(0xFF334155),
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '₹${_formatCommaDouble(_numVal(l['emi']))}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF14532D),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Debt Payoff Planner
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 16,
+                  runSpacing: 12,
+                  children: [
+                    const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Debt Payoff Planner',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'Projected results are estimates using monthly reducing-balance interest.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(
+                      width: isMobile ? double.infinity : 220,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'ADDITIONAL MONTHLY REPAYMENT',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF475569),
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          TextField(
+                            controller: _extraRepaymentController,
+                            keyboardType: TextInputType.number,
+                            onChanged: (_) => setState(() {}),
+                            decoration: InputDecoration(
+                              hintText: '0',
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFFE2E8F0),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0FDF4),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Debt Snowball'),
+                        selected: _useSnowball,
+                        showCheckmark: false,
+                        selectedColor: const Color(0xFF14532D),
+                        backgroundColor: Colors.transparent,
+                        side: BorderSide.none,
+                        labelStyle: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: _useSnowball
+                              ? Colors.white
+                              : const Color(0xFF334155),
+                        ),
+                        onSelected: (_) => setState(() => _useSnowball = true),
+                      ),
+                      const SizedBox(width: 4),
+                      ChoiceChip(
+                        label: const Text('Debt Avalanche'),
+                        selected: !_useSnowball,
+                        showCheckmark: false,
+                        selectedColor: const Color(0xFF14532D),
+                        backgroundColor: Colors.transparent,
+                        side: BorderSide.none,
+                        labelStyle: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: !_useSnowball
+                              ? Colors.white
+                              : const Color(0xFF334155),
+                        ),
+                        onSelected: (_) => setState(() => _useSnowball = false),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final cols = constraints.maxWidth >= 760
+                        ? 4
+                        : constraints.maxWidth >= 420
+                        ? 2
+                        : 1;
+                    const gap = 10.0;
+                    final tileW =
+                        (constraints.maxWidth - (cols - 1) * gap) / cols;
+                    return Wrap(
+                      spacing: gap,
+                      runSpacing: gap,
+                      children: [
+                        SizedBox(
+                          width: tileW,
+                          child: plannerMetricTile(
+                            'ESTIMATED REMAINING INTEREST',
+                            '₹${_formatCommaDouble(payoff.totalInterest)}',
+                          ),
+                        ),
+                        SizedBox(
+                          width: tileW,
+                          child: plannerMetricTile(
+                            'ESTIMATED INTEREST SAVINGS',
+                            '₹${_formatCommaDouble(payoff.interestSavings)}',
+                          ),
+                        ),
+                        SizedBox(
+                          width: tileW,
+                          child: plannerMetricTile(
+                            'ESTIMATED DEBT-FREE DATE',
+                            debtFreeLabel,
+                          ),
+                        ),
+                        SizedBox(
+                          width: tileW,
+                          child: plannerMetricTile(
+                            'ESTIMATED MONTHS SAVED',
+                            '${payoff.monthsSaved} months',
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final orderCol = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Recommended order',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        if (payoff.orderedLoans.isEmpty)
+                          const Text(
+                            'No loans to prioritize.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF16A34A),
+                            ),
+                          )
+                        else
+                          for (var i = 0; i < payoff.orderedLoans.length; i++)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Text(
+                                '${i + 1}. ${payoff.orderedLoans[i]['name']} (₹${_formatCommaDouble(_numVal(payoff.orderedLoans[i]['principal']))})',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: Color(0xFF14532D),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                      ],
+                    );
+
+                    final allocCol = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Monthly payment allocation',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        if (payoff.orderedLoans.isEmpty)
+                          const Text(
+                            'No payments to allocate.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF16A34A),
+                            ),
+                          )
+                        else
+                          for (var i = 0; i < payoff.orderedLoans.length; i++)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Text(
+                                '${payoff.orderedLoans[i]['name']}: ₹${_formatCommaDouble(_numVal(payoff.orderedLoans[i]['emi']) + (i == 0 ? extraMonthly : 0))}/mo',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: Color(0xFF14532D),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                      ],
+                    );
+
+                    if (constraints.maxWidth < 520) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          orderCol,
+                          const SizedBox(height: 14),
+                          allocCol,
+                        ],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: orderCol),
+                        const SizedBox(width: 24),
+                        Expanded(child: allocCol),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ],
       ),

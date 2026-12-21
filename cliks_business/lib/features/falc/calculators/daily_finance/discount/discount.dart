@@ -3,11 +3,22 @@ import '../../core/calculators_definition.dart';
 import '../../../models/calculators.dart';
 
 CalcResult calculateDiscount(Map<String, double> v) {
-final amount=v['price']!*v['discount']!/100+v['flat']!;
-  if(amount>v['price']!) throw const CalculatorValidationException('Discounts cannot exceed the marked price.');
-  return CalcResult([
-    CalcValue('Final Price',v['price']!-amount),CalcValue('Total Savings',amount),
-  ]);
+  final price = v['price']!;
+  final pct = v['discount'] ?? 0;
+  final savings = price * pct / 100;
+  if (savings > price) {
+    throw const CalculatorValidationException(
+      'Discounts cannot exceed the original price.',
+    );
+  }
+  return CalcResult(
+    [
+      CalcValue('Final Price', price - savings),
+      CalcValue('You Save', savings),
+      CalcValue('Original Price', price),
+    ],
+    explanation: 'Applies ${pct.toStringAsFixed(pct % 1 == 0 ? 0 : 2)}% discount on original MRP.',
+  );
 }
 
 final discountDefinition = CalculatorDefinition(
@@ -17,10 +28,9 @@ final discountDefinition = CalculatorDefinition(
   category: CalculatorCategory.dailyFinance,
   icon: LucideIcons.percent,
   fields: [
-    amount('price', 'Marked Price', min: 0.01),
-    rate('discount', 'Discount (%)', initial: '10'),
-    amount('flat', 'Additional Flat Discount', initial: '0'),
+    amount('price', 'Original Price', min: 0.01),
+    rate('discount', 'Discount (%)', initial: '0'),
   ],
   calculate: calculateDiscount,
-  assumptions: 'Estimated result; actual terms and rounding may differ.',
+  assumptions: 'Applies 0% discount on original MRP.',
 );

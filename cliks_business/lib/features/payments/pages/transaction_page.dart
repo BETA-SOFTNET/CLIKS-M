@@ -537,7 +537,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
         LayoutBuilder(
           builder: (context, constraints) {
             const spacing = 16.0;
-            final columns = isMobile ? 2 : 4;
+            final columns = !isMobile
+                ? 4
+                : (constraints.maxWidth >= 290 ? 2 : 1);
             final width =
                 (constraints.maxWidth - spacing * (columns - 1)) / columns;
             return Wrap(

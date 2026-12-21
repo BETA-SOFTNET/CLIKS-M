@@ -1,16 +1,26 @@
+import 'dart:math' as math;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/calculators_definition.dart';
-import '../../core/math_utils.dart';
 import '../../../models/calculators.dart';
 
 CalcResult calculateRd(Map<String, double> v) {
-final months=v['months']!.toInt();
-  final contributed=v['monthly']!*months;
-  final future=futureValueMonthly(v['monthly']!,v['rate']!,months);
-  return CalcResult([
-    CalcValue('Estimated Maturity',future),CalcValue('Contributions',contributed),
-    CalcValue('Interest Earned',future-contributed),
-  ],explanation:'End-of-month deposits and monthly compounding assumption; banks may calculate RD interest differently.');
+  final monthly = v['monthly']!;
+  final annualRate = v['rate']!;
+  final months = v['months']!.toInt();
+  final contributed = monthly * months;
+  final qRate = annualRate / 400;
+  var future = 0.0;
+  for (var m = 1; m <= months; m++) {
+    future += monthly * math.pow(1 + qRate, 4 * (m / 12));
+  }
+  return CalcResult(
+    [
+      CalcValue('Maturity Amount', future),
+      CalcValue('Total Deposited', contributed),
+      CalcValue('Interest Earned', future - contributed),
+    ],
+    explanation: 'Indian bank RD standard quarterly compounding model.',
+  );
 }
 
 final rdDefinition = CalculatorDefinition(
@@ -21,8 +31,8 @@ final rdDefinition = CalculatorDefinition(
   icon: LucideIcons.piggyBank,
   fields: [
     amount('monthly', 'Monthly Deposit', min: 0.01),
-    rate('rate', 'Annual Rate (%)', initial: '7'),
-    count('months', 'Number of Months', max: 600),
+    rate('rate', 'Interest Rate (% p.a.)'),
+    count('months', 'Tenure (Months)', max: 600),
   ],
   calculate: calculateRd,
   assumptions: 'Estimated result; actual terms and rounding may differ.',

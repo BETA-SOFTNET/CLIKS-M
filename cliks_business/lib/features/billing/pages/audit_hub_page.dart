@@ -1,8 +1,13 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_colors.dart';
+import '../providers/fin_pro_provider.dart';
+import '../repositories/fin_pro_repository.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../widgets/request_document_dialog.dart';
 import '../widgets/assign_task_dialog.dart';
@@ -78,14 +83,14 @@ class _TaxAuditModule {
   });
 }
 
-class AuditHubPage extends StatefulWidget {
+class AuditHubPage extends ConsumerStatefulWidget {
   const AuditHubPage({super.key});
 
   @override
-  State<AuditHubPage> createState() => AuditHubPageState();
+  ConsumerState<AuditHubPage> createState() => AuditHubPageState();
 }
 
-class AuditHubPageState extends State<AuditHubPage>
+class AuditHubPageState extends ConsumerState<AuditHubPage>
     with SingleTickerProviderStateMixin {
   @visibleForTesting
   void setTestState({
@@ -125,6 +130,44 @@ class AuditHubPageState extends State<AuditHubPage>
 
   bool _aruntestRemoved = false;
   final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _customProcedureController =
+      TextEditingController();
+  Timer? _auditTimer;
+  int _auditElapsedSeconds = 0;
+  bool _isAuditRunning = false;
+  int _timesheetRecordsCount = 0;
+  bool _gstCredentialsRequested = false;
+  String? _finProActivatedPlan;
+  ComplianceScanResult? _lastComplianceScan;
+  String? _lastScannedClientName;
+  final List<Map<String, String>> _workpaperUploadedDocs = [];
+  Map<String, String>? _selectedWorkpaperClient;
+  final List<({String title, bool done})> _workpaperProcedures = [
+    (
+      title:
+          '1. Reconciliation of Form 26AS & AIS/TIS TDS matching with client ledgers',
+      done: false,
+    ),
+    (
+      title: '2. GST Input Tax Credit (ITC) matching and inward invoice sync',
+      done: false,
+    ),
+    (
+      title:
+          '3. Verification of Section 80C, 80D receipts & insurance tax exclusions',
+      done: false,
+    ),
+    (
+      title:
+          '4. Capital Gains Statement valuation matching (Mutual funds & equity logs)',
+      done: false,
+    ),
+    (
+      title:
+          '5. Presumptive Business verification under Sec 44AD turnover checks',
+      done: false,
+    ),
+  ];
 
   // ICAI Verification & Accreditation State
   bool _isIcaiVerified = false;
@@ -182,12 +225,68 @@ class AuditHubPageState extends State<AuditHubPage>
 
   @override
   void dispose() {
+    _auditTimer?.cancel();
     _emailController.dispose();
+    _customProcedureController.dispose();
     super.dispose();
+  }
+
+  void _toggleAuditSession() {
+    if (_isAuditRunning) {
+      _auditTimer?.cancel();
+      setState(() => _isAuditRunning = false);
+    } else {
+      _auditTimer?.cancel();
+      setState(() => _isAuditRunning = true);
+      _auditTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() => _auditElapsedSeconds++);
+      });
+    }
+  }
+
+  void _stopAndSaveAuditSession() {
+    final savedDuration = _formatAuditDuration(_auditElapsedSeconds);
+    _auditTimer?.cancel();
+    setState(() {
+      _isAuditRunning = false;
+      _auditElapsedSeconds = 0;
+      _timesheetRecordsCount++;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Audit session saved ($savedDuration).'),
+        backgroundColor: const Color(0xFF15803D),
+      ),
+    );
+  }
+
+  String _formatAuditDuration(int totalSeconds) {
+    final h = (totalSeconds ~/ 3600).toString().padLeft(2, '0');
+    final m = ((totalSeconds % 3600) ~/ 60).toString().padLeft(2, '0');
+    final s = (totalSeconds % 60).toString().padLeft(2, '0');
+    return '$h:$m:$s';
   }
 
   @override
   Widget build(BuildContext context) {
+    final finProState = ref.watch(finProProvider);
+    final verification = finProState.bundle.verification;
+    if (verification.isVerified && !_isIcaiVerified) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() {
+          _isIcaiVerified = true;
+          if (verification.fullName.isNotEmpty) {
+            _caFullName = verification.fullName;
+          }
+          if (verification.membershipNo.isNotEmpty) {
+            _icaiMembershipNo = verification.membershipNo;
+          }
+        });
+      });
+    }
+
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 950;
     final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
@@ -1133,7 +1232,7 @@ class AuditHubPageState extends State<AuditHubPage>
         initialRegNo: _icaiMembershipNo,
         initialDesignation: _memberDesignation,
         initialChapter: _icaiChapter,
-        onVerified: (name, firm, regNo, designation, chapter) {
+        onVerified: (name, firm, regNo, designation, chapter) async {
           setState(() {
             _isIcaiVerified = true;
             _caFullName = name;
@@ -1142,6 +1241,24 @@ class AuditHubPageState extends State<AuditHubPage>
             _memberDesignation = designation;
             _icaiChapter = chapter;
           });
+          try {
+            await ref.read(finProProvider.notifier).submitIcaiVerification(
+              membershipNo: regNo,
+              fullName: name,
+              firmName: firm,
+              copNumber: regNo,
+            );
+          } catch (e) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'ICAI verification sync failed: ${e.toString()}',
+                  ),
+                ),
+              );
+            }
+          }
         },
       ),
     );
@@ -8069,6 +8186,20 @@ class AuditHubPageState extends State<AuditHubPage>
   }
 
   Widget _buildAdvisoryHomeTab(bool isMobile) {
+    final finProState = ref.watch(finProProvider);
+    final apiClients = finProState.bundle.clients;
+    final extraLocalClients = _taxpayerClients.where((c) {
+      final email = c['email']?.toString().trim().toLowerCase() ?? '';
+      return email.isEmpty ||
+          !apiClients.any((fc) => fc.email.trim().toLowerCase() == email);
+    }).length;
+    final totalClientsCount = apiClients.length + extraLocalClients;
+    final awaitingUploadsCount =
+        finProState.bundle.requests.length + _outboundDocumentRequests.length;
+    final openTasksCount = _previewComplianceTasks
+        .where((t) => t['status'] != 'Completed')
+        .length;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -8080,14 +8211,14 @@ class AuditHubPageState extends State<AuditHubPage>
                 children: [
                   _buildPracticeStatCard(
                     'Total Practice Clients',
-                    '${_taxpayerClients.length}',
+                    '$totalClientsCount',
                     'Active Taxpayers Portal',
                     const Color(0xFF15803D),
                   ),
                   const SizedBox(width: 10),
                   _buildPracticeStatCard(
                     'Awaiting Client Uploads',
-                    '${_outboundDocumentRequests.length}',
+                    '$awaitingUploadsCount',
                     'Outbound requests pending',
                     const Color(0xFFD97706),
                   ),
@@ -8098,14 +8229,14 @@ class AuditHubPageState extends State<AuditHubPage>
                 children: [
                   _buildPracticeStatCard(
                     'Open Compliance Tasks',
-                    '${_previewComplianceTasks.length}',
+                    '$openTasksCount',
                     'Filing checklist items',
                     const Color(0xFFDC2626),
                   ),
                   const SizedBox(width: 10),
                   _buildPracticeStatCard(
                     'Timesheet Records',
-                    '0',
+                    '$_timesheetRecordsCount',
                     'Logged consulting blocks',
                     const Color(0xFF2563EB),
                   ),
@@ -8118,28 +8249,28 @@ class AuditHubPageState extends State<AuditHubPage>
             children: [
               _buildPracticeStatCard(
                 'Total Practice Clients',
-                '${_taxpayerClients.length}',
+                '$totalClientsCount',
                 'Active Taxpayers Portal',
                 const Color(0xFF15803D),
               ),
               const SizedBox(width: 12),
               _buildPracticeStatCard(
                 'Awaiting Client Uploads',
-                '${_outboundDocumentRequests.length}',
+                '$awaitingUploadsCount',
                 'Outbound requests pending',
                 const Color(0xFFD97706),
               ),
               const SizedBox(width: 12),
               _buildPracticeStatCard(
                 'Open Compliance Tasks',
-                '${_previewComplianceTasks.length}',
+                '$openTasksCount',
                 'Filing checklist items',
                 const Color(0xFFDC2626),
               ),
               const SizedBox(width: 12),
               _buildPracticeStatCard(
                 'Timesheet Records',
-                '0',
+                '$_timesheetRecordsCount',
                 'Logged consulting blocks',
                 const Color(0xFF2563EB),
               ),
@@ -8183,11 +8314,33 @@ class AuditHubPageState extends State<AuditHubPage>
   // CLIENTS TABLE VIEW (Matches Screenshot 1)
   // ═══════════════════════════════════════════════════════════════
   Widget _buildClientsTableView(bool isMobile) {
-    final filtered = _taxpayerClients.where((c) {
+    final finProState = ref.watch(finProProvider);
+    final apiClients = finProState.bundle.clients.map((c) {
+      return <String, dynamic>{
+        'id': c.id,
+        'name': c.name.isNotEmpty ? c.name : c.email,
+        'email': c.email,
+        'regime': 'Standard',
+        'estIncome': '—',
+        'pendingFilings': '0',
+        'status': 'Active',
+      };
+    }).toList();
+    final combinedClients = <Map<String, dynamic>>[
+      ...apiClients,
+      ..._taxpayerClients.where((c) {
+        final email = c['email']?.toString().trim().toLowerCase() ?? '';
+        return email.isEmpty ||
+            !apiClients.any(
+              (ac) => (ac['email']?.toString().trim().toLowerCase() ?? '') == email,
+            );
+      }),
+    ];
+    final filtered = combinedClients.where((c) {
       final q = _clientSearchQuery.toLowerCase();
       if (q.isEmpty) return true;
-      return (c['name'] as String).toLowerCase().contains(q) ||
-          (c['email'] as String).toLowerCase().contains(q);
+      return (c['name']?.toString() ?? '').toLowerCase().contains(q) ||
+          (c['email']?.toString() ?? '').toLowerCase().contains(q);
     }).toList();
 
     return Column(
@@ -8485,7 +8638,7 @@ class AuditHubPageState extends State<AuditHubPage>
                 if (filtered.isNotEmpty)
                   Column(
                     children: filtered.map((c) {
-                      final status = c['status'] as String;
+                      final status = c['status']?.toString() ?? 'Active';
                       final isVerified = status == 'Active';
                       final isPending = status == 'Pending Audit';
 
@@ -8521,7 +8674,7 @@ class AuditHubPageState extends State<AuditHubPage>
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      c['name'] as String,
+                                      c['name']?.toString() ?? '',
                                       style: const TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w700,
@@ -8536,7 +8689,7 @@ class AuditHubPageState extends State<AuditHubPage>
                             Expanded(
                               flex: 3,
                               child: Text(
-                                c['email'] as String,
+                                c['email']?.toString() ?? '',
                                 style: const TextStyle(
                                   fontSize: 12,
                                   color: Color(0xFF64748B),
@@ -8547,7 +8700,7 @@ class AuditHubPageState extends State<AuditHubPage>
                             Expanded(
                               flex: 2,
                               child: Text(
-                                c['regime'] as String,
+                                c['regime']?.toString() ?? '',
                                 style: const TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
@@ -8559,7 +8712,7 @@ class AuditHubPageState extends State<AuditHubPage>
                             Expanded(
                               flex: 3,
                               child: Text(
-                                c['estIncome'] as String,
+                                c['estIncome']?.toString() ?? '—',
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.bold,
@@ -8571,7 +8724,7 @@ class AuditHubPageState extends State<AuditHubPage>
                             Expanded(
                               flex: 2,
                               child: Text(
-                                c['pendingFilings'] as String,
+                                c['pendingFilings']?.toString() ?? '0',
                                 style: const TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
@@ -9348,6 +9501,32 @@ class AuditHubPageState extends State<AuditHubPage>
   }
 
   Widget _buildActivityStreamCard() {
+    final finProState = ref.watch(finProProvider);
+    final requests = finProState.bundle.requests;
+    final clients = finProState.bundle.clients;
+    final incoming = finProState.bundle.incomingInvitations;
+
+    final activityItems = <({Color color, String title, String timestamp})>[
+      for (final r in requests)
+        (
+          color: const Color(0xFFD97706),
+          title: 'Document request: ${r.documentName}',
+          timestamp: r.status,
+        ),
+      for (final inv in incoming)
+        (
+          color: const Color(0xFF0284C7),
+          title: 'Invitation from ${inv.email} (${inv.role})',
+          timestamp: inv.status,
+        ),
+      for (final c in clients)
+        (
+          color: const Color(0xFF15803D),
+          title: 'Client connected: ${c.name}',
+          timestamp: c.email,
+        ),
+    ];
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -9378,39 +9557,34 @@ class AuditHubPageState extends State<AuditHubPage>
           ),
           const SizedBox(height: 14),
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
-            child: const Column(
-              children: [
-                _PracticeActivityItem(
-                  color: Color(0xFFD97706),
-                  title: 'Request for hbjkn issued to Client',
-                  timestamp: 'Recently',
-                ),
-                SizedBox(height: 14),
-                _PracticeActivityItem(
-                  color: Color(0xFF15803D),
-                  title: 'Client successfully verified document: adhar card',
-                  timestamp: 'Recently',
-                ),
-                SizedBox(height: 14),
-                _PracticeActivityItem(
-                  color: Color(0xFF0284C7),
-                  title: 'Working on: "draft return" for undefined',
-                  timestamp: 'Awaiting',
-                ),
-                SizedBox(height: 14),
-                _PracticeActivityItem(
-                  color: Color(0xFF15803D),
-                  title: 'Task complete: "investment" for undefined',
-                  timestamp: 'Awaiting',
-                ),
-              ],
-            ),
+            child: activityItems.isEmpty
+                ? const Text(
+                    'No practice activities recorded yet. Add clients or create tasks to see live updates.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF64748B),
+                      fontStyle: FontStyle.italic,
+                    ),
+                  )
+                : Column(
+                    children: [
+                      for (var i = 0; i < activityItems.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 14),
+                        _PracticeActivityItem(
+                          color: activityItems[i].color,
+                          title: activityItems[i].title,
+                          timestamp: activityItems[i].timestamp,
+                        ),
+                      ],
+                    ],
+                  ),
           ),
         ],
       ),
@@ -9624,9 +9798,246 @@ class AuditHubPageState extends State<AuditHubPage>
               builder: (_) => const AssignTaskDialog(),
             ),
           ),
+          if (_lastComplianceScan != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Last Scan${_lastScannedClientName != null ? ' — $_lastScannedClientName' : ''}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Score: ${_lastComplianceScan!.score}% • Issues: ${_lastComplianceScan!.issues.length}',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  Future<void> _activateFinProPlan() async {
+    String selectedPlan = 'Fin-Pro Solo';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Activate FIN-PRO'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Select a FIN-PRO subscription plan to activate:',
+                style: TextStyle(fontSize: 13, color: Color(0xFF475569)),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: selectedPlan,
+                items: const [
+                  DropdownMenuItem(
+                    value: 'Fin-Pro Solo',
+                    child: Text('Fin-Pro Solo'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Fin-Pro Practice',
+                    child: Text('Fin-Pro Practice'),
+                  ),
+                ],
+                onChanged: (v) {
+                  if (v != null) setDialogState(() => selectedPlan = v);
+                },
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF166534),
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Activate'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      final res = await ref
+          .read(finProProvider.notifier)
+          .activateFinPro(plan: selectedPlan);
+      if (!mounted) return;
+      final activePlan = res['plan']?.toString().trim();
+      setState(() {
+        _finProActivatedPlan =
+            (activePlan != null && activePlan.isNotEmpty)
+                ? activePlan
+                : selectedPlan;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('FIN-PRO activated: $_finProActivatedPlan'),
+          backgroundColor: const Color(0xFF15803D),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Activation failed: $e')),
+      );
+    }
+  }
+
+  Future<void> _showComplianceScanDialog() async {
+    final clients = ref.read(finProProvider).bundle.clients;
+    if (clients.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No connected clients found to run compliance scan.'),
+        ),
+      );
+      return;
+    }
+    String selectedClientId = clients.first.id;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Run Compliance Scan'),
+          content: SizedBox(
+            width: 360,
+            child: DropdownButtonFormField<String>(
+              isExpanded: true,
+              value: selectedClientId,
+              items: clients
+                  .map(
+                    (c) => DropdownMenuItem<String>(
+                      value: c.id,
+                      child: Text(
+                        c.name.isNotEmpty ? '${c.name} (${c.email})' : c.email,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setDialogState(() => selectedClientId = v);
+              },
+              decoration: const InputDecoration(
+                labelText: 'Select Client',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF166534),
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Run Scan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true) return;
+    final selectedClient = clients.firstWhere(
+      (c) => c.id == selectedClientId,
+      orElse: () => clients.first,
+    );
+    final clientId = int.tryParse(selectedClient.id) ?? 1;
+    try {
+      final result = await ref
+          .read(finProProvider.notifier)
+          .runComplianceScan(clientId);
+      if (!mounted) return;
+      setState(() {
+        _lastComplianceScan = result;
+        _lastScannedClientName =
+            selectedClient.name.isNotEmpty
+                ? selectedClient.name
+                : selectedClient.email;
+      });
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Compliance Scan — ${_lastScannedClientName ?? ''}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Score: ${result.score}%',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF15803D),
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (result.issues.isEmpty)
+                const Text('No compliance issues detected.')
+              else
+                ...result.issues.map(
+                  (issue) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text('• $issue'),
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Compliance scan failed: $e')),
+      );
+    }
   }
 
   Widget _buildActionButton({
@@ -9695,7 +10106,32 @@ class AuditHubPageState extends State<AuditHubPage>
             ],
           ),
         const SizedBox(height: 16),
-        Container(
+        if (isMobile && _previewComplianceTasks.isNotEmpty)
+          Column(
+            children: [
+              for (var i = 0; i < _previewComplianceTasks.length; i++)
+                _buildMobileTaskCard(i, _previewComplianceTasks[i]),
+            ],
+          )
+        else if (isMobile)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: const Center(
+              child: Text(
+                'No compliance tasks yet. Tap + New Operations Task to add one.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+              ),
+            ),
+          )
+        else
+          Container(
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(14),
@@ -9774,8 +10210,11 @@ class AuditHubPageState extends State<AuditHubPage>
                       ],
                     ),
                   ),
-                  for (final task in _previewComplianceTasks)
-                    Container(
+                  for (var i = 0; i < _previewComplianceTasks.length; i++)
+                    Builder(
+                      builder: (context) {
+                        final task = _previewComplianceTasks[i];
+                        return Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 14,
@@ -9856,10 +10295,29 @@ class AuditHubPageState extends State<AuditHubPage>
                             flex: 2,
                             child: Align(
                               alignment: Alignment.centerLeft,
-                              child: _buildTaskStatusBadge(task['status']!),
+                              child: InkWell(
+                                onTap: () => _cycleTaskStatus(i),
+                                borderRadius: BorderRadius.circular(8),
+                                child: _buildTaskStatusBadge(task['status']!),
+                              ),
                             ),
                           ),
                         ],
+                      ),
+                    );
+                  },
+                ),
+                  if (_previewComplianceTasks.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(
+                        child: Text(
+                          'No compliance tasks yet. Click + New Operations Task to add one.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
                       ),
                     ),
                 ],
@@ -9871,11 +10329,111 @@ class AuditHubPageState extends State<AuditHubPage>
     );
   }
 
+  void _cycleTaskStatus(int index) {
+    setState(() {
+      final current = _previewComplianceTasks[index]['status'] ?? 'Pending';
+      final next = current == 'Pending'
+          ? 'In Progress'
+          : (current == 'In Progress' ? 'Completed' : 'Pending');
+      _previewComplianceTasks[index] = {
+        ..._previewComplianceTasks[index],
+        'status': next,
+      };
+    });
+  }
+
+  Widget _buildMobileTaskCard(int index, Map<String, String> task) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  task['description'] ?? '',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.darkText,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: () => _cycleTaskStatus(index),
+                borderRadius: BorderRadius.circular(8),
+                child: _buildTaskStatusBadge(task['status'] ?? 'Pending'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            task['client'] ?? '',
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.secondaryText,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    LucideIcons.calendar,
+                    size: 13,
+                    color: Color(0xFF8B5CF6),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    task['dueDate'] ?? '—',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.secondaryText,
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  task['priority'] ?? 'Medium',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF2563EB),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildNewOperationsTaskButton() {
     return ElevatedButton.icon(
       onPressed: () => showDialog(
         context: context,
-        builder: (_) => const AssignTaskDialog(),
+        builder: (_) => AssignTaskDialog(
+          onTaskAssigned: (task) {
+            setState(() => _previewComplianceTasks.insert(0, task));
+          },
+        ),
       ),
       icon: const Icon(LucideIcons.plus, size: 14),
       label: const Text(
@@ -9941,6 +10499,10 @@ class AuditHubPageState extends State<AuditHubPage>
   }
 
   Widget _buildTeamRequestsView(bool isMobile) {
+    final finProState = ref.watch(finProProvider);
+    final incoming = finProState.bundle.incomingInvitations;
+    final outgoing = finProState.bundle.outgoingInvitations;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -10069,56 +10631,273 @@ class AuditHubPageState extends State<AuditHubPage>
 
         const SizedBox(height: 18),
 
-        // Empty state card matching Image 2
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 90, horizontal: 24),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFF1F5F9)),
+        if (finProState.isLoading && incoming.isEmpty && outgoing.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 60),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (incoming.isEmpty && outgoing.isEmpty)
+          // Empty state card matching Image 2
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 90, horizontal: 24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFF1F5F9)),
+                  ),
+                  child: const Icon(
+                    LucideIcons.userCheck,
+                    size: 24,
+                    color: Color(0xFF94A3B8),
+                  ),
                 ),
-                child: const Icon(
-                  LucideIcons.userCheck,
-                  size: 24,
-                  color: Color(0xFF94A3B8),
+                const SizedBox(height: 16),
+                const Text(
+                  'No Pending Requests',
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0F172A),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'No Pending Requests',
-                style: TextStyle(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
+                const SizedBox(height: 6),
+                const Text(
+                  'All team invitations and member requests have been fully processed.',
+                  style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  textAlign: TextAlign.center,
                 ),
+              ],
+            ),
+          )
+        else ...[
+          if (incoming.isNotEmpty) ...[
+            const Text(
+              'Incoming Invitations',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF0F172A),
               ),
-              const SizedBox(height: 6),
-              const Text(
-                'All team invitations and member requests have been fully processed.',
-                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
-                textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 10),
+            ...incoming.map(
+              (inv) => _buildInvitationCard(inv, isIncoming: true, isMutating: finProState.isMutating),
+            ),
+            const SizedBox(height: 18),
+          ],
+          if (outgoing.isNotEmpty) ...[
+            const Text(
+              'Outgoing Invitations',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF0F172A),
               ),
-            ],
-          ),
-        ),
+            ),
+            const SizedBox(height: 10),
+            ...outgoing.map(
+              (inv) => _buildInvitationCard(inv, isIncoming: false, isMutating: finProState.isMutating),
+            ),
+          ],
+        ],
       ],
     );
   }
 
+  Widget _buildInvitationCard(
+    CaInvitation inv, {
+    required bool isIncoming,
+    required bool isMutating,
+  }) {
+    final normalizedStatus = inv.status.trim().toLowerCase();
+    final isPending = !const {
+      'accepted',
+      'active',
+      'approved',
+      'declined',
+      'rejected',
+      'revoked',
+    }.contains(normalizedStatus);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 16,
+            backgroundColor: const Color(0xFFEFF6FF),
+            child: Text(
+              (inv.email.isNotEmpty ? inv.email[0] : 'T').toUpperCase(),
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF2563EB),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  inv.email.isNotEmpty ? inv.email : 'Invitation #${inv.id}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      inv.role.isNotEmpty ? inv.role : 'auditor',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isPending
+                            ? const Color(0xFFFEF3C7)
+                            : const Color(0xFFF0FDF4),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        inv.status.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: isPending
+                              ? const Color(0xFFB45309)
+                              : const Color(0xFF16A34A),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (isIncoming && isPending) ...[
+            ElevatedButton(
+              onPressed: isMutating
+                  ? null
+                  : () async {
+                      try {
+                        await ref
+                            .read(finProProvider.notifier)
+                            .acceptInvitation(inv.id);
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Invitation accepted'),
+                            backgroundColor: Color(0xFF15803D),
+                          ),
+                        );
+                      } catch (e) {
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Accept failed: $e')),
+                        );
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF166534),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                minimumSize: Size.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: const Text(
+                'Accept',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          OutlinedButton(
+            onPressed: isMutating
+                ? null
+                : () async {
+                    try {
+                      await ref
+                          .read(finProProvider.notifier)
+                          .revokeInvitation(inv.id);
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            isIncoming ? 'Invitation declined' : 'Invitation revoked',
+                          ),
+                        ),
+                      );
+                    } catch (e) {
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Action failed: $e')),
+                      );
+                    }
+                  },
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: Color(0xFFFECACA)),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              minimumSize: Size.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: Text(
+              isIncoming ? 'Decline' : 'Revoke',
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFFEF4444),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTeamMembersTableView(bool isMobile) {
+    final finProState = ref.watch(finProProvider);
+    final teamInvitations = <CaInvitation>[
+      ...finProState.bundle.outgoingInvitations,
+      ...finProState.bundle.incomingInvitations,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -10158,6 +10937,7 @@ class AuditHubPageState extends State<AuditHubPage>
                         setState(() {
                           _showTeamRequests = true;
                         });
+                        ref.read(finProProvider.notifier).refresh();
                       },
                       icon: const Icon(
                         LucideIcons.userCheck,
@@ -10256,6 +11036,7 @@ class AuditHubPageState extends State<AuditHubPage>
                   setState(() {
                     _showTeamRequests = true;
                   });
+                  ref.read(finProProvider.notifier).refresh();
                 },
                 icon: const Icon(
                   LucideIcons.userCheck,
@@ -10354,7 +11135,7 @@ class AuditHubPageState extends State<AuditHubPage>
                           child: _buildColumnFilterHeader('STATUS'),
                         ),
                         const SizedBox(
-                          width: 90,
+                          width: 165,
                           child: Align(
                             alignment: Alignment.centerRight,
                             child: Text(
@@ -10372,156 +11153,264 @@ class AuditHubPageState extends State<AuditHubPage>
                     ),
                   ),
 
-                  // Member row (aruntest)
-                  if (!_aruntestRemoved)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 16,
-                      ),
-                      child: Row(
-                        children: [
-                          // Team Member
-                          Expanded(
-                            flex: 3,
-                            child: Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 14,
-                                  backgroundColor: const Color(0xFFDCFCE7),
-                                  child: const Text(
-                                    'A',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF15803D),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                const Expanded(
-                                  child: Text(
-                                    'aruntest',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF0F172A),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // Email Address
-                          const Expanded(
-                            flex: 4,
-                            child: Text(
-                              'aruntest@bnxmail.com',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontFamily: 'monospace',
-                                color: Color(0xFF334155),
-                              ),
-                            ),
-                          ),
-                          // Designation / Role
-                          Expanded(
-                            flex: 3,
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Text(
-                                  'CS Specialist',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF2563EB),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          // Status
-                          Expanded(
-                            flex: 2,
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF0FDF4),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Text(
-                                  'Active',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF16A34A),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          // Actions
-                          SizedBox(
-                            width: 90,
-                            child: Align(
-                              alignment: Alignment.centerRight,
-                              child: OutlinedButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _aruntestRemoved = true;
-                                  });
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Team member removed'),
-                                      duration: Duration(seconds: 2),
-                                    ),
-                                  );
-                                },
-                                style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(
-                                    color: Color(0xFFFECACA),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 6,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  minimumSize: Size.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
-                                child: const Text(
-                                  'Remove',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w500,
-                                    color: Color(0xFFEF4444),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                  if (finProState.isLoading && teamInvitations.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 32),
+                      child: Center(child: CircularProgressIndicator()),
                     )
+                  else if (teamInvitations.isNotEmpty)
+                    ...teamInvitations.map((inv) {
+                      final email = inv.email;
+                      final displayName = email.contains('@')
+                          ? email.split('@').first
+                          : (email.isNotEmpty ? email : 'Member #${inv.id}');
+                      final initial = displayName.isNotEmpty
+                          ? displayName[0].toUpperCase()
+                          : 'T';
+                      final normalizedStatus = inv.status.trim().toLowerCase();
+                      final isPending = !const {
+                        'accepted',
+                        'active',
+                        'approved',
+                        'declined',
+                        'rejected',
+                        'revoked',
+                      }.contains(normalizedStatus);
+                      final isIncoming = finProState.bundle.incomingInvitations
+                          .any((inc) => inc.id == inv.id);
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 16,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 14,
+                                    backgroundColor: const Color(0xFFDCFCE7),
+                                    child: Text(
+                                      initial,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF15803D),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      displayName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Expanded(
+                              flex: 4,
+                              child: Text(
+                                email,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontFamily: 'monospace',
+                                  color: Color(0xFF334155),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEFF6FF),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    inv.role.isNotEmpty ? inv.role : 'auditor',
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF2563EB),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isPending
+                                        ? const Color(0xFFFEF3C7)
+                                        : const Color(0xFFF0FDF4),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    inv.status.isNotEmpty
+                                        ? inv.status
+                                        : 'Active',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: isPending
+                                          ? const Color(0xFFB45309)
+                                          : const Color(0xFF16A34A),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 165,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  if (isIncoming && isPending) ...[
+                                    ElevatedButton(
+                                      onPressed: finProState.isMutating
+                                          ? null
+                                          : () async {
+                                              try {
+                                                await ref
+                                                    .read(finProProvider.notifier)
+                                                    .acceptInvitation(inv.id);
+                                                if (!mounted) return;
+                                                ScaffoldMessenger.of(
+                                                  context,
+                                                ).showSnackBar(
+                                                  const SnackBar(
+                                                    content: Text(
+                                                      'Invitation accepted',
+                                                    ),
+                                                    backgroundColor: Color(
+                                                      0xFF15803D,
+                                                    ),
+                                                  ),
+                                                );
+                                              } catch (e) {
+                                                if (!mounted) return;
+                                                ScaffoldMessenger.of(
+                                                  context,
+                                                ).showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      'Accept failed: $e',
+                                                    ),
+                                                  ),
+                                                );
+                                              }
+                                            },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFF166534),
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 6,
+                                        ),
+                                        minimumSize: Size.zero,
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'Accept',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
+                                  OutlinedButton(
+                                  onPressed: finProState.isMutating
+                                      ? null
+                                      : () async {
+                                          try {
+                                            await ref
+                                                .read(finProProvider.notifier)
+                                                .revokeInvitation(inv.id);
+                                            if (!mounted) return;
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'Team member removed',
+                                                ),
+                                                duration: Duration(seconds: 2),
+                                              ),
+                                            );
+                                          } catch (e) {
+                                            if (!mounted) return;
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  'Remove failed: $e',
+                                                ),
+                                              ),
+                                            );
+                                          }
+                                        },
+                                  style: OutlinedButton.styleFrom(
+                                    side: const BorderSide(
+                                      color: Color(0xFFFECACA),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 6,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: const Text(
+                                    'Remove',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: Color(0xFFEF4444),
+                                    ),
+                                  ),
+                                ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    })
                   else
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 32),
@@ -11020,11 +11909,15 @@ class AuditHubPageState extends State<AuditHubPage>
             child: Column(
               children: [
                 Text(
-                  '00:00:00',
+                  _formatAuditDuration(_auditElapsedSeconds),
                   style: TextStyle(
                     fontSize: 36,
                     fontWeight: FontWeight.w900,
-                    color: AppColors.stylishDarkGreen,
+                    color: _isAuditRunning
+                        ? const Color(0xFF15803D)
+                        : (_auditElapsedSeconds > 0
+                              ? const Color(0xFF1E293B)
+                              : AppColors.stylishDarkGreen),
                     letterSpacing: 2,
                   ),
                 ),
@@ -11035,18 +11928,26 @@ class AuditHubPageState extends State<AuditHubPage>
                     Container(
                       width: 6,
                       height: 6,
-                      decoration: const BoxDecoration(
-                        color: Colors.grey,
+                      decoration: BoxDecoration(
+                        color: _isAuditRunning
+                            ? const Color(0xFF16A34A)
+                            : Colors.grey,
                         shape: BoxShape.circle,
                       ),
                     ),
                     const SizedBox(width: 6),
-                    const Text(
-                      'READY TO START',
+                    Text(
+                      _isAuditRunning
+                          ? 'LIVE AUDIT IN PROGRESS'
+                          : (_auditElapsedSeconds > 0
+                                ? 'AUDIT PAUSED'
+                                : 'READY TO START'),
                       style: TextStyle(
                         fontSize: 9.5,
                         fontWeight: FontWeight.bold,
-                        color: Colors.grey,
+                        color: _isAuditRunning
+                            ? const Color(0xFF16A34A)
+                            : Colors.grey,
                         letterSpacing: 0.8,
                       ),
                     ),
@@ -11058,25 +11959,68 @@ class AuditHubPageState extends State<AuditHubPage>
 
           const SizedBox(height: 16),
 
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: () {},
-              icon: const Icon(LucideIcons.play, size: 14),
-              label: const Text(
-                'Start Audit Session',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF166534),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: ElevatedButton.icon(
+                  onPressed: _toggleAuditSession,
+                  icon: Icon(
+                    _isAuditRunning ? LucideIcons.square : LucideIcons.play,
+                    size: 14,
+                  ),
+                  label: Text(
+                    _isAuditRunning
+                        ? 'Pause Audit'
+                        : (_auditElapsedSeconds > 0
+                              ? 'Resume Audit'
+                              : 'Start Audit Session'),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _isAuditRunning
+                        ? const Color(0xFFD97706)
+                        : (_auditElapsedSeconds > 0
+                              ? const Color(0xFF0284C7)
+                              : const Color(0xFF166534)),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    elevation: 0,
+                  ),
                 ),
-                elevation: 0,
               ),
-            ),
+              if (_isAuditRunning || _auditElapsedSeconds > 0) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: ElevatedButton(
+                    onPressed: _stopAndSaveAuditSession,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFEF4444),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: const Text(
+                      'Stop & Save',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
       ),
@@ -11084,6 +12028,10 @@ class AuditHubPageState extends State<AuditHubPage>
   }
 
   Widget _buildAdvisoryWorkpaperTab(bool isMobile) {
+    if (_selectedWorkpaperClient != null) {
+      return _buildWorkpaperDetailView(isMobile);
+    }
+
     final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
     final isCompact = !isMacOS && isMobile;
 
@@ -11147,103 +12095,133 @@ class AuditHubPageState extends State<AuditHubPage>
         ),
       ],
     );
-    final clientRow = Row(
-      children: [
-        const Expanded(
-          flex: 3,
-          child: Text(
-            'hellow',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: AppColors.darkText,
+    final finProState = ref.watch(finProProvider);
+    final workpaperClients = <Map<String, String>>[
+      for (final c in finProState.bundle.clients)
+        {
+          'name': c.name.isNotEmpty ? c.name : c.email,
+          'email': c.email,
+        },
+      for (final c in _taxpayerClients)
+        if (!finProState.bundle.clients.any(
+          (fc) =>
+              fc.email.trim().toLowerCase() ==
+              (c['email']?.toString().trim().toLowerCase() ?? ''),
+        ))
+          {
+            'name': c['name']?.toString() ?? 'Client',
+            'email': c['email']?.toString() ?? '',
+          },
+    ];
+
+    Widget buildClientRow(Map<String, String> client) {
+      final name = client['name'] ?? 'Client';
+      final email = client['email'] ?? '';
+      return Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: Text(
+              name,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: AppColors.darkText,
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-        ),
-        const Expanded(
-          flex: 3,
-          child: Text(
-            'hellow@sri.com',
-            style: TextStyle(fontSize: 11, color: AppColors.secondaryText),
+          Expanded(
+            flex: 3,
+            child: Text(
+              email,
+              style: const TextStyle(fontSize: 11, color: AppColors.secondaryText),
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-        ),
-        Expanded(
-          flex: 2,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFFDCFCE7),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Text(
-                'Active',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF15803D),
+          Expanded(
+            flex: 2,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDCFCE7),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              ),
-            ),
-          ),
-        ),
-        Expanded(
-          flex: 3,
-          child: Row(
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: const LinearProgressIndicator(
-                    value: 0,
-                    minHeight: 7,
-                    backgroundColor: Color(0xFFF1F5F9),
+                child: const Text(
+                  'Active',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
                     color: Color(0xFF15803D),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              const Text(
-                '0%',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.secondaryText,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
-        Expanded(
-          flex: 2,
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: ElevatedButton(
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Checklist preview opened')),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF15803D),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
+          Expanded(
+            flex: 3,
+            child: Row(
+              children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: const LinearProgressIndicator(
+                      value: 0,
+                      minHeight: 7,
+                      backgroundColor: Color(0xFFF1F5F9),
+                      color: Color(0xFF15803D),
+                    ),
+                  ),
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                const SizedBox(width: 8),
+                const Text(
+                  '0%',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.secondaryText,
+                  ),
                 ),
-              ),
-              child: const Text(
-                'Open Checklist →',
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+              ],
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: ElevatedButton(
+                onPressed: () {
+                  setState(() {
+                    _selectedWorkpaperClient = {
+                      'name': name,
+                      'email': email,
+                    };
+                  });
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF15803D),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: const Text(
+                  'Open Checklist →',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                ),
               ),
             ),
           ),
-        ),
-      ],
-    );
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -11279,18 +12257,1289 @@ class AuditHubPageState extends State<AuditHubPage>
               else
                 headerRow,
               const Divider(height: 24, color: Color(0xFFE2E8F0)),
-              if (isCompact)
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: SizedBox(width: 650, child: clientRow),
+              if (finProState.isLoading && workpaperClients.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (workpaperClients.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(
+                    child: Text(
+                      'No clients found',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF94A3B8),
+                      ),
+                    ),
+                  ),
                 )
               else
-                clientRow,
+                Column(
+                  children: [
+                    for (int i = 0; i < workpaperClients.length; i++) ...[
+                      if (i > 0)
+                        const Divider(height: 24, color: Color(0xFFE2E8F0)),
+                      if (isCompact)
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: SizedBox(
+                            width: 650,
+                            child: buildClientRow(workpaperClients[i]),
+                          ),
+                        )
+                      else
+                        buildClientRow(workpaperClients[i]),
+                    ],
+                  ],
+                ),
             ],
           ),
         ),
       ],
     );
+  }
+
+  Widget _buildWorkpaperDetailView(bool isMobile) {
+    final clientName = _selectedWorkpaperClient?['name'] ?? 'Client';
+    final total = _workpaperProcedures.length;
+    final doneCount = _workpaperProcedures.where((p) => p.done).length;
+    final progress = total > 0 ? doneCount / total : 0.0;
+    final pct = (progress * 100).round();
+    final allSelected = total > 0 && doneCount == total;
+
+    final checklistCard = Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Row(
+              children: [
+                Checkbox(
+                  value: allSelected,
+                  activeColor: const Color(0xFF15803D),
+                  onChanged: (v) {
+                    final next = v ?? false;
+                    setState(() {
+                      for (var i = 0; i < _workpaperProcedures.length; i++) {
+                        _workpaperProcedures[i] = (
+                          title: _workpaperProcedures[i].title,
+                          done: next,
+                        );
+                      }
+                    });
+                  },
+                ),
+                const Expanded(
+                  child: Text(
+                    'Select All Procedures',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                ),
+                Text(
+                  '$doneCount / $total Selected',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFF64748B),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (var i = 0; i < _workpaperProcedures.length; i++)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Row(
+                children: [
+                  Checkbox(
+                    value: _workpaperProcedures[i].done,
+                    activeColor: const Color(0xFF15803D),
+                    onChanged: (v) {
+                      setState(() {
+                        _workpaperProcedures[i] = (
+                          title: _workpaperProcedures[i].title,
+                          done: v ?? false,
+                        );
+                      });
+                    },
+                  ),
+                  Expanded(
+                    child: Text(
+                      _workpaperProcedures[i].title,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF0F172A),
+                        decoration: _workpaperProcedures[i].done
+                            ? TextDecoration.lineThrough
+                            : null,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Edit',
+                    icon: const Icon(
+                      LucideIcons.pencil,
+                      size: 14,
+                      color: Color(0xFF64748B),
+                    ),
+                    onPressed: () {
+                      final ctrl = TextEditingController(
+                        text: _workpaperProcedures[i].title,
+                      );
+                      showDialog(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Edit Procedure'),
+                          content: TextField(controller: ctrl),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text('Cancel'),
+                            ),
+                            ElevatedButton(
+                              onPressed: () {
+                                final t = ctrl.text.trim();
+                                if (t.isNotEmpty) {
+                                  setState(() {
+                                    _workpaperProcedures[i] = (
+                                      title: t,
+                                      done: _workpaperProcedures[i].done,
+                                    );
+                                  });
+                                }
+                                Navigator.pop(ctx);
+                              },
+                              child: const Text('Save'),
+                            ),
+                          ],
+                        ),
+                      ).then((_) => ctrl.dispose());
+                    },
+                  ),
+                  IconButton(
+                    tooltip: 'Delete',
+                    icon: const Icon(
+                      LucideIcons.trash2,
+                      size: 14,
+                      color: Color(0xFFEF4444),
+                    ),
+                    onPressed: () =>
+                        setState(() => _workpaperProcedures.removeAt(i)),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _customProcedureController,
+                  decoration: InputDecoration(
+                    hintText: 'Add dynamic custom checklist procedure...',
+                    hintStyle: const TextStyle(fontSize: 12.5),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              ElevatedButton.icon(
+                onPressed: () {
+                  final text = _customProcedureController.text.trim();
+                  if (text.isEmpty) return;
+                  setState(() {
+                    _workpaperProcedures.add((
+                      title: '${_workpaperProcedures.length + 1}. $text',
+                      done: false,
+                    ));
+                    _customProcedureController.clear();
+                  });
+                },
+                icon: const Icon(LucideIcons.plus, size: 14),
+                label: const Text('Add Item'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF15803D),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 13,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final progressCard = Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        children: [
+          const Text(
+            '📊 Audit Completion Progress',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: 96,
+            height: 96,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  width: 92,
+                  height: 92,
+                  child: CircularProgressIndicator(
+                    value: progress,
+                    strokeWidth: 8,
+                    backgroundColor: const Color(0xFFDCFCE7),
+                    color: const Color(0xFF15803D),
+                  ),
+                ),
+                Text(
+                  '$pct%',
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF15803D),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            '$doneCount of $total Procedures Complete',
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'All steps must be checked before generating reports.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 6,
+              backgroundColor: const Color(0xFFF1F5F9),
+              color: const Color(0xFF15803D),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final gstCard = Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  '🔑 GST Portal Credentials',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+              ),
+              if (_gstCredentialsRequested)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF3C7),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Text(
+                    '• Waiting for Business Owner',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFB45309),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _gstCredentialsRequested
+                ? 'Waiting for Business Owner...'
+                : 'GST Portal credentials have not been provided by the Business Owner.',
+            style: TextStyle(
+              fontSize: 12,
+              color: const Color(0xFF64748B),
+              fontStyle: _gstCredentialsRequested
+                  ? FontStyle.italic
+                  : FontStyle.normal,
+            ),
+          ),
+          if (!_gstCredentialsRequested) ...[
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  setState(() => _gstCredentialsRequested = true);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Requested GST Portal credentials from $clientName.',
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(LucideIcons.key, size: 15),
+                label: const Text('Request GST Portal Credentials'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF1E3A8A),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    final docsCard = Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 10,
+            children: [
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '📁 Client Uploaded Documents',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Verify the documents uploaded by the Business Owner for auditing.',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+              ElevatedButton.icon(
+                onPressed: _showDocumentUploadPhasesModal,
+                icon: const Icon(LucideIcons.folderOpen, size: 14),
+                label: const Text('2 Phases Open'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF15803D),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          ),
+          const SizedBox(height: 16),
+          if (_workpaperUploadedDocs.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: const Center(
+                child: Text(
+                  'No uploaded documents yet. Open "2 Phases Open" to browse Phase 1 & Phase 2 files.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                ),
+              ),
+            )
+          else
+            LayoutBuilder(
+              builder: (context, tableConstraints) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: math.max(tableConstraints.maxWidth, 880),
+                  child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Row(
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              'Document Name',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 1,
+                            child: Text(
+                              'File Type',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              'Uploaded By',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 1,
+                            child: Text(
+                              'Phase',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              'Upload Date & Time',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              'Task / Checklist Item',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              'Review Status',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 1,
+                            child: Text(
+                              'Version',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              'Actions',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    for (var i = 0; i < _workpaperUploadedDocs.length; i++)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                        decoration: const BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(color: Color(0xFFF1F5F9)),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                _workpaperUploadedDocs[i]['name'] ?? '',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 1,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEFF6FF),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    _workpaperUploadedDocs[i]['type'] ?? 'Image',
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      color: Color(0xFF2563EB),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                _workpaperUploadedDocs[i]['uploadedBy'] ?? '',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: Color(0xFF475569),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 1,
+                              child: Text(
+                                _workpaperUploadedDocs[i]['phase'] ?? '',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: Color(0xFF0F172A),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                _workpaperUploadedDocs[i]['uploadedAt'] ?? '',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                _workpaperUploadedDocs[i]['taskItem'] ??
+                                    'Assigned Task: ${_workpaperUploadedDocs[i]['phase'] ?? 'Phase 2'} Document Repository',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: Color(0xFF334155),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEFF6FF),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    _workpaperUploadedDocs[i]['status'] ??
+                                        'COMPLETED',
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF1D4ED8),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 1,
+                              child: Text(
+                                _workpaperUploadedDocs[i]['version'] ?? 'V1',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF15803D),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerRight,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                  _docActionIcon(
+                                    LucideIcons.eye,
+                                    const Color(0xFF15803D),
+                                    'Preview ${_workpaperUploadedDocs[i]['name']}',
+                                  ),
+                                  _docActionIcon(
+                                    LucideIcons.download,
+                                    const Color(0xFF334155),
+                                    'Downloading ${_workpaperUploadedDocs[i]['name']}',
+                                  ),
+                                  _docActionIcon(
+                                    LucideIcons.messageSquare,
+                                    const Color(0xFF0284C7),
+                                    'Comment added',
+                                  ),
+                                  _docActionIcon(
+                                    LucideIcons.refreshCw,
+                                    const Color(0xFFD97706),
+                                    'Re-upload requested',
+                                  ),
+                                  _docActionIcon(
+                                    LucideIcons.check,
+                                    const Color(0xFF16A34A),
+                                    'Approved',
+                                  ),
+                                  _docActionIcon(
+                                    LucideIcons.history,
+                                    const Color(0xFF7C3AED),
+                                      'Version ${_workpaperUploadedDocs[i]['version'] ?? 'V1'}',
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 10,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                OutlinedButton(
+                  onPressed: () =>
+                      setState(() => _selectedWorkpaperClient = null),
+                  child: const Text('← Back'),
+                ),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '📑 Workpaper: $clientName',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    const Text(
+                      'Statutory Audit & Verification Checklist',
+                      style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('No prior checklist history recorded.'),
+                      ),
+                    );
+                  },
+                  icon: const Icon(LucideIcons.history, size: 14),
+                  label: const Text('History'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _showTdsCalculatorModal,
+                  icon: const Icon(LucideIcons.calculator, size: 14),
+                  label: const Text('TDS Calculator'),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (isMobile)
+          Column(
+            children: [
+              checklistCard,
+              const SizedBox(height: 16),
+              progressCard,
+              const SizedBox(height: 16),
+              gstCard,
+            ],
+          )
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 7, child: checklistCard),
+              const SizedBox(width: 18),
+              Expanded(
+                flex: 5,
+                child: Column(
+                  children: [
+                    progressCard,
+                    const SizedBox(height: 16),
+                    gstCard,
+                  ],
+                ),
+              ),
+            ],
+          ),
+        const SizedBox(height: 18),
+        docsCard,
+      ],
+    );
+  }
+
+  void _showDocumentUploadPhasesModal() {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        '📁 Document Upload Phases',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(LucideIcons.x, size: 18),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _phaseBox(
+                        title: 'PHASE 1',
+                        color: const Color(0xFF2563EB),
+                        onBrowse: () => _pickPhaseDocument(ctx, 'Phase 1'),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: _phaseBox(
+                        title: 'PHASE 2',
+                        color: const Color(0xFF15803D),
+                        onBrowse: () => _pickPhaseDocument(ctx, 'Phase 2'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Close'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickPhaseDocument(BuildContext dialogCtx, String phase) async {
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'docx', 'xlsx'],
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.first;
+      final now = DateTime.now();
+      final ts =
+          '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}, ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+      final rawExt = (file.extension ?? '').toLowerCase();
+      final typeLabel =
+          (rawExt == 'png' || rawExt == 'jpg' || rawExt == 'jpeg')
+          ? 'Image'
+          : (rawExt == 'pdf' ? 'PDF' : rawExt.toUpperCase());
+      final clientName = _selectedWorkpaperClient?['name'] ?? 'Client';
+
+      final finProState = ref.read(finProProvider);
+      if (file.bytes != null &&
+          file.bytes!.isNotEmpty &&
+          finProState.bundle.requests.isNotEmpty) {
+        try {
+          await ref.read(finProRepositoryProvider).uploadRequestedDocument(
+                accountKey: finProState.accountKey,
+                requestId: finProState.bundle.requests.first.id,
+                fileName: file.name,
+                bytes: file.bytes!,
+              );
+        } catch (_) {}
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _workpaperUploadedDocs.insert(0, {
+          'name': file.name,
+          'type': typeLabel,
+          'uploadedBy': clientName,
+          'phase': phase,
+          'uploadedAt': ts,
+          'taskItem': 'Assigned Task: $phase Document Repository',
+          'status': 'COMPLETED',
+          'version': 'V1',
+        });
+      });
+      if (dialogCtx.mounted) Navigator.pop(dialogCtx);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Uploaded "${file.name}" to $phase.'),
+          backgroundColor: const Color(0xFF15803D),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not pick file: $e')),
+      );
+    }
+  }
+
+  Widget _docActionIcon(IconData icon, Color color, String message) {
+    return InkWell(
+      onTap: () {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      },
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Icon(icon, size: 14, color: color),
+      ),
+    );
+  }
+
+  Widget _phaseBox({
+    required String title,
+    required Color color,
+    required VoidCallback onBrowse,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFCBD5E1)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Drag documents here\nOR',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton(
+            onPressed: onBrowse,
+            child: const Text('Browse Files'),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Supports: PDF, JPG, PNG, DOCX, XLSX',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: onBrowse,
+            child: const Text('inner file view'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showTdsCalculatorModal() {
+    final amountCtrl = TextEditingController();
+    String fy = '2026-27';
+    String status = 'Resident';
+    String category = 'Individual/HUF';
+    String section = '194C - Payment to Contractors (Single)';
+    bool noPan = false;
+    double? calculatedTds;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Dialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            '🧮 TDS Calculator (Temporary Implementation)',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          icon: const Icon(LucideIcons.x, size: 18),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            value: fy,
+                            decoration: const InputDecoration(
+                              labelText: 'FINANCIAL YEAR',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                            items: const ['2025-26', '2026-27']
+                                .map(
+                                  (v) => DropdownMenuItem(
+                                    value: v,
+                                    child: Text(v),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) setModalState(() => fy = v);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            value: status,
+                            decoration: const InputDecoration(
+                              labelText: 'RESIDENTIAL STATUS',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                            items: const ['Resident', 'Non-Resident']
+                                .map(
+                                  (v) => DropdownMenuItem(
+                                    value: v,
+                                    child: Text(v),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) setModalState(() => status = v);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: section,
+                      decoration: const InputDecoration(
+                        labelText: 'SECTION / DESCRIPTION',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      items: const [
+                        '194C - Payment to Contractors (Single)',
+                        '194J - Professional / Technical Fees',
+                        '194I - Rent',
+                      ]
+                          .map(
+                            (v) => DropdownMenuItem(value: v, child: Text(v)),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setModalState(() => section = v);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    CheckboxListTile(
+                      value: noPan,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'PAN Not Available (Sec 206AA)',
+                        style: TextStyle(fontSize: 12.5),
+                      ),
+                      onChanged: (v) =>
+                          setModalState(() => noPan = v ?? false),
+                    ),
+                    TextField(
+                      controller: amountCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'AMOUNT PAID / CREDITED (₹)',
+                        hintText: 'e.g. 50000',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                    if (calculatedTds != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0FDF4),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFBBF7D0)),
+                        ),
+                        child: Text(
+                          'Estimated TDS: ₹${calculatedTds!.toStringAsFixed(2)} ($category)',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF15803D),
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Cancel'),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          onPressed: () {
+                            amountCtrl.clear();
+                            setModalState(() {
+                              noPan = false;
+                              calculatedTds = null;
+                            });
+                          },
+                          child: const Text('Reset'),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF1D4ED8),
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () {
+                            final amt =
+                                double.tryParse(amountCtrl.text.trim()) ?? 0.0;
+                            final rate = noPan
+                                ? 0.20
+                                : (section.startsWith('194J') ||
+                                          section.startsWith('194I')
+                                      ? 0.10
+                                      : 0.01);
+                            setModalState(() => calculatedTds = amt * rate);
+                          },
+                          child: const Text('Calculate'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ).then((_) => amountCtrl.dispose());
   }
 
   Widget _buildAdvisoryConsultTab(bool isMobile) {

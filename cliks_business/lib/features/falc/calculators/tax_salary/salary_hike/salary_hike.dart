@@ -3,11 +3,18 @@ import '../../core/calculators_definition.dart';
 import '../../../models/calculators.dart';
 
 CalcResult calculateSalaryHike(Map<String, double> v) {
-final increase=v['salary']!*v['hike']!/100;
-  return CalcResult([
-    CalcValue('New Annual Salary',v['salary']!+increase),CalcValue('Annual Increase',increase),
-    CalcValue('New Monthly Salary',(v['salary']!+increase)/12),
-  ]);
+  final monthly = v['salary']!;
+  final hike = v['hike'] ?? 0;
+  final increment = monthly * hike / 100;
+  final revisedMonthly = monthly + increment;
+  return CalcResult(
+    [
+      CalcValue('Revised Salary', revisedMonthly),
+      CalcValue('Increment Amount', increment),
+      CalcValue('Annual Revised CTC', revisedMonthly * 12),
+    ],
+    explanation: 'Direct percentage increment on current monthly/annual salary.',
+  );
 }
 
 final salaryHikeDefinition = CalculatorDefinition(
@@ -17,9 +24,9 @@ final salaryHikeDefinition = CalculatorDefinition(
   category: CalculatorCategory.taxSalary,
   icon: LucideIcons.trendingUp,
   fields: [
-    amount('salary', 'Current Annual Salary', min: 0.01),
-    rate('hike', 'Increment Percentage (%)', initial: '10'),
+    amount('salary', 'Current Monthly Salary', min: 0.01),
+    rate('hike', 'Hike Percentage (%)', initial: '0'),
   ],
   calculate: calculateSalaryHike,
-  assumptions: 'Estimated result; actual terms and rounding may differ.',
+  assumptions: 'Direct percentage increment on current monthly/annual salary.',
 );

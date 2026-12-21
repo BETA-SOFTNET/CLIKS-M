@@ -95,46 +95,55 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                         ),
                       ),
                     ),
-                  InkWell(
-                    onTap: () => ref.read(navigationProvider.notifier)
-                        .setModuleAndRoute(
-                          AppModule.books,
-                          AppRoute.dashboard,
-                        ),
-                    borderRadius: BorderRadius.circular(8),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: veryNarrow ? 25 : 29,
-                          height: veryNarrow ? 25 : 29,
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEAFAE3),
-                            borderRadius: BorderRadius.circular(7),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: InkWell(
+                      onTap: () => ref.read(navigationProvider.notifier)
+                          .setModuleAndRoute(
+                            AppModule.books,
+                            AppRoute.dashboard,
                           ),
-                          child: Image.asset(
-                            'assets/cliks_logo.png',
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const Icon(Icons.verified_outlined,
-                                    color: Color(0xFF166534), size: 21),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: veryNarrow ? 25 : 29,
+                            height: veryNarrow ? 25 : 29,
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEAFAE3),
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: Image.asset(
+                              'assets/cliks_logo.png',
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  const Icon(Icons.verified_outlined,
+                                      color: Color(0xFF166534), size: 21),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Cliks',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: veryNarrow ? 15 : 18,
-                            letterSpacing: -0.4,
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Cliks',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: veryNarrow ? 15 : 18,
+                                letterSpacing: -0.4,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                    ),
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 6),
                   // Notifications: the same sample menu as the desktop bar.
                   PopupMenuButton<String>(
                     tooltip: 'Notifications',

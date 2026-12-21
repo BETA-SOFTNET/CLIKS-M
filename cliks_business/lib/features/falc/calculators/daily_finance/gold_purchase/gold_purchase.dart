@@ -3,32 +3,46 @@ import '../../core/calculators_definition.dart';
 import '../../../models/calculators.dart';
 
 CalcResult calculateGoldPurchase(Map<String, double> v) {
-final gold=v['grams']!*v['gramRate']!;
-  final wastage=gold*v['wastage']!/100;
-  final making=gold*v['makingPct']!/100+v['makingFlat']!;
-  final taxable=gold+wastage+making;
-  final gst=taxable*v['gst']!/100;
-  return CalcResult([
-    CalcValue('Estimated Final Price',taxable+gst),CalcValue('Gold Base Value',gold),
-    CalcValue('Wastage Charge',wastage),CalcValue('Making Charge',making),
-    CalcValue('GST',gst),
-  ],explanation:'Check jeweller invoice, purity, stone charges and applicable GST treatment; this model applies one GST rate to all listed charges.');
+  final gold = v['grams']! * v['gramRate']!;
+  final isFixed = (v['makingType'] ?? 0) >= 0.5;
+  final makingInput = v['makingCharges'] ?? 0;
+  final making = isFixed ? makingInput : (gold * makingInput / 100);
+  final wastage = gold * (v['wastage'] ?? 0) / 100;
+  final taxable = gold + making + wastage;
+  final tax = taxable * (v['gst'] ?? 0) / 100;
+  final finalPrice = taxable + tax;
+  return CalcResult(
+    [
+      CalcValue('Gold Value', gold),
+      CalcValue('Making Charges', making),
+      CalcValue('Wastage Amount', wastage),
+      CalcValue('Tax Amount', tax),
+      CalcValue('Final Purchase Price', finalPrice),
+    ],
+    explanation:
+        'Making charges are calculated using the selected fixed or percentage method. Wastage is a percentage of gold value; GST is applied to gold value plus making and wastage charges.',
+  );
 }
 
 final goldPurchaseDefinition = CalculatorDefinition(
   id: 'gold_purchase',
   title: 'Gold Purchase Calculator',
-  description: 'Estimate gold value, making and wastage charges, GST and final price.',
+  description:
+      'Estimate gold value, making and wastage charges, GST and final price.',
   category: CalculatorCategory.dailyFinance,
   icon: LucideIcons.coins,
   fields: [
-    numeric('grams', 'Gold Weight (Grams)', min: 0.001, max: 100000),
-    amount('gramRate', 'Gold Rate per Gram', min: 0.01),
+    numeric('grams', 'Gold Weight (grams)', min: 0.001, max: 100000),
+    amount('gramRate', 'Gold Price per Gram', min: 0.01),
+    select('makingType', 'Making Charges Type', const [
+      CalcOption(0, 'Percentage of gold value'),
+      CalcOption(1, 'Fixed amount'),
+    ]),
+    amount('makingCharges', 'Making Charges', initial: '0'),
     rate('wastage', 'Wastage (%)', initial: '0'),
-    rate('makingPct', 'Making Charges (%)', initial: '0'),
-    amount('makingFlat', 'Flat Making Charges', initial: '0'),
-    rate('gst', 'GST Rate (%)', initial: '3'),
+    rate('gst', 'GST (%)', initial: '3'),
   ],
   calculate: calculateGoldPurchase,
-  assumptions: 'Estimated result; actual terms and rounding may differ.',
+  assumptions:
+      'Making charges are calculated using the selected fixed or percentage method. Wastage is a percentage of gold value; GST is applied to gold value plus making and wastage charges.',
 );

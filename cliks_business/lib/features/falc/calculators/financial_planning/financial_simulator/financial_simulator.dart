@@ -4,32 +4,81 @@ import '../../core/math_utils.dart';
 import '../../../models/calculators.dart';
 
 CalcResult calculateFinancialSimulator(Map<String, double> v) {
-if(v['down']!>=v['price']!) throw const CalculatorValidationException('Down payment must be less than the purchase price.');
-  final monthlyEmi=loanEmi(v['price']!-v['down']!,v['apr']!,v['months']!.toInt());
-  final cashOption=v['cash']!+v['inflow']!-v['expenses']!-v['price']!;
-  final emiOption=v['cash']!+v['inflow']!-v['expenses']!-v['down']!-monthlyEmi;
-  return CalcResult([
-    CalcValue('30-Day Balance With EMI',emiOption),CalcValue('30-Day Balance If Cash Purchase',cashOption),
-    CalcValue('Loan EMI',monthlyEmi),
-    CalcValue('Total Loan Interest',monthlyEmi*v['months']!-(v['price']!-v['down']!)),
-  ],explanation:'Only a 30-day cash position comparison; financing has long-term obligations and may carry extra fees.');
+  final price = v['price']!;
+  final isEmi = (v['paymentMethod'] ?? 0) >= 0.5;
+  final cash = v['cash'] ?? 0;
+  final inflow = v['inflow'] ?? 0;
+  final bills = v['bills'] ?? 0;
+  final existingEmis = v['existingEmis'] ?? 0;
+  final plannedSavings = v['plannedSavings'] ?? 0;
+  final reserve = v['reserve'] ?? 0;
+  final down = (v['down'] ?? 0).clamp(0.0, price);
+  final apr = v['apr'] ?? 12;
+  final months = (v['months'] ?? 12).toInt().clamp(1, 600);
+
+  final principal = nonNegative(price - down);
+  final emi = principal > 0 ? loanEmi(principal, apr, months) : 0.0;
+  final totalInterest = nonNegative((emi * months) - principal);
+  final emiTotalCost = down + (emi * months);
+
+  final immediatePayment = isEmi ? down : price;
+  final monthlyEmiOut = isEmi ? emi : 0.0;
+  final totalInterestOut = isEmi ? totalInterest : 0.0;
+  final totalCostOut = isEmi ? emiTotalCost : price;
+
+  final baseBeforeSavings = cash + inflow - bills - existingEmis;
+  final projected30Day =
+      baseBeforeSavings - immediatePayment - monthlyEmiOut - plannedSavings;
+  final affordableSavings = nonNegative(
+    baseBeforeSavings - immediatePayment - monthlyEmiOut,
+  );
+  final savingsImpact = affordableSavings >= plannedSavings
+      ? 0.0
+      : (plannedSavings - affordableSavings);
+  final reserveImpact = projected30Day >= reserve ? 0.0 : (reserve - projected30Day);
+  final remainingAvailable = projected30Day - reserve;
+
+  return CalcResult(
+    [
+      CalcValue('Available Balance Before Purchase', cash),
+      CalcValue('Immediate Purchase Payment', immediatePayment),
+      CalcValue('Monthly EMI', monthlyEmiOut),
+      CalcValue('Total Loan Interest', totalInterestOut),
+      CalcValue('Total Purchase Cost', totalCostOut),
+      CalcValue('Projected Balance After 30 Days', projected30Day),
+      CalcValue('Savings Impact', savingsImpact),
+      CalcValue('Emergency Reserve Impact', reserveImpact),
+      CalcValue('Remaining Available Cash', remainingAvailable),
+    ],
+    explanation:
+        'Simulation Only — No Real Transactions. The EMI scenario assumes one installment within 30 days. The 30-day balance subtracts planned savings once. The emergency reserve is earmarked from that balance. Difference means EMI minus Cash.',
+  );
 }
 
 final financialSimulatorDefinition = CalculatorDefinition(
   id: 'financial_simulator',
   title: 'Financial Simulator',
-  description: 'Compare a cash purchase and EMI financing against 30-day cash flow.',
+  description:
+      'Compare a cash purchase and EMI financing against your next 30 days of cash flow.',
   category: CalculatorCategory.financialPlanning,
   icon: LucideIcons.arrowLeftRight,
   fields: [
-    amount('cash', 'Available Cash', min: 0),
-    amount('price', 'Purchase Price', min: 0.01),
-    amount('inflow', 'Expected Next 30-Day Inflows'),
-    amount('expenses', 'Other Next 30-Day Expenses'),
-    amount('down', 'Financed Option Down Payment'),
-    rate('apr', 'Loan Annual Rate (%)', initial: '12'),
-    count('months', 'Loan Tenure (Months)', max: 600),
+    amount('price', 'Purchase Amount', min: 0.01),
+    select('paymentMethod', 'Payment Method', const [
+      CalcOption(0, 'Cash'),
+      CalcOption(1, 'EMI'),
+    ]),
+    amount('cash', 'Available Liquid Balance', min: 0),
+    amount('inflow', 'Expected Confirmed Income — Next 30 Days', initial: '0'),
+    amount('bills', 'Upcoming Bills — Next 30 Days', initial: '0'),
+    amount('existingEmis', 'Existing EMIs — Next 30 Days', initial: '0'),
+    amount('plannedSavings', 'Planned Savings — Next 30 Days', initial: '0'),
+    amount('reserve', 'Emergency Reserve', initial: '0'),
+    amount('down', 'EMI Down Payment', initial: '0'),
+    rate('apr', 'EMI Annual Rate (%)', initial: '12'),
+    count('months', 'EMI Tenure (Months)', min: 1, max: 600, initial: '12'),
   ],
   calculate: calculateFinancialSimulator,
-  assumptions: 'Estimated result; actual terms and rounding may differ.',
+  assumptions:
+      'Simulation Only — No Real Transactions. The EMI scenario assumes one installment within 30 days. The 30-day balance subtracts planned savings once. The emergency reserve is earmarked from that balance. Difference means EMI minus Cash.',
 );

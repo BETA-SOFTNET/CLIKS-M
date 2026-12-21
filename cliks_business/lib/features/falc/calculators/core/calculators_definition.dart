@@ -63,7 +63,13 @@ class CalcValue {
   final String label;
   final double value;
   final CalcValueType type;
-  const CalcValue(this.label, this.value, {this.type = CalcValueType.currency});
+  final String? displayText;
+  const CalcValue(
+    this.label,
+    this.value, {
+    this.type = CalcValueType.currency,
+    this.displayText,
+  });
 }
 
 class CalcResult {
@@ -115,6 +121,7 @@ class CalculatorValidationException implements Exception {
 }
 
 String formatCalcValue(CalcValue item) {
+  if (item.displayText != null) return item.displayText!;
   final value = item.value;
   if (!value.isFinite) return '—';
   switch (item.type) {

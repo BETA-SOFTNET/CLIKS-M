@@ -28,6 +28,7 @@ import '../payments/pages/split_collect_page.dart';
 import '../payments/pages/planner_page.dart';
 import '../payments/pages/referral_page.dart';
 import '../profile/pages/profile_page.dart';
+import '../settings/pages/connected_settings_page.dart';
 import '../settings/pages/settings_page.dart';
 import '../billing/pages/new_invoice_page.dart';
 import '../billing/pages/accounting_page.dart';
@@ -279,6 +280,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
           }
         },
         child: Scaffold(
+          extendBody: true,
           body: Stack(
             children: [
               // Seamless header & status bar background filler for mobile
@@ -857,33 +859,33 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
     // Elevate floating tabs slightly above the system footer / navigation bar area
     final double bottomPadding = bottomInset > 0 ? bottomInset + 8.0 : 12.0;
     return Container(
-      color: const Color(0xFFF8FAFC),
+      color: Colors.transparent,
       padding: EdgeInsets.fromLTRB(0, 6, 0, bottomPadding),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Container(
-              constraints: BoxConstraints(maxWidth: isCompact ? 330 : 440),
-              margin: EdgeInsets.symmetric(horizontal: isCompact ? 20 : 32),
-              padding: EdgeInsets.symmetric(
-                vertical: isCompact ? 8 : 10,
-                horizontal: isCompact ? 8 : 12,
+      child: Center(
+        heightFactor: 1.0,
+        child: Container(
+          width: double.infinity,
+          constraints: BoxConstraints(maxWidth: isCompact ? double.infinity : 480),
+          margin: EdgeInsets.symmetric(horizontal: isCompact ? 16 : 32),
+          padding: EdgeInsets.symmetric(
+            vertical: isCompact ? 10 : 11,
+            horizontal: isCompact ? 12 : 16,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.cardBackground,
+            borderRadius: BorderRadius.circular(36),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.10),
+                blurRadius: 18,
+                offset: const Offset(0, 4),
               ),
-              decoration: BoxDecoration(
-                color: AppColors.cardBackground,
-                borderRadius: BorderRadius.circular(36),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.10),
-                    blurRadius: 18,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            ],
+          ),
+          child: LayoutBuilder(
+            builder: (context, barConstraints) {
+              final tabRow = Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _buildBottomTab(
                     ref,
@@ -918,10 +920,14 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                     isCompact,
                   ),
                 ],
-              ),
-            ),
+              );
+              if (barConstraints.maxWidth < 290) {
+                return FittedBox(fit: BoxFit.scaleDown, child: tabRow);
+              }
+              return tabRow;
+            },
           ),
-        ],
+        ),
       ),
     );
   }
@@ -942,8 +948,8 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
         duration: const Duration(milliseconds: 350),
         curve: Curves.easeInOutCubic,
         padding: EdgeInsets.symmetric(
-          horizontal: isCompact ? 14 : 18,
-          vertical: isCompact ? 9 : 11,
+          horizontal: isCompact ? (isActive ? 16 : 12) : 18,
+          vertical: isCompact ? 10 : 11,
         ),
         decoration: BoxDecoration(
           color: isActive ? AppColors.primaryGreen : Colors.transparent,
@@ -1021,7 +1027,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
       case AppRoute.storage:
         return DashboardPage(key: ValueKey(AppRoute.dashboard));
       case AppRoute.settings:
-        return SettingsPage(key: ValueKey(route));
+        return ConnectedSettingsPage(key: ValueKey(route));
       case AppRoute.newInvoice:
         return NewInvoicePage(key: ValueKey(route));
       case AppRoute.accounting:

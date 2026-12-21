@@ -26,10 +26,6 @@ CalcResult calculateEmi(Map<String, double> values) {
         CalcValue('Total Interest', schedule.totalInterest),
         CalcValue('Total Repayment', schedule.totalRepayment),
       ],
-      breakdown: [
-        CalcValue('Principal', principal),
-        CalcValue('Total Interest', schedule.totalInterest),
-      ],
       explanation:
           'Reducing balance monthly compounding EMI formula.',
     );
@@ -50,19 +46,16 @@ final emiDefinition = CalculatorDefinition(
       'principal',
       'Loan Amount',
       min: 0.01,
-      initial: '5600',
     ),
     rate(
       'apr',
       'Interest Rate (% p.a.)',
-      initial: '7',
     ),
     numeric(
       'tenure',
       'Loan Tenure',
       min: 0.01,
       max: 600,
-      initial: '5.5',
     ),
     select(
       'unit',

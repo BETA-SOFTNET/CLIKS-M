@@ -1,11 +1,34 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/calculators_definition.dart';
-import '../../core/math_utils.dart';
 import '../../../models/calculators.dart';
+import '../emi/emi_schedule_service.dart';
 
 CalcResult calculateHomeLoan(Map<String, double> v) {
-if(v['down']! >= v['property']!) throw const CalculatorValidationException('Down payment must be less than the property price.');
-  return loanResult(v['property']!-v['down']!,v['apr']!,v['years']!.toInt()*12,note:'Excludes stamp duty, insurance, taxes and lender fees.');
+  try {
+    final principal = v['principal']!;
+    final annualRate = v['apr']!;
+    final tenure = v['tenure']!;
+    final unit = v['unit']!;
+
+    final schedule = const EmiScheduleService().calculate(
+      principal: principal,
+      annualRate: annualRate,
+      tenure: tenure,
+      unit: unit,
+    );
+
+    return CalcResult(
+      [
+        CalcValue('Monthly EMI', schedule.monthlyEmi),
+        CalcValue('Principal Amount', principal),
+        CalcValue('Total Interest', schedule.totalInterest),
+        CalcValue('Total Repayment', schedule.totalRepayment),
+      ],
+      explanation: 'Reducing balance monthly compounding EMI formula.',
+    );
+  } on EmiScheduleException catch (error) {
+    throw CalculatorValidationException(error.message);
+  }
 }
 
 final homeLoanDefinition = CalculatorDefinition(
@@ -15,10 +38,18 @@ final homeLoanDefinition = CalculatorDefinition(
   category: CalculatorCategory.loanDebt,
   icon: LucideIcons.house,
   fields: [
-    amount('property', 'Property Price', min: 0.01),
-    amount('down', 'Down Payment'),
-    rate('apr', 'Loan Rate (%)', initial: '8.5'),
-    count('years', 'Loan Tenure (Years)', max: 50),
+    amount('principal', 'Home Loan Amount', min: 0.01),
+    rate('apr', 'Interest Rate (% p.a.)'),
+    numeric('tenure', 'Loan Tenure', min: 0.01, max: 600),
+    select(
+      'unit',
+      'Tenure Unit',
+      const [
+        CalcOption(0, 'Months'),
+        CalcOption(1, 'Years'),
+      ],
+      initial: '1',
+    ),
   ],
   calculate: calculateHomeLoan,
   assumptions: 'Estimated result; actual terms and rounding may differ.',

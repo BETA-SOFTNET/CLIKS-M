@@ -3,16 +3,22 @@ import '../../core/calculators_definition.dart';
 import '../../../models/calculators.dart';
 
 CalcResult calculateMonthlyBudget(Map<String, double> v) {
-final percentTotal=v['needs']!+v['wants']!+v['savings']!;
-  if(percentTotal>100.000001) throw const CalculatorValidationException('Needs + wants + savings percentages must not exceed 100%.');
-  final projectedSave=v['income']!*v['savings']!/100;
-  final cashRemaining=v['income']!-v['actualNeeds']!-v['actualWants']!;
-  return CalcResult([
-    CalcValue('Planned Savings',projectedSave),CalcValue('Needs Budget',v['income']!*v['needs']!/100),
-    CalcValue('Wants Budget',v['income']!*v['wants']!/100),
-    CalcValue('Current Unspent Income',cashRemaining),
-    CalcValue('Unallocated Percentage',100-percentTotal,type:CalcValueType.percent),
-  ],explanation:'Budget allocation is customizable; negative remaining means you have spent more than income.');
+  final income = v['income']!;
+  final needs = v['needs'] ?? 0;
+  final wants = v['wants'] ?? 0;
+  final savings = v['savings'] ?? 0;
+  final totalAllocated = needs + wants + savings;
+  final balance = income - totalAllocated;
+  final savingsRate = income > 0 ? (savings / income) * 100 : 0.0;
+  return CalcResult(
+    [
+      CalcValue('Unallocated / Balance', balance),
+      CalcValue('Total Allocated', totalAllocated),
+      CalcValue('Savings Rate', savingsRate, type: CalcValueType.percent),
+    ],
+    explanation:
+        'Compares allocated Needs, Wants, and Savings against monthly income.',
+  );
 }
 
 final monthlyBudgetDefinition = CalculatorDefinition(
@@ -22,13 +28,12 @@ final monthlyBudgetDefinition = CalculatorDefinition(
   category: CalculatorCategory.financialPlanning,
   icon: LucideIcons.wallet,
   fields: [
-    amount('income', 'Monthly Take-Home Income', min: 0.01),
-    rate('needs', 'Needs Allocation (%)', initial: '50'),
-    rate('wants', 'Wants Allocation (%)', initial: '30'),
-    rate('savings', 'Savings Allocation (%)', initial: '20'),
-    amount('actualNeeds', 'Actual Needs Spending', initial: '0'),
-    amount('actualWants', 'Actual Wants Spending', initial: '0'),
+    amount('income', 'Monthly Income', min: 0.01),
+    amount('needs', 'Needs', initial: '0'),
+    amount('wants', 'Wants', initial: '0'),
+    amount('savings', 'Savings & Investments', initial: '0'),
   ],
   calculate: calculateMonthlyBudget,
-  assumptions: 'Estimated result; actual terms and rounding may differ.',
+  assumptions:
+      'Compares allocated Needs, Wants, and Savings against monthly income.',
 );

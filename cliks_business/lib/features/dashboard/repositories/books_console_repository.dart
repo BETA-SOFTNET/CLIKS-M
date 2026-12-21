@@ -162,6 +162,7 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       _safeGet('/goal-wallets'),
       _safeGet('/investments'),
       _safeGet('/people'),
+      _safeGet('/expenses'),
     ]);
 
     final Map<String, dynamic>? summaryRes = null;
@@ -169,6 +170,7 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
     final wallets = _extractList(results[1]);
     final investments = _extractList(results[2]);
     final people = _extractList(results[3]);
+    final expenses = _extractList(results[4]);
 
     final monthlyIncome = List<double>.filled(12, 0.0);
     final monthlyExpense = List<double>.filled(12, 0.0);
@@ -202,6 +204,25 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       }
     }
 
+    if (txExpenseTotal == 0 && expenses.isNotEmpty) {
+      for (final exp in expenses) {
+        final rawAmt = _numVal(exp['amount']);
+        final amt = rawAmt > 0 ? rawAmt : _numVal(exp['expense_amount']);
+        if (amt <= 0) continue;
+        txExpenseTotal += amt;
+        final rawDate =
+            exp['expense_date'] ?? exp['date'] ?? exp['created_at'];
+        final dt = DateTime.tryParse(rawDate?.toString().trim() ?? '');
+        if (dt != null && dt.year == year) {
+          hasTxForYear = true;
+          final idx = dt.month - 1;
+          if (idx >= 0 && idx < 12) {
+            monthlyExpense[idx] += amt;
+          }
+        }
+      }
+    }
+
     final summaryData = summaryRes?['data'] is Map
         ? Map<String, dynamic>.from(summaryRes!['data'] as Map)
         : null;
@@ -219,7 +240,8 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
 
     final invFromList = investments.fold<double>(
       0.0,
-      (sum, i) => sum + _numVal(i['current_value'] ?? i['amount']),
+      (sum, i) =>
+          sum + _numVal(i['current_value'] ?? i['amount'] ?? i['amount_invested']),
     );
     final totalInvestments =
         summaryData != null && summaryData['total_investments'] != null

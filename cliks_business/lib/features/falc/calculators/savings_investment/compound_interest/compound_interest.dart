@@ -23,17 +23,12 @@ CalcResult calculateCompoundInterest(
 
   return CalcResult(
     [
-      CalcValue('Future Value', maturityAmount),
+      CalcValue('Total Amount', maturityAmount),
+      CalcValue('Principal', principal),
       CalcValue('Compound Interest', interestEarned),
-      CalcValue('Principal', principal),
-    ],
-    breakdown: [
-      CalcValue('Principal', principal),
-      CalcValue('Interest', interestEarned),
     ],
     explanation:
-        'Assumes a constant interest rate and '
-        'the selected compounding frequency.',
+        'A = P × (1 + r/n)^(n×t) with n = ${frequency.toInt()} compounding periods/year.',
   );
 }
 
@@ -48,13 +43,12 @@ final compoundInterestDefinition = CalculatorDefinition(
   fields: [
     amount(
       'principal',
-      'Principal',
+      'Principal Amount',
       min: 0.01,
     ),
     rate(
       'rate',
-      'Annual Rate (%)',
-      initial: '8',
+      'Annual Interest Rate (%)',
     ),
     count(
       'years',
@@ -65,13 +59,12 @@ final compoundInterestDefinition = CalculatorDefinition(
       'frequency',
       'Compounding Frequency',
       const [
-        CalcOption(1, 'Annually'),
+        CalcOption(1, 'Yearly'),
         CalcOption(2, 'Half-Yearly'),
         CalcOption(4, 'Quarterly'),
         CalcOption(12, 'Monthly'),
-        CalcOption(365, 'Daily'),
       ],
-      initial: '12',
+      initial: '4',
     ),
   ],
   calculate: calculateCompoundInterest,

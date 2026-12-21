@@ -3,12 +3,17 @@ import '../../core/calculators_definition.dart';
 import '../../../models/calculators.dart';
 
 CalcResult calculateNetWorth(Map<String, double> v) {
-final assets=v['cash']!+v['investments']!+v['property']!;
-  final debts=v['loans']!+v['cards']!+v['other']!;
-  return CalcResult([
-    CalcValue('Net Worth',assets-debts),CalcValue('Total Assets',assets),
-    CalcValue('Total Liabilities',debts),
-  ],explanation:'Enter realistic market values and liabilities as of the same date.');
+  final assets =
+      (v['cash'] ?? 0) + (v['investments'] ?? 0) + (v['property'] ?? 0);
+  final debts = (v['loans'] ?? 0) + (v['other'] ?? 0);
+  return CalcResult(
+    [
+      CalcValue('Net Worth', assets - debts),
+      CalcValue('Total Assets', assets),
+      CalcValue('Total Liabilities', debts),
+    ],
+    explanation: 'Net Worth = Total Assets - Total Liabilities.',
+  );
 }
 
 final netWorthDefinition = CalculatorDefinition(
@@ -18,13 +23,12 @@ final netWorthDefinition = CalculatorDefinition(
   category: CalculatorCategory.financialPlanning,
   icon: LucideIcons.landmark,
   fields: [
-    amount('cash', 'Cash & Bank'),
-    amount('investments', 'Investments'),
-    amount('property', 'Property & Other Assets'),
-    amount('loans', 'Outstanding Loans'),
-    amount('cards', 'Credit Card Balances'),
-    amount('other', 'Other Liabilities'),
+    amount('cash', 'Cash & Bank Balances', initial: '0'),
+    amount('investments', 'Investments', initial: '0'),
+    amount('property', 'Property & Assets', initial: '0'),
+    amount('loans', 'Outstanding Loans', initial: '0'),
+    amount('other', 'Other Liabilities', initial: '0'),
   ],
   calculate: calculateNetWorth,
-  assumptions: 'Estimated result; actual terms and rounding may differ.',
+  assumptions: 'Net Worth = Total Assets - Total Liabilities.',
 );

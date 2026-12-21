@@ -376,19 +376,13 @@ class Sidebar extends ConsumerWidget {
                           .setRoute(AppRoute.reports);
                     },
                   ),
-                  _SidebarItem(
-                    icon: LucideIcons.gift,
-                    label: 'Refer & Earn',
-                    isSelected: navigation.currentRoute == AppRoute.referral,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.referral);
-                    },
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Color(0xFFDCF2E4),
+                    ),
                   ),
                 ] else if (navigation.currentModule == AppModule.payments) ...[
                   Padding(
@@ -429,6 +423,20 @@ class Sidebar extends ConsumerWidget {
                         ),
                       ),
                     ),
+                  ),
+                   _SidebarItem(
+                    icon: LucideIcons.users,
+                    label: 'People',
+                    isSelected: navigation.currentRoute == AppRoute.people,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.people);
+                    },
                   ),
                   _SidebarItem(
                     icon: LucideIcons.history,
@@ -487,20 +495,7 @@ class Sidebar extends ConsumerWidget {
                           .setRoute(AppRoute.splitCollect);
                     },
                   ),
-                  _SidebarItem(
-                    icon: LucideIcons.users,
-                    label: 'People',
-                    isSelected: navigation.currentRoute == AppRoute.people,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.people);
-                    },
-                  ),
+                 
                 ] else if (navigation.currentModule == AppModule.social) ...[
                   _PartnerLaunchComingSoonItem(
                     isSelected: navigation.currentRoute == AppRoute.betaClub,
@@ -530,20 +525,6 @@ class Sidebar extends ConsumerWidget {
                           .setRoute(AppRoute.tradingDocs);
                     },
                   ),
-                  _SidebarItem(
-                    icon: LucideIcons.sparkles,
-                    label: 'Refer & Earn',
-                    isSelected: navigation.currentRoute == AppRoute.referral,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.referral);
-                    },
-                  ),
                 ] else if (navigation.currentModule == AppModule.profile) ...[
                   _SidebarItem(
                     icon: LucideIcons.user,
@@ -556,6 +537,16 @@ class Sidebar extends ConsumerWidget {
                 ],
               ],
             ),
+          ),
+          _MacOSReferAndEarnTile(
+            isSelected: navigation.currentRoute == AppRoute.referral,
+            onTap: () {
+              final scaffold = Scaffold.maybeOf(context);
+              if (scaffold != null && scaffold.isDrawerOpen) {
+                Navigator.pop(context);
+              }
+              ref.read(navigationProvider.notifier).setRoute(AppRoute.referral);
+            },
           ),
           const _MobileSidebarBottomFixed(),
         ],
@@ -2175,10 +2166,11 @@ class _MacOSReferAndEarnTile extends StatefulWidget {
 
 class _MacOSReferAndEarnTileState extends State<_MacOSReferAndEarnTile> {
   bool _isHovered = false;
+  bool _isPressed = false;
 
   @override
   Widget build(BuildContext context) {
-    final isHighlighted = widget.isSelected || _isHovered;
+    final isHighlighted = widget.isSelected || _isHovered || _isPressed;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -2187,30 +2179,35 @@ class _MacOSReferAndEarnTileState extends State<_MacOSReferAndEarnTile> {
         onEnter: (_) => setState(() => _isHovered = true),
         onExit: (_) => setState(() => _isHovered = false),
         child: GestureDetector(
+          onTapDown: (_) => setState(() => _isPressed = true),
+          onTapUp: (_) => setState(() => _isPressed = false),
+          onTapCancel: () => setState(() => _isPressed = false),
           onTap: widget.onTap,
           behavior: HitTestBehavior.opaque,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: widget.isSelected
+              color: isHighlighted
                   ? const Color(0xFFF3E8FF)
-                  : (_isHovered
-                        ? const Color(0xFF7C3AED).withValues(alpha: 0.08)
-                        : Colors.transparent),
-              borderRadius: BorderRadius.circular(10),
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isHighlighted
+                    ? const Color(0xFFE9D5FF)
+                    : Colors.transparent,
+              ),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                const Icon(
                   LucideIcons.gift,
                   size: 18,
-                  color: isHighlighted
-                      ? const Color(0xFF7C3AED)
-                      : const Color(0xFF6B7280),
+                  color: Color(0xFF7C3AED),
                 ),
                 const SizedBox(width: 8),
                 Text(
@@ -2218,7 +2215,7 @@ class _MacOSReferAndEarnTileState extends State<_MacOSReferAndEarnTile> {
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 13.5,
-                    fontWeight: widget.isSelected
+                    fontWeight: widget.isSelected || _isPressed
                         ? FontWeight.w800
                         : (isHighlighted ? FontWeight.w700 : FontWeight.w600),
                     color: isHighlighted

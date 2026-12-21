@@ -1,11 +1,34 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/calculators_definition.dart';
-import '../../core/math_utils.dart';
 import '../../../models/calculators.dart';
+import '../emi/emi_schedule_service.dart';
 
 CalcResult calculateVehicleLoan(Map<String, double> v) {
-if(v['down']! >= v['price']!) throw const CalculatorValidationException('Down payment must be less than vehicle price.');
-  return loanResult(v['price']!-v['down']!,v['apr']!,v['months']!.toInt(),note:'Assumes reducing-balance financing without extra charges.');
+  try {
+    final principal = v['principal']!;
+    final annualRate = v['apr']!;
+    final tenure = v['tenure']!;
+    final unit = v['unit']!;
+
+    final schedule = const EmiScheduleService().calculate(
+      principal: principal,
+      annualRate: annualRate,
+      tenure: tenure,
+      unit: unit,
+    );
+
+    return CalcResult(
+      [
+        CalcValue('Monthly EMI', schedule.monthlyEmi),
+        CalcValue('Principal Amount', principal),
+        CalcValue('Total Interest', schedule.totalInterest),
+        CalcValue('Total Repayment', schedule.totalRepayment),
+      ],
+      explanation: 'Reducing balance monthly compounding EMI formula.',
+    );
+  } on EmiScheduleException catch (error) {
+    throw CalculatorValidationException(error.message);
+  }
 }
 
 final vehicleLoanDefinition = CalculatorDefinition(
@@ -15,10 +38,18 @@ final vehicleLoanDefinition = CalculatorDefinition(
   category: CalculatorCategory.loanDebt,
   icon: LucideIcons.car,
   fields: [
-    amount('price', 'On-Road Vehicle Price', min: 0.01),
-    amount('down', 'Down Payment'),
-    rate('apr', 'Annual Rate (%)', initial: '10'),
-    count('months', 'Loan Tenure (Months)', max: 120),
+    amount('principal', 'Vehicle Loan Amount', min: 0.01),
+    rate('apr', 'Interest Rate (% p.a.)'),
+    numeric('tenure', 'Loan Tenure', min: 0.01, max: 600),
+    select(
+      'unit',
+      'Tenure Unit',
+      const [
+        CalcOption(0, 'Months'),
+        CalcOption(1, 'Years'),
+      ],
+      initial: '1',
+    ),
   ],
   calculate: calculateVehicleLoan,
   assumptions: 'Estimated result; actual terms and rounding may differ.',

@@ -187,7 +187,9 @@ class FinanceRepository {
         'name': name.trim(),
         'type': type.trim(),
         'amount': amount,
+        'amount_invested': amount,
         'date': _ymd(date),
+        'purchase_date': _ymd(date),
       },
     );
   }

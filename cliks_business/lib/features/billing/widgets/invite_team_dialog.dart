@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_colors.dart';
+import '../providers/fin_pro_provider.dart';
 
-class InviteTeamDialog extends StatefulWidget {
+class InviteTeamDialog extends ConsumerStatefulWidget {
   const InviteTeamDialog({super.key});
 
   @override
-  State<InviteTeamDialog> createState() => _InviteTeamDialogState();
+  ConsumerState<InviteTeamDialog> createState() => _InviteTeamDialogState();
 }
 
-class _InviteTeamDialogState extends State<InviteTeamDialog> {
+class _InviteTeamDialogState extends ConsumerState<InviteTeamDialog> {
   final _emailController = TextEditingController();
   
   String _selectedRole = 'Associate Consultant';
+  bool _isSubmitting = false;
+  String? _errorText;
 
   @override
   void dispose() {
@@ -111,13 +115,20 @@ class _InviteTeamDialogState extends State<InviteTeamDialog> {
                       items: ['Associate Consultant', 'Senior Auditor', 'Lead Consultant', 'Articled Assistant'],
                       onChanged: (v) => setState(() => _selectedRole = v!),
                     ),
+                    if (_errorText != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _errorText!,
+                        style: const TextStyle(fontSize: 11.5, color: Color(0xFFDC2626)),
+                      ),
+                    ],
                     const SizedBox(height: 24),
                     
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         OutlinedButton(
-                          onPressed: () => Navigator.pop(context),
+                          onPressed: _isSubmitting ? null : () => Navigator.pop(context),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.grey.shade700,
                             side: BorderSide(color: Colors.grey.shade300),
@@ -127,20 +138,26 @@ class _InviteTeamDialogState extends State<InviteTeamDialog> {
                         ),
                         const SizedBox(width: 12),
                         ElevatedButton(
-                          onPressed: () {
-                            // TODO: Send Invitation
-                            Navigator.pop(context);
-                          },
+                          onPressed: _isSubmitting ? null : _submitInvitation,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF1B5E20), // Green matching theme
                             foregroundColor: Colors.white,
                             elevation: 0,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
-                          child: const Text(
-                            'Send Invitation',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                          ),
+                          child: _isSubmitting
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text(
+                                  'Send Invitation',
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                ),
                         ),
                       ],
                     ),
@@ -152,6 +169,39 @@ class _InviteTeamDialogState extends State<InviteTeamDialog> {
         ),
       ),
     );
+  }
+
+  Future<void> _submitInvitation() async {
+    final email = _emailController.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _errorText = 'Please enter a valid email address.');
+      return;
+    }
+    setState(() {
+      _isSubmitting = true;
+      _errorText = null;
+    });
+    try {
+      await ref.read(finProProvider.notifier).inviteAuditor(
+            email: email,
+            role: _selectedRole,
+          );
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context, true);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Invitation sent to $email'),
+          backgroundColor: const Color(0xFF15803D),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _errorText = e.toString().replaceFirst('ApiException: ', '');
+      });
+    }
   }
 
   Widget _buildLabel(String text, {bool isRequired = false}) {

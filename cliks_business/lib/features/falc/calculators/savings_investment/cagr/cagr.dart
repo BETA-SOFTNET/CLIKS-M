@@ -19,17 +19,15 @@ CalcResult calculateCagr(Map<String, double> values) {
   return CalcResult(
     [
       CalcValue(
-        'CAGR',
+        'CAGR %',
         annualGrowthRate,
         type: CalcValueType.percent,
       ),
-      CalcValue('Absolute Gain/Loss', absoluteGain),
-      CalcValue('Beginning Value', beginningValue),
-      CalcValue('Ending Value', endingValue),
+      CalcValue('Total Growth', absoluteGain),
+      CalcValue('Initial Value', beginningValue),
+      CalcValue('Final Value', endingValue),
     ],
-    explanation:
-        'Annualized compound growth based on starting '
-        'and ending investment values, excluding intermediate cash flows.',
+    explanation: 'CAGR = (Final / Initial)^(1 / Years) - 1.',
   );
 }
 
@@ -43,17 +41,17 @@ final cagrDefinition = CalculatorDefinition(
   fields: [
     amount(
       'start',
-      'Beginning Value',
+      'Initial Value',
       min: 0.01,
     ),
     amount(
       'end',
-      'Ending Value',
+      'Final Value',
       min: 0.01,
     ),
     numeric(
       'years',
-      'Investment Years',
+      'Duration (Years)',
       min: 0.01,
       max: 100,
     ),

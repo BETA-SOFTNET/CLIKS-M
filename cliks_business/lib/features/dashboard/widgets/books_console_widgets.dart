@@ -976,31 +976,36 @@ class _MonthBarPair extends StatelessWidget {
         color: isHighlighted ? const Color(0x08064E3B) : Colors.transparent,
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          if (showIncome && incHeight > 0)
-            Container(
-              width: 8,
-              height: math.max(incHeight, 4),
-              decoration: const BoxDecoration(
-                color: Color(0xFF064E3B),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(3)),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.bottomCenter,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (showIncome && incHeight > 0)
+              Container(
+                width: 8,
+                height: math.max(incHeight, 4),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF064E3B),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(3)),
+                ),
               ),
-            ),
-          if (showIncome && showExpense && incHeight > 0 && expHeight > 0)
-            const SizedBox(width: 3),
-          if (showExpense && expHeight > 0)
-            Container(
-              width: 8,
-              height: math.max(expHeight, 4),
-              decoration: const BoxDecoration(
-                color: Color(0xFFBBF7D0),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(3)),
+            if (showIncome && showExpense && incHeight > 0 && expHeight > 0)
+              const SizedBox(width: 3),
+            if (showExpense && expHeight > 0)
+              Container(
+                width: 8,
+                height: math.max(expHeight, 4),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFBBF7D0),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(3)),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

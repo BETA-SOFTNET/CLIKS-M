@@ -4,14 +4,31 @@ import '../../core/math_utils.dart';
 import '../../../models/calculators.dart';
 
 CalcResult calculateHomeAffordability(Map<String, double> v) {
-final emiCapacity=nonNegative(v['income']!*v['foir']!/100-v['existing']!);
-  final perUnit=loanEmi(1,v['apr']!,v['years']!.toInt()*12);
-  final mortgage=emiCapacity/perUnit;
-  final homePrice=nonNegative(mortgage+v['down']!-v['closing']!);
-  return CalcResult([
-    CalcValue('Estimated Affordable Home Price',homePrice),CalcValue('Loan Capacity',mortgage),
-    CalcValue('Affordable New EMI',emiCapacity),CalcValue('Down Payment',v['down']!),
-  ],explanation:'Simple FOIR affordability estimate, not a lender eligibility decision. Closing costs are deducted from available purchase budget.');
+  final income = v['income']!;
+  final down = v['down'] ?? 0;
+  final apr = v['apr'] ?? 8.5;
+  final tenure = v['tenure']!.toInt();
+  final unit = (v['tenureUnit'] ?? 12).round();
+  final months = (tenure * unit).clamp(1, 600);
+
+  final maxEmi = income * 0.45;
+  final perUnit = loanEmi(1, apr, months);
+  final maxLoan = perUnit > 0 ? (maxEmi / perUnit) : (maxEmi * months);
+  final affordablePrice = nonNegative(maxLoan + down);
+  return CalcResult(
+    [
+      CalcValue('Affordable Home Price', affordablePrice),
+      CalcValue('Max Home Loan', maxLoan),
+      CalcValue('Max Monthly EMI (45%)', maxEmi),
+      CalcValue(
+        'Loan Tenure',
+        months.toDouble(),
+        type: CalcValueType.months,
+      ),
+    ],
+    explanation:
+        'Allocates up to 45% of gross monthly income toward home loan EMI.',
+  );
 }
 
 final homeAffordabilityDefinition = CalculatorDefinition(
@@ -21,14 +38,21 @@ final homeAffordabilityDefinition = CalculatorDefinition(
   category: CalculatorCategory.financialPlanning,
   icon: LucideIcons.house,
   fields: [
-    amount('income', 'Monthly Take-Home Income', min: 0.01),
-    amount('existing', 'Existing Monthly EMIs'),
-    rate('foir', 'Maximum EMI-to-Income Ratio (%)', min: 1, max: 90, initial: '40'),
-    rate('apr', 'Mortgage Annual Rate (%)', initial: '8.5'),
-    count('years', 'Loan Years', max: 50),
-    amount('down', 'Available Down Payment'),
-    amount('closing', 'Estimated Closing / Stamp Charges'),
+    amount('income', 'Monthly Income', min: 0.01),
+    amount('down', 'Available Down Payment', initial: '0'),
+    rate('apr', 'Home Loan Rate (%)', initial: '8.5'),
+    count('tenure', 'Loan Tenure', min: 1, max: 600),
+    select(
+      'tenureUnit',
+      'Tenure Unit',
+      const [
+        CalcOption(12, 'Years'),
+        CalcOption(1, 'Months'),
+      ],
+      initial: '12',
+    ),
   ],
   calculate: calculateHomeAffordability,
-  assumptions: 'Estimated result; actual terms and rounding may differ.',
+  assumptions:
+      'Allocates up to 45% of gross monthly income toward home loan EMI.',
 );

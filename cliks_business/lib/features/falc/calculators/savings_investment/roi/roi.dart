@@ -4,11 +4,19 @@ import '../../core/math_utils.dart';
 import '../../../models/calculators.dart';
 
 CalcResult calculateRoi(Map<String, double> v) {
-final gain=v['final']!-v['cost']!;
-  return CalcResult([
-    CalcValue('Return on Investment',ratioPct(gain,v['cost']!),type:CalcValueType.percent),
-    CalcValue('Net Gain/Loss',gain),CalcValue('Final Value',v['final']!),
-  ],explanation:'Include fees and taxes in investment cost if they apply.');
+  final cost = v['cost']!;
+  final finalVal = v['final']!;
+  final gain = finalVal - cost;
+  return CalcResult(
+    [
+      CalcValue('ROI %', ratioPct(gain, cost), type: CalcValueType.percent),
+      CalcValue('Net Gain / Loss', gain),
+      CalcValue('Amount Invested', cost),
+      CalcValue('Final Value', finalVal),
+    ],
+    explanation:
+        'ROI = ((Final Value - Initial Investment) / Initial Investment) × 100.',
+  );
 }
 
 final roiDefinition = CalculatorDefinition(
@@ -18,8 +26,8 @@ final roiDefinition = CalculatorDefinition(
   category: CalculatorCategory.savingsInvestment,
   icon: LucideIcons.percent,
   fields: [
-    amount('cost', 'Total Investment Cost', min: 0.01),
-    amount('final', 'Final Investment Value'),
+    amount('cost', 'Amount Invested', min: 0.01),
+    amount('final', 'Amount Returned'),
   ],
   calculate: calculateRoi,
   assumptions: 'Estimated result; actual terms and rounding may differ.',
