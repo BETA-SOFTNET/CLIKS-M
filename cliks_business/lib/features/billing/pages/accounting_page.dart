@@ -6,6 +6,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/navigation/navigation_provider.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/network/token_service.dart';
+import '../../navigation/shell_layout.dart';
 import '../providers/finance_provider.dart';
 import '../repositories/finance_repository.dart';
 
@@ -27,12 +29,84 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
   final TextEditingController _extraRepaymentController =
       TextEditingController();
 
-  // Bills & Reminders inline form
+  // Bills & Reminders inline form & local cache
   bool _showAddBillForm = false;
   final TextEditingController _billNameController = TextEditingController();
   final TextEditingController _billAmountController = TextEditingController();
   DateTime? _billDueDate;
   String _billRepeatCycle = 'Monthly';
+  String? _loadedBillsAccountKey;
+  List<Map<String, dynamic>> _cachedBills = [];
+
+  Future<void> _ensureBillsLoaded(String accountKey) async {
+    final clean = accountKey.trim().toLowerCase();
+    if (clean.isEmpty || _loadedBillsAccountKey == clean) return;
+    _loadedBillsAccountKey = clean;
+    final loaded = await TokenService.getCachedBills(clean);
+    if (!mounted || _loadedBillsAccountKey != clean) return;
+    setState(() => _cachedBills = loaded);
+  }
+
+  Future<void> _saveCachedBills(
+    String accountKey,
+    List<Map<String, dynamic>> next,
+  ) async {
+    final clean = accountKey.trim().toLowerCase();
+    setState(() => _cachedBills = next);
+    await TokenService.saveCachedBills(clean, next);
+  }
+
+  List<Map<String, dynamic>> _mergedBills(
+    List<Map<String, dynamic>> apiBills,
+  ) {
+    final byId = <String, Map<String, dynamic>>{};
+    for (final b in apiBills) {
+      final id = (b['id'] ?? '').toString();
+      if (id.isNotEmpty) byId[id] = Map<String, dynamic>.from(b);
+    }
+    for (final b in _cachedBills) {
+      final id = (b['id'] ?? '').toString();
+      if (id.isNotEmpty) byId[id] = Map<String, dynamic>.from(b);
+    }
+    return byId.values.toList();
+  }
+
+  DateTime? _parseBillDate(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    return DateTime.tryParse(trimmed);
+  }
+
+  bool _isBillOverdue(Map<String, dynamic> bill) {
+    final status = (bill['status'] ?? 'pending').toString().toLowerCase();
+    if (status == 'paid') return false;
+    final dt = _parseBillDate((bill['due_date'] ?? '').toString());
+    if (dt == null) return false;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final dueDay = DateTime(dt.year, dt.month, dt.day);
+    return dueDay.isBefore(today);
+  }
+
+  String _formatBillDate(String raw) {
+    final dt = _parseBillDate(raw);
+    if (dt == null) return raw.isEmpty ? '-' : raw;
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${dt.day.toString().padLeft(2, '0')} ${months[dt.month - 1]} ${dt.year}';
+  }
 
   // Settings
   String _currency = 'INR';
@@ -72,14 +146,26 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
       investments.fold<double>(
         0.0,
         (sum, a) =>
-            sum + _numVal(a['current_value'] ?? a['currentValue'] ?? a['amount']),
+            sum +
+            _numVal(
+              a['current_value'] ??
+                  a['currentValue'] ??
+                  a['amount_invested'] ??
+                  a['amount'],
+            ),
       );
 
   double _costBasis(List<Map<String, dynamic>> investments) =>
       investments.fold<double>(
         0.0,
         (sum, a) =>
-            sum + _numVal(a['invested_amount'] ?? a['investedAmount'] ?? a['amount']),
+            sum +
+            _numVal(
+              a['amount_invested'] ??
+                  a['invested_amount'] ??
+                  a['investedAmount'] ??
+                  a['amount'],
+            ),
       );
 
   double _totalGoalValue(List<Map<String, dynamic>> goals) => goals.fold<double>(
@@ -360,6 +446,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
   void _showAddAssetDialog(String accountKey, FinanceRepository repo) {
     final nameController = TextEditingController();
     final amountController = TextEditingController();
+    final currentValueController = TextEditingController();
+    final notesController = TextEditingController();
     String type = 'Mutual Fund';
     DateTime purchaseDate = DateTime.now();
     bool saving = false;
@@ -427,13 +515,30 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                           },
                   ),
                   const SizedBox(height: 14),
-                  TextField(
-                    controller: amountController,
-                    keyboardType: TextInputType.number,
-                    decoration: _modalInputDecoration(
-                      label: 'AMOUNT (₹) *',
-                      hint: '10000',
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: amountController,
+                          keyboardType: TextInputType.number,
+                          decoration: _modalInputDecoration(
+                            label: 'AMOUNT INVESTED (₹) *',
+                            hint: '5000',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: currentValueController,
+                          keyboardType: TextInputType.number,
+                          decoration: _modalInputDecoration(
+                            label: 'CURRENT VALUE (₹)',
+                            hint: '6000',
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 14),
                   _labeledField(
@@ -453,6 +558,14 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                       },
                     ),
                   ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: notesController,
+                    decoration: _modalInputDecoration(
+                      label: 'NOTES (OPTIONAL)',
+                      hint: 'e.g. Long-term SIP',
+                    ),
+                  ),
                   const SizedBox(height: 20),
                   SizedBox(
                     width: double.infinity,
@@ -466,6 +579,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                                     amountController.text.trim(),
                                   ) ??
                                   0;
+                              final currentVal = double.tryParse(
+                                currentValueController.text.trim(),
+                              );
                               if (name.isEmpty || amount <= 0) {
                                 _showFeedback(
                                   'Enter asset name and valid amount.',
@@ -480,7 +596,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                                   name: name,
                                   type: type,
                                   amount: amount,
+                                  currentValue: currentVal,
                                   date: purchaseDate,
+                                  notes: notesController.text.trim(),
                                 );
                                 await ref
                                     .read(
@@ -2380,7 +2498,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             ...investments.map((asset) {
               final id = asset['id']?.toString() ?? '';
               final amt = _numVal(
-                asset['current_value'] ?? asset['amount'],
+                asset['current_value'] ??
+                    asset['amount_invested'] ??
+                    asset['amount'],
               );
               return Container(
                 margin: const EdgeInsets.only(bottom: 8),
@@ -3662,7 +3782,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     return Scaffold(
       backgroundColor: _mPageBg,
       floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 76),
+        padding: EdgeInsets.only(
+          bottom: mobileFloatingNavBarClearance(context),
+        ),
         child: FloatingActionButton.extended(
           heroTag: 'accounts_tax_deductions_fab',
           onPressed: () => ref
@@ -3679,12 +3801,18 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
         ),
       ),
       body: RefreshIndicator(
+        notificationPredicate: (_) => false,
         onRefresh: notifier.loadAll,
         color: _mPrimaryGreen,
         child: SingleChildScrollView(
           controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 100),
+          padding: EdgeInsets.fromLTRB(
+            14,
+            14,
+            14,
+            84 + mobileFloatingNavBarClearance(context),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -3935,6 +4063,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
   Widget _buildMobileSectionCard({
     required IconData icon,
     required String title,
+    Widget? titleBadge,
     required String actionLabel,
     required VoidCallback onAction,
     required Widget child,
@@ -3960,7 +4089,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             children: [
               Icon(icon, size: 16, color: _mPrimaryGreen),
               const SizedBox(width: 7),
-              Expanded(
+              Flexible(
                 child: Text(
                   title,
                   maxLines: 1,
@@ -3972,6 +4101,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   ),
                 ),
               ),
+              if (titleBadge != null) ...[
+                const SizedBox(width: 7),
+                titleBadge,
+              ],
+              const Spacer(),
               const SizedBox(width: 8),
               InkWell(
                 onTap: onAction,
@@ -4174,12 +4308,115 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            investments.isEmpty
-                ? 'No holdings recorded yet. Tap + Add Investment to start tracking.'
-                : '${investments.length} active holding${investments.length == 1 ? '' : 's'} tracked in portfolio.',
-            style: const TextStyle(fontSize: 11, color: _mTextMuted),
-          ),
+          if (investments.isEmpty)
+            const Text(
+              'No holdings recorded yet. Tap + Add Investment to start tracking.',
+              style: TextStyle(fontSize: 11, color: _mTextMuted),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: investments.length,
+              separatorBuilder: (_, _) => const Divider(
+                height: 14,
+                color: _mBorder,
+              ),
+              itemBuilder: (_, index) {
+                final a = investments[index];
+                final id = (a['id'] ?? '').toString();
+                final name = (a['name'] ?? 'Asset').toString();
+                final assetType = (a['type'] ?? 'Investment').toString();
+                final invested = _numVal(
+                  a['amount_invested'] ??
+                      a['invested_amount'] ??
+                      a['amount'],
+                );
+                final current = _numVal(
+                  a['current_value'] ??
+                      a['currentValue'] ??
+                      a['amount_invested'] ??
+                      a['amount'],
+                );
+                return Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: _mTextPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '$assetType • Invested ${_formatINR(invested)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              color: _mTextMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _formatINR(current),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: _mAccentGreen,
+                      ),
+                    ),
+                    if (id.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      InkWell(
+                        onTap: () async {
+                          try {
+                            await repo.deleteInvestment(
+                              accountKey: accountKey,
+                              id: id,
+                            );
+                            await ref
+                                .read(
+                                  financeNotifierProvider(accountKey).notifier,
+                                )
+                                .loadAll();
+                            _showFeedback('$name removed.');
+                          } catch (e) {
+                            _showFeedback(_errText(e), isError: true);
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF2F2),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: const Color(0xFFFECACA),
+                            ),
+                          ),
+                          child: const Icon(
+                            LucideIcons.trash2,
+                            size: 13,
+                            color: Color(0xFFDC2626),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              },
+            ),
         ],
       ),
     );
@@ -4359,87 +4596,246 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
   Widget _buildMobileBillsCard(
     String accountKey,
     FinanceRepository repo,
-    List<Map<String, dynamic>> bills,
+    List<Map<String, dynamic>> apiBills,
   ) {
+    _ensureBillsLoaded(accountKey);
+    final bills = _mergedBills(apiBills);
+    final overdueCount = bills.where(_isBillOverdue).length;
+
     return _buildMobileSectionCard(
       icon: LucideIcons.bell,
       title: 'Bills & Reminders',
+      titleBadge: overdueCount > 0
+          ? Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEE2E2),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFFECACA)),
+              ),
+              child: Text(
+                '$overdueCount Overdue',
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFFB91C1C),
+                ),
+              ),
+            )
+          : null,
       actionLabel: 'Add Bill',
-      onAction: () => _showMobileAddBillSheet(accountKey, repo),
-      child: bills.isEmpty
-          ? const Text(
+      onAction: () => _showMobileAddBillSheet(accountKey, repo, bills),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (overdueCount > 0) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFFECACA)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    LucideIcons.triangleAlert,
+                    size: 14,
+                    color: Color(0xFFB91C1C),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'You have $overdueCount outstanding overdue bill/payment(s) that require attention!',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFFB91C1C),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (bills.isEmpty)
+            const Text(
               'No recurring bills set up. Tap + Add Bill to create a reminder.',
               style: TextStyle(fontSize: 11.5, color: _mTextMuted),
             )
-          : ListView.separated(
+          else
+            ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: bills.length,
               separatorBuilder: (_, _) => const Divider(
-                height: 16,
+                height: 18,
                 color: _mBorder,
               ),
               itemBuilder: (_, index) {
                 final b = bills[index];
                 final id = b['id']?.toString() ?? '';
                 final name = (b['name'] ?? b['title'] ?? 'Bill').toString();
-                final due = (b['due_date'] ?? '').toString();
+                final dueRaw = (b['due_date'] ?? '').toString();
+                final dueFormatted = _formatBillDate(dueRaw);
+                final repeatRaw = (b['frequency'] ?? 'Monthly').toString();
+                final repeatLabel = repeatRaw.isEmpty
+                    ? 'Monthly'
+                    : '${repeatRaw[0].toUpperCase()}${repeatRaw.substring(1)}';
+                final paymentType = (b['type'] ?? 'send').toString().toLowerCase();
+                final isToReceive = paymentType == 'receive';
                 final status =
                     (b['status'] ?? 'pending').toString().toLowerCase();
                 final isPaid = status == 'paid';
+                final isOverdue = _isBillOverdue(b);
                 final amount = _numVal(b['amount']);
 
-                return InkWell(
-                  onTap: id.isEmpty
-                      ? null
-                      : () => _showMobileBillOptionsSheet(
-                            accountKey: accountKey,
-                            repo: repo,
-                            billId: id,
-                            billName: name,
-                          ),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Row(
+                final statusBg = isPaid
+                    ? const Color(0xFFDCFCE7)
+                    : isOverdue
+                        ? const Color(0xFFFEE2E2)
+                        : const Color(0xFFFEF3C7);
+                final statusFg = isPaid
+                    ? const Color(0xFF14532D)
+                    : isOverdue
+                        ? const Color(0xFFB91C1C)
+                        : const Color(0xFF92400E);
+                final statusLabel = isPaid
+                    ? 'Paid'
+                    : isOverdue
+                        ? 'Overdue'
+                        : 'Pending';
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: _mTextPrimary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _formatINR(amount),
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: _mTextPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isToReceive
+                                ? const Color(0xFFDCFCE7)
+                                : const Color(0xFFFEF2F2),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: isToReceive
+                                  ? const Color(0xFFBBF7D0)
+                                  : const Color(0xFFFECACA),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: _mTextPrimary,
-                                ),
+                              Icon(
+                                isToReceive
+                                    ? LucideIcons.arrowDownLeft
+                                    : LucideIcons.arrowUpRight,
+                                size: 11,
+                                color: isToReceive
+                                    ? const Color(0xFF15803D)
+                                    : const Color(0xFFB91C1C),
                               ),
-                              const SizedBox(height: 2),
+                              const SizedBox(width: 3),
                               Text(
-                                isPaid
-                                    ? 'Paid${due.isNotEmpty ? ' • $due' : ''}'
-                                    : 'Due${due.isNotEmpty ? ': $due' : ' • Pending'}',
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  color: _mTextMuted,
+                                isToReceive ? 'To Receive' : 'To Pay',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: isToReceive
+                                      ? const Color(0xFF15803D)
+                                      : const Color(0xFFB91C1C),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              LucideIcons.calendar,
+                              size: 11.5,
+                              color: isOverdue
+                                  ? const Color(0xFFDC2626)
+                                  : _mTextMuted,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              dueFormatted,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: isOverdue
+                                    ? const Color(0xFFDC2626)
+                                    : _mTextMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              LucideIcons.repeat,
+                              size: 11.5,
+                              color: _mTextMuted,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              repeatLabel,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: _mTextMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
+                            horizontal: 8,
+                            vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: isPaid
-                                ? const Color(0xFFDCFCE7)
-                                : const Color(0xFFFEF3C7),
+                            color: statusBg,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Row(
@@ -4448,38 +4844,109 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                               if (isPaid) ...[
                                 const Icon(
                                   Icons.check_circle_outline_rounded,
-                                  size: 12,
-                                  color: _mPrimaryGreen,
+                                  size: 11.5,
+                                  color: Color(0xFF14532D),
                                 ),
                                 const SizedBox(width: 4),
                               ],
                               Text(
-                                _formatINR(amount),
+                                statusLabel,
                                 style: TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: 10.5,
                                   fontWeight: FontWeight.w700,
-                                  color: isPaid
-                                      ? _mPrimaryGreen
-                                      : const Color(0xFF92400E),
+                                  color: statusFg,
                                 ),
                               ),
                             ],
                           ),
                         ),
+                        const Spacer(),
+                        InkWell(
+                          onTap: () async {
+                            final nextStatus = isPaid ? 'pending' : 'paid';
+                            final next = bills.map((item) {
+                              if (item['id']?.toString() == id) {
+                                return {
+                                  ...item,
+                                  'status': nextStatus,
+                                };
+                              }
+                              return item;
+                            }).toList();
+                            await _saveCachedBills(accountKey, next);
+                          },
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isPaid
+                                  ? const Color(0xFFF0FDF4)
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: const Color(0xFF16A34A),
+                              ),
+                            ),
+                            child: Text(
+                              isPaid ? 'Paid ✓' : 'Mark Paid',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF16A34A),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        InkWell(
+                          onTap: () async {
+                            final next = bills
+                                .where((item) => item['id']?.toString() != id)
+                                .toList();
+                            await _saveCachedBills(accountKey, next);
+                            _showFeedback('Bill "$name" deleted.');
+                          },
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEF2F2),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: const Color(0xFFFECACA),
+                              ),
+                            ),
+                            child: const Icon(
+                              LucideIcons.trash2,
+                              size: 14,
+                              color: Color(0xFFDC2626),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                  ),
+                  ],
                 );
               },
             ),
+        ],
+      ),
     );
   }
 
-  void _showMobileAddBillSheet(String accountKey, FinanceRepository repo) {
+  void _showMobileAddBillSheet(
+    String accountKey,
+    FinanceRepository repo,
+    List<Map<String, dynamic>> currentBills,
+  ) {
     final nameCtrl = TextEditingController();
     final amtCtrl = TextEditingController();
     DateTime dueDate = DateTime.now();
     String cycle = 'Monthly';
+    String paymentType = 'send';
     bool saving = false;
 
     showModalBottomSheet<void>(
@@ -4512,13 +4979,27 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               const SizedBox(height: 12),
               TextField(
                 controller: nameCtrl,
-                decoration: _modalInputDecoration(label: 'Bill Name *'),
+                decoration: _modalInputDecoration(label: 'Reference Name *'),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: amtCtrl,
                 keyboardType: TextInputType.number,
                 decoration: _modalInputDecoration(label: 'Amount (₹) *'),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: paymentType,
+                decoration: _modalInputDecoration(label: 'Payment Type'),
+                items: const [
+                  DropdownMenuItem(value: 'send', child: Text('To Pay')),
+                  DropdownMenuItem(value: 'receive', child: Text('To Receive')),
+                ],
+                onChanged: saving
+                    ? null
+                    : (v) {
+                        if (v != null) setModalState(() => paymentType = v);
+                      },
               ),
               const SizedBox(height: 10),
               _datePickerTile(
@@ -4561,29 +5042,30 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                         final amt = double.tryParse(amtCtrl.text.trim()) ?? 0;
                         if (name.isEmpty || amt <= 0) {
                           _showFeedback(
-                            'Enter bill name and valid amount.',
+                            'Enter reference name and valid amount.',
                             isError: true,
                           );
                           return;
                         }
                         setModalState(() => saving = true);
-                        try {
-                          await repo.createBill(
-                            accountKey: accountKey,
-                            name: name,
-                            amount: amt,
-                            dueDate: dueDate,
-                            frequency: cycle,
-                          );
-                          await ref
-                              .read(financeNotifierProvider(accountKey).notifier)
-                              .loadAll();
-                          if (ctx.mounted) Navigator.pop(ctx);
-                          _showFeedback('Bill "$name" created.');
-                        } catch (e) {
-                          setModalState(() => saving = false);
-                          _showFeedback(_errText(e), isError: true);
-                        }
+                        final ymd =
+                            '${dueDate.year.toString().padLeft(4, '0')}-${dueDate.month.toString().padLeft(2, '0')}-${dueDate.day.toString().padLeft(2, '0')}';
+                        final newBill = <String, dynamic>{
+                          'id': 'local_${DateTime.now().millisecondsSinceEpoch}',
+                          'name': name,
+                          'title': name,
+                          'amount': amt,
+                          'type': paymentType,
+                          'due_date': ymd,
+                          'frequency': cycle,
+                          'status': 'pending',
+                        };
+                        await _saveCachedBills(
+                          accountKey,
+                          [newBill, ...currentBills],
+                        );
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        _showFeedback('Bill "$name" saved.');
                       },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _mPrimaryGreen,
@@ -4597,55 +5079,6 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  void _showMobileBillOptionsSheet({
-    required String accountKey,
-    required FinanceRepository repo,
-    required String billId,
-    required String billName,
-  }) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(
-                LucideIcons.trash2,
-                color: Color(0xFFDC2626),
-                size: 18,
-              ),
-              title: Text(
-                'Delete "$billName"',
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFFDC2626),
-                ),
-              ),
-              onTap: () async {
-                Navigator.pop(ctx);
-                try {
-                  await repo.deleteBill(accountKey: accountKey, id: billId);
-                  await ref
-                      .read(financeNotifierProvider(accountKey).notifier)
-                      .loadAll();
-                  _showFeedback('Bill deleted.');
-                } catch (e) {
-                  _showFeedback(_errText(e), isError: true);
-                }
-              },
-            ),
-          ],
         ),
       ),
     );

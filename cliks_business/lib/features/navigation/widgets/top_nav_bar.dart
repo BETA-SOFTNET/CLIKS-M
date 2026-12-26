@@ -451,20 +451,20 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                         final hasUnread = notifications.any(
                           (n) => n['is_read'] != true && n['read'] != true,
                         );
-                        return PopupMenuButton<String>(
-                          tooltip: 'Notifications',
-                          padding: EdgeInsets.zero,
-                          offset: const Offset(0, 38),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                        return Tooltip(
+                          message: 'Notifications',
+                          child: InkWell(
+                            onTap: () => _showMobileNotificationsSheet(
+                              context,
+                              notifications,
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                            child: _compactActionSurface(
+                              icon: LucideIcons.bell,
+                              badge: hasUnread,
+                              veryNarrow: veryNarrow,
+                            ),
                           ),
-                          child: _compactActionSurface(
-                            icon: LucideIcons.bell,
-                            badge: hasUnread,
-                            veryNarrow: veryNarrow,
-                          ),
-                          itemBuilder: (context) =>
-                              _buildNotificationMenuItems(notifications),
                         );
                       },
                     ),
@@ -1368,6 +1368,333 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
             letterSpacing: 0.2,
           ),
         ),
+      ),
+    );
+  }
+
+  String _formatNotifShortDate(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    final dt = DateTime.tryParse(trimmed);
+    if (dt == null) {
+      return trimmed.contains('T') ? trimmed.split('T').first : trimmed;
+    }
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final local = dt.toLocal();
+    return '${local.day.toString().padLeft(2, '0')} ${months[local.month - 1]}';
+  }
+
+  void _showMobileNotificationsSheet(
+    BuildContext context,
+    List<Map<String, dynamic>> notifications,
+  ) {
+    String selectedFilter = 'All'; // 'All', 'Payments', 'Ledger'
+    bool markedAllRead = false;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final filtered = notifications.where((n) {
+            if (selectedFilter == 'All') return true;
+            final text =
+                '${n['title'] ?? ''} ${n['type'] ?? ''} ${n['category'] ?? ''} ${n['message'] ?? ''}'
+                    .toLowerCase();
+            if (selectedFilter == 'Payments') {
+              return text.contains('payment') ||
+                  text.contains('bill') ||
+                  text.contains('due');
+            }
+            if (selectedFilter == 'Ledger') {
+              return text.contains('ledger') ||
+                  text.contains('repayment') ||
+                  text.contains('lent') ||
+                  text.contains('borrowed');
+            }
+            return true;
+          }).toList();
+
+          Widget filterPill(String label) {
+            final active = selectedFilter == label;
+            return InkWell(
+              onTap: () => setSheetState(() => selectedFilter = label),
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: active
+                      ? const Color(0xFF14532D)
+                      : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: active ? Colors.white : const Color(0xFF334155),
+                  ),
+                ),
+              ),
+            );
+          }
+
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(ctx).height * 0.78,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE2E8F0),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Notifications',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            setSheetState(() => markedAllRead = true);
+                          },
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text(
+                            'Mark all read',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF334155),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        filterPill('All'),
+                        const SizedBox(width: 8),
+                        filterPill('Payments'),
+                        const SizedBox(width: 8),
+                        filterPill('Ledger'),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    const Divider(height: 1, color: Color(0xFFE5E7EB)),
+                    if (filtered.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 32),
+                        child: Column(
+                          children: [
+                            Icon(
+                              LucideIcons.bellOff,
+                              size: 22,
+                              color: Color(0xFF94A3B8),
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              'No notifications yet.',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: Color(0xFF64748B),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      Flexible(
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: filtered.length,
+                          separatorBuilder: (_, _) => const Divider(
+                            height: 1,
+                            color: Color(0xFFF1F5F9),
+                          ),
+                          itemBuilder: (_, index) {
+                            final n = filtered[index];
+                            final title =
+                                (n['title'] ?? n['type'] ?? 'Notification')
+                                    .toString()
+                                    .trim();
+                            final subtitle =
+                                (n['message'] ??
+                                        n['body'] ??
+                                        n['description'] ??
+                                        '')
+                                    .toString()
+                                    .trim();
+                            final rawTime =
+                                (n['created_at'] ?? n['time'] ?? '')
+                                    .toString()
+                                    .trim();
+                            final shortDate = _formatNotifShortDate(rawTime);
+                            final isUnread = !markedAllRead &&
+                                n['is_read'] != true &&
+                                n['read'] != true;
+
+                            final lower =
+                                '$title $subtitle'.toLowerCase();
+                            final isLedger = lower.contains('ledger') ||
+                                lower.contains('lent') ||
+                                lower.contains('borrowed');
+                            final isAlert = lower.contains('repayment') ||
+                                lower.contains('alert');
+
+                            final iconBg = isAlert
+                                ? const Color(0xFFFEF3C7)
+                                : isLedger
+                                    ? const Color(0xFFDBEAFE)
+                                    : const Color(0xFFDCFCE7);
+                            final iconColor = isAlert
+                                ? const Color(0xFFD97706)
+                                : isLedger
+                                    ? const Color(0xFF2563EB)
+                                    : const Color(0xFF16A34A);
+                            final iconData = isAlert
+                                ? LucideIcons.alarmClock
+                                : isLedger
+                                    ? LucideIcons.handshake
+                                    : LucideIcons.calendarCheck;
+
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 11),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: iconBg,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      iconData,
+                                      size: 16,
+                                      color: iconColor,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 11),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          title.isEmpty
+                                              ? 'Notification'
+                                              : title,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF0F172A),
+                                          ),
+                                        ),
+                                        if (subtitle.isNotEmpty) ...[
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            subtitle,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: Color(0xFF64748B),
+                                              height: 1.35,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      if (shortDate.isNotEmpty)
+                                        Text(
+                                          shortDate,
+                                          style: const TextStyle(
+                                            fontSize: 10.5,
+                                            color: Color(0xFF94A3B8),
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      if (isUnread) ...[
+                                        const SizedBox(height: 6),
+                                        Container(
+                                          width: 7,
+                                          height: 7,
+                                          decoration: const BoxDecoration(
+                                            color: Color(0xFF16A34A),
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

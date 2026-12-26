@@ -130,9 +130,17 @@ class TokenService {
     _persistFallback();
   }
 
-  static Future<List<String>?> getQuickActionShortcuts() async {
+  static String _kQuickActionShortcutsFor(String accountKey) =>
+      '${_kQuickActionShortcuts}_${accountKey.trim().toLowerCase()}';
+
+  static Future<List<String>?> getQuickActionShortcuts({
+    String? accountKey,
+  }) async {
     try {
-      final raw = await _safeRead(key: _kQuickActionShortcuts);
+      final resolvedKey =
+          (accountKey ?? await getUserEmail() ?? '').trim().toLowerCase();
+      if (resolvedKey.isEmpty) return null;
+      final raw = await _safeRead(key: _kQuickActionShortcutsFor(resolvedKey));
       if (raw == null || raw.isEmpty) return null;
       final decoded = jsonDecode(raw);
       if (decoded is List) {
@@ -145,10 +153,16 @@ class TokenService {
     return null;
   }
 
-  static Future<void> saveQuickActionShortcuts(List<String> ids) async {
+  static Future<void> saveQuickActionShortcuts(
+    List<String> ids, {
+    String? accountKey,
+  }) async {
     try {
+      final resolvedKey =
+          (accountKey ?? await getUserEmail() ?? '').trim().toLowerCase();
+      if (resolvedKey.isEmpty) return;
       await _safeWrite(
-        key: _kQuickActionShortcuts,
+        key: _kQuickActionShortcutsFor(resolvedKey),
         value: jsonEncode(ids),
       );
     } catch (_) {}
@@ -161,8 +175,9 @@ class TokenService {
       if (k.startsWith('bnx_biz_onboarded_') ||
           k.startsWith('bnx_user_settings_') ||
           k.startsWith('bnx_user_avatar_') ||
-          k == _kExplicitlyLoggedOut ||
-          k == _kSavedAccountsRegistry) {
+          k.startsWith('${_kQuickActionShortcuts}_') ||
+          k.startsWith('cliks_bills_cache_') ||
+          k == _kExplicitlyLoggedOut) {
         preserved[k] = v;
       }
     });
@@ -390,7 +405,7 @@ class TokenService {
     final cleanEmail = email.trim().toLowerCase();
     if (cleanEmail.isNotEmpty) {
       final val = await _safeRead(key: _kAvatarKey(cleanEmail));
-      if (val != null && val.isNotEmpty) return val;
+      return (val != null && val.isNotEmpty) ? val : null;
     }
     final globalVal = await _safeRead(key: _kGlobalAvatar);
     return (globalVal != null && globalVal.isNotEmpty) ? globalVal : null;
@@ -398,16 +413,18 @@ class TokenService {
 
   static Future<void> saveUserAvatar(String email, String avatar) async {
     final cleanEmail = email.trim().toLowerCase();
-    if (avatar.isNotEmpty) {
-      await _safeWrite(key: _kGlobalAvatar, value: avatar);
-      if (cleanEmail.isNotEmpty) {
+    if (cleanEmail.isNotEmpty) {
+      if (avatar.isNotEmpty) {
         await _safeWrite(key: _kAvatarKey(cleanEmail), value: avatar);
-      }
-    } else {
-      await _safeDelete(key: _kGlobalAvatar);
-      if (cleanEmail.isNotEmpty) {
+      } else {
         await _safeDelete(key: _kAvatarKey(cleanEmail));
       }
+      return;
+    }
+    if (avatar.isNotEmpty) {
+      await _safeWrite(key: _kGlobalAvatar, value: avatar);
+    } else {
+      await _safeDelete(key: _kGlobalAvatar);
     }
   }
 
@@ -462,11 +479,27 @@ class TokenService {
   ) async {
     final email = (account['email']?.toString() ?? '').trim().toLowerCase();
     if (email.isEmpty) return;
+    final userId = (account['userId'] ?? account['user_id'] ?? '')
+        .toString()
+        .trim()
+        .toLowerCase();
     final existing = await getSavedAccountsFromRegistry();
-    final updated = existing
-        .where((a) => (a['email']?.toString() ?? '').toLowerCase() != email)
-        .toList();
-    final previous = existing.where((a) => a['email'] == email).firstOrNull;
+    final updated = existing.where((a) {
+      final aEmail = (a['email']?.toString() ?? '').trim().toLowerCase();
+      final aUserId = (a['userId'] ?? a['user_id'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
+      if (aEmail == email) return false;
+      if (userId.isNotEmpty && aUserId.isNotEmpty && aUserId == userId) {
+        return false;
+      }
+      return true;
+    }).toList();
+    final previous = existing.where((a) {
+      final aEmail = (a['email']?.toString() ?? '').trim().toLowerCase();
+      return aEmail == email;
+    }).firstOrNull;
     updated.add({...?previous, ...account, 'email': email, 'id': email});
     await _safeWrite(key: _kSavedAccountsRegistry, value: jsonEncode(updated));
   }
@@ -482,6 +515,12 @@ class TokenService {
     await _safeWrite(key: _kSavedAccountsRegistry, value: jsonEncode(updated));
     if (_memoryFallback[_kEmail]?.trim().toLowerCase() == cleanEmail) {
       await clearCliksTokens();
+      cachedAccessToken = null;
+      _memoryFallback.remove(_kAccess);
+      _memoryFallback.remove(_kRefresh);
+      _memoryFallback.remove(_kEmail);
+      _memoryFallback.remove(_kName);
+      _persistFallback();
     } else {
       await _safeDelete(key: '$_kCliksSessionPrefix$cleanEmail');
     }
@@ -495,24 +534,36 @@ class TokenService {
       (a) => (a['email']?.toString() ?? '').toLowerCase() == clean,
       orElse: () => {},
     );
-    if (previous != clean) {
+    if (target.isEmpty) return;
+
+    if (previous != null && previous.isNotEmpty && previous != clean) {
       _migrateLegacyCliksSession(previous);
       final outgoingAccess = _memoryFallback.remove(_kAccess);
       final outgoingRefresh = _memoryFallback.remove(_kRefresh);
       for (final account in accounts) {
-        if (account['email'] == previous &&
+        if ((account['email']?.toString() ?? '').trim().toLowerCase() ==
+                previous &&
             isUsableSessionToken(outgoingAccess)) {
           account['accessToken'] = outgoingAccess;
           account['refreshToken'] = outgoingRefresh ?? '';
         }
       }
-      final accessToken = target['accessToken']?.toString();
-      cachedAccessToken = accessToken;
-      if (isUsableSessionToken(accessToken)) {
-        _memoryFallback[_kAccess] = accessToken!;
-        _memoryFallback[_kRefresh] = target['refreshToken']?.toString() ?? '';
-      }
     }
+
+    final accessToken = target['accessToken']?.toString();
+    final refreshToken = target['refreshToken']?.toString() ?? '';
+    cachedAccessToken = isUsableSessionToken(accessToken) ? accessToken : null;
+    if (isUsableSessionToken(accessToken)) {
+      _memoryFallback[_kAccess] = accessToken!;
+    } else {
+      _memoryFallback.remove(_kAccess);
+    }
+    if (isUsableSessionToken(refreshToken)) {
+      _memoryFallback[_kRefresh] = refreshToken;
+    } else {
+      _memoryFallback.remove(_kRefresh);
+    }
+
     _memoryFallback[_kEmail] = clean;
     _memoryFallback[_kName] =
         target['name']?.toString() ?? clean.split('@').first;
@@ -544,5 +595,87 @@ class TokenService {
     if (clean.isEmpty) return false;
     final val = await _safeRead(key: _kBizOnboardedKey(clean));
     return val == 'true';
+  }
+
+  // ── Income Type Overrides (Fixed / Additional) ─────────────────────────────
+
+  static String _kIncomeTypesKey(String accountKey) =>
+      'cliks_income_types_${accountKey.trim().toLowerCase()}';
+
+  static Future<Map<String, String>> getIncomeTypesMap(
+    String accountKey,
+  ) async {
+    final clean = accountKey.trim().toLowerCase();
+    if (clean.isEmpty) return const <String, String>{};
+    final raw = await _safeRead(key: _kIncomeTypesKey(clean));
+    if (raw == null || raw.isEmpty) return const <String, String>{};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return decoded.map(
+          (k, v) => MapEntry(k.toString(), v.toString()),
+        );
+      }
+    } catch (_) {}
+    return const <String, String>{};
+  }
+
+  static Future<void> setIncomeTypeOverride(
+    String accountKey,
+    String incomeId,
+    String incomeType,
+  ) async {
+    final clean = accountKey.trim().toLowerCase();
+    final id = incomeId.trim();
+    if (clean.isEmpty || id.isEmpty) return;
+    final map = Map<String, String>.from(await getIncomeTypesMap(clean));
+    map[id] = incomeType;
+    await _safeWrite(key: _kIncomeTypesKey(clean), value: jsonEncode(map));
+  }
+
+  static Future<void> removeIncomeTypeOverride(
+    String accountKey,
+    String incomeId,
+  ) async {
+    final clean = accountKey.trim().toLowerCase();
+    final id = incomeId.trim();
+    if (clean.isEmpty || id.isEmpty) return;
+    final map = Map<String, String>.from(await getIncomeTypesMap(clean));
+    if (map.remove(id) != null) {
+      await _safeWrite(key: _kIncomeTypesKey(clean), value: jsonEncode(map));
+    }
+  }
+
+  // ── Bills & Reminders Local Cache ──────────────────────────────────────────
+
+  static String _kBillsCacheKey(String accountKey) =>
+      'cliks_bills_cache_${accountKey.trim().toLowerCase()}';
+
+  static Future<List<Map<String, dynamic>>> getCachedBills(
+    String accountKey,
+  ) async {
+    final clean = accountKey.trim().toLowerCase();
+    if (clean.isEmpty) return const <Map<String, dynamic>>[];
+    final raw = await _safeRead(key: _kBillsCacheKey(clean));
+    if (raw == null || raw.isEmpty) return const <Map<String, dynamic>>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+    } catch (_) {}
+    return const <Map<String, dynamic>>[];
+  }
+
+  static Future<void> saveCachedBills(
+    String accountKey,
+    List<Map<String, dynamic>> bills,
+  ) async {
+    final clean = accountKey.trim().toLowerCase();
+    if (clean.isEmpty) return;
+    await _safeWrite(key: _kBillsCacheKey(clean), value: jsonEncode(bills));
   }
 }

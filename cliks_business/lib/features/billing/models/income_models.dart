@@ -56,6 +56,24 @@ class IncomeApiEntry {
     this.isRecurring = false,
   });
 
+  IncomeApiEntry copyWith({
+    String? incomeType,
+    bool? isRecurring,
+  }) {
+    return IncomeApiEntry(
+      id: id,
+      source: source,
+      amount: amount,
+      date: date,
+      accountId: accountId,
+      notes: notes,
+      category: category,
+      paymentMode: paymentMode,
+      incomeType: incomeType ?? this.incomeType,
+      isRecurring: isRecurring ?? this.isRecurring,
+    );
+  }
+
   factory IncomeApiEntry.fromJson(Map<String, dynamic> json) {
     final rawId = json['id'] ?? json['_id'];
     final id = rawId?.toString().trim() ?? '';

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/navigation/navigation_provider.dart';
 import '../../../core/network/token_service.dart';
+import '../../../data/account_provider.dart';
 import '../models/books_console_models.dart';
 import '../repositories/books_console_repository.dart';
 
@@ -126,6 +127,8 @@ const List<DashboardShortcutItem> defaultDashboardShortcuts = [
 @immutable
 class BooksConsoleState {
   final BooksConsoleTimeframe timeframe;
+  final DateTime? customFromDate;
+  final DateTime? customToDate;
   final int selectedYear;
   final List<int> availableYears;
   final InsightSeriesFilter seriesFilter;
@@ -142,6 +145,8 @@ class BooksConsoleState {
 
   const BooksConsoleState({
     required this.timeframe,
+    this.customFromDate,
+    this.customToDate,
     required this.selectedYear,
     required this.availableYears,
     required this.seriesFilter,
@@ -163,6 +168,9 @@ class BooksConsoleState {
 
   BooksConsoleState copyWith({
     BooksConsoleTimeframe? timeframe,
+    DateTime? customFromDate,
+    DateTime? customToDate,
+    bool clearCustomDate = false,
     int? selectedYear,
     List<int>? availableYears,
     InsightSeriesFilter? seriesFilter,
@@ -181,6 +189,10 @@ class BooksConsoleState {
   }) {
     return BooksConsoleState(
       timeframe: timeframe ?? this.timeframe,
+      customFromDate:
+          clearCustomDate ? null : (customFromDate ?? this.customFromDate),
+      customToDate:
+          clearCustomDate ? null : (customToDate ?? this.customToDate),
       selectedYear: selectedYear ?? this.selectedYear,
       availableYears: availableYears ?? this.availableYears,
       seriesFilter: seriesFilter ?? this.seriesFilter,
@@ -205,17 +217,27 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
   BooksConsoleRepository get _repository =>
       ref.watch(booksConsoleRepositoryProvider);
 
+  String _currentAccountKey = '';
+
   @override
   BooksConsoleState build() {
     const initialTimeframe = BooksConsoleTimeframe.fy2026_27;
     const initialYear = 2026;
     final repo = ref.watch(booksConsoleRepositoryProvider);
+    final activeAccount = ref.watch(activeAccountProvider);
+    final rawEmail = activeAccount.email.trim().toLowerCase();
+    final rawId = activeAccount.id.trim().toLowerCase();
+    final accountKey = (rawId == 'loading')
+        ? ''
+        : (rawEmail.isNotEmpty ? rawEmail : rawId);
+    _currentAccountKey = accountKey;
+
     final initialData = repo.getInitialData(
       timeframe: initialTimeframe,
       year: initialYear,
     );
     Future.microtask(() async {
-      await _loadPersistedShortcuts();
+      await _loadPersistedShortcuts(accountKey);
       await _reloadData();
     });
 
@@ -244,8 +266,50 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
   }
 
   Future<void> selectTimeframe(BooksConsoleTimeframe timeframe) async {
+    if (timeframe == BooksConsoleTimeframe.calendar) {
+      final now = DateTime.now();
+      final from = state.customFromDate ?? DateTime(now.year, now.month, 1);
+      final to = state.customToDate ?? DateTime(now.year, now.month, now.day);
+      state = state.copyWith(
+        timeframe: timeframe,
+        customFromDate: from,
+        customToDate: to,
+        clearError: true,
+      );
+      await _reloadData();
+      return;
+    }
     if (state.timeframe == timeframe) return;
-    state = state.copyWith(timeframe: timeframe, clearError: true);
+    state = state.copyWith(
+      timeframe: timeframe,
+      clearCustomDate: true,
+      clearError: true,
+    );
+    await _reloadData();
+  }
+
+  Future<void> setCustomDateRange({
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    final now = DateTime.now();
+    var nextFrom =
+        from ?? state.customFromDate ?? DateTime(now.year, now.month, 1);
+    var nextTo =
+        to ?? state.customToDate ?? DateTime(now.year, now.month, now.day);
+    if (nextFrom.isAfter(nextTo)) {
+      if (from != null) {
+        nextTo = nextFrom;
+      } else {
+        nextFrom = nextTo;
+      }
+    }
+    state = state.copyWith(
+      timeframe: BooksConsoleTimeframe.calendar,
+      customFromDate: nextFrom,
+      customToDate: nextTo,
+      clearError: true,
+    );
     await _reloadData();
   }
 
@@ -280,22 +344,29 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
       next.add(shortcutId);
     }
     state = state.copyWith(enabledShortcutIds: next);
-    _persistShortcuts(next);
+    _persistShortcuts(next, _currentAccountKey);
   }
 
-  Future<void> _loadPersistedShortcuts() async {
+  Future<void> _loadPersistedShortcuts(String accountKey) async {
+    if (accountKey.isEmpty) return;
     try {
-      final saved = await TokenService.getQuickActionShortcuts();
-      if (saved == null) return;
+      final saved = await TokenService.getQuickActionShortcuts(
+        accountKey: accountKey,
+      );
+      if (saved == null || _currentAccountKey != accountKey) return;
       final validIds = defaultDashboardShortcuts.map((e) => e.id).toSet();
       final filtered = saved.where(validIds.contains).toList();
       state = state.copyWith(enabledShortcutIds: filtered);
     } catch (_) {}
   }
 
-  Future<void> _persistShortcuts(List<String> ids) async {
+  Future<void> _persistShortcuts(List<String> ids, String accountKey) async {
+    if (accountKey.isEmpty) return;
     try {
-      await TokenService.saveQuickActionShortcuts(ids);
+      await TokenService.saveQuickActionShortcuts(
+        ids,
+        accountKey: accountKey,
+      );
     } catch (_) {}
   }
 
@@ -335,6 +406,8 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
       final fetched = await _repository.fetchDashboardData(
         timeframe: state.timeframe,
         year: state.selectedYear,
+        customFromDate: state.customFromDate,
+        customToDate: state.customToDate,
       );
       state = state.copyWith(isLoading: false, data: fetched);
     } catch (e) {

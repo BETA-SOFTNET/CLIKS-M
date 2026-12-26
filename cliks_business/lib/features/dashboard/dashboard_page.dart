@@ -78,7 +78,10 @@ class DashboardPage extends ConsumerWidget {
               children: [
                 BooksConsoleHeaderBanner(
                   selectedTimeframe: state.timeframe,
+                  customFromDate: state.customFromDate,
+                  customToDate: state.customToDate,
                   onSelectTimeframe: viewModel.selectTimeframe,
+                  onSelectCustomRange: viewModel.setCustomDateRange,
                   onCustomiseDashboard: () => _openCustomizeDialog(context),
                 ),
                 if (state.errorMessage != null) ...[

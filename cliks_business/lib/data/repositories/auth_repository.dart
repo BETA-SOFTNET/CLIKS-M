@@ -136,9 +136,13 @@ class AuthRepository {
 
   static Future<void> logoutSpecificAccount(String email) async {
     final clean = email.trim().toLowerCase();
+    final activeBeforeRemoval =
+        (await TokenService.getUserEmail())?.trim().toLowerCase();
+    final wasActive = activeBeforeRemoval == clean ||
+        activeBeforeRemoval == null ||
+        activeBeforeRemoval.isEmpty;
     await TokenService.removeAccountFromRegistry(clean);
-    final active = (await TokenService.getUserEmail())?.trim().toLowerCase();
-    if (active == clean || active == null || active.isEmpty) {
+    if (wasActive) {
       final registry = await TokenService.getSavedAccountsFromRegistry();
       final remaining = registry
           .where((a) => (a['email']?.toString() ?? '').toLowerCase() != clean)

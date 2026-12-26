@@ -38,14 +38,32 @@ class _CreateSplitTicketDialogState
     super.dispose();
   }
 
+  static final RegExp _bnxmailRegex = RegExp(
+    r'^[a-zA-Z0-9._%+-]+@bnxmail\.com$',
+    caseSensitive: false,
+  );
+
   void _addParticipant() {
     final name = _participantNameController.text.trim();
-    final email = _participantEmailController.text.trim();
+    final email = _participantEmailController.text.trim().toLowerCase();
     if (name.isEmpty || email.isEmpty) {
       setState(
         () => _submitError =
             'Enter both participant name and @bnxmail.com email.',
       );
+      return;
+    }
+    if (!_bnxmailRegex.hasMatch(email)) {
+      setState(
+        () => _submitError =
+            'Only @bnxmail.com email addresses are allowed.',
+      );
+      return;
+    }
+    if (_participants.any(
+      (p) => (p['bnxmail'] ?? '').trim().toLowerCase() == email,
+    )) {
+      setState(() => _submitError = 'Participant already added.');
       return;
     }
 

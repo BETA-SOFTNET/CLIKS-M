@@ -133,6 +133,7 @@ class Sidebar extends ConsumerWidget {
                                 context: context,
                                 builder: (_) => const AddTransactionModal(
                                   initialType: TransactionType.income,
+                                  showTypeTabs: false,
                                 ),
                               );
                             },
@@ -184,6 +185,7 @@ class Sidebar extends ConsumerWidget {
                                 context: context,
                                 builder: (_) => const AddTransactionModal(
                                   initialType: TransactionType.expense,
+                                  showTypeTabs: false,
                                 ),
                               );
                             },
@@ -467,20 +469,6 @@ class Sidebar extends ConsumerWidget {
                     },
                   ),
                   _SidebarItem(
-                    icon: LucideIcons.calendarDays,
-                    label: 'Planner',
-                    isSelected: navigation.currentRoute == AppRoute.planner,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.planner);
-                    },
-                  ),
-                  _SidebarItem(
                     icon: LucideIcons.gitPullRequest,
                     label: 'Split & Collect',
                     isSelected:
@@ -493,6 +481,20 @@ class Sidebar extends ConsumerWidget {
                       ref
                           .read(navigationProvider.notifier)
                           .setRoute(AppRoute.splitCollect);
+                    },
+                  ),
+                  _SidebarItem(
+                    icon: LucideIcons.calendarDays,
+                    label: 'Planner',
+                    isSelected: navigation.currentRoute == AppRoute.planner,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.planner);
                     },
                   ),
                  
@@ -790,6 +792,14 @@ class Sidebar extends ConsumerWidget {
                     ),
                   ),
                   _buildMacOSItem(
+                    icon: LucideIcons.users,
+                    label: 'People',
+                    isSelected: navigation.currentRoute == AppRoute.people,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .setRoute(AppRoute.people),
+                  ),
+                  _buildMacOSItem(
                     icon: LucideIcons.history,
                     label: 'Transaction',
                     isSelected: navigation.currentRoute == AppRoute.transaction,
@@ -806,14 +816,6 @@ class Sidebar extends ConsumerWidget {
                         .setRoute(AppRoute.segregation),
                   ),
                   _buildMacOSItem(
-                    icon: LucideIcons.calendarDays,
-                    label: 'Planner',
-                    isSelected: navigation.currentRoute == AppRoute.planner,
-                    onTap: () => ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.planner),
-                  ),
-                  _buildMacOSItem(
                     icon: LucideIcons.gitPullRequest,
                     label: 'Split & Collect',
                     isSelected:
@@ -823,12 +825,12 @@ class Sidebar extends ConsumerWidget {
                         .setRoute(AppRoute.splitCollect),
                   ),
                   _buildMacOSItem(
-                    icon: LucideIcons.users,
-                    label: 'People',
-                    isSelected: navigation.currentRoute == AppRoute.people,
+                    icon: LucideIcons.calendarDays,
+                    label: 'Planner',
+                    isSelected: navigation.currentRoute == AppRoute.planner,
                     onTap: () => ref
                         .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.people),
+                        .setRoute(AppRoute.planner),
                   ),
                 ] else if (navigation.currentModule == AppModule.social) ...[
                   _PartnerLaunchComingSoonItem(
@@ -1019,24 +1021,87 @@ class Sidebar extends ConsumerWidget {
                       vertical: 8,
                     ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        // Badge 1: 353 DAYS BOOK ELITE
-                        _buildMacOSDaysBadge(
-                          '353',
-                          'DAYS',
-                          'BOOK',
-                          'ELITE',
-                          const Color(0xFFF2C94C),
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF292524),
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(
+                              color: const Color(0xFF92400E),
+                              width: 1,
+                            ),
+                          ),
+                          child: const Icon(
+                            LucideIcons.crown,
+                            size: 16,
+                            color: Color(0xFFF59E0B),
+                          ),
                         ),
-                        Container(width: 1, height: 26, color: Colors.white24),
-                        // Badge 2: 353 DAYS FIN-PRO SOLO
-                        _buildMacOSDaysBadge(
-                          '353',
-                          'DAYS',
-                          'FIN-PRO',
-                          'SOLO',
-                          const Color(0xFFF2C94C),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'BOOKS',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 11.5,
+                                  height: 1.15,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                              Text(
+                                'ELITE SUITE',
+                                style: TextStyle(
+                                  color: Color(0xFFFBBF24),
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 9.5,
+                                  height: 1.15,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0B1329),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFFF59E0B),
+                              width: 1.8,
+                            ),
+                          ),
+                          child: const Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                '356',
+                                style: TextStyle(
+                                  color: Color(0xFFFBBF24),
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 10.5,
+                                  height: 1.0,
+                                ),
+                              ),
+                              Text(
+                                'DAYS',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 6.5,
+                                  height: 1.1,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -1944,163 +2009,85 @@ class _SidebarBottomFixed extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              // Badge 1: 290 DAYS BOOK ELITE
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF132247),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(0xFFF59E0B),
-                            width: 2.2,
-                          ),
-                        ),
-                        child: const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              '353',
-                              style: TextStyle(
-                                color: Color(0xFF0B1329),
-                                fontWeight: FontWeight.w900,
-                                fontSize: 10.5,
-                                height: 1.0,
-                              ),
-                            ),
-                            Text(
-                              'DAYS',
-                              style: TextStyle(
-                                color: Color(0xFF0B1329),
-                                fontWeight: FontWeight.w800,
-                                fontSize: 6.5,
-                                height: 1.1,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'BOOK',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 11,
-                              height: 1.1,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                          Text(
-                            'ELITE',
-                            style: TextStyle(
-                              color: Color(0xFFF59E0B),
-                              fontWeight: FontWeight.w900,
-                              fontSize: 11,
-                              height: 1.1,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF292524),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: const Color(0xFF92400E),
+                    width: 1,
                   ),
                 ),
+                child: const Icon(
+                  LucideIcons.crown,
+                  size: 17,
+                  color: Color(0xFFF59E0B),
+                ),
               ),
-              const SizedBox(width: 8),
-              // Badge 2: 353 DAYS FIN-PRO SOLO
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF132247),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(0xFFF59E0B),
-                            width: 2.2,
-                          ),
-                        ),
-                        child: const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              '353',
-                              style: TextStyle(
-                                color: Color(0xFF0B1329),
-                                fontWeight: FontWeight.w900,
-                                fontSize: 10.5,
-                                height: 1.0,
-                              ),
-                            ),
-                            Text(
-                              'DAYS',
-                              style: TextStyle(
-                                color: Color(0xFF0B1329),
-                                fontWeight: FontWeight.w800,
-                                fontSize: 6.5,
-                                height: 1.1,
-                              ),
-                            ),
-                          ],
-                        ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'BOOKS',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 12,
+                        height: 1.15,
+                        letterSpacing: 0.3,
                       ),
-                      const SizedBox(width: 8),
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'FIN-PRO',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 10.5,
-                              height: 1.1,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                          Text(
-                            'SOLO',
-                            style: TextStyle(
-                              color: Color(0xFFF59E0B),
-                              fontWeight: FontWeight.w900,
-                              fontSize: 10.5,
-                              height: 1.1,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                        ],
+                    ),
+                    Text(
+                      'ELITE SUITE',
+                      style: TextStyle(
+                        color: Color(0xFFFBBF24),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 10,
+                        height: 1.15,
+                        letterSpacing: 0.3,
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0B1329),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0xFFF59E0B),
+                    width: 2.0,
                   ),
+                ),
+                child: const Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      '356',
+                      style: TextStyle(
+                        color: Color(0xFFFBBF24),
+                        fontWeight: FontWeight.w900,
+                        fontSize: 11,
+                        height: 1.0,
+                      ),
+                    ),
+                    Text(
+                      'DAYS',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 6.5,
+                        height: 1.1,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

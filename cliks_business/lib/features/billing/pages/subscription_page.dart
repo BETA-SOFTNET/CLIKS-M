@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../navigation/shell_layout.dart';
 import '../providers/subscription_provider.dart';
 import '../repositories/subscription_repository.dart';
 import '../utils/cashfree_checkout.dart';
@@ -24,6 +25,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
   bool _isCheckoutInProgress = false;
   int _selectedPlanLevel = 2; // 0: Free, 1: Standard, 2: Growth, 3: Elite
   bool _showCalcs = false;
+  final Set<String> _collapsedMobileCalcs = <String>{};
 
   String _backendPlanName(String planTitle) {
     switch (planTitle.trim().toLowerCase()) {
@@ -704,8 +706,15 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
           }
           final isMobile = constraints.maxWidth < 768;
           final padding = isMobile ? 16.0 : 24.0;
+          final bottomPadding =
+              padding + mobileFloatingNavBarClearance(context);
           return SingleChildScrollView(
-            padding: EdgeInsets.all(padding),
+            padding: EdgeInsets.fromLTRB(
+              padding,
+              padding,
+              padding,
+              bottomPadding,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1877,8 +1886,301 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
       children: [
         leftSection,
         const SizedBox(height: 24),
-        rightSection,
+        _buildPlanMobileIncludedSection(l),
       ],
+    );
+  }
+
+  Widget _buildPlanMobileIncludedSection(int planLevel) {
+    final config = switch (planLevel) {
+      1 => (
+        accentColor: const Color(0xFF15532E),
+        calcTitle: 'Standard Financial Calculators',
+        expandKey: 'mobile_standard',
+        items: const <String>[
+          'Dashboard, Budget Planner & Full Income/Expense Management',
+          '5 Investment Comparisons & Debt Snowball Analysis',
+          'Manual Bills, Renewals, Point History & Warranty Vault',
+          'Custom Reports, Data Export & 2 Bank Accounts',
+          '15 Financial Groups & Unlimited Bill Splits',
+          'Standard Financial Calculators',
+          'Financial Planner & 15 Segregation Wallets',
+          'FIN-PRO Preview, Financial Tools & Auditor Invites',
+          '10 Store Links & 1.5x Referral Rewards',
+          'Standard Financial Analytics, Calendar, Notes, Ad-Free Access, SSL/TLS & Priority Support',
+        ],
+        calcSubItems: const <String>[
+          'Home Loan',
+          'Vehicle Loan',
+          'SIP',
+          'FD',
+          'RD',
+          'Income Tax Calculator',
+          'Net Worth',
+          'Home Affordability',
+          'Standard Daily Finance Calculators',
+        ],
+      ),
+      2 => (
+        accentColor: const Color(0xFF1D4ED8),
+        calcTitle: 'Advanced Financial Calculators',
+        expandKey: 'mobile_growth',
+        items: const <String>[
+          'Financial Dashboard, Budget Planner, Income, Expenses & Segregation Goals',
+          '10 Investment Comparisons & Advanced Loan Map',
+          'Debt Snowball & Avalanche Strategies',
+          'Automatic Bills, Renewals, Warranty Vault & SpendWise (Up to 3 Products)',
+          'Advanced Reports, CA Tax Pack & Point History Export',
+          'Manual Reconciliation, 5 Bank Accounts & Low-Balance Alerts',
+          'Connected People Network, Unlimited Groups & Bill Splits',
+          'Advanced Financial Calculators',
+          'Financial Planner & Unlimited Segregation Wallets',
+          'Full FIN-PRO, Financial Tools & Auditor Invites',
+          '20 Store Links & 2x Referral Rewards with Deal Credits',
+          'Advanced Financial Analytics, Calendar, Notes, Ad-Free Access, SSL/TLS & Dedicated Support',
+        ],
+        calcSubItems: const <String>[
+          'Loan Prepayment',
+          'Lumpsum',
+          'PPF',
+          'EPF',
+          'NPS',
+          'Advanced Tax & Salary Calculators',
+          'Financial Simulator',
+          'Inflation Impact',
+          'Advanced Daily Finance Calculators',
+        ],
+      ),
+      3 => (
+        accentColor: const Color(0xFF9E7004),
+        calcTitle: 'Full Access to Financial Calculators',
+        expandKey: 'mobile_elite',
+        items: const <String>[
+          'Complete Financial Dashboard & Budget Planner',
+          'Full Income & Expense Management',
+          'Unlimited Investment Comparisons & Segregation Goals',
+          'Full Loan Management & Debt Payoff Planner',
+          'Automatic Bills, Renewals & Warranty Vault',
+          'Full SpendWise Access',
+          'Advanced Financial Reports, CA Tax Pack & Data Export',
+          'Auto-Reconciliation, Bulk Voucher Audit & 10 Bank Accounts',
+          'Full People Network & Unlimited Financial Groups',
+          'Unlimited Split & Collect with Document Upload & Reminders',
+          'Full Access to Financial Calculators',
+          'Financial Planner & Unlimited Segregation Wallets',
+          'Full FIN-PRO, Financial Tools, Document Download & Auditor Invites',
+          'Unlimited Store Links & 3x Referral Rewards with Deal Credits',
+          'All Financial Analytics Cards, Point History, Calendar, Notes, Ad-Free Access, SSL/TLS & Dedicated Support',
+        ],
+        calcSubItems: const <String>[
+          'EMI Calculator',
+          'Loan Eligibility Calculator',
+          'Loan Interest Calculator',
+          'Loan Prepayment Calculator',
+          'Loan Comparison Calculator',
+          'Debt-to-Income Calculator',
+          'Credit Card Payoff Calculator',
+          'Credit Card Minimum Payment Calculator',
+          'Credit Card Utilization Calculator',
+          'Loan Processing Fee Calculator',
+          'Home Loan Calculator',
+          'Vehicle Loan Calculator',
+          'SIP Calculator',
+          'Lumpsum Calculator',
+          'FD Calculator',
+          'RD Calculator',
+          'PPF Calculator',
+          'EPF Calculator',
+          'Compound Interest Calculator',
+          'Simple Interest Calculator',
+          'ROI Calculator',
+          'CAGR Calculator',
+          'SWP Calculator',
+          'NPS Calculator',
+          'Chit Fund Calculator',
+          'Income Tax Calculator',
+          'Old vs New Regime Calculator',
+          'GST Calculator',
+          'HRA Calculator',
+          'Salary Calculator',
+          'Gratuity Calculator',
+          'TDS Calculator',
+          'Salary Hike Calculator',
+          'Leave Deduction Calculator',
+          'Home Affordability Calculator',
+          'Monthly Budget Calculator',
+          'Net Worth Calculator',
+          'Financial Simulator',
+          'Retirement & Future Wealth Planner',
+          'Discount Calculator',
+          'Percentage Calculator',
+          'Fuel Cost Calculator',
+          'Electricity Cost Calculator',
+          'Currency Converter',
+          'Price Comparison Calculator',
+          'Gold Purchase Calculator',
+        ],
+      ),
+      _ => (
+        accentColor: const Color(0xFF0D8A4E),
+        calcTitle: 'Basic Financial Calculators',
+        expandKey: 'mobile_free',
+        items: const <String>[
+          'Dashboard, Budget Planner & Basic Income/Expense Tracking',
+          'Investment Portfolio (Excluding Rebalancing) & Basic Loan Map',
+          'Manual Bills, Renewals & Monthly Financial Reports',
+          'Unlimited Transactions, 2 Financial Groups & 15 Bill Splits',
+          'Basic Financial Calculators',
+          'Financial Planner & 5 Segregation Wallets',
+          '5 Store Links & Standard Referral Rewards',
+          'Basic Financial Analytics, Point History, Calendar, Notes, SSL/TLS & Basic Support',
+        ],
+        calcSubItems: const <String>[
+          'EMI Calculator',
+          'Simple Interest',
+          'Compound Interest',
+          'Basic Salary Calculator',
+          'Monthly Budget Calculator',
+          'Basic Daily Finance Calculators',
+        ],
+      ),
+    };
+
+    final accentColor = config.accentColor;
+    final calcTitle = config.calcTitle;
+    final expandKey = config.expandKey;
+    final items = config.items;
+    final calcSubItems = config.calcSubItems;
+    final isCalcExpanded = !_collapsedMobileCalcs.contains(expandKey);
+
+    Widget checkBadge() => Container(
+          width: 18,
+          height: 18,
+          margin: const EdgeInsets.only(top: 2),
+          decoration: BoxDecoration(
+            color: accentColor,
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: const Icon(
+            Icons.check,
+            size: 12,
+            color: Colors.white,
+          ),
+        );
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Divider(color: Color(0xFFE2E8F0), height: 1),
+          const SizedBox(height: 16),
+          const Text(
+            "WHAT'S INCLUDED",
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF0F172A),
+              letterSpacing: 0.6,
+            ),
+          ),
+          const SizedBox(height: 14),
+          for (var i = 0; i < items.length; i++) ...[
+            if (items[i] == calcTitle) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  checkBadge(),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: () => setState(() {
+                            if (isCalcExpanded) {
+                              _collapsedMobileCalcs.add(expandKey);
+                            } else {
+                              _collapsedMobileCalcs.remove(expandKey);
+                            }
+                          }),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                isCalcExpanded ? '▼ ' : '▶ ',
+                                style: TextStyle(
+                                  color: accentColor,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Flexible(
+                                child: Text(
+                                  calcTitle,
+                                  style: TextStyle(
+                                    color: accentColor,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (isCalcExpanded) ...[
+                          const SizedBox(height: 8),
+                          for (final calc in calcSubItems)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                left: 6,
+                                bottom: 6,
+                              ),
+                              child: Text(
+                                calc,
+                                style: const TextStyle(
+                                  color: Color(0xFF1E293B),
+                                  fontSize: 13,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ] else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  checkBadge(),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      items[i],
+                      style: const TextStyle(
+                        color: Color(0xFF1E293B),
+                        fontSize: 13.5,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            if (i < items.length - 1) const SizedBox(height: 12),
+          ],
+        ],
+      ),
     );
   }
 
@@ -5118,8 +5420,15 @@ class _AllPlansComparisonDashboardState
         if (widget.embedded) {
           return tableCard;
         }
+        final bottomPadding =
+            padding + mobileFloatingNavBarClearance(context);
         return SingleChildScrollView(
-          padding: EdgeInsets.all(padding),
+          padding: EdgeInsets.fromLTRB(
+            padding,
+            padding,
+            padding,
+            bottomPadding,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -5656,7 +5965,104 @@ const _allPlanComparisonGroups = <_PlanComparisonGroup>[
     ],
   ),
   _PlanComparisonGroup(
-    title: 'Budgeting & Planning',
+    title: 'Investment & Loan Map',
+    icon: LucideIcons.landmark,
+    features: [
+      _PlanComparisonFeature(
+        'Investment Portfolio',
+        'Available',
+        'Available',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Portfolio Rebalancing',
+        'Locked',
+        'Available',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Investment Comparison',
+        'Locked',
+        '5',
+        '10',
+        'Unlimited',
+      ),
+      _PlanComparisonFeature(
+        'Active Loans',
+        '3',
+        '5',
+        '10',
+        'Unlimited',
+      ),
+      _PlanComparisonFeature(
+        'EMI Reminders',
+        'Locked',
+        'Available',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Additional Repayment',
+        'Locked',
+        'Available',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Debt Snowball',
+        'Locked',
+        'Available',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Debt Avalanche',
+        'Locked',
+        'Locked',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Remaining Interest',
+        'Locked',
+        'Available',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Interest & Time Savings',
+        'Locked',
+        'Locked',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Recommended Repayment Order',
+        'Locked',
+        'Available',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Monthly Payment Allocation',
+        'Locked',
+        'Locked',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Debt Payoff Planner',
+        'Locked',
+        'Locked',
+        'Locked',
+        'Available',
+      ),
+    ],
+  ),
+  _PlanComparisonGroup(
+    title: 'Financial Planning',
     icon: LucideIcons.target,
     features: [
       _PlanComparisonFeature(
@@ -5667,276 +6073,214 @@ const _allPlanComparisonGroups = <_PlanComparisonGroup>[
         'Available',
       ),
       _PlanComparisonFeature(
-        'Budget categories',
-        'Basic',
-        'Standard',
-        'Advanced',
-        'Full Access',
-      ),
-      _PlanComparisonFeature(
-        'Monthly budget limits',
-        'Basic',
-        'Standard',
-        'Advanced',
-        'Full Access',
-      ),
-      _PlanComparisonFeature(
-        'Savings goals',
-        'Basic',
-        'Available',
-        'Available',
-        'Unlimited',
-      ),
-      _PlanComparisonFeature(
-        'Segregation goals',
+        'Financial Goals',
         'Locked',
-        'Basic',
-        'Advanced',
-        'Full Access',
+        'Locked',
+        'Available',
+        'Available',
       ),
       _PlanComparisonFeature(
-        'Financial planning tools',
-        'Basic',
-        'Standard',
-        'Advanced',
-        'Full Access',
+        'My Plans',
+        'Available',
+        'Available',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Payment Planner',
+        'Available',
+        'Available',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Segregation Wallets',
+        '5',
+        '15',
+        'Unlimited',
+        'Unlimited',
       ),
     ],
   ),
   _PlanComparisonGroup(
-    title: 'Bills & Renewals',
+    title: 'Purchases & Bills',
     icon: LucideIcons.receipt,
     features: [
       _PlanComparisonFeature(
-        'Manual bills',
+        'Purchase Management',
         'Available',
         'Available',
         'Available',
         'Available',
       ),
       _PlanComparisonFeature(
-        'Automatic bills',
+        'Point History',
+        'Available',
+        'Available',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Point History Export',
         'Locked',
         'Locked',
         'Available',
-        'Unlimited',
-      ),
-      _PlanComparisonFeature(
-        'Renewal reminders',
-        'Available',
-        'Available',
-        'Available',
         'Available',
       ),
       _PlanComparisonFeature(
-        'Warranty vault',
+        'Warranty Products Vault',
         'Locked',
         'Available',
         'Available',
-        'Full Access',
+        'Available',
       ),
       _PlanComparisonFeature(
-        'Billing history archive',
-        '7 Days',
-        '365 Days',
-        'Advanced',
-        'Full Access',
+        'Manual Bills',
+        'Available',
+        'Available',
+        'Available',
+        'Available',
       ),
       _PlanComparisonFeature(
-        'Point history',
+        'Automatic Bills',
+        'Locked',
         'Locked',
         'Available',
         'Available',
-        'Full Access',
       ),
     ],
   ),
   _PlanComparisonGroup(
-    title: 'Investments & Portfolio',
-    icon: LucideIcons.chartNoAxesCombined,
+    title: 'Transaction & Reports',
+    icon: LucideIcons.fileText,
     features: [
       _PlanComparisonFeature(
-        'Investment portfolio',
-        'Available',
-        'Available',
-        'Available',
-        'Available',
-      ),
-      _PlanComparisonFeature(
-        'Portfolio assets',
-        '1 Asset',
-        'Basic',
-        'Advanced',
-        'Full Access',
-      ),
-      _PlanComparisonFeature(
-        'Investment comparisons',
-        'Basic',
-        '5 Comparisons',
-        '10 Comparisons',
+        'Transactions',
+        'Unlimited',
+        'Unlimited',
+        'Unlimited',
         'Unlimited',
       ),
       _PlanComparisonFeature(
-        'Monthly profit & loss',
-        'Basic',
-        'Standard',
-        'Advanced',
-        'Full Access',
+        'Bank Accounts',
+        'Locked',
+        '2',
+        '5',
+        '10',
       ),
       _PlanComparisonFeature(
-        'Portfolio rebalancing',
+        'Bank Reconciliation',
+        'Locked',
+        'Locked',
+        'Manual',
+        'Automatic',
+      ),
+      _PlanComparisonFeature(
+        'Low-Balance Alerts',
         'Locked',
         'Locked',
         'Available',
         'Available',
       ),
       _PlanComparisonFeature(
-        'Investment insights',
-        'Basic',
-        'Standard',
+        'Financial Reports',
+        'Monthly Summary',
+        'Custom Reports',
         'Advanced',
-        'Full Access',
+        'Advanced',
+      ),
+      _PlanComparisonFeature(
+        'Data Export',
+        'Locked',
+        'Available',
+        'Available',
+        'Available',
       ),
     ],
   ),
   _PlanComparisonGroup(
-    title: 'Loans & Debt Management',
-    icon: LucideIcons.landmark,
-    features: [
-      _PlanComparisonFeature(
-        'Basic loan map',
-        'Available',
-        'Available',
-        'Available',
-        'Available',
-      ),
-      _PlanComparisonFeature(
-        'Loan comparisons',
-        'Basic',
-        'Standard',
-        'Advanced',
-        'Full Access',
-      ),
-      _PlanComparisonFeature(
-        'Debt snowball analysis',
-        'Locked',
-        'Available',
-        'Available',
-        'Available',
-      ),
-      _PlanComparisonFeature(
-        'Debt avalanche strategies',
-        'Locked',
-        'Locked',
-        'Available',
-        'Unlimited',
-      ),
-      _PlanComparisonFeature(
-        'Debt payoff planner',
-        'Basic',
-        'Standard',
-        'Advanced',
-        'Full Access',
-      ),
-      _PlanComparisonFeature(
-        'Loan repayment reminders',
-        'Basic',
-        'Available',
-        'Available',
-        'Unlimited',
-      ),
-    ],
-  ),
-  _PlanComparisonGroup(
-    title: 'Inventory & Stock',
-    icon: LucideIcons.package,
-    features: [
-      _PlanComparisonFeature(
-        'Inventory suite',
-        'Basic',
-        'Standard',
-        'Advanced',
-        'Full Access',
-      ),
-      _PlanComparisonFeature(
-        'Active stock items',
-        '25 Items',
-        'Standard',
-        'Advanced',
-        'Unlimited',
-      ),
-      _PlanComparisonFeature(
-        'Low-stock alerts',
-        'Locked',
-        'Available',
-        'Available',
-        'Available',
-      ),
-      _PlanComparisonFeature(
-        'Stock reports',
-        'Locked',
-        'Available',
-        'Advanced',
-        'Full Access',
-      ),
-      _PlanComparisonFeature(
-        'Inventory export',
-        'Locked',
-        'Available',
-        'Available',
-        'Unlimited',
-      ),
-      _PlanComparisonFeature(
-        'Stock movement history',
-        'Basic',
-        'Standard',
-        'Advanced',
-        'Full Access',
-      ),
-    ],
-  ),
-  _PlanComparisonGroup(
-    title: 'People & Groups',
+    title: 'People & Split & Collect',
     icon: LucideIcons.users,
     features: [
       _PlanComparisonFeature(
-        'People network contacts',
-        '10 Contacts',
-        'Standard',
-        'Advanced',
-        'Full Access',
-      ),
-      _PlanComparisonFeature(
-        'Group bill splits',
-        '15 Splits',
-        'Standard',
-        'Advanced',
-        'Full Access',
-      ),
-      _PlanComparisonFeature(
-        'Active split groups',
-        '2 Groups',
-        'Standard',
-        'Advanced',
-        'Unlimited',
-      ),
-      _PlanComparisonFeature(
-        'Group members',
-        '3 Members',
-        'Standard',
-        'Advanced',
-        'Unlimited',
-      ),
-      _PlanComparisonFeature(
-        'Friendly loan tracking',
-        'Basic',
+        'Contacts',
         'Available',
         'Available',
-        'Full Access',
+        'Available',
+        'Available',
       ),
       _PlanComparisonFeature(
-        'Automated repayment alerts',
+        'People Network',
         'Locked',
+        'Locked',
+        'Connected',
+        'Full Access',
+      ),
+      _PlanComparisonFeature(
+        'Financial Groups',
+        '2',
+        '15',
+        'Unlimited',
+        'Unlimited',
+      ),
+      _PlanComparisonFeature(
+        'Bill Splits',
+        '15',
+        'Unlimited',
+        'Unlimited',
+        'Unlimited',
+      ),
+      _PlanComparisonFeature(
+        'Document Upload',
+        'Locked',
+        'Locked',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Reminders',
+        'Locked',
+        'Locked',
+        'Available',
+        'Available',
+      ),
+    ],
+  ),
+  _PlanComparisonGroup(
+    title: 'Falc & Utilities',
+    icon: LucideIcons.calculator,
+    features: [
+      _PlanComparisonFeature(
+        'Financial Calculators (Falc)',
+        'Basic',
+        'Standard',
+        'Advanced',
+        'Full Access',
+      ),
+      _PlanComparisonFeature(
+        'Calculator',
+        'Available',
+        'Available',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Keyboard Shortcuts',
+        'Available',
+        'Available',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Calendar',
+        'Available',
+        'Available',
+        'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Notes',
+        'Available',
         'Available',
         'Available',
         'Available',
@@ -5944,105 +6288,70 @@ const _allPlanComparisonGroups = <_PlanComparisonGroup>[
     ],
   ),
   _PlanComparisonGroup(
-    title: 'Connected Stores & Rewards',
-    icon: LucideIcons.store,
+    title: 'FIN-PRO & Rewards',
+    icon: LucideIcons.award,
     features: [
       _PlanComparisonFeature(
-        'Connected stores',
-        '1 Store',
-        'Standard',
-        'Advanced',
+        'FIN-PRO',
+        'Locked',
+        'Preview',
+        'Full Access',
         'Full Access',
       ),
       _PlanComparisonFeature(
-        'Loyalty points calculator',
+        'Auditor Invites',
         'Locked',
         'Available',
         'Available',
+        'Available',
+      ),
+      _PlanComparisonFeature(
+        'Store Linking',
+        '5 Stores',
+        '10 Stores',
+        '20 Stores',
         'Unlimited',
       ),
       _PlanComparisonFeature(
-        'Cashback calculator',
+        'Refer & Earn',
+        '1x',
+        '1.5x',
+        '2x',
+        '3x',
+      ),
+      _PlanComparisonFeature(
+        'Deal Quota Credits',
+        'Locked',
         'Locked',
         'Available',
         'Available',
-        'Full Access',
-      ),
-      _PlanComparisonFeature(
-        'Rewards history',
-        'Basic',
-        'Standard',
-        'Advanced',
-        'Full Access',
-      ),
-      _PlanComparisonFeature(
-        'Store performance insights',
-        'Locked',
-        'Basic',
-        'Advanced',
-        'Full Access',
-      ),
-      _PlanComparisonFeature(
-        'Connected store exports',
-        'Locked',
-        'Available',
-        'Available',
-        'Unlimited',
       ),
     ],
   ),
   _PlanComparisonGroup(
-    title: 'Payments & Documents',
-    icon: LucideIcons.arrowRightLeft,
+    title: 'Security & Support',
+    icon: LucideIcons.shieldCheck,
     features: [
       _PlanComparisonFeature(
-        'Purpose wallets',
-        '1 Wallet',
-        'Standard',
-        'Advanced',
-        'Unlimited',
-      ),
-      _PlanComparisonFeature(
-        'Scheduled payments',
-        '3 Schedules',
-        'Standard',
-        'Advanced',
-        'Unlimited',
-      ),
-      _PlanComparisonFeature(
-        'CSV & PDF exports',
+        'Ad-Free Access',
         'Locked',
         'Available',
         'Available',
-        'Unlimited',
+        'Available',
       ),
       _PlanComparisonFeature(
-        'Bank accounts',
-        '1 Account',
-        '2 Accounts',
-        'Advanced',
-        'Full Access',
+        'SSL/TLS Encryption',
+        'Available',
+        'Available',
+        'Available',
+        'Available',
       ),
       _PlanComparisonFeature(
-        'Verified salary history',
-        'Current Month',
-        'Standard',
-        'Advanced',
-        '3 Years',
-      ),
-      _PlanComparisonFeature(
-        'Payslip & tax document vault',
-        'Locked',
-        'Basic',
-        'Advanced',
-        'Full Access',
-      ),
-      _PlanComparisonFeature(
-        'Payment registers',
-        'Basic',
-        'Standard',
-        'Advanced',
-        'Full Access',
+        'Help & Support',
+        'Available',
+        'Available',
+        'Available',
+        'Available',
       ),
     ],
   ),

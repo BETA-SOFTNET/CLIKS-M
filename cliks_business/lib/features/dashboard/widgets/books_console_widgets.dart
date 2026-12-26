@@ -30,15 +30,131 @@ String formatBooksInr(num amount) {
 /// Top mint header banner with title, timeframe selector, and Customise CTA.
 class BooksConsoleHeaderBanner extends StatelessWidget {
   final BooksConsoleTimeframe selectedTimeframe;
+  final DateTime? customFromDate;
+  final DateTime? customToDate;
   final ValueChanged<BooksConsoleTimeframe> onSelectTimeframe;
+  final void Function({DateTime? from, DateTime? to})? onSelectCustomRange;
   final VoidCallback onCustomiseDashboard;
 
   const BooksConsoleHeaderBanner({
     super.key,
     required this.selectedTimeframe,
+    this.customFromDate,
+    this.customToDate,
     required this.onSelectTimeframe,
+    this.onSelectCustomRange,
     required this.onCustomiseDashboard,
   });
+
+  String get _timeframeLabel => selectedTimeframe.label;
+
+  String _formatDmy(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
+
+  Widget _buildDateRangeBar(BuildContext context) {
+    final now = DateTime.now();
+    final from = customFromDate ?? DateTime(now.year, now.month, 1);
+    final to = customToDate ?? DateTime(now.year, now.month, now.day);
+
+    Widget datePill(DateTime date, VoidCallback onTap) {
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFFD5E3DA)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _formatDmy(date),
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(
+                LucideIcons.calendar,
+                size: 12,
+                color: Color(0xFF475569),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF166534)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              LucideIcons.calendar,
+              size: 14,
+              color: Color(0xFF166534),
+            ),
+            const SizedBox(width: 6),
+            const Text(
+              'From:',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF475569),
+              ),
+            ),
+            const SizedBox(width: 6),
+            datePill(from, () async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: from,
+                firstDate: DateTime(2020),
+                lastDate: DateTime(2035),
+              );
+              if (picked != null) {
+                onSelectCustomRange?.call(from: picked);
+              }
+            }),
+            const SizedBox(width: 8),
+            const Text(
+              'To:',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF475569),
+              ),
+            ),
+            const SizedBox(width: 6),
+            datePill(to, () async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: to,
+                firstDate: DateTime(2020),
+                lastDate: DateTime(2035),
+              );
+              if (picked != null) {
+                onSelectCustomRange?.call(to: picked);
+              }
+            }),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +217,7 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
                   const SizedBox(width: 6),
                 ],
                 Text(
-                  selectedTimeframe.label,
+                  _timeframeLabel,
                   style: const TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
@@ -144,10 +260,13 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
           builder: (context, constraints2) {
             final isMobileCard = constraints.maxWidth < 760;
             if (isMobileCard) {
-              return Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
@@ -214,7 +333,7 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
                               const SizedBox(width: 7),
                               Flexible(
                                 child: Text(
-                                  selectedTimeframe.label,
+                                  _timeframeLabel,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 12.5,
@@ -273,8 +392,12 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
                     ),
                   ],
                 ),
-              );
-            }
+              ),
+              if (selectedTimeframe == BooksConsoleTimeframe.calendar)
+                _buildDateRangeBar(context),
+            ],
+          );
+        }
 
             return Container(
               width: double.infinity,

@@ -752,55 +752,140 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
           )
         else
           ...detail.transactions.map((tx) {
+            final rawType = (tx.type ?? 'ENTRY').trim().toUpperCase();
+            final isLoan = rawType == 'LOAN';
+            final isIncome = rawType == 'INCOME' ||
+                rawType == 'CONTRIBUTION' ||
+                rawType == 'CREDIT';
+            final badgeBg = isLoan
+                ? const Color(0xFFEFF6FF)
+                : isIncome
+                    ? const Color(0xFFDCFCE7)
+                    : const Color(0xFFFEF2F2);
+            final badgeFg = isLoan
+                ? const Color(0xFF1D4ED8)
+                : isIncome
+                    ? const Color(0xFF15803D)
+                    : const Color(0xFFB91C1C);
+            final amountColor = isIncome
+                ? const Color(0xFF17633D)
+                : const Color(0xFFB91C1C);
+            final categoryText = (tx.category ?? '').trim();
+            final payerText = (tx.paidBy ?? '').trim();
+            final subtitleParts = <String>[
+              if (categoryText.isNotEmpty) categoryText,
+              if (payerText.isNotEmpty) 'By $payerText',
+            ];
+
             return Container(
               margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: const Color(0xFFE5E7EB)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.025),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          tx.description ?? 'Group Entry',
-                          style: const TextStyle(
-                            fontSize: 13.5,
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: badgeBg,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          rawType,
+                          style: TextStyle(
+                            fontSize: 10,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            letterSpacing: 0.4,
+                            color: badgeFg,
                           ),
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Paid by ${tx.paidBy ?? '-'} • ${tx.date ?? '-'}',
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          tx.date ?? '-',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 11.5,
-                            color: Color(0xFF64748B),
+                            fontSize: 11,
+                            color: Color(0xFF6B7280),
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        MoneyAmount.formatRupees(
+                          tx.amountPaise,
+                          withSpace: false,
+                        ),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: amountColor,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      InkWell(
+                        onTap: () => widget.onDeleteTransaction(tx),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF2F2),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: const Color(0xFFFECACA),
+                            ),
+                          ),
+                          child: const Icon(
+                            LucideIcons.trash2,
+                            size: 14,
+                            color: Color(0xFFDC2626),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 8),
                   Text(
-                    MoneyAmount.formatRupees(tx.amountPaise, withSpace: false),
+                    tx.description ?? 'Group Entry',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF17633D),
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF111827),
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(
-                      LucideIcons.trash2,
-                      size: 15,
-                      color: Color(0xFFDC2626),
+                  if (subtitleParts.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitleParts.join(' • '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF6B7280),
+                      ),
                     ),
-                    onPressed: () => widget.onDeleteTransaction(tx),
-                  ),
+                  ],
                 ],
               ),
             );

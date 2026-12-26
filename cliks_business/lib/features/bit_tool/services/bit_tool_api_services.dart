@@ -470,6 +470,7 @@ class ContactsApiService {
     String phone = '',
     String company = '',
     String role = '',
+    String? externalId,
   }) async {
     final resolvedCompany = company.trim().isEmpty
         ? 'CLIK BUSINESS'
@@ -487,9 +488,11 @@ class ContactsApiService {
         'phone': phone.trim(),
         'company': resolvedCompany,
         'role': role.trim(),
-        // Legacy compatibility keys per specification
+        // Legacy / People-sync compatibility keys per specification
         'name': full,
         'phonenumber': phone.trim(),
+        if (externalId != null && externalId.trim().isNotEmpty)
+          'externalId': externalId.trim(),
       },
     );
     return BitToolContact.fromJson(_asMap(_unwrapData(res)));

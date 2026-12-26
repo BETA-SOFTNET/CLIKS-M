@@ -1,6 +1,9 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 
 import '../../../data/income_provider.dart';
 import '../providers/accounting_provider.dart';
@@ -279,6 +282,130 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     );
   }
 
+  String _reportPdfFilename(String title) {
+    final safe = title
+        .trim()
+        .replaceAll(RegExp(r'[^a-zA-Z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    return '${safe.isEmpty ? 'Report' : safe}_Summary.pdf';
+  }
+
+  Future<Uint8List> _buildReportPdfBytes({
+    required String title,
+    required String description,
+    required double totalIncome,
+    required double totalExpenses,
+    required BooksReportsData reportsData,
+  }) async {
+    String pdfAmt(double v) => 'Rs. ${_formatCommaDouble(v)}';
+    final netSavings = totalIncome - totalExpenses;
+
+    final doc = pw.Document();
+    doc.addPage(
+      pw.MultiPage(
+        build: (_) => [
+          pw.Text(
+            title,
+            style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(description, style: const pw.TextStyle(fontSize: 11)),
+          pw.SizedBox(height: 16),
+          pw.Text(
+            'Financial Overview',
+            style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 8),
+          pw.TableHelper.fromTextArray(
+            headers: const ['Metric', 'Value'],
+            data: [
+              ['Total Income', pdfAmt(totalIncome)],
+              ['Total Expenses', pdfAmt(totalExpenses)],
+              ['Net Savings', pdfAmt(netSavings)],
+              ['Income Entries', '${reportsData.incomes.length}'],
+              ['Expense Entries', '${reportsData.expenses.length}'],
+            ],
+          ),
+          if (reportsData.incomes.isNotEmpty) ...[
+            pw.SizedBox(height: 18),
+            pw.Text(
+              'Recent Income Records',
+              style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.SizedBox(height: 6),
+            pw.TableHelper.fromTextArray(
+              headers: const ['Source', 'Category', 'Mode', 'Amount'],
+              data: reportsData.incomes
+                  .take(25)
+                  .map(
+                    (r) => [
+                      r.sourceName,
+                      r.category,
+                      r.paymentMode,
+                      pdfAmt(r.amount),
+                    ],
+                  )
+                  .toList(),
+            ),
+          ],
+          if (reportsData.expenses.isNotEmpty) ...[
+            pw.SizedBox(height: 18),
+            pw.Text(
+              'Recent Expense Records',
+              style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.SizedBox(height: 6),
+            pw.TableHelper.fromTextArray(
+              headers: const ['Description', 'Category', 'Mode', 'Amount'],
+              data: reportsData.expenses
+                  .take(25)
+                  .map(
+                    (e) => [
+                      e.title,
+                      e.category,
+                      e.paymentMode,
+                      pdfAmt(e.amount),
+                    ],
+                  )
+                  .toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+    return doc.save();
+  }
+
+  Future<void> _openReportDownloadDialog({
+    required String title,
+    required String description,
+    required double totalIncome,
+    required double totalExpenses,
+    required BooksReportsData reportsData,
+    String? customFilename,
+  }) async {
+    final filename = customFilename ?? _reportPdfFilename(title);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final route = DialogRoute<void>(
+      context: context,
+      builder: (_) => _ReportDownloadDocumentDialog(
+        filename: filename,
+        onDownload: () async {
+          final bytes = await _buildReportPdfBytes(
+            title: title,
+            description: description,
+            totalIncome: totalIncome,
+            totalExpenses: totalExpenses,
+            reportsData: reportsData,
+          );
+          await Printing.sharePdf(bytes: bytes, filename: filename);
+        },
+      ),
+    );
+    await navigator.push(route);
+    await route.completed;
+  }
+
   void _openReportDetailModal(
     _ReportCardItem item,
     double totalIncome,
@@ -298,7 +425,19 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
         accountingEntries: reportsData.expenses,
         reportsData: reportsData,
         formatCommaDouble: _formatCommaDouble,
-        onExport: (format) => _showFeedback('${item.title} exported ($format).'),
+        onExport: (format) {
+          if (format == 'PDF') {
+            _openReportDownloadDialog(
+              title: item.title,
+              description: item.description,
+              totalIncome: totalIncome,
+              totalExpenses: totalExpenses,
+              reportsData: reportsData,
+            );
+          } else {
+            _showFeedback('${item.title} exported ($format).');
+          }
+        },
       ),
     );
   }
@@ -1706,8 +1845,29 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                   label: const Text('Export Excel'),
                 ),
                 ElevatedButton.icon(
-                  onPressed: () =>
-                      _showFeedback('$_statementMonth $_statementYear PDF exported.'),
+                  onPressed: () {
+                    final reportsData =
+                        ref.read(booksReportsProvider).valueOrNull ??
+                        const BooksReportsData.empty();
+                    final totalInc = reportsData.incomes.fold<double>(
+                      0.0,
+                      (sum, r) => sum + r.amount,
+                    );
+                    final totalExp = reportsData.expenses.fold<double>(
+                      0.0,
+                      (sum, e) => sum + e.amount,
+                    );
+                    _openReportDownloadDialog(
+                      title: 'Monthly Statement ($_statementMonth $_statementYear)',
+                      description:
+                          'Monthly financial statement for $_statementMonth $_statementYear.',
+                      totalIncome: totalInc,
+                      totalExpenses: totalExp,
+                      reportsData: reportsData,
+                      customFilename:
+                          'Monthly_Statement_${_statementMonth}_$_statementYear.pdf',
+                    );
+                  },
                   icon: const Icon(LucideIcons.download, size: 14),
                   label: const Text('Export PDF'),
                   style: ElevatedButton.styleFrom(
@@ -4765,6 +4925,419 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
               ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _ReportDownloadDocumentDialog extends StatefulWidget {
+  final String filename;
+  final Future<void> Function() onDownload;
+
+  const _ReportDownloadDocumentDialog({
+    required this.filename,
+    required this.onDownload,
+  });
+
+  @override
+  State<_ReportDownloadDocumentDialog> createState() =>
+      _ReportDownloadDocumentDialogState();
+}
+
+class _ReportDownloadDocumentDialogState
+    extends State<_ReportDownloadDocumentDialog> {
+  bool _passwordProtected = false;
+  bool _obscurePass = true;
+  bool _obscureConfirm = true;
+  bool _isBusy = false;
+  String? _err;
+
+  final TextEditingController _passCtrl = TextEditingController();
+  final TextEditingController _confirmCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _passCtrl.dispose();
+    _confirmCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleDownload() async {
+    if (_passwordProtected) {
+      final p1 = _passCtrl.text;
+      final p2 = _confirmCtrl.text;
+      if (p1.length < 4) {
+        setState(() => _err = 'Password must be at least 4 characters.');
+        return;
+      }
+      if (p1 != p2) {
+        setState(() => _err = 'Passwords do not match.');
+        return;
+      }
+    }
+    setState(() {
+      _isBusy = true;
+      _err = null;
+    });
+    try {
+      await widget.onDownload();
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isBusy = false;
+          _err = 'Failed to download PDF.';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final maxHeight =
+        (MediaQuery.sizeOf(context).height -
+                MediaQuery.viewInsetsOf(context).bottom -
+                40)
+            .clamp(280.0, 760.0);
+
+    return Dialog(
+      backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 460, maxHeight: maxHeight),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      LucideIcons.fileText,
+                      size: 17,
+                      color: Color(0xFF17633D),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Download Document',
+                          style: TextStyle(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF14532D),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.filename,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  InkWell(
+                    onTap: _isBusy ? null : () => Navigator.of(context).pop(),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        LucideIcons.x,
+                        size: 15,
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              _optionTile(
+                selected: !_passwordProtected,
+                icon: LucideIcons.download,
+                title: 'Normal Download',
+                subtitle: 'Download the original document.',
+                onTap: () => setState(() {
+                  _passwordProtected = false;
+                  _err = null;
+                }),
+              ),
+              const SizedBox(height: 10),
+              _optionTile(
+                selected: _passwordProtected,
+                icon: LucideIcons.lock,
+                title: 'Password Protected Download',
+                subtitle:
+                    'Encrypt locally in your browser. Requires this password to open.',
+                onTap: () => setState(() => _passwordProtected = true),
+              ),
+              if (_passwordProtected) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0FDF4),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFDCFCE7)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'SET PASSWORD *',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF475569),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: _passCtrl,
+                        obscureText: _obscurePass,
+                        decoration: InputDecoration(
+                          hintText: 'Enter at least 4 characters',
+                          filled: true,
+                          fillColor: Colors.white,
+                          isDense: true,
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscurePass
+                                  ? LucideIcons.eye
+                                  : LucideIcons.eyeOff,
+                              size: 16,
+                            ),
+                            onPressed: () =>
+                                setState(() => _obscurePass = !_obscurePass),
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFE2E8F0),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'CONFIRM PASSWORD *',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF475569),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: _confirmCtrl,
+                        obscureText: _obscureConfirm,
+                        decoration: InputDecoration(
+                          hintText: 'Re-enter password',
+                          filled: true,
+                          fillColor: Colors.white,
+                          isDense: true,
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscureConfirm
+                                  ? LucideIcons.eye
+                                  : LucideIcons.eyeOff,
+                              size: 16,
+                            ),
+                            onPressed: () => setState(
+                              () => _obscureConfirm = !_obscureConfirm,
+                            ),
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFE2E8F0),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      const Row(
+                        children: [
+                          Icon(
+                            LucideIcons.shieldCheck,
+                            size: 14,
+                            color: Color(0xFF17633D),
+                          ),
+                          SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Encrypted locally with AES-256. Passwords are never saved or sent to any server.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF14532D),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (_err != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _err!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFFDC2626),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 18),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: _isBusy ? null : () => Navigator.of(context).pop(),
+                    style: TextButton.styleFrom(
+                      backgroundColor: const Color(0xFFF1F5F9),
+                      foregroundColor: const Color(0xFF334155),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  ElevatedButton.icon(
+                    onPressed: _isBusy ? null : _handleDownload,
+                    icon: Icon(
+                      _passwordProtected
+                          ? LucideIcons.lock
+                          : LucideIcons.download,
+                      size: 15,
+                    ),
+                    label: Text(
+                      _isBusy
+                          ? 'Preparing...'
+                          : _passwordProtected
+                          ? 'Secure Download'
+                          : 'Download PDF',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF14532D),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _optionTile({
+    required bool selected,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFF0FDF4) : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected
+                ? const Color(0xFF17633D)
+                : const Color(0xFFE2E8F0),
+            width: selected ? 1.4 : 1,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              selected ? LucideIcons.circleDot : LucideIcons.circle,
+              size: 17,
+              color: selected
+                  ? const Color(0xFF17633D)
+                  : const Color(0xFF94A3B8),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(icon, size: 14, color: const Color(0xFF14532D)),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF14532D),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

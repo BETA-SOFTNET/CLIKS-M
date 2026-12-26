@@ -347,6 +347,7 @@ class BitToolContact {
   final String role;
   final String notes;
   final bool isFavorite;
+  final String externalId;
 
   const BitToolContact({
     required this.id,
@@ -358,6 +359,7 @@ class BitToolContact {
     this.role = '',
     this.notes = '',
     this.isFavorite = false,
+    this.externalId = '',
   });
 
   String get fullName =>
@@ -386,6 +388,7 @@ class BitToolContact {
       role: '${json['role'] ?? ''}',
       notes: '${json['notes'] ?? ''}',
       isFavorite: json['isFavorite'] == true,
+      externalId: '${json['externalId'] ?? ''}',
     );
   }
 }

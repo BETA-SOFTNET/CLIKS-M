@@ -240,13 +240,26 @@ class SplitRepository {
 
   Future<void> updateMemberRole({
     required String splitId,
-    required String memberId,
+    String? memberId,
+    String? email,
     required String role,
   }) async {
+    final normalizedRole = switch (role.trim().toLowerCase()) {
+      'admin' || 'make admin' => 'admin',
+      'edit access' || 'editor' || 'edit' => 'editor',
+      _ => 'viewer',
+    };
+    final cleanEmail = (email ?? '').trim();
+    final cleanId = (memberId ?? '').trim();
     await _request(
       method: 'PATCH',
-      path: '/split-expenses/$splitId/members/$memberId/role',
-      body: <String, dynamic>{'role': role},
+      path: '/split-expenses/$splitId/member-role',
+      body: <String, dynamic>{
+        'role': normalizedRole,
+        if (cleanEmail.isNotEmpty) 'email': cleanEmail,
+        if (cleanEmail.isNotEmpty) 'bnxmail': cleanEmail,
+        if (cleanId.isNotEmpty) 'memberId': cleanId,
+      },
     );
   }
 

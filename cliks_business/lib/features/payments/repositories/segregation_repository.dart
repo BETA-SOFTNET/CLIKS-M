@@ -114,6 +114,28 @@ class SegregationRepository {
     }
   }
 
+  Future<GoalWallet> fetchWalletDetail(int walletId) async {
+    final json = await _request(
+      method: 'GET',
+      path: '/goal-wallets/$walletId',
+    );
+    try {
+      final raw = json['data'];
+      if (raw is Map) {
+        final map = raw is Map<String, dynamic>
+            ? raw
+            : Map<String, dynamic>.from(raw);
+        return GoalWallet.fromJson(map);
+      }
+      throw const ApiException(
+        statusCode: 0,
+        message: 'Malformed wallet detail response from server.',
+      );
+    } on FormatException catch (e) {
+      throw ApiException(statusCode: 0, message: e.message);
+    }
+  }
+
   Future<GoalWallet> updateWallet({
     required int walletId,
     required String name,

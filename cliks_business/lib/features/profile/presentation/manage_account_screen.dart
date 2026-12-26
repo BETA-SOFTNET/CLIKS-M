@@ -6,8 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/navigation/navigation_provider.dart';
 import 'package:file_picker/file_picker.dart';
-import '../../navigation/pages/macos_storage_page.dart';
-import '../../navigation/pages/mobile_storage_page.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/token_service.dart';
 import '../../../core/widgets/avatar_widget.dart';
@@ -90,11 +88,6 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
       selectedIcon: Icons.people_outline_rounded,
     ),
     _TabItem(
-      title: 'Account storage',
-      icon: Icons.inventory_2_outlined,
-      selectedIcon: Icons.inventory_2_outlined,
-    ),
-    _TabItem(
       title: 'B2Auth',
       icon: Icons.verified_user_outlined,
       selectedIcon: Icons.verified_user_outlined,
@@ -106,12 +99,7 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
     super.initState();
     _selectedTab = widget.initialTab.clamp(0, _tabs.length - 1);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (widget.initialTab == 4) {
-        setState(() => _selectedTab = 0);
-        _navigateToStoragePage();
-      } else {
-        _loadAccountData();
-      }
+      _loadAccountData();
     });
   }
 
@@ -1295,23 +1283,6 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
   // ═══════════════════════════════════════════════════════════════════════════
   // BUILD ENTRY POINT
   // ═══════════════════════════════════════════════════════════════════════════
-  void _navigateToStoragePage() {
-    final isDesktopStorage =
-        Theme.of(context).platform == TargetPlatform.macOS ||
-        defaultTargetPlatform == TargetPlatform.macOS ||
-        Theme.of(context).platform == TargetPlatform.windows ||
-        defaultTargetPlatform == TargetPlatform.windows ||
-        defaultTargetPlatform == TargetPlatform.linux ||
-        (kIsWeb && MediaQuery.of(context).size.width >= 1100);
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => isDesktopStorage
-            ? const MacOsStoragePage()
-            : const MobileStoragePage(),
-      ),
-    );
-  }
-
   void _handleBackNavigation() {
     if (_homeSubPage != 0) {
       setState(() => _homeSubPage = 0);
@@ -1766,10 +1737,6 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
               padding: const EdgeInsets.only(bottom: 6),
               child: InkWell(
                 onTap: () {
-                  if (index == 4) {
-                    _navigateToStoragePage();
-                    return;
-                  }
                   setState(() {
                     _selectedTab = index;
                     if (index == 0) _homeSubPage = 0;
@@ -1891,10 +1858,6 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
             padding: const EdgeInsets.only(right: 8),
             child: InkWell(
               onTap: () {
-                if (index == 4) {
-                  _navigateToStoragePage();
-                  return;
-                }
                 setState(() {
                   _selectedTab = index;
                   if (index == 0) _homeSubPage = 0;
@@ -2029,14 +1992,6 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
       case 3:
         return _buildTeamAndSubIdsTab(account, isDark, isMobile);
       case 4:
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (_selectedTab == 4) {
-            setState(() => _selectedTab = 0);
-          }
-          _navigateToStoragePage();
-        });
-        return const SizedBox.shrink();
-      case 5:
         return _buildB2AuthTab(account, isDark, isMobile);
       default:
         return _buildHomeTab(account, isDark, isMobile);
@@ -2149,43 +2104,6 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
       onAction: () => setState(() => _homeSubPage = 3),
     );
 
-    // Card 4: Account storage -> Navigates to "Account storage" tab (Storage page)
-    final card4 = _buildHomeCard(
-      isDark: isDark,
-      icon: Icons.inventory_2_outlined,
-      title: 'Account storage',
-      subtitle:
-          'Your account storage is shared across BNX services, like BNX Mail and Drive',
-      middleWidget: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: 0.05,
-              minHeight: 4,
-              backgroundColor: isDark
-                  ? const Color(0xFF3C4043)
-                  : const Color(0xFFE8EAED),
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                Color(0xFF1A73E8),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '8.88 MB of 5 GB used',
-            style: TextStyle(
-              fontSize: 12,
-              color: isDark ? Colors.white60 : const Color(0xFF5F6368),
-            ),
-          ),
-        ],
-      ),
-      actionLabel: 'Manage storage',
-      onAction: _navigateToStoragePage,
-    );
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -2198,8 +2116,6 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
           card2,
           const SizedBox(height: 20),
           card3,
-          const SizedBox(height: 20),
-          card4,
         ] else ...[
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2212,7 +2128,7 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
               const SizedBox(width: 24),
               Expanded(
                 child: Column(
-                  children: [card2, const SizedBox(height: 24), card4],
+                  children: [card2],
                 ),
               ),
             ],
@@ -4923,24 +4839,7 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 5. ACCOUNT STORAGE TAB
-  // ═══════════════════════════════════════════════════════════════════════════
-  Widget _buildAccountStorageTab(
-    AccountModel account,
-    bool isDark,
-    bool isMobile,
-  ) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_selectedTab == 4) {
-        setState(() => _selectedTab = 0);
-      }
-      _navigateToStoragePage();
-    });
-    return const SizedBox.shrink();
-  }
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // 6. B2AUTH TAB
+  // 5. B2AUTH TAB
   // ═══════════════════════════════════════════════════════════════════════════
   Widget _buildB2AuthTab(AccountModel account, bool isDark, bool isMobile) {
     final is2Fa =

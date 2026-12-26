@@ -74,6 +74,11 @@ class FinProNotifier extends StateNotifier<FinProState> {
     required String fullName,
     required String firmName,
     required String copNumber,
+    String? email,
+    String? copStatus,
+    String? designation,
+    String? region,
+    String? address,
   }) async {
     state = state.copyWith(isMutating: true, clearError: true);
     try {
@@ -83,12 +88,42 @@ class FinProNotifier extends StateNotifier<FinProState> {
         fullName: fullName,
         firmName: firmName,
         copNumber: copNumber,
+        email: email,
+        copStatus: copStatus,
+        designation: designation,
+        region: region,
+        address: address,
       );
       await refresh();
       return status;
     } finally {
       if (mounted) state = state.copyWith(isMutating: false);
     }
+  }
+
+  void simulateAdminVerify() {
+    final current = state.bundle.verification;
+    final verified = IcaiVerificationStatus(
+      status: 'VERIFIED',
+      membershipNo: current.membershipNo,
+      fullName: current.fullName,
+      firmName: current.firmName,
+      copNumber: current.copNumber,
+      email: current.email,
+      copStatus: current.copStatus,
+      designation: current.designation,
+      region: current.region,
+      address: current.address,
+    );
+    state = state.copyWith(
+      bundle: FinProBundleData(
+        verification: verified,
+        incomingInvitations: state.bundle.incomingInvitations,
+        outgoingInvitations: state.bundle.outgoingInvitations,
+        clients: state.bundle.clients,
+        requests: state.bundle.requests,
+      ),
+    );
   }
 
   Future<Map<String, dynamic>> activateFinPro({

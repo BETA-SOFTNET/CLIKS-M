@@ -38,6 +38,15 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
   bool _isFabOpen = false;
   String _searchQuery = '';
   String _contactFilter = 'All';
+  String _contactSort = 'Default';
+  String _contactStatusFilter = 'All';
+  String _classificationFilter = 'All';
+  String _companyFilter = 'All';
+  String _phoneEmailFilter = 'All';
+  String _ledgerFilter = 'All';
+  String _ledgerSort = 'Default';
+  String _reminderFilter = 'All';
+  String _reminderSort = 'Default';
   final TextEditingController _searchController = TextEditingController();
 
   PeopleContact? _selectedContact;
@@ -59,6 +68,15 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       _searchExpanded = false;
       _isFabOpen = false;
       _contactFilter = 'All';
+      _contactSort = 'Default';
+      _contactStatusFilter = 'All';
+      _classificationFilter = 'All';
+      _companyFilter = 'All';
+      _phoneEmailFilter = 'All';
+      _ledgerFilter = 'All';
+      _ledgerSort = 'Default';
+      _reminderFilter = 'All';
+      _reminderSort = 'Default';
       _busyActionKeys.clear();
     });
   }
@@ -1865,6 +1883,14 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
   Widget _buildContactsTab(PeopleListState<PeopleContact> state) {
     final pinnedIds = ref.watch(_pinnedContactsProvider);
     final query = _searchQuery.toLowerCase();
+
+    final classifications = state.items
+        .map((c) => (c.classification ?? '').trim().toUpperCase())
+        .where((s) => s.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+
     final filtered = state.items.where((c) {
       if (_contactFilter == 'Receivable' && (c.netBalancePaise ?? 0) <= 0) {
         return false;
@@ -1873,6 +1899,43 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         return false;
       }
       if (_contactFilter == 'Settled' && (c.netBalancePaise ?? 0) != 0) {
+        return false;
+      }
+      if (_contactStatusFilter != 'All') {
+        final st = (c.status ?? '').toLowerCase();
+        if (_contactStatusFilter == 'Connected' &&
+            !st.contains('connect') &&
+            st != 'accepted' &&
+            st != 'active') {
+          return false;
+        }
+        if (_contactStatusFilter == 'Pending' && !st.contains('pend')) {
+          return false;
+        }
+        if (_contactStatusFilter == 'Declined' &&
+            !st.contains('declin') &&
+            !st.contains('reject')) {
+          return false;
+        }
+      }
+      if (_classificationFilter != 'All' &&
+          (c.classification ?? '').trim().toUpperCase() !=
+              _classificationFilter) {
+        return false;
+      }
+      if (_companyFilter == 'Has Company' &&
+          (c.company ?? '').trim().isEmpty) {
+        return false;
+      }
+      if (_companyFilter == 'No Company' &&
+          (c.company ?? '').trim().isNotEmpty) {
+        return false;
+      }
+      if (_phoneEmailFilter == 'Has Phone' &&
+          (c.phone ?? '').trim().isEmpty) {
+        return false;
+      }
+      if (_phoneEmailFilter == 'Has Email' && c.displayEmail.trim().isEmpty) {
         return false;
       }
       if (query.isEmpty) return true;
@@ -1884,17 +1947,108 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       ..sort((a, b) {
         final aPinned = pinnedIds.contains(a.id) ? 0 : 1;
         final bPinned = pinnedIds.contains(b.id) ? 0 : 1;
-        return aPinned.compareTo(bPinned);
+        if (aPinned != bPinned) return aPinned.compareTo(bPinned);
+        switch (_contactSort) {
+          case 'A → Z':
+            return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+          case 'Z → A':
+            return b.name.toLowerCase().compareTo(a.name.toLowerCase());
+          case 'High → Low':
+            return (b.netBalancePaise ?? 0).compareTo(a.netBalancePaise ?? 0);
+          case 'Low → High':
+            return (a.netBalancePaise ?? 0).compareTo(b.netBalancePaise ?? 0);
+          default:
+            return 0;
+        }
       });
 
+    final profileSelected = _contactStatusFilter != 'All'
+        ? _contactStatusFilter
+        : (_contactSort == 'A → Z' || _contactSort == 'Z → A')
+        ? _contactSort
+        : 'All';
+    final exposureSelected = _contactFilter != 'All'
+        ? _contactFilter
+        : (_contactSort == 'High → Low' || _contactSort == 'Low → High')
+        ? _contactSort
+        : 'All';
+
     return _buildTableCard(
-      columns: const [
-        _TableColumnSpec('PROFILE CONTACT', flex: 3),
-        _TableColumnSpec('CLASSIFICATION', flex: 2),
-        _TableColumnSpec('COMPANY / LINK', flex: 2),
-        _TableColumnSpec('PHONE / EMAIL', flex: 3),
-        _TableColumnSpec('NET EXPOSURE', flex: 2, alignEnd: true),
-        _TableColumnSpec('', flex: 1, alignEnd: true, showFilter: false),
+      columns: [
+        _TableColumnSpec(
+          'PROFILE CONTACT',
+          flex: 3,
+          filterOptions: const [
+            'All',
+            'A → Z',
+            'Z → A',
+            'Connected',
+            'Pending',
+            'Declined',
+          ],
+          selectedFilter: profileSelected,
+          onFilterSelected: (val) => setState(() {
+            if (val == 'All') {
+              _contactStatusFilter = 'All';
+              if (_contactSort == 'A → Z' || _contactSort == 'Z → A') {
+                _contactSort = 'Default';
+              }
+            } else if (val == 'A → Z' || val == 'Z → A') {
+              _contactSort = val;
+            } else {
+              _contactStatusFilter = val;
+            }
+          }),
+        ),
+        _TableColumnSpec(
+          'CLASSIFICATION',
+          flex: 2,
+          filterOptions: ['All', ...classifications],
+          selectedFilter: _classificationFilter,
+          onFilterSelected: (val) =>
+              setState(() => _classificationFilter = val),
+        ),
+        _TableColumnSpec(
+          'COMPANY / LINK',
+          flex: 2,
+          filterOptions: const ['All', 'Has Company', 'No Company'],
+          selectedFilter: _companyFilter,
+          onFilterSelected: (val) => setState(() => _companyFilter = val),
+        ),
+        _TableColumnSpec(
+          'PHONE / EMAIL',
+          flex: 3,
+          filterOptions: const ['All', 'Has Phone', 'Has Email'],
+          selectedFilter: _phoneEmailFilter,
+          onFilterSelected: (val) => setState(() => _phoneEmailFilter = val),
+        ),
+        _TableColumnSpec(
+          'NET EXPOSURE',
+          flex: 2,
+          alignEnd: true,
+          filterOptions: const [
+            'All',
+            'Receivable',
+            'Payable',
+            'Settled',
+            'High → Low',
+            'Low → High',
+          ],
+          selectedFilter: exposureSelected,
+          onFilterSelected: (val) => setState(() {
+            if (val == 'All') {
+              _contactFilter = 'All';
+              if (_contactSort == 'High → Low' || _contactSort == 'Low → High') {
+                _contactSort = 'Default';
+              }
+            } else if (val == 'High → Low' || val == 'Low → High') {
+              _contactSort = val;
+            } else {
+              _contactFilter = val;
+            }
+          }),
+        ),
+        const _TableColumnSpec('', flex: 1, alignEnd: true, showFilter: false),
       ],
       stateStatus: state.status,
       errorMessage: state.errorMessage,
@@ -3368,19 +3522,49 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
   Widget _buildGlobalLedgerTab(PeopleListState<PeopleTransactionRecord> state) {
     final query = _searchQuery.toLowerCase();
     final filtered = state.items.where((tx) {
+      if (_ledgerFilter == 'Sent / Lent' && !tx.isOutflowOrLent) return false;
+      if (_ledgerFilter == 'Received / Borrowed' && tx.isOutflowOrLent) {
+        return false;
+      }
       if (query.isEmpty) return true;
       return (tx.personName ?? '').toLowerCase().contains(query) ||
           (tx.notes ?? '').toLowerCase().contains(query) ||
           tx.type.toLowerCase().contains(query);
-    }).toList();
+    }).toList()
+      ..sort((a, b) {
+        if (_ledgerSort == 'High → Low') {
+          return b.amountPaise.compareTo(a.amountPaise);
+        }
+        if (_ledgerSort == 'Low → High') {
+          return a.amountPaise.compareTo(b.amountPaise);
+        }
+        return 0;
+      });
 
     return _buildTableCard(
-      columns: const [
-        _TableColumnSpec('EXECUTION DATE', flex: 2),
-        _TableColumnSpec('NETWORK CONTACT', flex: 2),
-        _TableColumnSpec('ACTIVITY DESCRIPTION', flex: 3),
-        _TableColumnSpec('CLASSIFICATION', flex: 2),
-        _TableColumnSpec('LEDGER FLOW', flex: 2, alignEnd: true),
+      columns: [
+        const _TableColumnSpec('EXECUTION DATE', flex: 2, showFilter: false),
+        const _TableColumnSpec('NETWORK CONTACT', flex: 2, showFilter: false),
+        const _TableColumnSpec(
+          'ACTIVITY DESCRIPTION',
+          flex: 3,
+          showFilter: false,
+        ),
+        _TableColumnSpec(
+          'CLASSIFICATION',
+          flex: 2,
+          filterOptions: const ['All', 'Sent / Lent', 'Received / Borrowed'],
+          selectedFilter: _ledgerFilter,
+          onFilterSelected: (val) => setState(() => _ledgerFilter = val),
+        ),
+        _TableColumnSpec(
+          'LEDGER FLOW',
+          flex: 2,
+          alignEnd: true,
+          filterOptions: const ['Default', 'High → Low', 'Low → High'],
+          selectedFilter: _ledgerSort,
+          onFilterSelected: (val) => setState(() => _ledgerSort = val),
+        ),
       ],
       stateStatus: state.status,
       errorMessage: state.errorMessage,
@@ -3508,19 +3692,43 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
   Widget _buildRepaymentAlertsTab(PeopleListState<PeopleReminderRecord> state) {
     final query = _searchQuery.toLowerCase();
     final filtered = state.items.where((r) {
+      if (_reminderFilter == 'Pending' && r.isCompleted) return false;
+      if (_reminderFilter == 'Completed' && !r.isCompleted) return false;
       if (query.isEmpty) return true;
       return (r.personName ?? '').toLowerCase().contains(query) ||
           (r.note ?? '').toLowerCase().contains(query);
-    }).toList();
+    }).toList()
+      ..sort((a, b) {
+        if (_reminderSort == 'High → Low') {
+          return (b.amountPaise ?? 0).compareTo(a.amountPaise ?? 0);
+        }
+        if (_reminderSort == 'Low → High') {
+          return (a.amountPaise ?? 0).compareTo(b.amountPaise ?? 0);
+        }
+        return 0;
+      });
 
     return _buildTableCard(
       minTableWidth: 520.0,
-      columns: const [
-        _TableColumnSpec('DUE DATE', flex: 2),
-        _TableColumnSpec('CONTACT', flex: 2),
-        _TableColumnSpec('MEMO', flex: 2),
-        _TableColumnSpec('AMOUNT', flex: 2, alignEnd: true),
-        _TableColumnSpec('', flex: 2, alignEnd: true, showFilter: false),
+      columns: [
+        _TableColumnSpec(
+          'DUE DATE',
+          flex: 2,
+          filterOptions: const ['All', 'Pending', 'Completed'],
+          selectedFilter: _reminderFilter,
+          onFilterSelected: (val) => setState(() => _reminderFilter = val),
+        ),
+        const _TableColumnSpec('CONTACT', flex: 2, showFilter: false),
+        const _TableColumnSpec('MEMO', flex: 2, showFilter: false),
+        _TableColumnSpec(
+          'AMOUNT',
+          flex: 2,
+          alignEnd: true,
+          filterOptions: const ['Default', 'High → Low', 'Low → High'],
+          selectedFilter: _reminderSort,
+          onFilterSelected: (val) => setState(() => _reminderSort = val),
+        ),
+        const _TableColumnSpec('', flex: 2, alignEnd: true, showFilter: false),
       ],
       stateStatus: state.status,
       errorMessage: state.errorMessage,
@@ -3780,23 +3988,98 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                               ),
                               if (col.showFilter && col.title.isNotEmpty) ...[
                                 const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 5,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(5),
-                                    border: Border.all(
-                                      color: const Color(0xFFE2E8F0),
+                                if (col.filterOptions.isNotEmpty &&
+                                    col.onFilterSelected != null)
+                                  PopupMenuButton<String>(
+                                    tooltip: 'Filter ${col.title}',
+                                    padding: EdgeInsets.zero,
+                                    color: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    onSelected: col.onFilterSelected,
+                                    itemBuilder: (_) => col.filterOptions
+                                        .map(
+                                          (opt) => PopupMenuItem<String>(
+                                            value: opt,
+                                            height: 36,
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  col.selectedFilter == opt
+                                                      ? LucideIcons.check
+                                                      : null,
+                                                  size: 14,
+                                                  color: _primaryGreen,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Text(
+                                                  opt,
+                                                  style: TextStyle(
+                                                    fontSize: 12.5,
+                                                    fontWeight:
+                                                        col.selectedFilter ==
+                                                            opt
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w500,
+                                                    color:
+                                                        col.selectedFilter ==
+                                                            opt
+                                                        ? _primaryGreen
+                                                        : const Color(
+                                                            0xFF0F172A,
+                                                          ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: col.isFilterActive
+                                            ? _softGreenBg
+                                            : null,
+                                        borderRadius: BorderRadius.circular(5),
+                                        border: Border.all(
+                                          color: col.isFilterActive
+                                              ? _softGreenBorder
+                                              : const Color(0xFFE2E8F0),
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        LucideIcons.filter,
+                                        size: 10,
+                                        color: col.isFilterActive
+                                            ? _primaryGreen
+                                            : const Color(0xFF94A3B8),
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(5),
+                                      border: Border.all(
+                                        color: const Color(0xFFE2E8F0),
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      LucideIcons.filter,
+                                      size: 10,
+                                      color: Color(0xFF94A3B8),
                                     ),
                                   ),
-                                  child: const Icon(
-                                    LucideIcons.filter,
-                                    size: 10,
-                                    color: Color(0xFF94A3B8),
-                                  ),
-                                ),
                               ],
                             ],
                           ),
@@ -4333,13 +4616,24 @@ class _TableColumnSpec {
   final int flex;
   final bool alignEnd;
   final bool showFilter;
+  final List<String> filterOptions;
+  final String? selectedFilter;
+  final ValueChanged<String>? onFilterSelected;
 
   const _TableColumnSpec(
     this.title, {
     this.flex = 1,
     this.alignEnd = false,
     this.showFilter = true,
+    this.filterOptions = const [],
+    this.selectedFilter,
+    this.onFilterSelected,
   });
+
+  bool get isFilterActive =>
+      selectedFilter != null &&
+      selectedFilter != 'All' &&
+      selectedFilter != 'Default';
 }
 
 extension on _PeoplePageState {

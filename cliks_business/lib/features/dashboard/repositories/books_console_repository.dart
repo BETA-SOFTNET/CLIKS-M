@@ -17,6 +17,8 @@ abstract class BooksConsoleRepository {
   Future<BooksConsoleDashboardData> fetchDashboardData({
     required BooksConsoleTimeframe timeframe,
     required int year,
+    DateTime? customFromDate,
+    DateTime? customToDate,
   });
 }
 
@@ -145,10 +147,45 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
     return (parsed != null && parsed.isFinite) ? parsed : 0.0;
   }
 
+  bool _matchesTimeframe(
+    DateTime? dt,
+    BooksConsoleTimeframe timeframe,
+    DateTime? customFromDate,
+    DateTime? customToDate,
+  ) {
+    if (timeframe == BooksConsoleTimeframe.allTime) return true;
+    if (dt == null) return false;
+    final local = dt.toLocal();
+    final now = DateTime.now();
+    switch (timeframe) {
+      case BooksConsoleTimeframe.today:
+        return local.year == now.year &&
+            local.month == now.month &&
+            local.day == now.day;
+      case BooksConsoleTimeframe.thisMonth:
+        return local.year == now.year && local.month == now.month;
+      case BooksConsoleTimeframe.fy2026_27:
+        final fyStart = DateTime(2026, 4, 1);
+        final fyEnd = DateTime(2027, 4, 1);
+        return !local.isBefore(fyStart) && local.isBefore(fyEnd);
+      case BooksConsoleTimeframe.allTime:
+        return true;
+      case BooksConsoleTimeframe.calendar:
+        if (customFromDate == null && customToDate == null) return true;
+        final from = customFromDate ?? customToDate!;
+        final to = customToDate ?? customFromDate!;
+        final startDay = DateTime(from.year, from.month, from.day);
+        final endDay = DateTime(to.year, to.month, to.day, 23, 59, 59, 999);
+        return !local.isBefore(startDay) && !local.isAfter(endDay);
+    }
+  }
+
   @override
   Future<BooksConsoleDashboardData> fetchDashboardData({
     required BooksConsoleTimeframe timeframe,
     required int year,
+    DateTime? customFromDate,
+    DateTime? customToDate,
   }) async {
     final key = accountKey?.trim().toLowerCase() ?? '';
     if (key.isEmpty) {
@@ -207,10 +244,16 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       final rawDate = tx['date'] ?? tx['created_at'];
       final dt = DateTime.tryParse(rawDate?.toString().trim() ?? '');
       final isIncome = type == 'income' || type == 'inflow';
+      final inTimeframe = _matchesTimeframe(
+        dt,
+        timeframe,
+        customFromDate,
+        customToDate,
+      );
 
       if (isIncome) {
         if (incomes.isEmpty) {
-          txIncomeTotal += amount;
+          if (inTimeframe) txIncomeTotal += amount;
           records.add(
             DashboardTransactionItem(
               id: strVal(tx['id']),
@@ -230,7 +273,7 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
           );
         }
       } else {
-        txExpenseTotal += amount;
+        if (inTimeframe) txExpenseTotal += amount;
         if (expenses.isEmpty) {
           records.add(
             DashboardTransactionItem(
@@ -278,10 +321,12 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
         final rawAmt = _numVal(inc['amount']);
         final amt = rawAmt > 0 ? rawAmt : _numVal(inc['income_amount']);
         if (amt <= 0) continue;
-        txIncomeTotal += amt;
         final rawDate =
             inc['income_date'] ?? inc['date'] ?? inc['created_at'];
         final dt = DateTime.tryParse(rawDate?.toString().trim() ?? '');
+        if (_matchesTimeframe(dt, timeframe, customFromDate, customToDate)) {
+          txIncomeTotal += amt;
+        }
         records.add(
           DashboardTransactionItem(
             id: strVal(inc['id']),
@@ -351,7 +396,9 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
           ),
         );
         if (shouldAccumulateTotals && amt > 0) {
-          txExpenseTotal += amt;
+          if (_matchesTimeframe(dt, timeframe, customFromDate, customToDate)) {
+            txExpenseTotal += amt;
+          }
           if (dt != null && dt.year == year) {
             hasTxForYear = true;
             final idx = dt.month - 1;
@@ -460,7 +507,18 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
         ? _numVal(summaryData['total_investments'])
         : invFromList;
 
-    final targetSavedAmount = wallets.fold<double>(
+    final activeWallets = wallets.where((w) {
+      final status = (w['status'] ?? '').toString().trim().toLowerCase();
+      final isClaimed =
+          w['is_claimed'] == true ||
+          w['claimed'] == true ||
+          w['claimed_at'] != null ||
+          status.contains('claim') ||
+          status == 'completed';
+      return !isClaimed;
+    }).toList();
+
+    final targetSavedAmount = activeWallets.fold<double>(
       0.0,
       (sum, w) => sum + _numVal(w['current_amount'] ?? w['saved_amount']),
     );
@@ -474,7 +532,7 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
         netBalance: netBalance,
         activeInvestments: totalInvestments,
         activePeopleCount: people.length,
-        activeSegregationsCount: wallets.length,
+        activeSegregationsCount: activeWallets.length,
       ),
       monthlySeries: [
         for (var i = 0; i < _months.length; i++)
@@ -488,7 +546,7 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       ],
       hasTransactionsForYear: hasTxForYear,
       fundSegregation: FundSegregationSummary(
-        activeWalletsCount: wallets.length,
+        activeWalletsCount: activeWallets.length,
         targetSavedAmount: targetSavedAmount,
       ),
       availableAccountBalance: availableAccountBalance,

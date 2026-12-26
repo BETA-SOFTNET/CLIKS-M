@@ -781,114 +781,112 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
             : (item.category.isNotEmpty ? item.category : 'Expense');
         final deleting = _deletingIds.contains(item.id);
 
-        return Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: cardBorder),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.025),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                height: 36,
-                width: 36,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(10),
+        return InkWell(
+          onTap: () => _showExpenseDetails(item),
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: cardBorder),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.025),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
                 ),
-                child: const Icon(
-                  Icons.trending_down_rounded,
-                  size: 17,
-                  color: Color(0xFFDC2626),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  height: 36,
+                  width: 36,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.trending_down_rounded,
+                    size: 17,
+                    color: Color(0xFFDC2626),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${item.category.isEmpty ? 'General' : item.category} • $dateLabel',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      item.amount == null
+                          ? '—'
+                          : '-₹${_formatAmount(item.amount!)}',
                       style: const TextStyle(
                         fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: textPrimary,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFDC2626),
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${item.category.isEmpty ? 'General' : item.category} • $dateLabel',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      item.paymentMode.isEmpty ? '—' : item.paymentMode,
                       style: const TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 9.5,
                         color: textMuted,
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    item.amount == null
-                        ? '—'
-                        : '-₹${_formatAmount(item.amount!)}',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFFDC2626),
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: deleting ? null : () => _deleteExpense(item),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFECACA)),
+                    ),
+                    child: Icon(
+                      LucideIcons.trash2,
+                      size: 14,
+                      color: deleting
+                          ? const Color(0xFF94A3B8)
+                          : const Color(0xFFEF4444),
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    item.paymentMode.isEmpty ? '—' : item.paymentMode,
-                    style: const TextStyle(
-                      fontSize: 9.5,
-                      color: textMuted,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 4),
-              PopupMenuButton<String>(
-                padding: EdgeInsets.zero,
-                icon: const Icon(
-                  Icons.more_vert_rounded,
-                  size: 16,
-                  color: textMuted,
                 ),
-                onSelected: (value) {
-                  if (value == 'edit') {
-                    _openExpenseModal(item);
-                  } else if (value == 'delete' && !deleting) {
-                    _deleteExpense(item);
-                  }
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Edit')),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text(
-                      'Delete',
-                      style: TextStyle(color: Color(0xFFDC2626)),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -1153,7 +1151,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
       onSelected: (val) => setState(() => _selectedDateFilter = val),
     );
 
-    if (screenWidth < 760) {
+    if (screenWidth < 850) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1279,6 +1277,156 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
           e.description.toLowerCase().contains(q);
     }).toList();
 
+    if (screenWidth < 850) {
+      if (filtered.isEmpty) {
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 34),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE5E7EB)),
+          ),
+          child: Center(
+            child: Text(
+              isFixed
+                  ? 'No fixed expense entries found.'
+                  : 'No additional expense entries found.',
+              style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+            ),
+          ),
+        );
+      }
+
+      return ListView.separated(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: filtered.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        itemBuilder: (_, index) {
+          final item = filtered[index];
+          final subtitleLeft = item.description.trim().isNotEmpty
+              ? item.description.trim()
+              : (isFixed ? item.schedule : 'Additional');
+          return InkWell(
+            onTap: () => _showScheduledExpenseDetails(item),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE5E7EB)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.025),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    height: 36,
+                    width: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF14532D).withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      isFixed
+                          ? Icons.repeat_rounded
+                          : Icons.receipt_long_outlined,
+                      size: 17,
+                      color: const Color(0xFF14532D),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF111827),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$subtitleLeft • ${item.dateLabel}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: Color(0xFF6B7280),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '₹${_formatAmount(item.amount)}',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFDC2626),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        isFixed ? 'Fixed' : 'Additional',
+                        style: const TextStyle(
+                          fontSize: 9.5,
+                          color: Color(0xFF6B7280),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () {
+                      setState(() {
+                        if (isFixed) {
+                          _fixedExpenses.removeWhere((e) => e.id == item.id);
+                        } else {
+                          _additionalExpenses
+                              .removeWhere((e) => e.id == item.id);
+                        }
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFFECACA)),
+                      ),
+                      child: const Icon(
+                        LucideIcons.trash2,
+                        size: 14,
+                        color: Color(0xFFEF4444),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    }
+
     final minWidth = isFixed ? 760.0 : 660.0;
     return Container(
       width: double.infinity,
@@ -1388,7 +1536,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                           ),
                         ),
                         const SizedBox(
-                          width: 110,
+                          width: 128,
                           child: Text(
                             'ACTIONS',
                             textAlign: TextAlign.right,
@@ -1512,7 +1660,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                 ),
                               ),
                               SizedBox(
-                                width: 110,
+                                width: 128,
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.end,
                                   children: [
@@ -1522,6 +1670,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                       constraints: const BoxConstraints(
                                         minWidth: 32,
                                         minHeight: 32,
+                                      ),
+                                      style: IconButton.styleFrom(
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
                                       ),
                                       visualDensity: VisualDensity.compact,
                                       onPressed: () =>
@@ -1538,6 +1690,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                       constraints: const BoxConstraints(
                                         minWidth: 32,
                                         minHeight: 32,
+                                      ),
+                                      style: IconButton.styleFrom(
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
                                       ),
                                       visualDensity: VisualDensity.compact,
                                       onPressed: () =>
@@ -1557,6 +1713,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                       constraints: const BoxConstraints(
                                         minWidth: 32,
                                         minHeight: 32,
+                                      ),
+                                      style: IconButton.styleFrom(
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
                                       ),
                                       visualDensity: VisualDensity.compact,
                                       onPressed: () {
@@ -1792,30 +1952,214 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     );
   }
 
+  void _showExpenseDetails(ExpenseRecord item) {
+    final title = item.notes?.isNotEmpty == true
+        ? item.notes!
+        : (item.category.isNotEmpty ? item.category : 'Expense');
+    final date = item.date;
+    final dateLabel = date == null
+        ? '-'
+        : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+    final timeLabel = date == null
+        ? '00:00'
+        : '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+
+    _showExpenseDetailPreviewDialog(
+      title: title,
+      subtitle: item.category.isNotEmpty ? item.category : 'Expense',
+      rows: [
+        (
+          label: 'Amount',
+          value: '₹${_formatAmount(item.amount ?? 0)}',
+          isAmount: true,
+        ),
+        (
+          label: 'Payment Mode',
+          value: item.paymentMode.isNotEmpty ? item.paymentMode : '-',
+          isAmount: false,
+        ),
+        (label: 'Date', value: dateLabel, isAmount: false),
+        (label: 'Time', value: timeLabel, isAmount: false),
+        (
+          label: 'Notes',
+          value: (item.notes != null && item.notes!.trim().isNotEmpty)
+              ? item.notes!.trim()
+              : '-',
+          isAmount: false,
+        ),
+      ],
+      onEdit: () => _openExpenseModal(item),
+    );
+  }
+
   void _showScheduledExpenseDetails(_ScheduledExpenseItem item) {
+    _showExpenseDetailPreviewDialog(
+      title: item.name,
+      subtitle: item.schedule,
+      rows: [
+        (
+          label: 'Amount',
+          value: '₹${_formatAmount(item.amount)}',
+          isAmount: true,
+        ),
+        (label: 'Schedule', value: item.schedule, isAmount: false),
+        (label: 'Date', value: item.dateLabel, isAmount: false),
+        (label: 'Time', value: item.timeLabel, isAmount: false),
+        (
+          label: 'Description',
+          value: item.description.trim().isNotEmpty
+              ? item.description.trim()
+              : '-',
+          isAmount: false,
+        ),
+      ],
+      onEdit: () => _openScheduledExpenseDialog(
+        isFixed: _activeTab == 1,
+        existing: item,
+      ),
+    );
+  }
+
+  void _showExpenseDetailPreviewDialog({
+    required String title,
+    required String subtitle,
+    required List<({String label, String value, bool isAmount})> rows,
+    required VoidCallback onEdit,
+  }) {
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(item.name),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (item.description.isNotEmpty) Text('Description: ${item.description}'),
-            const SizedBox(height: 6),
-            Text('Date: ${item.dateLabel} • ${item.timeLabel}'),
-            const SizedBox(height: 6),
-            Text('Schedule: ${item.schedule}'),
-            const SizedBox(height: 6),
-            Text('Amount: ₹${_formatAmount(item.amount)}'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        LucideIcons.trendingDown,
+                        size: 18,
+                        color: Color(0xFFDC2626),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.darkText,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            subtitle,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      icon: const Icon(LucideIcons.x, size: 18),
+                      color: const Color(0xFF64748B),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                const SizedBox(height: 16),
+                for (final row in rows)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 110,
+                          child: Text(
+                            row.label,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            row.value,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: row.isAmount
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              color: row.isAmount
+                                  ? const Color(0xFFDC2626)
+                                  : const Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.of(dialogContext).pop();
+                        onEdit();
+                      },
+                      icon: const Icon(LucideIcons.pencil, size: 15),
+                      label: const Text('Edit'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF14532D),
+                        side: const BorderSide(color: Color(0xFFD1D5DB)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    ElevatedButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF14532D),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }

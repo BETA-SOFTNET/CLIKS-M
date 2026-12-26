@@ -162,6 +162,13 @@ class SplitGroup {
     return null;
   }
 
+  bool isCreatorForEmail(String? email) {
+    final target = (email ?? '').trim().toLowerCase();
+    final creator = (creatorEmail ?? '').trim().toLowerCase();
+    if (target.isEmpty || creator.isEmpty) return false;
+    return creator == target;
+  }
+
   String? roleForEmail(String? email) {
     final p = participantForEmail(email);
     if (p != null) {

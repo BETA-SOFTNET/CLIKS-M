@@ -421,6 +421,7 @@ class BitToolContactsNotifier extends StateNotifier<BitToolContactsState> {
     String phone = '',
     String company = '',
     String role = '',
+    String? externalId,
   }) async {
     try {
       final created = await _service.addContact(
@@ -430,6 +431,7 @@ class BitToolContactsNotifier extends StateNotifier<BitToolContactsState> {
         phone: phone,
         company: company,
         role: role,
+        externalId: externalId,
       );
       state = state.copyWith(contacts: [created, ...state.contacts]);
       return true;

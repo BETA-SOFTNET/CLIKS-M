@@ -209,38 +209,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
   }
 
   void _showWalletHistoryDialog(GoalWallet wallet) {
-    final payments =
-        ref.read(recordedPaymentsProvider).valueOrNull ?? const [];
-    final walletNameLower = wallet.name.trim().toLowerCase();
-    final matchedPayments = payments
-        .where((p) {
-          final desc = p.description.toLowerCase();
-          final cat = (p.category ?? '').toLowerCase();
-          return desc.contains(walletNameLower) ||
-              (cat.contains('segregat') && desc.contains(walletNameLower));
-        })
-        .map(
-          (p) => GoalAllocationEntry(
-            amountPaise: p.amountPaise ?? 0,
-            type: p.isIncome ? 'IN / CREDIT' : 'OUT / DEBIT',
-            dateLabel: _formatLedgerTimestamp(p.date?.toIso8601String() ?? ''),
-          ),
-        )
-        .toList();
-
-    final entries = wallet.history.isNotEmpty
-        ? wallet.history
-        : matchedPayments.isNotEmpty
-        ? matchedPayments
-        : (wallet.currentAmountPaise > 0
-              ? [
-                  GoalAllocationEntry(
-                    amountPaise: wallet.currentAmountPaise,
-                    type: 'IN / CREDIT',
-                    dateLabel: _formatLedgerTimestamp(wallet.targetDate ?? ''),
-                  ),
-                ]
-              : const <GoalAllocationEntry>[]);
+    final detailFuture = ref
+        .read(segregationRepositoryProvider)
+        .fetchWalletDetail(wallet.id);
 
     showDialog<void>(
       context: context,
@@ -255,203 +226,269 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
           ),
           child: Padding(
             padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+            child: FutureBuilder<GoalWallet>(
+              future: detailFuture,
+              builder: (context, snapshot) {
+                final resolvedWallet = snapshot.data ?? wallet;
+                final entries = resolvedWallet.history.isNotEmpty
+                    ? resolvedWallet.history
+                    : (snapshot.connectionState == ConnectionState.done &&
+                              resolvedWallet.currentAmountPaise > 0
+                          ? [
+                              GoalAllocationEntry(
+                                amountPaise: resolvedWallet.currentAmountPaise,
+                                type: 'IN / CREDIT',
+                                dateLabel: _formatLedgerTimestamp(
+                                  resolvedWallet.targetDate ?? '',
+                                ),
+                              ),
+                            ]
+                          : const <GoalAllocationEntry>[]);
+
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
-                      LucideIcons.history,
-                      size: 18,
-                      color: Color(0xFF14532D),
-                    ),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text(
-                        'Allocation Ledger',
-                        style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w800,
+                    Row(
+                      children: [
+                        const Icon(
+                          LucideIcons.history,
+                          size: 18,
                           color: Color(0xFF14532D),
                         ),
-                      ),
-                    ),
-                    InkWell(
-                      onTap: () => Navigator.of(ctx).pop(),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          LucideIcons.x,
-                          size: 15,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'SELECTED WALLET',
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.4,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        wallet.name,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      const Divider(height: 18, color: Color(0xFFE2E8F0)),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Total Isolated',
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Allocation Ledger',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF14532D),
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          onTap: () => Navigator.of(ctx).pop(),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              LucideIcons.x,
+                              size: 15,
                               color: Color(0xFF64748B),
                             ),
                           ),
-                          Text(
-                            MoneyAmount.formatRupees(
-                              wallet.currentAmountPaise,
-                              withSpace: false,
-                            ),
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF16A34A),
-                            ),
-                          ),
-                        ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'ALLOCATION HISTORY',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                if (entries.isEmpty)
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 22),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: const Text(
-                      'No allocations recorded yet.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                    ),
-                  )
-                else
-                  Flexible(
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: entries.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (_, index) {
-                        final item = entries[index];
-                        final isCredit = !item.type.contains('DEBIT') &&
-                            !item.type.contains('OUT');
-                        return Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'SELECTED WALLET',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.4,
+                              color: Color(0xFF64748B),
+                            ),
                           ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          const SizedBox(height: 4),
+                          Text(
+                            resolvedWallet.name,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
                           ),
-                          child: Row(
+                          const Divider(height: 18, color: Color(0xFFE2E8F0)),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          Icons.diamond,
-                                          size: 10,
-                                          color: isCredit
-                                              ? const Color(0xFF2563EB)
-                                              : const Color(0xFFDC2626),
-                                        ),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                          item.type,
-                                          style: TextStyle(
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w800,
-                                            color: isCredit
-                                                ? const Color(0xFF16A34A)
-                                                : const Color(0xFFDC2626),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      _formatLedgerTimestamp(item.dateLabel),
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Color(0xFF64748B),
-                                      ),
-                                    ),
-                                  ],
+                              const Text(
+                                'Total Isolated',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF64748B),
                                 ),
                               ),
-                              const SizedBox(width: 10),
                               Text(
-                                '${isCredit ? '+' : '-'} ${MoneyAmount.formatRupees(item.amountPaise, withSpace: false)}',
+                                MoneyAmount.formatRupees(
+                                  resolvedWallet.currentAmountPaise,
+                                  withSpace: false,
+                                ),
                                 style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF0F172A),
+                                  color: Color(0xFF16A34A),
                                 ),
                               ),
                             ],
                           ),
-                        );
-                      },
+                        ],
+                      ),
                     ),
-                  ),
-              ],
+                    const SizedBox(height: 16),
+                    const Text(
+                      'ALLOCATION HISTORY',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (snapshot.connectionState == ConnectionState.waiting)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: Center(
+                          child: SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: Color(0xFF14532D),
+                            ),
+                          ),
+                        ),
+                      )
+                    else if (snapshot.hasError && entries.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 18,
+                        ),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFFECACA)),
+                        ),
+                        child: const Text(
+                          'Unable to load allocation history.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFFB91C1C),
+                          ),
+                        ),
+                      )
+                    else if (entries.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 22),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: const Text(
+                          'No allocations recorded yet.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      )
+                    else
+                      Flexible(
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: entries.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (_, index) {
+                            final item = entries[index];
+                            final isCredit =
+                                !item.type.contains('DEBIT') &&
+                                !item.type.contains('OUT');
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(0xFFE2E8F0),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              Icons.diamond,
+                                              size: 10,
+                                              color: isCredit
+                                                  ? const Color(0xFF2563EB)
+                                                  : const Color(0xFFDC2626),
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              item.type,
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: isCredit
+                                                    ? const Color(0xFF16A34A)
+                                                    : const Color(0xFFDC2626),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          _formatLedgerTimestamp(
+                                            item.dateLabel,
+                                          ),
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            color: Color(0xFF64748B),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    '${isCredit ? '+' : '-'} ${MoneyAmount.formatRupees(item.amountPaise, withSpace: false)}',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: isCredit
+                                          ? const Color(0xFF0F172A)
+                                          : const Color(0xFFDC2626),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -788,7 +825,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
 
     final tiles = [
       (
-        label: 'Active',
+        label: 'Target Wallets Active',
         value: isLoading
             ? '...'
             : hasError
@@ -797,7 +834,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         icon: LucideIcons.wallet,
       ),
       (
-        label: 'Allocated',
+        label: 'Total Isolated Funds',
         value: isLoading
             ? '...'
             : hasError
@@ -806,7 +843,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         icon: LucideIcons.shieldCheck,
       ),
       (
-        label: 'Target',
+        label: 'Goal Completion Target',
         value: isLoading
             ? '...'
             : hasError
@@ -815,7 +852,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         icon: LucideIcons.target,
       ),
       (
-        label: 'Progress',
+        label: 'Target Accomplishment',
         value: isLoading
             ? '...'
             : hasError
@@ -1226,6 +1263,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
             final isBusy = _busyWalletIds.contains(w.id);
             final isClaimed = _isClaimed(w);
             final isMet = w.isTargetMet && !isClaimed;
+            final isTargetReached = w.isTargetMet || isClaimed;
             final topBarColor = isMet || isClaimed
                 ? const Color(0xFF17633D)
                 : const Color(0xFFCBD5E1);
@@ -1433,7 +1471,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                           child: SizedBox(
                             height: 32,
                             child: ElevatedButton.icon(
-                              onPressed: isBusy
+                              onPressed: (isBusy || isTargetReached)
                                   ? null
                                   : () => _openFundSegregationDialog(w),
                               icon: const Icon(LucideIcons.plus, size: 13),
@@ -1441,6 +1479,17 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFFF0FDF4),
                                 foregroundColor: const Color(0xFF17633D),
+                                disabledBackgroundColor: const Color(
+                                  0xFFF7FEF9,
+                                ),
+                                disabledForegroundColor: const Color(
+                                  0xFFCBD5E1,
+                                ),
+                                side: isTargetReached
+                                    ? const BorderSide(
+                                        color: Color(0xFFE2F5EA),
+                                      )
+                                    : BorderSide.none,
                                 elevation: 0,
                                 padding: EdgeInsets.zero,
                                 shape: RoundedRectangleBorder(
@@ -1480,7 +1529,15 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                                   )
                                 : OutlinedButton.icon(
                                     onPressed: null,
-                                    icon: const Icon(LucideIcons.lock, size: 12),
+                                    icon: Icon(
+                                      isClaimed
+                                          ? LucideIcons.circleCheck
+                                          : LucideIcons.lock,
+                                      size: isClaimed ? 13 : 12,
+                                      color: isClaimed
+                                          ? const Color(0xFF16A34A)
+                                          : null,
+                                    ),
                                     label: Text(
                                       isClaimed ? 'Claimed' : 'Locked',
                                     ),
@@ -1760,7 +1817,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                           children: [
                             Expanded(
                               child: ElevatedButton.icon(
-                                onPressed: isBusy
+                                onPressed: (isBusy || isTargetReached)
                                     ? null
                                     : () => _openFundSegregationDialog(w),
                                 icon: const Icon(LucideIcons.plus, size: 14),
@@ -1768,6 +1825,17 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFFECFDF5),
                                   foregroundColor: const Color(0xFF17633D),
+                                  disabledBackgroundColor: const Color(
+                                    0xFFF7FEF9,
+                                  ),
+                                  disabledForegroundColor: const Color(
+                                    0xFFCBD5E1,
+                                  ),
+                                  side: isTargetReached
+                                      ? const BorderSide(
+                                          color: Color(0xFFE2F5EA),
+                                        )
+                                      : BorderSide.none,
                                   elevation: 0,
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 11,
@@ -1812,9 +1880,14 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                                     )
                                   : ElevatedButton.icon(
                                       onPressed: null,
-                                      icon: const Icon(
-                                        LucideIcons.lock,
-                                        size: 13,
+                                      icon: Icon(
+                                        isClaimed
+                                            ? LucideIcons.circleCheck
+                                            : LucideIcons.lock,
+                                        size: isClaimed ? 14 : 13,
+                                        color: isClaimed
+                                            ? const Color(0xFF16A34A)
+                                            : null,
                                       ),
                                       label: Text(
                                         isClaimed ? 'Claimed' : 'Locked',

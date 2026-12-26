@@ -41,13 +41,18 @@ class GoalAllocationEntry {
             .toString()
             .trim()
             .toUpperCase();
+    final normalizedType = (rawType == 'CREDIT' || rawType == 'IN')
+        ? 'IN / CREDIT'
+        : (rawType == 'DEBIT' || rawType == 'OUT')
+            ? 'OUT / DEBIT'
+            : (rawType.isEmpty ? 'IN / CREDIT' : rawType);
     final rawDate =
         (json['created_at'] ?? json['date'] ?? json['timestamp'] ?? '')
             .toString()
             .trim();
     return GoalAllocationEntry(
       amountPaise: paise,
-      type: rawType.isEmpty ? 'IN / CREDIT' : rawType,
+      type: normalizedType,
       dateLabel: rawDate,
     );
   }

@@ -1,3 +1,4 @@
+import 'package:bit_tool_module/bit_tool_module.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
@@ -242,6 +243,46 @@ class PeopleMutationController {
     _ref.invalidate(peopleRemindersProvider);
   }
 
+  Future<void> _syncContactToBitTool({
+    required int externalId,
+    required String name,
+    required String roleType,
+    String? company,
+    required String phone,
+    required String bnxmail,
+  }) async {
+    try {
+      final cleanEmail = bnxmail.trim().toLowerCase();
+      final cleanPhone = phone.trim();
+      final cleanExternalId = externalId.toString();
+      final existing = _ref.read(bitToolContactsProvider).contacts;
+      final alreadyExists = existing.any((c) {
+        final idMatch = c.id.isNotEmpty && c.id == cleanExternalId;
+        final emailMatch =
+            cleanEmail.isNotEmpty && c.email.trim().toLowerCase() == cleanEmail;
+        final phoneMatch =
+            cleanPhone.isNotEmpty && c.phone.trim() == cleanPhone;
+        return idMatch || emailMatch || phoneMatch;
+      });
+      if (alreadyExists) return;
+
+      final parts = name.trim().split(RegExp(r'\s+'));
+      final firstName = parts.isNotEmpty ? parts.first : name.trim();
+      final lastName = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+
+      await _ref.read(bitToolContactsProvider.notifier).addContact(
+            firstName: firstName,
+            lastName: lastName,
+            email: bnxmail.trim(),
+            phone: cleanPhone,
+            company: company?.trim() ?? '',
+            role: roleType.trim().toLowerCase(),
+          );
+    } catch (_) {
+      // Keep People contact creation resilient if BIT Tool sync fails.
+    }
+  }
+
   Future<PeopleContact> createPerson({
     required String name,
     required String roleType,
@@ -258,6 +299,16 @@ class PeopleMutationController {
         company: company,
         phone: phone,
         bnxmail: bnxmail,
+      );
+      await _syncContactToBitTool(
+        externalId: created.id,
+        name: created.name,
+        roleType: created.classification ?? roleType,
+        company: created.company ?? company,
+        phone: created.phone ?? phone,
+        bnxmail: created.displayEmail.isNotEmpty
+            ? created.displayEmail
+            : bnxmail,
       );
       _refreshIfSameContext(ctx.userAccountKey);
       return created;

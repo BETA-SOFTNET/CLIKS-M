@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../billing/repositories/fin_pro_repository.dart';
 import './settings_models.dart';
 
 import 'settings_form_widgets.dart';
@@ -16,10 +17,12 @@ class SettingsPage extends StatefulWidget {
   const SettingsPage({
     super.key,
     this.settings,
+    this.icaiVerification,
     this.onSave,
     this.onUploadProfileImage,
     this.onUpgradePlan,
     this.onVerifyIcai,
+    this.onSimulateAdminVerify,
     this.onOpenFinPro,
     this.onBackup,
     this.onRestore,
@@ -29,6 +32,7 @@ class SettingsPage extends StatefulWidget {
   }) : assert(initialTab >= 0 && initialTab < 8);
 
   final SettingsSnapshot? settings;
+  final IcaiVerificationStatus? icaiVerification;
 
   /// Receives changed fields only. Await the real persistence handler; throw on
   /// failure. No simulated success notification is displayed by this widget.
@@ -36,6 +40,7 @@ class SettingsPage extends StatefulWidget {
   final FutureOr<void> Function()? onUploadProfileImage;
   final FutureOr<void> Function()? onUpgradePlan;
   final FutureOr<void> Function()? onVerifyIcai;
+  final FutureOr<void> Function()? onSimulateAdminVerify;
   final FutureOr<void> Function()? onOpenFinPro;
   final FutureOr<void> Function()? onBackup;
   final FutureOr<void> Function()? onRestore;
@@ -70,6 +75,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _actionRunning = false;
   String? _error;
   int _generation = 0;
+  bool _icaiBannerDismissed = false;
 
   @override
   void initState() {
@@ -941,7 +947,242 @@ class _SettingsPageState extends State<SettingsPage> {
   );
 
   Widget _finPro() {
-    final verified = widget.settings?.finProVerified;
+    final icai = widget.icaiVerification;
+    final verified =
+        (widget.settings?.finProVerified == true) || (icai?.isVerified == true);
+    final isPending = !verified && (icai?.isPendingReview == true);
+
+    if (isPending) {
+      final applicantName =
+          icai!.fullName.trim().isNotEmpty ? icai.fullName.trim() : 'Applicant';
+      final regLabel = icai.membershipNo.trim().isNotEmpty
+          ? 'ICAI #${icai.membershipNo.trim()}'
+          : 'ICAI Pending';
+
+      return Column(
+        children: [
+          if (!_icaiBannerDismissed) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                border: Border.all(color: const Color(0xFFA7F3D0)),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'ICAI membership credentials submitted successfully. Awaiting institutional approval by administrator.',
+                      style: TextStyle(
+                        color: Color(0xFF065F46),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () => setState(() => _icaiBannerDismissed = true),
+                    borderRadius: BorderRadius.circular(12),
+                    child: const Padding(
+                      padding: EdgeInsets.all(2),
+                      child: Icon(
+                        LucideIcons.x,
+                        size: 15,
+                        color: Color(0xFF065F46),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFFFBEB), Color(0xFFFEF3C7)],
+              ),
+              border: Border.all(color: const Color(0xFFF59E0B)),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF59E0B),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: const Icon(
+                        LucideIcons.clock,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFB45309),
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: const Text(
+                              'VERIFICATION PENDING APPROVAL',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'ICAI Verification Under Administrator Review',
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              height: 1.3,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Your submission for $applicantName ($regLabel) has been dispatched to the Cliks Administrator. The dashboard and subscription will open once approved.',
+                            style: const TextStyle(
+                              color: Color(0xFF475569),
+                              fontSize: 11.5,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    OutlinedButton(
+                      onPressed: _action(widget.onVerifyIcai),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF0F172A),
+                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        textStyle: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      child: const Text('Modify Details'),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: _action(widget.onSimulateAdminVerify),
+                      icon: const Icon(LucideIcons.sparkles, size: 14),
+                      label: const Text('Simulate Admin Verify'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        textStyle: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          CustomPaint(
+            painter: const _DashedPanelPainter(),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 38),
+              child: Column(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF0FDF4),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      LucideIcons.lock,
+                      color: Color(0xFF52695E),
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'FIN-PRO Dashboard & Subscription Locked',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: SettingsPalette.heading,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: Text(
+                      'Your credentials have been submitted and are awaiting administrator verification. The FIN-PRO subscription plans and auditor dashboard will automatically unlock once approved.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Color(0xFF52645E),
+                        fontSize: 11.5,
+                        height: 1.45,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     return Column(
       children: [
         Container(

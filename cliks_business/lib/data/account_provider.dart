@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/account_model.dart';
@@ -24,25 +24,81 @@ class AccountsNotifier extends StateNotifier<List<AccountModel>> {
     loadMailboxes();
   }
 
+  static String _maskEmail(String email) {
+    final trimmed = email.trim().toLowerCase();
+    final at = trimmed.indexOf('@');
+    if (at <= 2) return '***${at >= 0 ? trimmed.substring(at) : ''}';
+    return '${trimmed.substring(0, 2)}***${trimmed.substring(at)}';
+  }
+
   Future<void> loadMailboxes() async {
     final loggedInEmail = (await TokenService.getUserEmail() ?? '')
         .trim()
         .toLowerCase();
+    final activeAccessToken = await TokenService.getAccessToken();
+    final activeRefreshToken = await TokenService.getRefreshToken();
+    final hasActiveSession =
+        TokenService.isUsableSessionToken(activeAccessToken) ||
+        TokenService.isUsableSessionToken(activeRefreshToken);
+
     final savedRegistry = await TokenService.getSavedAccountsFromRegistry();
     final userProfile = await UserRepository.getProfile();
 
-    List<AccountModel> mergedList = [];
+    if (kDebugMode) {
+      final regMasked = savedRegistry
+          .map((r) => _maskEmail(r['email']?.toString() ?? ''))
+          .toList();
+      debugPrint(
+        '[ACCOUNT SWITCHER] active=${_maskEmail(loggedInEmail)} '
+        'hasSession=$hasActiveSession registryCount=${savedRegistry.length} '
+        'registry=$regMasked',
+      );
+    }
 
-    // 1. Build accounts from saved local registry
+    final List<AccountModel> mergedList = [];
+    final Set<String> seenEmails = {};
+    final Set<String> seenUserIds = {};
+
+    // 1. Build accounts strictly from explicitly signed-in local registry entries
+    //    with valid or recoverable (refreshable) authenticated sessions.
     for (final reg in savedRegistry) {
       final regEmail = (reg['email']?.toString() ?? '').trim().toLowerCase();
       if (regEmail.isEmpty) continue;
-      final regName = reg['name']?.toString() ?? regEmail.split('@').first;
-      final savedAvatar = await TokenService.getUserAvatar(regEmail);
-      final cachedSettings = await TokenService.getUserSettings(regEmail) ?? {};
+
+      final regUserId = (reg['userId'] ?? reg['user_id'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
+      if (seenEmails.contains(regEmail)) continue;
+      if (regUserId.isNotEmpty && seenUserIds.contains(regUserId)) continue;
 
       final isCurrentActive =
           (loggedInEmail.isNotEmpty && regEmail == loggedInEmail);
+      final regAccess = reg['accessToken']?.toString();
+      final regRefresh = reg['refreshToken']?.toString();
+      final hasEntrySession =
+          TokenService.isUsableSessionToken(regAccess) ||
+          TokenService.isUsableSessionToken(regRefresh) ||
+          (isCurrentActive && hasActiveSession);
+
+      // Exclude stale registry entries that have neither a usable access token
+      // nor a usable refresh token.
+      if (!hasEntrySession) {
+        if (kDebugMode) {
+          debugPrint(
+            '[ACCOUNT SWITCHER] Excluding stale registry entry without session: '
+            '${_maskEmail(regEmail)}',
+          );
+        }
+        continue;
+      }
+
+      seenEmails.add(regEmail);
+      if (regUserId.isNotEmpty) seenUserIds.add(regUserId);
+
+      final regName = reg['name']?.toString() ?? regEmail.split('@').first;
+      final savedAvatar = await TokenService.getUserAvatar(regEmail);
+      final cachedSettings = await TokenService.getUserSettings(regEmail) ?? {};
 
       final avatar = (savedAvatar != null && savedAvatar.isNotEmpty)
           ? savedAvatar
@@ -82,46 +138,11 @@ class AccountsNotifier extends StateNotifier<List<AccountModel>> {
       );
     }
 
-    // 2. Fetch backend mailboxes if available and merge
-    try {
-      final list = await UserRepository.getMailboxes();
-      if (list.isNotEmpty) {
-        for (final acc in list) {
-          final accEmail = acc.email.trim().toLowerCase();
-          if (accEmail.isNotEmpty &&
-              !mergedList.any(
-                (a) => a.email.trim().toLowerCase() == accEmail,
-              )) {
-            final savedAvatar = await TokenService.getUserAvatar(accEmail);
-            final cachedSettings = await TokenService.getUserSettings(accEmail) ?? {};
-            final avatar = (savedAvatar != null && savedAvatar.isNotEmpty)
-                ? savedAvatar
-                : acc.avatarUrl;
-            final phone = cachedSettings['phoneNumber']?.toString() ??
-                cachedSettings['phone']?.toString() ??
-                acc.phone;
-            final recovery = cachedSettings['recoveryEmail']?.toString() ??
-                acc.recoveryEmail;
-            final dobStr = cachedSettings['dob']?.toString();
-            final dob = dobStr != null ? DateTime.tryParse(dobStr) : acc.dob;
+    // 2. Do NOT merge backend mailboxes/aliases (GET /api/emails/list) into
+    //    the Profile Account Switcher; those belong to the Mail module only.
 
-            mergedList.add(
-              acc.copyWith(
-                id: accEmail,
-                isActive: accEmail == loggedInEmail,
-                avatarUrl: avatar,
-                phone: phone,
-                recoveryEmail: recovery,
-                dob: dob,
-              ),
-            );
-          }
-        }
-      }
-    } catch (_) {}
-
-    // 3. Fallback to active loggedInEmail if registry was empty
-    if (mergedList.isEmpty && loggedInEmail.isNotEmpty) {
+    // 3. Fallback to active loggedInEmail if registry had no valid entry
+    if (mergedList.isEmpty && loggedInEmail.isNotEmpty && hasActiveSession) {
       final name = await TokenService.getUserName() ?? 'User';
       final savedAvatar = await TokenService.getUserAvatar(loggedInEmail);
       final cachedSettings = await TokenService.getUserSettings(loggedInEmail) ?? {};

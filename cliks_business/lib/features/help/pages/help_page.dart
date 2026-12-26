@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../widgets/app_ui_kit.dart';
@@ -24,27 +25,27 @@ class _HelpPageState extends ConsumerState<HelpPage> {
     {
       'question': 'How do I reset my password?',
       'answer':
-          'To reset your password, click on your Profile dropdown in the top bar, go to Settings, and click "Reset Password". Alternatively, you can use the password recovery link on the login screen.',
+          "You can reset your password by going to the Profile page, navigating to the 'Security & Access' tab (if available) or clicking 'Forgot Password' on the login screen. Follow the email instructions to create a new one.",
     },
     {
       'question': 'Can I export my financial data?',
       'answer':
-          'Yes, you can export all accounting, sales, and expense ledgers into CSV, Excel, or PDF formats from the Reports tab under the Finance module.',
+          "Yes! Navigate to the 'Profile' page and select the 'Data & Backup' tab. There you will find options to export your data as CSV or JSON format.",
     },
     {
       'question': 'How do I add a new team member?',
       'answer':
-          'Go to the HR > Staff section from the Sidebar. Click on "Invite Staff", enter their email address, assign their role permissions, and send the invitation link.',
+          "Team management features are available in the 'People' section under 'Books'. You can invite members via email and assign them roles such as Admin, Editor, or Viewer.",
     },
     {
       'question': 'Is my data secure?',
       'answer':
-          'Absolutely. Cliks Business encrypts all financial and personal databases in transit and at rest with military-grade AES-256 standard and complies with local data privacy regulations.',
+          'We use industry-standard encryption for all data transmission and storage. Your financial information is never shared with third parties without your explicit consent.',
     },
     {
       'question': 'Can I use the app offline?',
       'answer':
-          'Certain modules like POS Billing and Offline Cash Ledger support local offline database syncing. The system will automatically reconcile changes once connection is restored.',
+          'Currently, the application requires an active internet connection to sync data in real-time. An offline mode is planned for future updates.',
     },
   ];
 
@@ -90,153 +91,166 @@ class _HelpPageState extends ConsumerState<HelpPage> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isMobile = screenWidth < 950;
     final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
-    final paddingVal = isMobile ? 16.0 : (isMacOS ? 24.0 : 32.0);
 
     return Scaffold(
       primary: false,
       backgroundColor: isMacOS ? const Color(0xFFF8F9FB) : Colors.white,
       body: SafeArea(
-        child: ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-          child: SingleChildScrollView(
-            controller: _scrollController,
-            primary: false,
-            physics: const ClampingScrollPhysics(),
-            padding: EdgeInsets.all(paddingVal),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (isMacOS) ...[
-                  MacOsSoftUiBentoHero(
-                    margin: EdgeInsets.zero,
-                    title: 'Help & Customer Support Hub',
-                    mainValue: '24/7 SLA Support',
-                    subtitle: 'Access interactive FAQs, documentation guides or lodge priority support tickets',
-                    badgeText: 'ENTERPRISE DESK ONLINE',
-                    badgeIcon: LucideIcons.lifeBuoy,
-                    isMobile: isMobile,
-                    chips: [
-                      MacOsBentoHeroChip(
-                        label: 'Open Support Tickets',
-                        value: '${_tickets.length} Active',
-                        icon: LucideIcons.ticket,
-                        accentColor: const Color(0xFF166534),
-                      ),
-                      MacOsBentoHeroChip(
-                        label: 'Average Response Time',
-                        value: '< 15 mins',
-                        icon: LucideIcons.clock,
-                        accentColor: const Color(0xFF2563EB),
-                      ),
-                      MacOsBentoHeroChip(
-                        label: 'Knowledgebase Articles',
-                        value: '${_faqs.length} Guides',
-                        icon: LucideIcons.bookOpen,
-                        accentColor: const Color(0xFFD97706),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                ] else ...[
-                  // Header Pill Badge: HELP CENTER
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF2563EB),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Text(
-                      'HELP CENTER',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isMobile = constraints.maxWidth < 900;
+            final paddingVal = isMobile ? 16.0 : (isMacOS ? 24.0 : 32.0);
+            final sectionGap = isMobile ? 16.0 : 24.0;
 
-                  // Title
-                  const Text(
-                    'Help & Customer Support',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF111827),
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-
-                  // Subtitle
-                  const Text(
-                    'Access common guides or log direct tickets to our dedicated customer support squad.',
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      color: Color(0xFF4B5563),
-                    ),
-                  ),
-                  const SizedBox(height: 32),
-                ],
-
-                // Two-column layout matching design
-                if (isMobile)
-                  Column(
-                    children: [
-                      _buildTicketForm(),
-                      const SizedBox(height: 24),
-                      _buildSupportLogCard(),
-                      const SizedBox(height: 24),
-                      _buildFaqCard(),
-                      const SizedBox(height: 24),
-                      _buildDirectSupportCard(),
-                    ],
-                  )
-                else
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Left Column
-                      Expanded(
-                        child: Column(
-                          children: [
-                            _buildTicketForm(),
-                            const SizedBox(height: 24),
-                            _buildSupportLogCard(),
-                          ],
+            return ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+              child: SingleChildScrollView(
+                controller: _scrollController,
+                primary: false,
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  paddingVal,
+                  paddingVal,
+                  paddingVal,
+                  isMobile ? 28.0 : paddingVal,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (isMacOS) ...[
+                      MacOsSoftUiBentoHero(
+                        margin: EdgeInsets.zero,
+                        title: 'Help & Customer Support Hub',
+                        mainValue: '24/7 SLA Support',
+                        subtitle:
+                            'Access interactive FAQs, documentation guides or lodge priority support tickets',
+                        badgeText: 'ENTERPRISE DESK ONLINE',
+                        badgeIcon: LucideIcons.lifeBuoy,
+                        isMobile: isMobile,
+                        chips: [
+                          MacOsBentoHeroChip(
+                            label: 'Open Support Tickets',
+                            value: '${_tickets.length} Active',
+                            icon: LucideIcons.ticket,
+                            accentColor: const Color(0xFF166534),
+                          ),
+                          MacOsBentoHeroChip(
+                            label: 'Average Response Time',
+                            value: '< 15 mins',
+                            icon: LucideIcons.clock,
+                            accentColor: const Color(0xFF2563EB),
+                          ),
+                          MacOsBentoHeroChip(
+                            label: 'Knowledgebase Articles',
+                            value: '${_faqs.length} Guides',
+                            icon: LucideIcons.bookOpen,
+                            accentColor: const Color(0xFFD97706),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: sectionGap),
+                    ] else ...[
+                      // Header Pill Badge: HELP CENTER
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF166534),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Text(
+                          'HELP CENTER',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 24),
-                      // Right Column
-                      Expanded(
-                        child: Column(
-                          children: [
-                            _buildFaqCard(),
-                            const SizedBox(height: 24),
-                            _buildDirectSupportCard(),
-                          ],
+                      SizedBox(height: isMobile ? 10 : 12),
+
+                      // Title
+                      Text(
+                        'Help & Customer Support',
+                        style: TextStyle(
+                          fontSize: isMobile ? 24 : 32,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF166534),
+                          letterSpacing: -0.5,
+                          height: 1.2,
                         ),
                       ),
+                      const SizedBox(height: 6),
+
+                      // Subtitle
+                      Text(
+                        'Access common guides or log direct tickets to our dedicated customer support squad.',
+                        style: TextStyle(
+                          fontSize: isMobile ? 13 : 13.5,
+                          color: const Color(0xFF4B5563),
+                          height: 1.4,
+                        ),
+                      ),
+                      SizedBox(height: isMobile ? 20 : 32),
                     ],
-                  ),
-              ],
-            ),
-          ),
+
+                    // Responsive layout: stacked on mobile, two-column on desktop
+                    if (isMobile)
+                      Column(
+                        children: [
+                          _buildTicketForm(isMobile: true),
+                          SizedBox(height: sectionGap),
+                          _buildSupportLogCard(isMobile: true),
+                          SizedBox(height: sectionGap),
+                          _buildFaqCard(isMobile: true),
+                          SizedBox(height: sectionGap),
+                          _buildDirectSupportCard(isMobile: true),
+                        ],
+                      )
+                    else
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Left Column
+                          Expanded(
+                            child: Column(
+                              children: [
+                                _buildTicketForm(isMobile: false),
+                                const SizedBox(height: 24),
+                                _buildSupportLogCard(isMobile: false),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 24),
+                          // Right Column
+                          Expanded(
+                            child: Column(
+                              children: [
+                                _buildFaqCard(isMobile: false),
+                                const SizedBox(height: 24),
+                                _buildDirectSupportCard(isMobile: false),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildTicketForm() {
+  Widget _buildTicketForm({required bool isMobile}) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(isMobile ? 16 : 24),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(isMobile ? 16 : 20),
         border: Border.all(color: const Color(0xFFE5E7EB), width: 1.2),
       ),
       child: Column(
@@ -260,17 +274,19 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                 ),
               ),
               const SizedBox(width: 12),
-              const Text(
-                'Open a Support Ticket',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF111827),
+              Expanded(
+                child: Text(
+                  'Open a Support Ticket',
+                  style: TextStyle(
+                    fontSize: isMobile ? 16.5 : 18,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF111827),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          SizedBox(height: isMobile ? 18 : 24),
 
           // Issue Subject
           const Text(
@@ -304,12 +320,12 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+                  borderSide: const BorderSide(color: Color(0xFF166534), width: 1.5),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: isMobile ? 16 : 20),
 
           // Severity Priority
           const Text(
@@ -326,6 +342,7 @@ class _HelpPageState extends ConsumerState<HelpPage> {
             onNotification: (_) => true,
             child: DropdownButtonFormField<String>(
               value: _selectedPriority,
+              isExpanded: true,
               icon: const Icon(LucideIcons.chevronDown, color: Color(0xFF166534), size: 16),
               style: const TextStyle(
                 fontSize: 13.5,
@@ -363,6 +380,7 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                   value: p,
                   child: Text(
                     p,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
@@ -375,7 +393,7 @@ class _HelpPageState extends ConsumerState<HelpPage> {
               }).toList(),
             ),
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: isMobile ? 16 : 20),
 
           // Detailed Explanation
           const Text(
@@ -412,12 +430,12 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+                  borderSide: const BorderSide(color: Color(0xFF166534), width: 1.5),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 24),
+          SizedBox(height: isMobile ? 20 : 24),
 
           // Submit Button
           SizedBox(
@@ -435,7 +453,7 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2563EB),
+                backgroundColor: const Color(0xFF047857),
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -449,12 +467,12 @@ class _HelpPageState extends ConsumerState<HelpPage> {
     );
   }
 
-  Widget _buildSupportLogCard() {
+  Widget _buildSupportLogCard({required bool isMobile}) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(isMobile ? 16 : 24),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(isMobile ? 16 : 20),
         border: Border.all(color: const Color(0xFFE5E7EB), width: 1.2),
       ),
       child: Column(
@@ -463,34 +481,39 @@ class _HelpPageState extends ConsumerState<HelpPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        LucideIcons.activity,
-                        color: Color(0xFF64748B),
-                        size: 16,
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          LucideIcons.activity,
+                          color: Color(0xFF64748B),
+                          size: 16,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Text(
-                    'My Support Log',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF111827),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'My Support Log',
+                        style: TextStyle(
+                          fontSize: isMobile ? 16.5 : 18,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF111827),
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
@@ -508,13 +531,14 @@ class _HelpPageState extends ConsumerState<HelpPage> {
               ),
             ],
           ),
-          const SizedBox(height: 32),
+          SizedBox(height: isMobile ? 20 : 32),
           if (_tickets.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
-              child: Center(
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: isMobile ? 14 : 20),
+              child: const Center(
                 child: Text(
                   'No filed tickets detected in your system history.',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13,
                     color: Color(0xFF94A3B8),
@@ -533,63 +557,121 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: const Color(0xFFE5E7EB)),
                   ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFDCF2E4),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          t['id'] ?? '#TKT',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF166534),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
+                  child: isMobile
+                      ? Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFDCF2E4),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    t['id'] ?? '#TKT',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF166534),
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEFF6FF),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    'Under Review',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF2563EB),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
                             Text(
                               t['subject'] ?? '',
                               style: const TextStyle(
-                                fontSize: 13,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
                                 color: Color(0xFF1E293B),
                               ),
                             ),
+                            const SizedBox(height: 3),
                             Text(
                               '${t['priority']} • ${t['date']}',
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: 11.5,
                                 color: Color(0xFF64748B),
                               ),
                             ),
                           ],
+                        )
+                      : Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFDCF2E4),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                t['id'] ?? '#TKT',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF166534),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    t['subject'] ?? '',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF1E293B),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${t['priority']} • ${t['date']}',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEFF6FF),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'Under Review',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF2563EB),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text(
-                          'Under Review',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF2563EB),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 );
               }).toList(),
             ),
@@ -598,12 +680,12 @@ class _HelpPageState extends ConsumerState<HelpPage> {
     );
   }
 
-  Widget _buildFaqCard() {
+  Widget _buildFaqCard({required bool isMobile}) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(isMobile ? 16 : 24),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(isMobile ? 16 : 20),
         border: Border.all(color: const Color(0xFFE5E7EB), width: 1.2),
       ),
       child: Column(
@@ -615,29 +697,31 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: const Color(0xFFDCF2E4),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Center(
                   child: Icon(
                     LucideIcons.helpCircle,
-                    color: Color(0xFF2563EB),
+                    color: Color(0xFF166534),
                     size: 16,
                   ),
                 ),
               ),
               const SizedBox(width: 12),
-              const Text(
-                'Frequently Asked Questions',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF111827),
+              Expanded(
+                child: Text(
+                  'Frequently Asked Questions',
+                  style: TextStyle(
+                    fontSize: isMobile ? 16.5 : 18,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF111827),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: isMobile ? 8 : 16),
           ...List.generate(_faqs.length, (index) {
             final faq = _faqs[index];
             final isLast = index == _faqs.length - 1;
@@ -658,19 +742,20 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                   },
                   borderRadius: BorderRadius.circular(8),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    padding: EdgeInsets.symmetric(vertical: isMobile ? 13 : 16),
                     child: Row(
                       children: [
                         Expanded(
                           child: Text(
                             faq['question']!,
-                            style: const TextStyle(
-                              fontSize: 14.5,
+                            style: TextStyle(
+                              fontSize: isMobile ? 14 : 14.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF1E293B),
+                              color: const Color(0xFF1E293B),
                             ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         AnimatedRotation(
                           turns: isExpanded ? 0.5 : 0.0,
                           duration: const Duration(milliseconds: 200),
@@ -687,7 +772,11 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                 AnimatedCrossFade(
                   firstChild: const SizedBox.shrink(),
                   secondChild: Padding(
-                    padding: const EdgeInsets.only(bottom: 16, left: 2, right: 16),
+                    padding: EdgeInsets.only(
+                      bottom: isMobile ? 14 : 16,
+                      left: 2,
+                      right: isMobile ? 4 : 16,
+                    ),
                     child: Text(
                       faq['answer']!,
                       style: const TextStyle(
@@ -711,12 +800,12 @@ class _HelpPageState extends ConsumerState<HelpPage> {
     );
   }
 
-  Widget _buildDirectSupportCard() {
+  Widget _buildDirectSupportCard({required bool isMobile}) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(isMobile ? 16 : 24),
       decoration: BoxDecoration(
         color: const Color(0xFF166534),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(isMobile ? 16 : 20),
       ),
       child: Stack(
         children: [
@@ -753,12 +842,14 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Text(
-                    'Direct Support Coordinates',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                  Expanded(
+                    child: Text(
+                      'Direct Support Coordinates',
+                      style: TextStyle(
+                        fontSize: isMobile ? 16.5 : 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ],
@@ -772,7 +863,7 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                   height: 1.4,
                 ),
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: isMobile ? 16 : 20),
               _buildCoordinateTile(
                 icon: LucideIcons.mail,
                 label: 'EMAIL SUPPORT',
@@ -796,46 +887,69 @@ class _HelpPageState extends ConsumerState<HelpPage> {
     required String label,
     required String value,
   }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.15),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          Clipboard.setData(ClipboardData(text: value));
+          AppSnackbar.show(
+            context,
+            'Copied $value to clipboard',
+            type: SnackType.success,
+          );
+        },
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            color: Colors.white70,
-            size: 18,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
           ),
-          const SizedBox(width: 14),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white60,
-                  letterSpacing: 0.5,
+              Icon(
+                icon,
+                color: Colors.white70,
+                size: 18,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white60,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      value,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 3),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
+              const SizedBox(width: 8),
+              const Icon(
+                LucideIcons.copy,
+                color: Colors.white54,
+                size: 15,
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

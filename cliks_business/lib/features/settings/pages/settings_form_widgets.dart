@@ -347,9 +347,13 @@ class ProfileImagePlaceholder extends StatelessWidget {
           child: CustomPaint(
             painter: const _DashedCirclePainter(),
             child: image != null
-                ? Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: CircleAvatar(backgroundImage: image),
+                ? InkWell(
+                    onTap: onUpload,
+                    customBorder: const CircleBorder(),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: CircleAvatar(backgroundImage: image),
+                    ),
                   )
                 : TextButton(
                     onPressed: onUpload,

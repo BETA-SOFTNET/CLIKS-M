@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/token_service.dart';
 import '../../models/account_model.dart';
@@ -362,7 +362,6 @@ class UserRepository {
   static Future<List<AccountModel>> getMailboxes() async {
     try {
       final res = await ApiClient.get('/api/emails/list');
-      print('[MAILBOXES LIST LOG] GET /api/emails/list returned: $res');
       final raw = _extractList(res);
       if (raw == null) return [];
 
@@ -370,6 +369,19 @@ class UserRepository {
           .whereType<Map<String, dynamic>>()
           .map((json) => AccountModel.fromJson(json))
           .toList();
+
+      assert(() {
+        final masked = list.map((a) {
+          final e = a.email.trim();
+          final at = e.indexOf('@');
+          if (at <= 2) return '***${at >= 0 ? e.substring(at) : ''}';
+          return '${e.substring(0, 2)}***${e.substring(at)}';
+        }).toList();
+        debugPrint(
+          '[MAILBOXES LIST LOG] GET /api/emails/list count=${list.length} masked=$masked',
+        );
+        return true;
+      }());
 
       if (list.isNotEmpty && !list.any((a) => a.isActive)) {
         list[0] = list[0].copyWith(isActive: true);

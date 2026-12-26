@@ -560,11 +560,11 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                                         final totalHeight =
                                             constraints.maxHeight;
                                         final minHeight = 160.0;
-                                        final maxHeight = (totalHeight - 100.0)
+                                        final maxHeight = (totalHeight - 170.0)
                                             .clamp(minHeight, totalHeight);
                                         final calcHeight =
                                             (_splitCalculatorHeight ??
-                                                    (totalHeight * 0.52))
+                                                    (totalHeight * 0.46))
                                                 .clamp(minHeight, maxHeight);
 
                                         return Column(
@@ -574,6 +574,13 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                                                 child: renderedPage,
                                               ),
                                             ),
+                                            if (!isOverlay)
+                                              _buildStylishBottomBar(
+                                                context,
+                                                ref,
+                                                navigation,
+                                                bottomPaddingOverride: 8.0,
+                                              ),
                                             SizedBox(
                                               height: calcHeight,
                                               child: _buildMobileSplitCalculator(
@@ -876,12 +883,14 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
   Widget _buildStylishBottomBar(
     BuildContext context,
     WidgetRef ref,
-    NavigationState navigation,
-  ) {
+    NavigationState navigation, {
+    double? bottomPaddingOverride,
+  }) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isCompact = screenWidth < 700;
     // Elevate floating tabs slightly above the system footer / navigation bar area
-    final double bottomPadding = mobileFloatingNavBarBottomGap(context);
+    final double bottomPadding =
+        bottomPaddingOverride ?? mobileFloatingNavBarBottomGap(context);
     return Container(
       color: Colors.transparent,
       padding: EdgeInsets.fromLTRB(0, 6, 0, bottomPadding),

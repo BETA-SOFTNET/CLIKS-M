@@ -1429,9 +1429,10 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                 ],
                               ),
                             ),
-                            const PopupMenuItem(
-                              value: 'delete',
-                              child: Row(
+                            if (isAdminRole)
+                              const PopupMenuItem(
+                                value: 'delete',
+                                child: Row(
                                 children: [
                                   Icon(
                                     LucideIcons.trash2,
@@ -2007,10 +2008,65 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                 ...group.participants.asMap().entries.map((entry) {
                   final idx = entry.key;
                   final p = entry.value;
+                  final roleLower = (p.role ?? '').trim().toLowerCase();
                   final isCreator =
-                      idx == 0 ||
-                      (p.role ?? '').toLowerCase().contains('admin') ||
-                      (p.role ?? '').toLowerCase().contains('creator');
+                      idx == 0 || roleLower.contains('creator');
+                  final isMemberAdmin =
+                      p.isAdmin || roleLower.contains('admin');
+                  final isEditAccess =
+                      !isMemberAdmin && roleLower.contains('edit');
+                  final statusLower = (p.status ?? '').trim().toLowerCase();
+                  final isPendingInvite = statusLower == 'pending';
+
+                  final Color roleBg;
+                  final Color roleBorder;
+                  final Color roleFg;
+                  final IconData roleIcon;
+                  final String roleLabel;
+                  if (isMemberAdmin) {
+                    roleBg = const Color(0xFFECFDF5);
+                    roleBorder = const Color(0xFF6EE7B7);
+                    roleFg = const Color(0xFF065F46);
+                    roleIcon = LucideIcons.crown;
+                    roleLabel = 'Admin';
+                  } else if (isEditAccess) {
+                    roleBg = const Color(0xFFEFF6FF);
+                    roleBorder = const Color(0xFF93C5FD);
+                    roleFg = const Color(0xFF1D4ED8);
+                    roleIcon = LucideIcons.pencil;
+                    roleLabel = 'Edit Access';
+                  } else {
+                    roleBg = const Color(0xFFFFFBEB);
+                    roleBorder = const Color(0xFFFCD34D);
+                    roleFg = const Color(0xFFB45309);
+                    roleIcon = LucideIcons.eye;
+                    roleLabel = 'View Only';
+                  }
+
+                  Future<void> changeRole(String newRole) async {
+                    final memberId = (p.id ?? '').trim();
+                    final memberEmail = (p.bnxmail ?? '').trim();
+                    if (memberId.isEmpty && memberEmail.isEmpty) return;
+                    try {
+                      await ref
+                          .read(splitMutationProvider)
+                          .updateMemberRole(
+                            splitId: group.id,
+                            memberId: memberId,
+                            email: memberEmail,
+                            role: newRole,
+                          );
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(e.toString()),
+                            backgroundColor: const Color(0xFFDC2626),
+                          ),
+                        );
+                      }
+                    }
+                  }
 
                   return Container(
                     margin: const EdgeInsets.only(bottom: 8),
@@ -2028,7 +2084,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                             children: [
                               Wrap(
                                 spacing: 6,
-                                runSpacing: 4,
+                                runSpacing: 6,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(
@@ -2045,7 +2101,116 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                       icon: LucideIcons.crown,
                                       bg: const Color(0xFF17633D),
                                       fg: Colors.white,
+                                    )
+                                  else ...[
+                                    PopupMenuButton<String>(
+                                      onSelected: changeRole,
+                                      itemBuilder: (context) => const [
+                                        PopupMenuItem(
+                                          value: 'View Only',
+                                          child: Text('View Only'),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'Edit Access',
+                                          child: Text('Edit Access'),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'Admin',
+                                          child: Text('Admin'),
+                                        ),
+                                      ],
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 9,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: roleBg,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border:
+                                              Border.all(color: roleBorder),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              roleIcon,
+                                              size: 12,
+                                              color: roleFg,
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              roleLabel,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: roleFg,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Icon(
+                                              LucideIcons.chevronDown,
+                                              size: 12,
+                                              color: roleFg,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
+                                    if (!isMemberAdmin) ...[
+                                      InkWell(
+                                        borderRadius:
+                                            BorderRadius.circular(8),
+                                        onTap: () => changeRole('Admin'),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 9,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFECFDF5),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
+                                            border: Border.all(
+                                              color: const Color(0xFFA7F3D0),
+                                            ),
+                                          ),
+                                          child: const Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                LucideIcons.crown,
+                                                size: 12,
+                                                color: Color(0xFF065F46),
+                                              ),
+                                              SizedBox(width: 4),
+                                              Text(
+                                                'Make Admin',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Color(0xFF065F46),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      _pillBadge(
+                                        isPendingInvite ? 'Pending' : 'Joined',
+                                        icon: isPendingInvite
+                                            ? LucideIcons.clock
+                                            : LucideIcons.check,
+                                        bg: isPendingInvite
+                                            ? const Color(0xFFFFFBEB)
+                                            : const Color(0xFFECFDF5),
+                                        fg: isPendingInvite
+                                            ? const Color(0xFFB45309)
+                                            : const Color(0xFF15803D),
+                                      ),
+                                    ],
+                                  ],
                                 ],
                               ),
                               if ((p.bnxmail ?? '').isNotEmpty) ...[
@@ -3481,10 +3646,15 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
   }
 
   void _addParticipantLocally() {
-    final email = _partEmailCtrl.text.trim();
+    final email = _partEmailCtrl.text.trim().toLowerCase();
     final name = _partNameCtrl.text.trim();
-    if (!email.contains('@')) {
-      setState(() => _err = 'Enter a valid @bnxmail.com address.');
+    if (!RegExp(
+      r'^[a-zA-Z0-9._%+-]+@bnxmail\.com$',
+      caseSensitive: false,
+    ).hasMatch(email)) {
+      setState(
+        () => _err = 'Only @bnxmail.com email addresses are allowed.',
+      );
       return;
     }
     if (_participants.any(

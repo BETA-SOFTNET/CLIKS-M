@@ -414,7 +414,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
 
     final tiles = [
       (
-        label: 'Scheduled',
+        label: 'Total Scheduled',
         value: isLoading
             ? '...'
             : hasError
@@ -423,7 +423,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
         icon: LucideIcons.calendar,
       ),
       (
-        label: 'Outward',
+        label: 'Total Sended',
         value: isLoading
             ? '...'
             : hasError
@@ -432,7 +432,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
         icon: LucideIcons.arrowUpRight,
       ),
       (
-        label: 'Inward',
+        label: 'Total Received',
         value: isLoading
             ? '...'
             : hasError
@@ -441,7 +441,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
         icon: LucideIcons.arrowDownLeft,
       ),
       (
-        label: 'Monthly Plans',
+        label: 'Pending Task',
         value: '$goalsCount Active',
         icon: LucideIcons.repeat,
       ),

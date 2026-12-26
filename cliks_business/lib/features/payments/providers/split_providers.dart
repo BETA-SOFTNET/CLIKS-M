@@ -275,6 +275,26 @@ class SplitMutationController {
       throw SplitMutationException(e.message);
     }
   }
+
+  Future<void> updateMemberRole({
+    required String splitId,
+    String? memberId,
+    String? email,
+    required String role,
+  }) async {
+    final ctx = _requireContext();
+    try {
+      await _ref.read(splitRepositoryProvider).updateMemberRole(
+            splitId: splitId,
+            memberId: memberId,
+            email: email,
+            role: role,
+          );
+      _refreshIfSameContext(ctx.userAccountKey);
+    } on ApiException catch (e) {
+      throw SplitMutationException(e.message);
+    }
+  }
 }
 
 final splitMutationProvider = Provider<SplitMutationController>((ref) {

@@ -474,10 +474,10 @@ class _IncomePageState extends ConsumerState<IncomePage> {
 
     final filteredList = scopedList.where((item) {
       final matchesTab = selectedTabKey == 'income'
-          ? (item.incomeType == 'income' ||
-                (item.incomeType != 'fixed' &&
-                    item.incomeType != 'additional'))
-          : item.incomeType == selectedTabKey;
+          ? true
+          : selectedTabKey == 'fixed'
+              ? (item.incomeType == 'fixed' || item.isRecurring)
+              : item.incomeType == 'additional';
       final matchesQuery = query.isEmpty ||
           item.source.toLowerCase().contains(query) ||
           item.category.toLowerCase().contains(query) ||
@@ -1211,6 +1211,17 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(width: 8),
+                _actionIconButton(
+                  icon: LucideIcons.trash2,
+                  tooltip: 'Delete',
+                  color: const Color(0xFFEF4444),
+                  borderColor: const Color(0xFFFECACA),
+                  onTap: () => _confirmAndDelete(
+                    accountKey: accountKey,
+                    item: item,
+                  ),
                 ),
               ],
             ),

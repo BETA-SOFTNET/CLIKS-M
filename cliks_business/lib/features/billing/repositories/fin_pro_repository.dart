@@ -13,6 +13,11 @@ class IcaiVerificationStatus {
   final String fullName;
   final String firmName;
   final String copNumber;
+  final String email;
+  final String copStatus;
+  final String designation;
+  final String region;
+  final String address;
 
   const IcaiVerificationStatus({
     this.status = '',
@@ -20,17 +25,43 @@ class IcaiVerificationStatus {
     this.fullName = '',
     this.firmName = '',
     this.copNumber = '',
+    this.email = '',
+    this.copStatus = '',
+    this.designation = '',
+    this.region = '',
+    this.address = '',
   });
 
-  bool get isVerified => status.toUpperCase() == 'VERIFIED';
+  bool get isVerified {
+    final s = status.toUpperCase();
+    return s == 'VERIFIED' || s == 'APPROVED';
+  }
+
+  bool get isPendingReview {
+    final s = status.toUpperCase();
+    return s == 'PENDING_REVIEW' || s == 'PENDING';
+  }
 
   factory IcaiVerificationStatus.fromJson(Map<String, dynamic> json) {
+    String pick(List<String> keys) {
+      for (final k in keys) {
+        final v = json[k]?.toString().trim();
+        if (v != null && v.isNotEmpty) return v;
+      }
+      return '';
+    }
+
     return IcaiVerificationStatus(
-      status: json['status']?.toString().trim() ?? '',
-      membershipNo: json['membershipNo']?.toString().trim() ?? '',
-      fullName: json['fullName']?.toString().trim() ?? '',
-      firmName: json['firmName']?.toString().trim() ?? '',
-      copNumber: json['copNumber']?.toString().trim() ?? '',
+      status: pick(['status']),
+      membershipNo: pick(['membership_no', 'membershipNo']),
+      fullName: pick(['full_name', 'fullName']),
+      firmName: pick(['firm_name', 'firmName']),
+      copNumber: pick(['cop_number', 'copNumber', 'membership_no', 'membershipNo']),
+      email: pick(['email']),
+      copStatus: pick(['cop_status', 'copStatus']),
+      designation: pick(['associate_fellow', 'designation']),
+      region: pick(['region', 'regional_council', 'chapter']),
+      address: pick(['address', 'office_address']),
     );
   }
 }
@@ -220,6 +251,11 @@ class FinProRepository {
     required String fullName,
     required String firmName,
     required String copNumber,
+    String? email,
+    String? copStatus,
+    String? designation,
+    String? region,
+    String? address,
   }) async {
     if (membershipNo.trim().isEmpty ||
         fullName.trim().isEmpty ||
@@ -230,27 +266,47 @@ class FinProRepository {
         message: 'Membership No, Full Name, Firm Name, and COP Number are required.',
       );
     }
+    final body = <String, dynamic>{
+      'membershipNo': membershipNo.trim(),
+      'membership_no': membershipNo.trim(),
+      'fullName': fullName.trim(),
+      'full_name': fullName.trim(),
+      'firmName': firmName.trim(),
+      'firm_name': firmName.trim(),
+      'copNumber': copNumber.trim(),
+      if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+      if (copStatus != null && copStatus.trim().isNotEmpty)
+        'cop_status': copStatus.toUpperCase().contains('INACTIVE')
+            ? 'INACTIVE'
+            : 'ACTIVE',
+      if (designation != null && designation.trim().isNotEmpty)
+        'associate_fellow': designation.trim(),
+      if (region != null && region.trim().isNotEmpty)
+        'region': region.trim(),
+      if (address != null && address.trim().isNotEmpty)
+        'address': address.trim(),
+    };
     final res = await _request(
       method: 'POST',
       path: '/ca/icai-verification',
       accountKey: accountKey,
-      body: <String, dynamic>{
-        'membershipNo': membershipNo.trim(),
-        'fullName': fullName.trim(),
-        'firmName': firmName.trim(),
-        'copNumber': copNumber.trim(),
-      },
+      body: body,
     );
     final raw = res['data'];
     if (raw is Map) {
       return IcaiVerificationStatus.fromJson(Map<String, dynamic>.from(raw));
     }
     return IcaiVerificationStatus(
-      status: 'PENDING',
+      status: 'PENDING_REVIEW',
       membershipNo: membershipNo.trim(),
       fullName: fullName.trim(),
       firmName: firmName.trim(),
       copNumber: copNumber.trim(),
+      email: email?.trim() ?? '',
+      copStatus: copStatus?.trim() ?? '',
+      designation: designation?.trim() ?? '',
+      region: region?.trim() ?? '',
+      address: address?.trim() ?? '',
     );
   }
 

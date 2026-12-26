@@ -53,11 +53,40 @@ class FinanceRepository {
 
   List<Map<String, dynamic>> _extractList(Map<String, dynamic> res) {
     final raw = res['data'];
-    if (raw is! List) return const <Map<String, dynamic>>[];
-    return raw
+    final list = raw is List
+        ? raw
+        : (raw is Map
+              ? (raw['transactions'] ??
+                    raw['items'] ??
+                    raw['records'] ??
+                    raw['rows'])
+              : null);
+    if (list is! List) return const <Map<String, dynamic>>[];
+    return list
         .whereType<Map>()
         .map((m) => m is Map<String, dynamic> ? m : Map<String, dynamic>.from(m))
         .toList(growable: false);
+  }
+
+  Future<List<Map<String, dynamic>>> _getTransactions({
+    required String accountKey,
+  }) async {
+    try {
+      final res = await _request(
+        method: 'GET',
+        path: '/transactions',
+        accountKey: accountKey,
+      );
+      return _extractList(res);
+    } on ApiException catch (e) {
+      if (e.statusCode == 404 || e.statusCode == 405) return const [];
+      rethrow;
+    }
+  }
+
+  bool _isIncomeTx(Map<String, dynamic> tx) {
+    final type = (tx['type'] ?? '').toString().trim().toLowerCase();
+    return type == 'income' || type == 'inflow' || type == 'credit';
   }
 
   String _ymd(DateTime d) {
@@ -82,31 +111,48 @@ class FinanceRepository {
   }
 
   Future<double> getIncomeTotal({required String accountKey}) async {
+    var incomeFromEndpoint = 0.0;
     try {
       final res = await _request(
         method: 'GET',
         path: '/income',
         accountKey: accountKey,
       );
-      return _sumAmount(_extractList(res), const ['amount']);
+      incomeFromEndpoint = _sumAmount(_extractList(res), const ['amount']);
     } on ApiException catch (e) {
-      if (e.statusCode == 404 || e.statusCode == 405) return 0.0;
-      rethrow;
+      if (e.statusCode != 404 && e.statusCode != 405) rethrow;
     }
+
+    final txs = await _getTransactions(accountKey: accountKey);
+    final txIncome = _sumAmount(
+      txs.where(_isIncomeTx).toList(growable: false),
+      const ['amount'],
+    );
+    return incomeFromEndpoint + txIncome;
   }
 
   Future<double> getExpensesTotal({required String accountKey}) async {
+    var expensesFromEndpoint = 0.0;
     try {
       final res = await _request(
         method: 'GET',
         path: '/expenses',
         accountKey: accountKey,
       );
-      return _sumAmount(_extractList(res), const ['amount', 'expense_amount']);
+      expensesFromEndpoint = _sumAmount(
+        _extractList(res),
+        const ['amount', 'expense_amount'],
+      );
     } on ApiException catch (e) {
-      if (e.statusCode == 404 || e.statusCode == 405) return 0.0;
-      rethrow;
+      if (e.statusCode != 404 && e.statusCode != 405) rethrow;
     }
+
+    final txs = await _getTransactions(accountKey: accountKey);
+    final txExpenses = _sumAmount(
+      txs.where((tx) => !_isIncomeTx(tx)).toList(growable: false),
+      const ['amount', 'expense_amount'],
+    );
+    return expensesFromEndpoint + txExpenses;
   }
 
   // --- Segregation Goals (`/goal-wallets`) ---
@@ -177,7 +223,9 @@ class FinanceRepository {
     required String name,
     required String type,
     required double amount,
+    double? currentValue,
     required DateTime date,
+    String? notes,
   }) async {
     await _request(
       method: 'POST',
@@ -186,10 +234,10 @@ class FinanceRepository {
       body: {
         'name': name.trim(),
         'type': type.trim(),
-        'amount': amount,
         'amount_invested': amount,
-        'date': _ymd(date),
+        'current_value': currentValue ?? amount,
         'purchase_date': _ymd(date),
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       },
     );
   }

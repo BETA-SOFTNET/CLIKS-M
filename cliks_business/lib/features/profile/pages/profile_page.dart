@@ -764,7 +764,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                         maybeAnim(
                           const Center(
                             child: Text(
-                              'CLIKS Business v2.4.0 • Enterprise Core',
+                              'CLIKS v2.4.0 • Enterprise Core',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: AppColors.secondaryText,
@@ -863,7 +863,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     ),
                     const SizedBox(height: 22),
                     const Text(
-                      'CLIKS Business v2.4.0 • Enterprise Core',
+                      'CLIKS v2.4.0 • Enterprise Core',
                       style: TextStyle(
                         fontSize: 12,
                         color: AppColors.secondaryText,
@@ -970,6 +970,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               try {
                 await ref.read(authProvider.notifier).logout();
               } catch (_) {}
+              await TokenService.clearAll();
+              await TokenService.setExplicitlyLoggedOut(true);
               ref.read(accountsProvider.notifier).clear();
               ref.read(navigationProvider.notifier).resetToDashboard();
               if (context.mounted) {
@@ -1576,22 +1578,15 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               TextButton(
                 onPressed: () async {
                   Navigator.pop(ctx);
-                  try {
-                    await ref.read(authProvider.notifier).logout();
-                  } catch (_) {}
-                  ref.read(accountsProvider.notifier).clear();
-                  ref.read(navigationProvider.notifier).resetToDashboard();
-                  if (context.mounted) {
-                    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-                      MaterialPageRoute(builder: (_) => const LoginScreen()),
-                      (route) => false,
-                    );
-                    AppSnackbar.show(
-                      context,
-                      "Signed out successfully.",
-                      type: SnackType.success,
-                    );
-                  }
+                  final activeAccount = ref.read(activeAccountProvider);
+                  final target = activeAccount.email.trim().isNotEmpty
+                      ? activeAccount.email.trim()
+                      : activeAccount.id.trim();
+                  await ref.read(accountsProvider.notifier).signOutSingleAccount(
+                        targetEmail: target,
+                        ref: ref,
+                        context: context,
+                      );
                 },
                 child: const Text('Sign Out', style: TextStyle(color: Colors.red)),
               ),

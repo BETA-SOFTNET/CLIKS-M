@@ -322,9 +322,7 @@ class _RecordTransactionDialogState
                               (c) => DropdownMenuItem<int>(
                                 value: c.id,
                                 child: Text(
-                                  c.displayEmail.isEmpty
-                                      ? c.name
-                                      : '${c.name} (${c.displayEmail})',
+                                  c.name,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 13),
                                 ),
