@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/network/token_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/expense_provider.dart';
 import '../../../widgets/app_inline_dropdown.dart';
@@ -55,6 +57,90 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     'This Quarter',
     'This Year',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_loadScheduledExpenses);
+  }
+
+  String _scheduledExpensesStorageKey() {
+    final accountKey = (ref.read(incomeAccountKeyProvider) ?? 'default')
+        .trim()
+        .toLowerCase();
+    return 'cliks_scheduled_expenses_$accountKey';
+  }
+
+  Future<void> _loadScheduledExpenses() async {
+    try {
+      final accountKey = (ref.read(incomeAccountKeyProvider) ?? 'default')
+          .trim()
+          .toLowerCase();
+      final raw = await TokenService.getScheduledExpensesJson(accountKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+
+      List<_ScheduledExpenseItem> parseList(dynamic rawList) {
+        if (rawList is! List) return const [];
+        final out = <_ScheduledExpenseItem>[];
+        for (final row in rawList) {
+          if (row is! Map) continue;
+          final id = row['id']?.toString() ?? '';
+          final name = row['name']?.toString() ?? '';
+          if (id.isEmpty || name.isEmpty) continue;
+          out.add(
+            _ScheduledExpenseItem(
+              id: id,
+              name: name,
+              description: row['description']?.toString() ?? '',
+              dateLabel: row['dateLabel']?.toString() ?? '',
+              timeLabel: row['timeLabel']?.toString() ?? '',
+              schedule: row['schedule']?.toString() ?? 'Monthly',
+              amount: (row['amount'] as num?)?.toDouble() ?? 0.0,
+            ),
+          );
+        }
+        return out;
+      }
+
+      final fixed = parseList(decoded['fixed']);
+      final additional = parseList(decoded['additional']);
+      if (!mounted) return;
+      setState(() {
+        _fixedExpenses
+          ..clear()
+          ..addAll(fixed);
+        _additionalExpenses
+          ..clear()
+          ..addAll(additional);
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _persistScheduledExpenses() async {
+    try {
+      final accountKey = (ref.read(incomeAccountKeyProvider) ?? 'default')
+          .trim()
+          .toLowerCase();
+      Map<String, dynamic> toMap(_ScheduledExpenseItem e) => {
+            'id': e.id,
+            'name': e.name,
+            'description': e.description,
+            'dateLabel': e.dateLabel,
+            'timeLabel': e.timeLabel,
+            'schedule': e.schedule,
+            'amount': e.amount,
+          };
+      await TokenService.setScheduledExpensesJson(
+        accountKey,
+        jsonEncode({
+          'fixed': _fixedExpenses.map(toMap).toList(),
+          'additional': _additionalExpenses.map(toMap).toList(),
+        }),
+      );
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -1403,6 +1489,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                               .removeWhere((e) => e.id == item.id);
                         }
                       });
+                      _persistScheduledExpenses();
                     },
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
@@ -1731,6 +1818,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                             );
                                           }
                                         });
+                                        _persistScheduledExpenses();
                                       },
                                       icon: const Icon(
                                         LucideIcons.trash2,
@@ -2600,11 +2688,12 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                          onPressed: () {
+                          onPressed: () async {
                             final name = nameCtrl.text.trim();
                             final amt =
                                 double.tryParse(amountCtrl.text.trim()) ?? 0;
                             if (name.isEmpty || amt <= 0) return;
+                            final desc = descCtrl.text.trim();
                             const months = [
                               'Jan',
                               'Feb',
@@ -2637,7 +2726,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                   DateTime.now().microsecondsSinceEpoch
                                       .toString(),
                               name: name,
-                              description: descCtrl.text.trim(),
+                              description: desc,
                               dateLabel: dateLabel,
                               timeLabel: timeLabel,
                               schedule: schedule,
@@ -2651,12 +2740,29 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                 final idx = list.indexWhere(
                                   (e) => e.id == existing.id,
                                 );
-                                if (idx != -1) list[idx] = item;
+                                if (idx != -1) {
+                                  list[idx] = item;
+                                } else {
+                                  list.insert(0, item);
+                                }
                               } else {
                                 list.insert(0, item);
                               }
                             });
-                            Navigator.pop(ctx);
+                            await _persistScheduledExpenses();
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            try {
+                              await ref.read(expenseRepositoryProvider).save(
+                                    category: category,
+                                    amount: amt,
+                                    date: selectedDate,
+                                    paymentMode: 'Bank Transfer',
+                                    notes: desc.isEmpty ? name : '$name — $desc',
+                                  );
+                              if (mounted) {
+                                ref.invalidate(expenseEntriesProvider);
+                              }
+                            } catch (_) {}
                           },
                           child: const Text(
                             'Save',

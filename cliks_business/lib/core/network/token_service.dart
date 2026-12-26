@@ -646,6 +646,27 @@ class TokenService {
     }
   }
 
+  static String _kScheduledExpensesKey(String accountKey) =>
+      'cliks_scheduled_expenses_${accountKey.trim().toLowerCase()}';
+
+  static Future<String?> getScheduledExpensesJson(String accountKey) {
+    final clean = accountKey.trim().toLowerCase();
+    return _safeRead(
+      key: _kScheduledExpensesKey(clean.isEmpty ? 'default' : clean),
+    );
+  }
+
+  static Future<void> setScheduledExpensesJson(
+    String accountKey,
+    String rawJson,
+  ) {
+    final clean = accountKey.trim().toLowerCase();
+    return _safeWrite(
+      key: _kScheduledExpensesKey(clean.isEmpty ? 'default' : clean),
+      value: rawJson,
+    );
+  }
+
   // ── Bills & Reminders Local Cache ──────────────────────────────────────────
 
   static String _kBillsCacheKey(String accountKey) =>

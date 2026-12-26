@@ -96,6 +96,7 @@ class IncomeState {
 class IncomeNotifier extends StateNotifier<IncomeState> {
   final IncomeRepository _repository;
   final String _accountKey;
+  final Map<String, String> _memoryTypeOverrides = <String, String>{};
   int _generation = 0;
 
   IncomeNotifier({
@@ -135,7 +136,8 @@ class IncomeNotifier extends StateNotifier<IncomeState> {
   Future<List<IncomeApiEntry>> _applyLocalTypeOverrides(
     List<IncomeApiEntry> entries,
   ) async {
-    final overrides = await TokenService.getIncomeTypesMap(_accountKey);
+    final stored = await TokenService.getIncomeTypesMap(_accountKey);
+    final overrides = <String, String>{...stored, ..._memoryTypeOverrides};
     if (overrides.isEmpty) return entries;
     return entries.map((entry) {
       if (entry.incomeType == 'fixed' || entry.incomeType == 'additional') {
@@ -223,14 +225,27 @@ class IncomeNotifier extends StateNotifier<IncomeState> {
           }
         }
         if (targetId != null && targetId.isNotEmpty) {
+          _memoryTypeOverrides[targetId] = requestedType!;
           await TokenService.setIncomeTypeOverride(
             _accountKey,
             targetId,
-            requestedType!,
+            requestedType,
           );
         }
       }
-      final resolved = await _applyLocalTypeOverrides(refreshed);
+      var resolved = await _applyLocalTypeOverrides(refreshed);
+      if (created != null &&
+          created.id.isNotEmpty &&
+          !resolved.any((e) => e.id == created.id)) {
+        final patchedCreated = (requestedType == 'fixed' ||
+                requestedType == 'additional')
+            ? created.copyWith(
+                incomeType: requestedType,
+                isRecurring: requestedType == 'fixed',
+              )
+            : created;
+        resolved = <IncomeApiEntry>[patchedCreated, ...resolved];
+      }
       if (!mounted ||
           gen != _generation ||
           state.selectedFinancialAccountId != targetFinancialId) {

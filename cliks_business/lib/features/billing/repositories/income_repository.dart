@@ -97,10 +97,29 @@ class IncomeRepository {
       body: payload.toJson(),
     );
     final rawData = response['data'];
-    if (rawData is Map<String, dynamic> &&
-        rawData['source'] != null &&
-        rawData['date'] != null) {
-      return IncomeApiEntry.fromJson(rawData);
+    if (rawData is Map) {
+      final map = rawData is Map<String, dynamic>
+          ? rawData
+          : Map<String, dynamic>.from(rawData);
+      if (map['source'] != null && map['date'] != null) {
+        return IncomeApiEntry.fromJson(map);
+      }
+      final rawId = map['id'] ?? map['_id'] ?? map['income_id'];
+      if (rawId != null && rawId.toString().trim().isNotEmpty) {
+        return IncomeApiEntry(
+          id: rawId.toString().trim(),
+          source: payload.source,
+          amount: payload.amount,
+          date: payload.date,
+          accountId: payload.accountId,
+          notes: payload.notes,
+          category: payload.category ?? 'Other Income',
+          paymentMode: payload.paymentMode ?? 'Bank Transfer',
+          incomeType: payload.incomeType ?? 'income',
+          isRecurring:
+              payload.isRecurring ?? (payload.incomeType == 'fixed'),
+        );
+      }
     }
     return null;
   }
