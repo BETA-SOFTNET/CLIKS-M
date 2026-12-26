@@ -306,11 +306,18 @@ class PeopleMutationController {
   Future<void> respondToRequest({
     required int requestId,
     required String action,
+    int? groupId,
+    bool isGroupInvite = false,
   }) async {
     final ctx = _requireActiveContext();
     final repo = _ref.read(peopleRepositoryProvider);
     try {
-      await repo.respondToRequest(requestId: requestId, action: action);
+      await repo.respondToRequest(
+        requestId: requestId,
+        action: action,
+        groupId: groupId,
+        isGroupInvite: isGroupInvite,
+      );
       _refreshIfSameContext(ctx.userAccountKey);
     } on ApiException catch (e) {
       throw PeopleMutationException(e.message);
@@ -340,6 +347,34 @@ class PeopleMutationController {
         _refreshIfSameContext(ctx.userAccountKey);
       }
       return created;
+    } on ApiException catch (e) {
+      throw PeopleMutationException(e.message);
+    }
+  }
+
+  Future<void> updateTransaction({
+    required int transactionId,
+    required int personId,
+    required String type,
+    required int amountPaise,
+    required String date,
+    String? notes,
+  }) async {
+    final ctx = _requireActiveContext();
+    final repo = _ref.read(peopleRepositoryProvider);
+    try {
+      await repo.updateTransaction(
+        transactionId: transactionId,
+        type: type,
+        amountPaise: amountPaise,
+        date: date,
+        notes: notes,
+      );
+      if (_ref.read(transactionAccountContextProvider).userAccountKey ==
+          ctx.userAccountKey) {
+        _ref.invalidate(personTransactionsProvider(personId));
+        _refreshIfSameContext(ctx.userAccountKey);
+      }
     } on ApiException catch (e) {
       throw PeopleMutationException(e.message);
     }
@@ -382,6 +417,29 @@ class PeopleMutationController {
       );
       _refreshIfSameContext(ctx.userAccountKey);
       return created;
+    } on ApiException catch (e) {
+      throw PeopleMutationException(e.message);
+    }
+  }
+
+  Future<void> updateReminder({
+    required int reminderId,
+    int? amountPaise,
+    String? dueDate,
+    String? note,
+    String? status,
+  }) async {
+    final ctx = _requireActiveContext();
+    final repo = _ref.read(peopleRepositoryProvider);
+    try {
+      await repo.updateReminder(
+        reminderId: reminderId,
+        amountPaise: amountPaise,
+        dueDate: dueDate,
+        note: note,
+        status: status,
+      );
+      _refreshIfSameContext(ctx.userAccountKey);
     } on ApiException catch (e) {
       throw PeopleMutationException(e.message);
     }
@@ -430,11 +488,18 @@ class PeopleMutationController {
   Future<void> inviteGroupMember({
     required int groupId,
     required String bnxmail,
+    String? name,
+    String? role,
   }) async {
     final ctx = _requireActiveContext();
     final repo = _ref.read(peopleRepositoryProvider);
     try {
-      await repo.inviteGroupMember(groupId: groupId, bnxmail: bnxmail);
+      await repo.inviteGroupMember(
+        groupId: groupId,
+        bnxmail: bnxmail,
+        name: name,
+        role: role,
+      );
       if (_ref.read(transactionAccountContextProvider).userAccountKey ==
           ctx.userAccountKey) {
         _ref.invalidate(peopleGroupDetailProvider(groupId));
@@ -468,6 +533,9 @@ class PeopleMutationController {
     required int amountPaise,
     required String description,
     required int paidBy,
+    String? type,
+    String? category,
+    String? date,
   }) async {
     final ctx = _requireActiveContext();
     final repo = _ref.read(peopleRepositoryProvider);
@@ -477,6 +545,9 @@ class PeopleMutationController {
         amountPaise: amountPaise,
         description: description,
         paidBy: paidBy,
+        type: type,
+        category: category,
+        date: date,
       );
       if (_ref.read(transactionAccountContextProvider).userAccountKey ==
           ctx.userAccountKey) {
@@ -518,6 +589,26 @@ class PeopleMutationController {
         groupId: groupId,
         memberId: memberId,
         note: note,
+      );
+      if (_ref.read(transactionAccountContextProvider).userAccountKey ==
+          ctx.userAccountKey) {
+        _ref.invalidate(peopleGroupDetailProvider(groupId));
+      }
+    } on ApiException catch (e) {
+      throw PeopleMutationException(e.message);
+    }
+  }
+
+  Future<void> deleteMemberNote({
+    required int groupId,
+    required int memberId,
+  }) async {
+    final ctx = _requireActiveContext();
+    final repo = _ref.read(peopleRepositoryProvider);
+    try {
+      await repo.deleteMemberNote(
+        groupId: groupId,
+        memberId: memberId,
       );
       if (_ref.read(transactionAccountContextProvider).userAccountKey ==
           ctx.userAccountKey) {

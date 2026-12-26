@@ -138,6 +138,7 @@ class _ReferralPageState extends State<ReferralPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       body: RefreshIndicator(
+        notificationPredicate: (_) => false,
         color: const Color(0xFF00A86B),
         backgroundColor: Colors.white,
         onRefresh: _handleRefresh,

@@ -124,13 +124,11 @@ class BooksReportsRepository {
       _fetchList('/transactions', normalizedKey), // 6
       _fetchList('/planned-payments', normalizedKey), // 7
       _fetchList('/investments', normalizedKey), // 8
-      _fetchList('/finance-plus/properties', normalizedKey), // 9
-      _fetchList('/finance-plus/tax', normalizedKey), // 10
-      _fetchList('/finance-plus/goals', normalizedKey), // 11
-      _fetchList('/renewals', normalizedKey), // 12
-      _fetchList('/purchases', normalizedKey), // 13
-      _fetchList('/split-expenses', normalizedKey), // 14
-      _fetchList('/people/transactions', normalizedKey), // 15
+      _fetchList('/finance-plus/tax', normalizedKey), // 9
+      _fetchList('/finance-plus/goals', normalizedKey), // 10
+      _fetchList('/purchases', normalizedKey), // 11
+      _fetchList('/split-expenses', normalizedKey), // 12
+      _fetchList('/people/transactions', normalizedKey), // 13
     ]);
 
     final expenses = results[4].map((row) {
@@ -190,13 +188,13 @@ class BooksReportsRepository {
       transactions: results[6],
       plannedPayments: results[7],
       investments: results[8],
-      properties: results[9],
-      taxes: results[10],
-      goals: results[11],
-      renewals: results[12],
-      purchases: results[13],
-      splitExpenses: results[14],
-      peopleTransactions: results[15],
+      properties: const [],
+      taxes: results[9],
+      goals: results[10],
+      renewals: const [],
+      purchases: results[11],
+      splitExpenses: results[12],
+      peopleTransactions: results[13],
     );
   }
 

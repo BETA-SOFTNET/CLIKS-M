@@ -26,12 +26,16 @@ class SplitParticipant {
   final String name;
   final String? bnxmail;
   final String? role;
+  final String? status;
+  final bool isAdmin;
 
   const SplitParticipant({
     this.id,
     required this.name,
     this.bnxmail,
     this.role,
+    this.status,
+    this.isAdmin = false,
   });
 
   factory SplitParticipant.fromJson(dynamic raw) {
@@ -57,6 +61,8 @@ class SplitParticipant {
         name: name,
         bnxmail: _parseNullableString(json['bnxmail'] ?? json['email']),
         role: _parseNullableString(json['role']),
+        status: _parseNullableString(json['status']),
+        isAdmin: json['isAdmin'] == true,
       );
     }
     throw const FormatException('Malformed participant item.');
@@ -102,10 +108,16 @@ class SplitExpenseEntry {
       paidBy: _parseNullableString(
         json['paid_by_name'] ?? json['paid_by'] ?? json['paidBy'],
       ),
-      splitType: _parseNullableString(json['split_type'] ?? json['splitMode']),
+      splitType: _parseNullableString(
+        json['splitType'] ?? json['split_type'] ?? json['splitMode'],
+      ),
       date: _parseNullableString(json['date'] ?? json['created_at']),
       attachmentUrl: _parseNullableString(
-        json['attachment_url'] ?? json['url'],
+        json['documentUrl'] ??
+            json['document_url'] ??
+            json['attachment_url'] ??
+            json['attachment'] ??
+            json['url'],
       ),
     );
   }
@@ -117,6 +129,7 @@ class SplitGroup {
   final String title;
   final String? description;
   final String? currency;
+  final String? creatorEmail;
   final int totalAmountPaise;
   final String? myStatus;
   final String? myRole;
@@ -129,6 +142,7 @@ class SplitGroup {
     required this.title,
     this.description,
     this.currency,
+    this.creatorEmail,
     required this.totalAmountPaise,
     this.myStatus,
     this.myRole,
@@ -136,6 +150,49 @@ class SplitGroup {
     this.participants = const [],
     this.expenses = const [],
   });
+
+  SplitParticipant? participantForEmail(String? email) {
+    final target = (email ?? '').trim().toLowerCase();
+    if (target.isEmpty) return null;
+    for (final p in participants) {
+      if ((p.bnxmail ?? '').trim().toLowerCase() == target) {
+        return p;
+      }
+    }
+    return null;
+  }
+
+  String? roleForEmail(String? email) {
+    final p = participantForEmail(email);
+    if (p != null) {
+      if (p.role != null && p.role!.isNotEmpty) return p.role;
+      return p.isAdmin ? 'admin' : 'viewer';
+    }
+    final target = (email ?? '').trim().toLowerCase();
+    if (target.isNotEmpty &&
+        (creatorEmail ?? '').trim().toLowerCase() == target) {
+      return 'admin';
+    }
+    return myRole;
+  }
+
+  bool isPendingForEmail(String? email) {
+    final p = participantForEmail(email);
+    if (p != null) {
+      final s = (p.status ?? '').trim().toLowerCase();
+      return s.contains('pending') || s.contains('invited');
+    }
+    return isPendingInvite;
+  }
+
+  bool isDeclinedForEmail(String? email) {
+    final p = participantForEmail(email);
+    if (p != null) {
+      final s = (p.status ?? '').trim().toLowerCase();
+      return s.contains('declined');
+    }
+    return (myStatus ?? '').trim().toLowerCase().contains('declined');
+  }
 
   factory SplitGroup.fromJson(Map<String, dynamic> json) {
     final title =
@@ -194,6 +251,7 @@ class SplitGroup {
       title: title,
       description: _parseNullableString(json['description']),
       currency: _parseNullableString(json['currency']),
+      creatorEmail: _parseNullableString(json['creator_email']),
       totalAmountPaise: totalFromField ?? computedTotal,
       myStatus: myStatus,
       myRole: myRole,

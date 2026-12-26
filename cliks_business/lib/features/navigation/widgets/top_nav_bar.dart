@@ -2,12 +2,57 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/navigation/navigation_provider.dart';
+import '../../auth/notifiers/auth_notifier.dart';
 import '../../billing/providers/mobile_pos_header_provider.dart';
 import 'macos_right_utility_rail.dart';
 import 'macos_account_menu_card.dart';
 import '../../../data/account_provider.dart';
+
+final topNotificationsProvider =
+    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+      final isLoggedIn = ref.watch(authProvider.select((s) => s.isLoggedIn));
+      final email = ref.watch(
+        activeAccountProvider.select((a) => a.email.trim().toLowerCase()),
+      );
+      if (!isLoggedIn || email.isEmpty) {
+        return const <Map<String, dynamic>>[];
+      }
+      try {
+        final res = await ApiClient.requestCliksJson(
+          method: 'GET',
+          path: '/notifications',
+          accountKey: email,
+        );
+        final raw = res['data'];
+        if (raw is List) {
+          return raw
+              .whereType<Map>()
+              .map(
+                (m) => m is Map<String, dynamic>
+                    ? m
+                    : Map<String, dynamic>.from(m),
+              )
+              .toList(growable: false);
+        }
+        if (raw is Map) {
+          final nested = raw['notifications'] ?? raw['items'] ?? raw['data'];
+          if (nested is List) {
+            return nested
+                .whereType<Map>()
+                .map(
+                  (m) => m is Map<String, dynamic>
+                      ? m
+                      : Map<String, dynamic>.from(m),
+                )
+                .toList(growable: false);
+          }
+        }
+      } catch (_) {}
+      return const <Map<String, dynamic>>[];
+    });
 
 class TopNavBar extends ConsumerStatefulWidget {
   const TopNavBar({super.key, this.onGlobalSearch});
@@ -54,6 +99,106 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
     // Width determines the compact layout on web AND narrow native windows.
     // Desktop layout and all its features remain in _buildMacOSNavBar.
     return _buildCompactTwoRowNavBar(context, ref, navigation, headerColor);
+  }
+
+  String _compactNavTitle(NavigationState navigation) {
+    if (navigation.currentModule == AppModule.payments) {
+      switch (navigation.currentRoute) {
+        case AppRoute.people:
+          return 'People';
+        case AppRoute.transaction:
+          return 'Transactions';
+        case AppRoute.segregation:
+          return 'Segregation';
+        case AppRoute.splitCollect:
+          return 'Split & Collect';
+        case AppRoute.planner:
+          return 'Planner';
+        default:
+          break;
+      }
+    } else if (navigation.currentModule == AppModule.books) {
+      switch (navigation.currentRoute) {
+        case AppRoute.accounting:
+          return 'Accounts';
+        case AppRoute.purchase:
+        case AppRoute.purchaseDetails:
+          return 'Purchases';
+        case AppRoute.income:
+          return 'Income';
+        case AppRoute.expenses:
+          return 'Expenses';
+        case AppRoute.falc:
+          return 'Falc';
+        case AppRoute.reports:
+          return 'Report';
+        case AppRoute.taxDeductions:
+          return 'Tax & Deductions';
+        default:
+          break;
+      }
+    } else if (navigation.currentModule == AppModule.social) {
+      switch (navigation.currentRoute) {
+        case AppRoute.tradingDocs:
+          return 'Trading Docs';
+        case AppRoute.betaClub:
+          return 'PLD';
+        default:
+          break;
+      }
+    }
+    return 'Cliks';
+  }
+
+  IconData? _compactFeatureIcon(NavigationState navigation) {
+    if (navigation.currentModule == AppModule.payments) {
+      switch (navigation.currentRoute) {
+        case AppRoute.people:
+          return LucideIcons.users;
+        case AppRoute.transaction:
+          return LucideIcons.receipt;
+        case AppRoute.segregation:
+          return LucideIcons.target;
+        case AppRoute.splitCollect:
+          return LucideIcons.creditCard;
+        case AppRoute.planner:
+          return LucideIcons.calendar;
+        default:
+          return null;
+      }
+    }
+    if (navigation.currentModule == AppModule.books) {
+      switch (navigation.currentRoute) {
+        case AppRoute.accounting:
+          return LucideIcons.calculator;
+        case AppRoute.purchase:
+        case AppRoute.purchaseDetails:
+          return LucideIcons.shoppingCart;
+        case AppRoute.income:
+          return LucideIcons.banknote;
+        case AppRoute.expenses:
+          return LucideIcons.trendingDown;
+        case AppRoute.falc:
+          return LucideIcons.calculator;
+        case AppRoute.reports:
+          return LucideIcons.barChart3;
+        case AppRoute.taxDeductions:
+          return LucideIcons.shieldAlert;
+        default:
+          return null;
+      }
+    }
+    if (navigation.currentModule == AppModule.social) {
+      switch (navigation.currentRoute) {
+        case AppRoute.tradingDocs:
+          return LucideIcons.fileText;
+        case AppRoute.betaClub:
+          return LucideIcons.userCheck;
+        default:
+          return null;
+      }
+    }
+    return null;
   }
 
   Widget _buildCompactTwoRowNavBar(
@@ -222,29 +367,48 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Container(
-                                width: veryNarrow ? 25 : 29,
-                                height: veryNarrow ? 25 : 29,
-                                padding: const EdgeInsets.all(2),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEAFAE3),
-                                  borderRadius: BorderRadius.circular(7),
+                              if (_compactNavTitle(navigation) == 'Cliks') ...[
+                                Container(
+                                  width: veryNarrow ? 25 : 29,
+                                  height: veryNarrow ? 25 : 29,
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEAFAE3),
+                                    borderRadius: BorderRadius.circular(7),
+                                  ),
+                                  child: Image.asset(
+                                    'assets/cliks_logo.png',
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (context, error, stackTrace) =>
+                                        const Icon(
+                                          Icons.verified_outlined,
+                                          color: Color(0xFF166534),
+                                          size: 21,
+                                        ),
+                                  ),
                                 ),
-                                child: Image.asset(
-                                  'assets/cliks_logo.png',
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      const Icon(
-                                        Icons.verified_outlined,
-                                        color: Color(0xFF166534),
-                                        size: 21,
-                                      ),
+                                const SizedBox(width: 6),
+                              ] else if (_compactFeatureIcon(navigation)
+                                  case final featureIcon?) ...[
+                                Container(
+                                  width: veryNarrow ? 25 : 29,
+                                  height: veryNarrow ? 25 : 29,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(7),
+                                  ),
+                                  child: Icon(
+                                    featureIcon,
+                                    color: Colors.white,
+                                    size: veryNarrow ? 15 : 17,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 6),
+                                const SizedBox(width: 6),
+                              ] else
+                                const SizedBox(width: 4),
                               Flexible(
                                 child: Text(
-                                  'Cliks',
+                                  _compactNavTitle(navigation),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -278,42 +442,31 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                       ),
                     ),
                     SizedBox(width: veryNarrow ? 2 : 5),
-                    // Notifications: the same sample menu as the desktop bar.
-                    PopupMenuButton<String>(
-                      tooltip: 'Notifications',
-                      padding: EdgeInsets.zero,
-                      offset: const Offset(0, 38),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: _compactActionSurface(
-                        icon: LucideIcons.bell,
-                        badge: true,
-                        veryNarrow: veryNarrow,
-                      ),
-                      itemBuilder: (context) => [
-                        _buildNotificationItem(
-                          title: 'New Invoice Created',
-                          subtitle: 'INV-158091 was saved successfully.',
-                          time: '2 mins ago',
-                          icon: LucideIcons.fileCheck,
-                          iconColor: const Color(0xFF166534),
-                        ),
-                        _buildNotificationItem(
-                          title: 'Points Updated',
-                          subtitle: 'You collected 500 referral points!',
-                          time: '1 hour ago',
-                          icon: LucideIcons.sparkles,
-                          iconColor: const Color(0xFFF2C94C),
-                        ),
-                        _buildNotificationItem(
-                          title: 'Backup Successful',
-                          subtitle: 'Cloud reconciliation database synced.',
-                          time: 'Yesterday',
-                          icon: LucideIcons.database,
-                          iconColor: const Color(0xFF2F80ED),
-                        ),
-                      ],
+                    // Notifications from live /notifications feed.
+                    Builder(
+                      builder: (context) {
+                        final notifications =
+                            ref.watch(topNotificationsProvider).valueOrNull ??
+                            const <Map<String, dynamic>>[];
+                        final hasUnread = notifications.any(
+                          (n) => n['is_read'] != true && n['read'] != true,
+                        );
+                        return PopupMenuButton<String>(
+                          tooltip: 'Notifications',
+                          padding: EdgeInsets.zero,
+                          offset: const Offset(0, 38),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: _compactActionSurface(
+                            icon: LucideIcons.bell,
+                            badge: hasUnread,
+                            veryNarrow: veryNarrow,
+                          ),
+                          itemBuilder: (context) =>
+                              _buildNotificationMenuItems(notifications),
+                        );
+                      },
                     ),
                     SizedBox(width: veryNarrow ? 2 : 5),
                     Tooltip(
@@ -613,8 +766,8 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
       'falc': AppRoute.falc,
       'reports': AppRoute.reports,
       'report': AppRoute.reports,
-      'payments': AppRoute.transaction,
-      'payment': AppRoute.transaction,
+      'payments': AppRoute.people,
+      'payment': AppRoute.people,
       'transaction': AppRoute.transaction,
       'transactions': AppRoute.transaction,
       'segregation': AppRoute.segregation,
@@ -829,7 +982,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                             .read(navigationProvider.notifier)
                             .setModuleAndRoute(
                               AppModule.payments,
-                              AppRoute.transaction,
+                              AppRoute.people,
                             ),
                       ),
                       _buildMacOSModulePill(
@@ -980,38 +1133,24 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                   ],
 
                   // 2. Notifications Bell button
-                  PopupMenuButton<String>(
-                    offset: const Offset(0, 46),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    itemBuilder: (context) => [
-                      _buildNotificationItem(
-                        title: 'New Invoice Created',
-                        subtitle: 'INV-158091 was saved successfully.',
-                        time: '2 mins ago',
-                        icon: LucideIcons.fileCheck,
-                        iconColor: const Color(0xFF166534),
-                      ),
-                      _buildNotificationItem(
-                        title: 'Points Updated',
-                        subtitle: 'You collected 500 referral points!',
-                        time: '1 hour ago',
-                        icon: LucideIcons.sparkles,
-                        iconColor: const Color(0xFFF2C94C),
-                      ),
-                      _buildNotificationItem(
-                        title: 'Backup Successful',
-                        subtitle: 'Cloud reconciliation database synced.',
-                        time: 'Yesterday',
-                        icon: LucideIcons.database,
-                        iconColor: const Color(0xFF2F80ED),
-                      ),
-                    ],
-                    child: _buildMacOSCircleButton(
-                      icon: LucideIcons.bell,
-                      tooltip: 'Notifications',
-                    ),
+                  Builder(
+                    builder: (context) {
+                      final notifications =
+                          ref.watch(topNotificationsProvider).valueOrNull ??
+                          const <Map<String, dynamic>>[];
+                      return PopupMenuButton<String>(
+                        offset: const Offset(0, 46),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        itemBuilder: (context) =>
+                            _buildNotificationMenuItems(notifications),
+                        child: _buildMacOSCircleButton(
+                          icon: LucideIcons.bell,
+                          tooltip: 'Notifications',
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(width: 8),
 
@@ -1231,6 +1370,55 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
         ),
       ),
     );
+  }
+
+  List<PopupMenuEntry<String>> _buildNotificationMenuItems(
+    List<Map<String, dynamic>> notifications,
+  ) {
+    if (notifications.isEmpty) {
+      return [
+        const PopupMenuItem<String>(
+          enabled: false,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+            child: Row(
+              children: [
+                Icon(LucideIcons.bellOff, size: 16, color: Color(0xFF94A3B8)),
+                SizedBox(width: 10),
+                Text(
+                  'No notifications yet.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF64748B),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ];
+    }
+
+    return notifications.take(8).map((n) {
+      final title = (n['title'] ?? n['type'] ?? 'Notification')
+          .toString()
+          .trim();
+      final subtitle = (n['message'] ?? n['body'] ?? n['description'] ?? '')
+          .toString()
+          .trim();
+      final rawTime = (n['created_at'] ?? n['time'] ?? '').toString().trim();
+      final time = rawTime.contains('T')
+          ? rawTime.split('T').first
+          : rawTime;
+      return _buildNotificationItem(
+        title: title.isEmpty ? 'Notification' : title,
+        subtitle: subtitle,
+        time: time,
+        icon: LucideIcons.bell,
+        iconColor: const Color(0xFF166534),
+      );
+    }).toList();
   }
 
   PopupMenuItem<String> _buildNotificationItem({

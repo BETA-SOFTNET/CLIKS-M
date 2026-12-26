@@ -93,6 +93,50 @@ class DashboardShortcutItem {
   });
 }
 
+/// Normalized income or expense record used by Financial Analytics Cards.
+@immutable
+class DashboardTransactionItem {
+  final String id;
+  final String title;
+  final String category;
+  final String accountOrMethod;
+  final double amount;
+  final bool isIncome;
+  final DateTime? date;
+  final String nature; // 'must', 'need', 'want', 'unclassified'
+
+  const DashboardTransactionItem({
+    required this.id,
+    required this.title,
+    required this.category,
+    required this.accountOrMethod,
+    required this.amount,
+    required this.isIncome,
+    required this.date,
+    this.nature = 'unclassified',
+  });
+}
+
+/// Upcoming scheduled payment or renewal item for Upcoming Financial Commitments.
+@immutable
+class DashboardCommitmentItem {
+  final String id;
+  final String title;
+  final String typeLabel;
+  final double amount;
+  final DateTime? dueDate;
+  final String status;
+
+  const DashboardCommitmentItem({
+    required this.id,
+    required this.title,
+    required this.typeLabel,
+    required this.amount,
+    required this.dueDate,
+    required this.status,
+  });
+}
+
 /// Complete immutable dashboard payload returned by [BooksConsoleRepository].
 @immutable
 class BooksConsoleDashboardData {
@@ -102,6 +146,10 @@ class BooksConsoleDashboardData {
   final List<MonthlyIncomeExpensePoint> monthlySeries;
   final bool hasTransactionsForYear;
   final FundSegregationSummary fundSegregation;
+  final double availableAccountBalance;
+  final double? monthlyBudgetAmount;
+  final List<DashboardTransactionItem> records;
+  final List<DashboardCommitmentItem> commitments;
 
   const BooksConsoleDashboardData({
     required this.timeframe,
@@ -110,5 +158,25 @@ class BooksConsoleDashboardData {
     required this.monthlySeries,
     required this.hasTransactionsForYear,
     required this.fundSegregation,
+    this.availableAccountBalance = 0.0,
+    this.monthlyBudgetAmount,
+    this.records = const [],
+    this.commitments = const [],
+  });
+}
+
+/// Catalog metadata for the 12 selectable Financial Analytics Cards.
+@immutable
+class FinancialAnalyticsCardSpec {
+  final String id;
+  final String title;
+  final String description;
+  final IconData icon;
+
+  const FinancialAnalyticsCardSpec({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.icon,
   });
 }

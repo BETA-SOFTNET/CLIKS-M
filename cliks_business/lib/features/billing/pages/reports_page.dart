@@ -332,14 +332,17 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAF9),
       body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(padding, 24, padding, padding),
+        padding: EdgeInsets.fromLTRB(padding, isMobile ? 14 : 24, padding, padding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(isLoading: reportsAsync.isLoading),
+            if (!isMobile) ...[
+              _buildHeader(),
+              const SizedBox(height: 20),
+            ],
             if (reportsAsync.isLoading)
               const Padding(
-                padding: EdgeInsets.only(top: 10),
+                padding: EdgeInsets.only(bottom: 12),
                 child: ClipRRect(
                   borderRadius: BorderRadius.all(Radius.circular(4)),
                   child: LinearProgressIndicator(
@@ -349,14 +352,20 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                   ),
                 ),
               ),
-            const SizedBox(height: 20),
-            _buildTop3Kpis(width, totalIncome, totalExpenses, netSavings),
-            const SizedBox(height: 18),
+            if (isMobile)
+              _buildMobileHeroCard(
+                totalIncome: totalIncome,
+                totalExpenses: totalExpenses,
+                netSavings: netSavings,
+              )
+            else
+              _buildTop3Kpis(width, totalIncome, totalExpenses, netSavings),
+            SizedBox(height: isMobile ? 12 : 18),
             _buildFilterTabs(),
             const SizedBox(height: 22),
             ...visibleGroups.map(
               (group) => Padding(
-                padding: const EdgeInsets.only(bottom: 24),
+                padding: EdgeInsets.only(bottom: isMobile ? 16 : 24),
                 child: _buildReportGroupSection(
                   group,
                   width,
@@ -386,10 +395,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // 1. Header
-  // ---------------------------------------------------------------------------
-  Widget _buildHeader({bool isLoading = false}) {
+  Widget _buildHeader() {
     return Row(
       children: [
         Container(
@@ -428,18 +434,120 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             ],
           ),
         ),
-        IconButton(
-          tooltip: 'Refresh Reports',
-          onPressed: isLoading
-              ? null
-              : () => ref.invalidate(booksReportsProvider),
-          icon: const Icon(
-            LucideIcons.refreshCw,
-            size: 18,
-            color: Color(0xFF14532D),
-          ),
-        ),
       ],
+    );
+  }
+
+  Widget _buildMobileHeroCard({
+    required double totalIncome,
+    required double totalExpenses,
+    required double netSavings,
+  }) {
+    final totalReports = _reportGroups.fold<int>(
+      0,
+      (sum, g) => sum + g.items.length,
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF14532D), Color(0xFF166534)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF14532D).withValues(alpha: 0.18),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _buildMobileHeroTile(
+                  icon: Icons.trending_up_rounded,
+                  label: 'Total Income',
+                  value: '₹${_formatCommaDouble(totalIncome)}',
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildMobileHeroTile(
+                  icon: Icons.trending_down_rounded,
+                  label: 'Total Expenses',
+                  value: '₹${_formatCommaDouble(totalExpenses)}',
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildMobileHeroTile(
+                  icon: Icons.account_balance_wallet_outlined,
+                  label: 'Net Savings',
+                  value:
+                      '${netSavings < 0 ? '-' : ''}₹${_formatCommaDouble(netSavings.abs())}',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobileHeroTile({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 12, color: Colors.white70),
+              const SizedBox(width: 3),
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    color: Colors.white70,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -492,14 +600,15 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
       );
     }
 
-    return Column(
-      children: [
-        c1,
-        const SizedBox(height: 12),
-        c2,
-        const SizedBox(height: 12),
-        c3,
-      ],
+    return GridView.count(
+      padding: EdgeInsets.zero,
+      crossAxisCount: width >= 280 ? 2 : 1,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      childAspectRatio: width >= 540 ? 2.4 : (width >= 360 ? 1.85 : 1.55),
+      children: [c1, c2, c3],
     );
   }
 
@@ -511,8 +620,12 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     required Color iconBg,
     required Color iconColor,
   }) {
+    final isCompact = MediaQuery.sizeOf(context).width < 850;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 12 : 20,
+        vertical: isCompact ? 12 : 18,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -523,13 +636,16 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
-                    fontSize: 10.5,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: isCompact ? 9.5 : 10.5,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF64748B),
+                    color: const Color(0xFF64748B),
                     letterSpacing: 0.4,
                   ),
                 ),
@@ -540,7 +656,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                   child: Text(
                     value,
                     style: TextStyle(
-                      fontSize: 23,
+                      fontSize: isCompact ? 19 : 23,
                       fontWeight: FontWeight.w800,
                       color: valueColor,
                     ),
@@ -549,16 +665,16 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: isCompact ? 8 : 12),
           Container(
-            width: 38,
-            height: 38,
+            width: isCompact ? 32 : 38,
+            height: isCompact ? 32 : 38,
             decoration: BoxDecoration(
               color: iconBg,
               borderRadius: BorderRadius.circular(10),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, size: 18, color: iconColor),
+            child: Icon(icon, size: isCompact ? 16 : 18, color: iconColor),
           ),
         ],
       ),
@@ -671,15 +787,6 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
               ),
             ),
           ),
-          IconButton(
-            onPressed: () => _showFeedback('Reports refreshed.'),
-            tooltip: 'Refresh Reports',
-            icon: const Icon(
-              LucideIcons.refreshCw,
-              size: 15,
-              color: Color(0xFF475569),
-            ),
-          ),
         ],
       ),
     );
@@ -749,6 +856,81 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
         const SizedBox(height: 14),
         LayoutBuilder(
           builder: (context, constraints) {
+            final isMobileList = screenWidth < 850;
+            if (isMobileList) {
+              return Column(
+                children: [
+                  for (var i = 0; i < group.items.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 10),
+                    () {
+                      final item = group.items[i];
+                      return Material(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          onTap: () => _openReportDetailModal(
+                            item,
+                            totalIncome,
+                            totalExpenses,
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: const Color(0xFFE5E7EB),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFDCF2E4),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Icon(
+                                    item.icon,
+                                    size: 20,
+                                    color: const Color(0xFF166534),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    item.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 20,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }(),
+                  ],
+                ],
+              );
+            }
+
             const spacing = 14.0;
             final cardWidth =
                 (constraints.maxWidth - (spacing * (cols - 1))) / cols;
@@ -1123,51 +1305,60 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                GridView.count(
-                  crossAxisCount: monthlyCols,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: 2.3,
-                  children: monthlyGrowth.map((m) {
-                    final val = m.$2;
-                    return Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            m.$1,
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF64748B),
-                            ),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    const spacing = 10.0;
+                    final tileW =
+                        (constraints.maxWidth - spacing * (monthlyCols - 1)) /
+                            monthlyCols;
+                    return Wrap(
+                      spacing: spacing,
+                      runSpacing: spacing,
+                      children: monthlyGrowth.map((m) {
+                        final val = m.$2;
+                        return Container(
+                          width: tileW,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 12,
                           ),
-                          const SizedBox(height: 4),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              '${val < 0 ? '-' : '+'}₹${_formatCommaDouble(val.abs())}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: val < 0
-                                    ? const Color(0xFFDC2626)
-                                    : const Color(0xFF16A34A),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                m.$1,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF64748B),
+                                ),
                               ),
-                            ),
+                              const SizedBox(height: 4),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  '${val < 0 ? '-' : '+'}₹${_formatCommaDouble(val.abs())}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    color: val < 0
+                                        ? const Color(0xFFDC2626)
+                                        : const Color(0xFF16A34A),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        );
+                      }).toList(),
                     );
-                  }).toList(),
+                  },
                 ),
               ],
             ),
@@ -1302,66 +1493,91 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 6,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${_statementType.replaceAll(' Report', '')} Statement Summary',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '$_statementMonth $_statementYear',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Text(
+                        'Generated dynamically via CLIKS Books',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final cols = isMobile ? 2 : 4;
+                    const spacing = 12.0;
+                    final tileW =
+                        (constraints.maxWidth - spacing * (cols - 1)) / cols;
+                    return Wrap(
+                      spacing: spacing,
+                      runSpacing: spacing,
                       children: [
-                        Text(
-                          '${_statementType.replaceAll(' Report', '')} Statement Summary',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                        SizedBox(
+                          width: tileW,
+                          child: _engineMiniCard(
+                            'INCOME SUMMARY',
+                            '₹${_formatCommaDouble(totalIncome)}',
+                            const Color(0xFF16A34A),
                           ),
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '$_statementMonth $_statementYear',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF64748B),
+                        SizedBox(
+                          width: tileW,
+                          child: _engineMiniCard(
+                            'EXPENSE SUMMARY',
+                            '₹${_formatCommaDouble(totalExpenses)}',
+                            const Color(0xFFEF4444),
+                          ),
+                        ),
+                        SizedBox(
+                          width: tileW,
+                          child: _engineMiniCard(
+                            'SAVINGS SUMMARY',
+                            '${netSavings < 0 ? '-' : ''}₹${_formatCommaDouble(netSavings.abs())}',
+                            const Color(0xFF7C3AED),
+                          ),
+                        ),
+                        SizedBox(
+                          width: tileW,
+                          child: _engineMiniCard(
+                            'BUDGET SUMMARY',
+                            '₹0',
+                            const Color(0xFF0F172A),
                           ),
                         ),
                       ],
-                    ),
-                    const Text(
-                      'Generated dynamically via CLIKS Books',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                GridView.count(
-                  crossAxisCount: isMobile ? 2 : 4,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: isMobile ? 2.1 : 2.8,
-                  children: [
-                    _engineMiniCard(
-                      'INCOME SUMMARY',
-                      '₹${_formatCommaDouble(totalIncome)}',
-                      const Color(0xFF16A34A),
-                    ),
-                    _engineMiniCard(
-                      'EXPENSE SUMMARY',
-                      '₹${_formatCommaDouble(totalExpenses)}',
-                      const Color(0xFFEF4444),
-                    ),
-                    _engineMiniCard(
-                      'SAVINGS SUMMARY',
-                      '${netSavings < 0 ? '-' : ''}₹${_formatCommaDouble(netSavings.abs())}',
-                      const Color(0xFF7C3AED),
-                    ),
-                    _engineMiniCard(
-                      'BUDGET SUMMARY',
-                      '₹0',
-                      const Color(0xFF0F172A),
-                    ),
-                  ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 18),
                 SingleChildScrollView(
@@ -1470,38 +1686,41 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              OutlinedButton.icon(
-                onPressed: () =>
-                    _showFeedback('$_statementMonth $_statementYear CSV exported.'),
-                icon: const Icon(LucideIcons.download, size: 14),
-                label: const Text('Export CSV'),
-              ),
-              const SizedBox(width: 10),
-              OutlinedButton.icon(
-                onPressed: () =>
-                    _showFeedback('$_statementMonth $_statementYear Excel exported.'),
-                icon: const Icon(LucideIcons.download, size: 14),
-                label: const Text('Export Excel'),
-              ),
-              const SizedBox(width: 10),
-              ElevatedButton.icon(
-                onPressed: () =>
-                    _showFeedback('$_statementMonth $_statementYear PDF exported.'),
-                icon: const Icon(LucideIcons.download, size: 14),
-                label: const Text('Export PDF'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF14532D),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      _showFeedback('$_statementMonth $_statementYear CSV exported.'),
+                  icon: const Icon(LucideIcons.download, size: 14),
+                  label: const Text('Export CSV'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      _showFeedback('$_statementMonth $_statementYear Excel exported.'),
+                  icon: const Icon(LucideIcons.download, size: 14),
+                  label: const Text('Export Excel'),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () =>
+                      _showFeedback('$_statementMonth $_statementYear PDF exported.'),
+                  icon: const Icon(LucideIcons.download, size: 14),
+                  label: const Text('Export PDF'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF14532D),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -1943,31 +2162,10 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                                   ),
                                 ],
                               )
-                            : Wrap(
-                                spacing: 10,
-                                runSpacing: 10,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        LucideIcons.calendar,
-                                        size: 15,
-                                        color: Color(0xFF475569),
-                                      ),
-                                      SizedBox(width: 6),
-                                      Text(
-                                        'Period:',
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: Color(0xFF334155),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  _dateButton(
+                            : LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final isNarrow = constraints.maxWidth < 460;
+                                  final startBtn = _dateButton(
                                     label: _startDate == null
                                         ? 'dd-mm-yyyy'
                                         : _dmy(_startDate!),
@@ -1983,15 +2181,8 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                                         setState(() => _startDate = p);
                                       }
                                     },
-                                  ),
-                                  const Text(
-                                    'to',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Color(0xFF64748B),
-                                    ),
-                                  ),
-                                  _dateButton(
+                                  );
+                                  final endBtn = _dateButton(
                                     label: _endDate == null
                                         ? 'dd-mm-yyyy'
                                         : _dmy(_endDate!),
@@ -2006,65 +2197,182 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                                         setState(() => _endDate = p);
                                       }
                                     },
-                                  ),
-                                  if (!_isIncomeVsExpense &&
+                                  );
+                                  final hasDropdown = !_isIncomeVsExpense &&
                                       !_isRenewalStatus &&
                                       !_isUpcomingRenewalCosts &&
-                                      !_isPaymentsTransactionsModule)
-                                    _inlineDropdown(
-                                      value: _filterOptions.contains(
-                                        _selectedFilterOption,
-                                      )
-                                          ? _selectedFilterOption
-                                          : _filterOptions.first,
-                                      items: _filterOptions,
-                                      onChanged: (v) => setState(
-                                        () => _selectedFilterOption = v,
+                                      !_isPaymentsTransactionsModule;
+                                  final dropdown = hasDropdown
+                                      ? _inlineDropdown(
+                                          value: _filterOptions.contains(
+                                            _selectedFilterOption,
+                                          )
+                                              ? _selectedFilterOption
+                                              : _filterOptions.first,
+                                          items: _filterOptions,
+                                          onChanged: (v) => setState(
+                                            () => _selectedFilterOption = v,
+                                          ),
+                                        )
+                                      : null;
+
+                                  if (isNarrow) {
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        const Row(
+                                          children: [
+                                            Icon(
+                                              LucideIcons.calendar,
+                                              size: 15,
+                                              color: Color(0xFF475569),
+                                            ),
+                                            SizedBox(width: 6),
+                                            Text(
+                                              'Period',
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: Color(0xFF334155),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          children: [
+                                            Expanded(child: startBtn),
+                                            const Padding(
+                                              padding: EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                              ),
+                                              child: Text(
+                                                'to',
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  color: Color(0xFF64748B),
+                                                ),
+                                              ),
+                                            ),
+                                            Expanded(child: endBtn),
+                                          ],
+                                        ),
+                                        if (dropdown != null ||
+                                            _startDate != null ||
+                                            _endDate != null) ...[
+                                          const SizedBox(height: 8),
+                                          Row(
+                                            children: [
+                                              if (dropdown != null)
+                                                Expanded(child: dropdown),
+                                              if (_startDate != null ||
+                                                  _endDate != null) ...[
+                                                if (dropdown != null)
+                                                  const SizedBox(width: 8),
+                                                TextButton(
+                                                  onPressed: () => setState(() {
+                                                    _startDate = null;
+                                                    _endDate = null;
+                                                  }),
+                                                  child: const Text('Clear'),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ],
+                                      ],
+                                    );
+                                  }
+
+                                  return Wrap(
+                                    spacing: 10,
+                                    runSpacing: 10,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            LucideIcons.calendar,
+                                            size: 15,
+                                            color: Color(0xFF475569),
+                                          ),
+                                          SizedBox(width: 6),
+                                          Text(
+                                            'Period:',
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: Color(0xFF334155),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ),
-                                  if (_startDate != null || _endDate != null)
-                                    TextButton(
-                                      onPressed: () => setState(() {
-                                        _startDate = null;
-                                        _endDate = null;
-                                      }),
-                                      child: const Text('Clear'),
-                                    ),
-                                ],
+                                      startBtn,
+                                      const Text(
+                                        'to',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF64748B),
+                                        ),
+                                      ),
+                                      endBtn,
+                                      ?dropdown,
+                                      if (_startDate != null ||
+                                          _endDate != null)
+                                        TextButton(
+                                          onPressed: () => setState(() {
+                                            _startDate = null;
+                                            _endDate = null;
+                                          }),
+                                          child: const Text('Clear'),
+                                        ),
+                                    ],
+                                  );
+                                },
                               ),
                       ),
                     const SizedBox(height: 12),
 
                     // Visualization View Bar
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Visualization view',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF475569),
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 10,
+                        runSpacing: 8,
+                        children: [
+                          const Text(
+                            'Visualization view',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF475569),
+                            ),
                           ),
-                        ),
-                        Wrap(
-                          spacing: 6,
-                          children: [
-                            _viewToggleBtn(
-                              'Tabular View',
-                              _VisualizationView.tabular,
-                            ),
-                            _viewToggleBtn(
-                              'Integrated Graph View',
-                              _VisualizationView.graph,
-                            ),
-                            _viewToggleBtn(
-                              'Dual Split View',
-                              _VisualizationView.split,
-                            ),
-                          ],
-                        ),
-                      ],
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              _viewToggleBtn(
+                                'Tabular View',
+                                _VisualizationView.tabular,
+                              ),
+                              _viewToggleBtn(
+                                'Integrated Graph View',
+                                _VisualizationView.graph,
+                              ),
+                              _viewToggleBtn(
+                                'Dual Split View',
+                                _VisualizationView.split,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 12),
 
@@ -2362,54 +2670,119 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
             // 3. Footer
             const Divider(height: 1, color: Color(0xFFE2E8F0)),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                runSpacing: 10,
-                children: [
-                  Text(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isNarrow = constraints.maxWidth < 460;
+                  final periodText = Text(
                     _isTaxReport
                         ? 'Period: $_selectedFinancialYear'
                         : 'Period: ${_periodLabel()}',
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 12,
                       color: Color(0xFF64748B),
                     ),
-                  ),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: () => widget.onExport('CSV'),
-                        icon: const Icon(LucideIcons.download, size: 14),
-                        label: const Text('Export CSV'),
+                  );
+                  final pdfBtn = ElevatedButton.icon(
+                    onPressed: () => widget.onExport('PDF'),
+                    icon: const Icon(LucideIcons.download, size: 14),
+                    label: const Text('Export PDF'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF14532D),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
                       ),
-                      OutlinedButton.icon(
-                        onPressed: () => widget.onExport('Excel'),
-                        icon: const Icon(LucideIcons.fileSpreadsheet, size: 14),
-                        label: const Text('Export Excel'),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      ElevatedButton.icon(
-                        onPressed: () => widget.onExport('PDF'),
-                        icon: const Icon(LucideIcons.fileText, size: 14),
-                        label: const Text('Export PDF'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF14532D),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
+                    ),
+                  );
+                  final csvBtn = OutlinedButton.icon(
+                    onPressed: () => widget.onExport('CSV'),
+                    icon: const Icon(LucideIcons.fileText, size: 14),
+                    label: const Text('Export CSV'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  );
+                  final excelBtn = OutlinedButton.icon(
+                    onPressed: () => widget.onExport('Excel'),
+                    icon: const Icon(LucideIcons.fileSpreadsheet, size: 14),
+                    label: const Text('Export Excel'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  );
+                  final printBtn = OutlinedButton.icon(
+                    onPressed: () => widget.onExport('Print'),
+                    icon: const Icon(LucideIcons.printer, size: 14),
+                    label: const Text('Print'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  );
+
+                  if (isNarrow) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        periodText,
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(child: pdfBtn),
+                            const SizedBox(width: 8),
+                            Expanded(child: csvBtn),
+                          ],
                         ),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () => widget.onExport('Print'),
-                        icon: const Icon(LucideIcons.printer, size: 14),
-                        label: const Text('Print'),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(child: excelBtn),
+                            const SizedBox(width: 8),
+                            Expanded(child: printBtn),
+                          ],
+                        ),
+                      ],
+                    );
+                  }
+
+                  return Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 10,
+                    children: [
+                      periodText,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [pdfBtn, csvBtn, excelBtn, printBtn],
                       ),
                     ],
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ],
@@ -2656,46 +3029,56 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  LucideIcons.chartColumn,
-                  size: 15,
-                  color: Color(0xFF15803D),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${widget.item.title} chart',
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F3F2B),
-                      ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isNarrow = constraints.maxWidth < 380;
+              final titleRow = Row(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    Text(
-                      _isTaxReport ? _selectedFinancialYear : _periodLabel(),
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: Color(0xFF64748B),
-                      ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      LucideIcons.chartColumn,
+                      size: 15,
+                      color: Color(0xFF15803D),
                     ),
-                  ],
-                ),
-              ),
-              Container(
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${widget.item.title} chart',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F3F2B),
+                          ),
+                        ),
+                        Text(
+                          _isTaxReport
+                              ? _selectedFinancialYear
+                              : _periodLabel(),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+
+              final toggleBar = Container(
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF8FAFC),
@@ -2703,6 +3086,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                   border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     _chartTypeBtn('Bar', LucideIcons.chartColumn, _ChartType.bar),
                     if (showLineBtn)
@@ -2719,8 +3103,27 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                       ),
                   ],
                 ),
-              ),
-            ],
+              );
+
+              if (isNarrow) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    titleRow,
+                    const SizedBox(height: 10),
+                    toggleBar,
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(child: titleRow),
+                  const SizedBox(width: 10),
+                  toggleBar,
+                ],
+              );
+            },
           ),
           const SizedBox(height: 12),
           if (!((isGroupedPieModule || _isRenewalStatus) &&

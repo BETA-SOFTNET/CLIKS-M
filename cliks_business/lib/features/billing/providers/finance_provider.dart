@@ -99,7 +99,6 @@ class FinanceNotifier extends StateNotifier<FinanceState> {
         _repo.getInvestments(accountKey: _accountKey),
         _repo.getSalaries(accountKey: _accountKey),
         _repo.getPensions(accountKey: _accountKey),
-        _repo.getProperties(accountKey: _accountKey),
         _repo.getBills(accountKey: _accountKey),
       ]);
       if (!mounted || gen != _generation) return;
@@ -111,8 +110,8 @@ class FinanceNotifier extends StateNotifier<FinanceState> {
         investments: results[3] as List<Map<String, dynamic>>,
         salaries: results[4] as List<Map<String, dynamic>>,
         pensions: results[5] as List<Map<String, dynamic>>,
-        properties: results[6] as List<Map<String, dynamic>>,
-        bills: results[7] as List<Map<String, dynamic>>,
+        properties: const [],
+        bills: results[6] as List<Map<String, dynamic>>,
       );
     } catch (e) {
       if (!mounted || gen != _generation) return;

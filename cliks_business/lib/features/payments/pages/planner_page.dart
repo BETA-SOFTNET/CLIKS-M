@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../widgets/app_ui_kit.dart';
+import '../../navigation/shell_layout.dart';
 import '../models/planner_models.dart';
 import '../models/transaction_models.dart';
 import '../providers/planner_providers.dart';
@@ -123,8 +124,29 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
     final paymentsState = ref.watch(plannedPaymentsProvider);
     final goalsState = ref.watch(financialGoalsProvider);
 
+    final isMobileScreen = MediaQuery.sizeOf(context).width < 800;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF7FAF8),
+      floatingActionButton:
+          (isMobileScreen && accountCtx.isAccountSelected && _activeTab == 0)
+          ? Padding(
+              padding: EdgeInsets.only(
+                bottom: mobileFloatingNavBarClearance(context),
+              ),
+              child: FloatingActionButton.extended(
+                onPressed: _openScheduleDialog,
+                backgroundColor: const Color(0xFF17633D),
+                foregroundColor: Colors.white,
+                elevation: 3,
+                icon: const Icon(LucideIcons.plus, size: 18),
+                label: const Text(
+                  'Schedule Payment',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+              ),
+            )
+          : null,
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isMobile = constraints.maxWidth < 800;
@@ -133,7 +155,13 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
 
           if (!accountCtx.isAccountSelected) {
             return SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(hPad, isMobile ? 16 : 20, hPad, 32),
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                hPad,
+                isMobile ? 16 : 20,
+                hPad,
+                isMobile ? 112 : 32,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -148,17 +176,29 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
           final filtered = _applyFilter(paymentsState.items);
 
           return SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(hPad, isMobile ? 16 : 20, hPad, 32),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              hPad,
+              isMobile ? 14 : 20,
+              hPad,
+              isMobile ? 112 : 32,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildPlannerHeader(isMobile, hasAccount: true),
-                const SizedBox(height: 14),
-                _buildTopTabToggle(),
-                const SizedBox(height: 16),
+                if (!isMobile) ...[
+                  _buildPlannerHeader(isMobile, hasAccount: true),
+                  const SizedBox(height: 14),
+                ],
+                _buildPlannerEngineBanner(
+                  isMobile: isMobile,
+                  state: paymentsState,
+                  goalsCount: goalsState.items.length,
+                ),
+                SizedBox(height: isMobile ? 12 : 16),
+                _buildTopTabToggle(isMobile: isMobile),
+                SizedBox(height: isMobile ? 12 : 16),
                 if (_activeTab == 0) ...[
-                  _buildKpiSummaryGrid(availableWidth, paymentsState),
-                  const SizedBox(height: 18),
                   Container(
                     width: double.infinity,
                     padding: EdgeInsets.all(isMobile ? 16 : 20),
@@ -208,6 +248,26 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
   }
 
   Widget _buildPlannerHeader(bool isMobile, {required bool hasAccount}) {
+    final actionButton = ElevatedButton.icon(
+      onPressed: hasAccount ? () => _openScheduleDialog() : null,
+      icon: const Icon(LucideIcons.plus, size: 15),
+      label: const Text(
+        'Schedule Payment',
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xFF17633D),
+        foregroundColor: Colors.white,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+
+    if (isMobile) {
+      return SizedBox(width: double.infinity, child: actionButton);
+    }
+
     final titleSection = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -250,29 +310,6 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
       ],
     );
 
-    final actionButton = ElevatedButton.icon(
-      onPressed: hasAccount ? () => _openScheduleDialog() : null,
-      icon: const Icon(LucideIcons.plus, size: 15),
-      label: const Text(
-        'Schedule Payment',
-        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-      ),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFF17633D),
-        foregroundColor: Colors.white,
-        elevation: 0,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
-
-    if (isMobile) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [titleSection, const SizedBox(height: 12), actionButton],
-      );
-    }
-
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -283,8 +320,9 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
     );
   }
 
-  Widget _buildTopTabToggle() {
+  Widget _buildTopTabToggle({required bool isMobile}) {
     return Container(
+      width: isMobile ? double.infinity : null,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -292,19 +330,37 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
         border: Border.all(color: const Color(0xFFE5ECE7)),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: isMobile ? MainAxisSize.max : MainAxisSize.min,
         children: [
-          _buildTopTabItem(
-            label: 'Payment Planner',
-            selected: _activeTab == 0,
-            onTap: () => setState(() => _activeTab = 0),
-          ),
+          if (isMobile)
+            Expanded(
+              child: _buildTopTabItem(
+                label: 'Payment Planner',
+                selected: _activeTab == 0,
+                onTap: () => setState(() => _activeTab = 0),
+              ),
+            )
+          else
+            _buildTopTabItem(
+              label: 'Payment Planner',
+              selected: _activeTab == 0,
+              onTap: () => setState(() => _activeTab = 0),
+            ),
           const SizedBox(width: 4),
-          _buildTopTabItem(
-            label: 'My Plans',
-            selected: _activeTab == 1,
-            onTap: () => setState(() => _activeTab = 1),
-          ),
+          if (isMobile)
+            Expanded(
+              child: _buildTopTabItem(
+                label: 'My Plans',
+                selected: _activeTab == 1,
+                onTap: () => setState(() => _activeTab = 1),
+              ),
+            )
+          else
+            _buildTopTabItem(
+              label: 'My Plans',
+              selected: _activeTab == 1,
+              onTap: () => setState(() => _activeTab = 1),
+            ),
         ],
       ),
     );
@@ -319,19 +375,223 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
           color: selected ? const Color(0xFF17633D) : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
         ),
+        alignment: Alignment.center,
         child: Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
             color: selected ? Colors.white : const Color(0xFF475569),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildPlannerEngineBanner({
+    required bool isMobile,
+    required PlannerListState<PlannedPaymentRecord> state,
+    required int goalsCount,
+  }) {
+    final isLoading = state.status == PlannerDataStatus.loading;
+    final hasError = state.status == PlannerDataStatus.error;
+    final items = state.items;
+
+    final totalScheduled = items.length;
+    final sendPaise = items
+        .where((s) => !s.isReceive && !s.isCompleted)
+        .fold<int>(0, (sum, s) => sum + s.amountPaise);
+    final receivePaise = items
+        .where((s) => s.isReceive && !s.isCompleted)
+        .fold<int>(0, (sum, s) => sum + s.amountPaise);
+
+    final tiles = [
+      (
+        label: 'Scheduled',
+        value: isLoading
+            ? '...'
+            : hasError
+            ? '-'
+            : '$totalScheduled Plans',
+        icon: LucideIcons.calendar,
+      ),
+      (
+        label: 'Outward',
+        value: isLoading
+            ? '...'
+            : hasError
+            ? '-'
+            : MoneyAmount.formatRupees(sendPaise, withSpace: false),
+        icon: LucideIcons.arrowUpRight,
+      ),
+      (
+        label: 'Inward',
+        value: isLoading
+            ? '...'
+            : hasError
+            ? '-'
+            : MoneyAmount.formatRupees(receivePaise, withSpace: false),
+        icon: LucideIcons.arrowDownLeft,
+      ),
+      (
+        label: 'Monthly Plans',
+        value: '$goalsCount Active',
+        icon: LucideIcons.repeat,
+      ),
+    ];
+
+    Widget buildTile(({String label, String value, IconData icon}) tile) {
+      return Expanded(
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: isMobile ? 7 : 12,
+            vertical: isMobile ? 7 : 11,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                tile.icon,
+                size: isMobile ? 12 : 14,
+                color: Colors.white.withValues(alpha: 0.88),
+              ),
+              SizedBox(width: isMobile ? 5 : 8),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      tile.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: isMobile ? 9 : 10.5,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.white.withValues(alpha: 0.82),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        tile.value,
+                        style: TextStyle(
+                          fontSize: isMobile ? 11.5 : 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(isMobile ? 12 : 16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF14532D), Color(0xFF17633D)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!isMobile) ...[
+            Row(
+              children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: const Icon(
+                    LucideIcons.calendar,
+                    size: 13,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'RECURRING PAYMENT PLANNER',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: isMobile ? 9.5 : 11.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
+                      color: Colors.white.withValues(alpha: 0.94),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isMobile ? 8 : 9,
+                    vertical: isMobile ? 3 : 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        LucideIcons.activity,
+                        size: isMobile ? 11 : 12,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'AUTO-SCHEDULE',
+                        style: TextStyle(
+                          fontSize: isMobile ? 9 : 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          Row(
+            children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0) SizedBox(width: isMobile ? 6 : 10),
+                buildTile(tiles[i]),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -620,127 +880,210 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
   }
 
   Widget _buildSchedulesList(List<PlannedPaymentRecord> items) {
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
     return Column(
       children: items.map((item) {
         final isBusy = _busyIds.contains(item.id);
         final color = item.isReceive
             ? const Color(0xFF16A34A)
             : const Color(0xFFEF4444);
+
+        final iconBox = Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(
+            item.isReceive
+                ? LucideIcons.arrowDownRight
+                : LucideIcons.arrowUpRight,
+            size: 16,
+            color: color,
+          ),
+        );
+
+        final amountText = Text(
+          MoneyAmount.formatRupees(item.amountPaise, withSpace: false),
+          style: TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        );
+
+        final actionButtons = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: item.isCompleted ? 'Mark pending' : 'Mark completed',
+              visualDensity: VisualDensity.compact,
+              onPressed: isBusy
+                  ? null
+                  : () => _runBusy(
+                      item.id,
+                      () => ref
+                          .read(plannerMutationProvider)
+                          .updatePlannedPayment(
+                            paymentId: item.id,
+                            status: item.isCompleted ? 'pending' : 'completed',
+                          ),
+                      successMessage: 'Status updated.',
+                    ),
+              icon: Icon(
+                LucideIcons.checkCircle2,
+                size: 17,
+                color: item.isCompleted
+                    ? const Color(0xFF17633D)
+                    : const Color(0xFF94A3B8),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Edit',
+              visualDensity: VisualDensity.compact,
+              onPressed: isBusy
+                  ? null
+                  : () => _openScheduleDialog(existing: item),
+              icon: const Icon(
+                LucideIcons.pencil,
+                size: 15,
+                color: Color(0xFF2563EB),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Delete',
+              visualDensity: VisualDensity.compact,
+              onPressed: isBusy
+                  ? null
+                  : () => _runBusy(
+                      item.id,
+                      () => ref
+                          .read(plannerMutationProvider)
+                          .deletePlannedPayment(item.id),
+                      successMessage: 'Scheduled payment deleted.',
+                    ),
+              icon: const Icon(
+                LucideIcons.trash2,
+                size: 15,
+                color: Color(0xFFEF4444),
+              ),
+            ),
+          ],
+        );
+
         return Container(
           margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: EdgeInsets.symmetric(
+            horizontal: isMobile ? 14 : 16,
+            vertical: 12,
+          ),
           decoration: BoxDecoration(
             color: const Color(0xFFFAFDFB),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFFE5ECE7)),
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(
-                  item.isReceive
-                      ? LucideIcons.arrowDownRight
-                      : LucideIcons.arrowUpRight,
-                  size: 16,
-                  color: color,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
+          child: isMobile
+              ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      item.title,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF0F172A),
-                        decoration: item.isCompleted
-                            ? TextDecoration.lineThrough
-                            : null,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        iconBox,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF0F172A),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                item.dueDate ?? '-',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        amountText,
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${item.dueDate ?? '-'} • ${item.status.toUpperCase()}',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: Color(0xFF64748B),
-                      ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: item.isCompleted
+                                ? const Color(0xFFDCFCE7)
+                                : const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            item.status.toUpperCase(),
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: item.isCompleted
+                                  ? const Color(0xFF15803D)
+                                  : const Color(0xFFB45309),
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        actionButtons,
+                      ],
                     ),
                   ],
-                ),
-              ),
-              Text(
-                MoneyAmount.formatRupees(item.amountPaise, withSpace: false),
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: color,
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                tooltip: item.isCompleted ? 'Mark pending' : 'Mark completed',
-                onPressed: isBusy
-                    ? null
-                    : () => _runBusy(
-                        item.id,
-                        () => ref
-                            .read(plannerMutationProvider)
-                            .updatePlannedPayment(
-                              paymentId: item.id,
-                              status: item.isCompleted
-                                  ? 'pending'
-                                  : 'completed',
+                )
+              : Row(
+                  children: [
+                    iconBox,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.title,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF0F172A),
                             ),
-                        successMessage: 'Status updated.',
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${item.dueDate ?? '-'} • ${item.status.toUpperCase()}',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
                       ),
-                icon: Icon(
-                  LucideIcons.checkCircle2,
-                  size: 16,
-                  color: item.isCompleted
-                      ? const Color(0xFF17633D)
-                      : const Color(0xFF94A3B8),
+                    ),
+                    amountText,
+                    const SizedBox(width: 8),
+                    actionButtons,
+                  ],
                 ),
-              ),
-              IconButton(
-                tooltip: 'Edit',
-                onPressed: isBusy
-                    ? null
-                    : () => _openScheduleDialog(existing: item),
-                icon: const Icon(
-                  LucideIcons.pencil,
-                  size: 15,
-                  color: Color(0xFF2563EB),
-                ),
-              ),
-              IconButton(
-                tooltip: 'Delete',
-                onPressed: isBusy
-                    ? null
-                    : () => _runBusy(
-                        item.id,
-                        () => ref
-                            .read(plannerMutationProvider)
-                            .deletePlannedPayment(item.id),
-                        successMessage: 'Scheduled payment deleted.',
-                      ),
-                icon: const Icon(
-                  LucideIcons.trash2,
-                  size: 15,
-                  color: Color(0xFFEF4444),
-                ),
-              ),
-            ],
-          ),
         );
       }).toList(),
     );

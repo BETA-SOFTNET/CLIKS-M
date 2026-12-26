@@ -24,6 +24,8 @@ class SplitCollectPage extends ConsumerStatefulWidget {
 
 class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
   String _searchQuery = '';
+  String _statusFilter = 'All';
+  String _sortBy = 'Recent';
   String? _selectedSplitId;
   final Set<String> _busyKeys = <String>{};
   final Set<String> _pinnedIds = <String>{};
@@ -34,6 +36,8 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
   void _resetForContextSwitch() {
     setState(() {
       _searchQuery = '';
+      _statusFilter = 'All';
+      _sortBy = 'Recent';
       _selectedSplitId = null;
       _busyKeys.clear();
       _pinnedIds.clear();
@@ -201,7 +205,13 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
       return Scaffold(
         backgroundColor: const Color(0xFFF7FAF8),
         body: SingleChildScrollView(
-          padding: EdgeInsets.all(paddingVal),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            paddingVal,
+            paddingVal,
+            paddingVal,
+            isMobile ? 112 : paddingVal,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -225,23 +235,45 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7FAF8),
+      backgroundColor: isMobile ? Colors.white : const Color(0xFFF7FAF8),
+      floatingActionButton: (isMobile && selectedGroup == null)
+          ? Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.paddingOf(context).bottom > 0
+                    ? MediaQuery.paddingOf(context).bottom
+                    : 84.0,
+              ),
+              child: FloatingActionButton(
+                onPressed: _createNewTicket,
+                backgroundColor: const Color(0xFF17633D),
+                foregroundColor: Colors.white,
+                elevation: 4,
+                shape: const CircleBorder(),
+                child: const Icon(LucideIcons.plus, size: 24),
+              ),
+            )
+          : null,
       body: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
           paddingVal,
-          isMobile ? 16 : 20,
+          isMobile ? 12 : 20,
           paddingVal,
-          isMobile ? 80 : 36,
+          isMobile
+              ? math.max(20.0, MediaQuery.paddingOf(context).bottom + 12.0)
+              : 36,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildTopHeader(
-              isMobile,
-              hasAccount: true,
-              showCreateButton: selectedGroup == null,
-            ),
-            const SizedBox(height: 18),
+            if (!isMobile) ...[
+              _buildTopHeader(
+                isMobile,
+                hasAccount: true,
+                showCreateButton: selectedGroup == null,
+              ),
+              const SizedBox(height: 18),
+            ],
             if (selectedGroup != null)
               _buildDetailView(selectedGroup, isMobile)
             else
@@ -274,11 +306,11 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
           ),
         ),
         const SizedBox(width: 12),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              const Text(
                 'Splitwise & Collect',
                 style: TextStyle(
                   fontSize: 22,
@@ -287,11 +319,13 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                   letterSpacing: -0.3,
                 ),
               ),
-              SizedBox(height: 3),
-              Text(
-                'Divide collaborative bills, track expenses, and simplify balances with team members.',
-                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
-              ),
+              if (!isMobile) ...[
+                const SizedBox(height: 3),
+                const Text(
+                  'Divide collaborative bills, track expenses, and simplify balances with team members.',
+                  style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                ),
+              ],
             ],
           ),
         ),
@@ -348,7 +382,53 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
 
   Widget _buildTicketsListView(SplitGroupsState state, bool isMobile) {
     final q = _searchQuery.toLowerCase();
+    final currentEmail =
+        ref.watch(transactionAccountContextProvider).userAccountKey;
+
+    final allCount = state.groups.length;
+    final activeCount = state.groups
+        .where(
+          (g) =>
+              !g.isPendingForEmail(currentEmail) &&
+              !g.isDeclinedForEmail(currentEmail),
+        )
+        .length;
+    final pendingCount =
+        state.groups.where((g) => g.isPendingForEmail(currentEmail)).length;
+    final declinedCount =
+        state.groups.where((g) => g.isDeclinedForEmail(currentEmail)).length;
+    final pinnedCount =
+        state.groups.where((g) => _pinnedIds.contains(g.id)).length;
+    final settledCount = state.groups
+        .where((g) => g.totalAmountPaise == 0 && !g.isPendingForEmail(currentEmail))
+        .length;
+
     final filtered = state.groups.where((g) {
+      if (isMobile) {
+        switch (_statusFilter) {
+          case 'Active':
+            if (g.isPendingForEmail(currentEmail) ||
+                g.isDeclinedForEmail(currentEmail)) {
+              return false;
+            }
+            break;
+          case 'Pending':
+            if (!g.isPendingForEmail(currentEmail)) return false;
+            break;
+          case 'Declined':
+            if (!g.isDeclinedForEmail(currentEmail)) return false;
+            break;
+          case 'Pinned':
+            if (!_pinnedIds.contains(g.id)) return false;
+            break;
+          case 'Settled':
+            if (g.totalAmountPaise != 0 ||
+                g.isPendingForEmail(currentEmail)) {
+              return false;
+            }
+            break;
+        }
+      }
       if (q.isEmpty) return true;
       return g.title.toLowerCase().contains(q) ||
           (g.description ?? '').toLowerCase().contains(q);
@@ -356,51 +436,306 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
       ..sort((a, b) {
         final aPinned = _pinnedIds.contains(a.id) ? 0 : 1;
         final bPinned = _pinnedIds.contains(b.id) ? 0 : 1;
-        return aPinned.compareTo(bPinned);
+        if (aPinned != bPinned) return aPinned.compareTo(bPinned);
+        if (isMobile) {
+          if (_sortBy == 'Amount') {
+            return b.totalAmountPaise.compareTo(a.totalAmountPaise);
+          }
+          if (_sortBy == 'Name') {
+            return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+          }
+        }
+        return 0;
       });
+
+    final filterChips = [
+      (key: 'All', label: 'All ($allCount)'),
+      (key: 'Active', label: 'Active ($activeCount)'),
+      (key: 'Pending', label: 'Pending ($pendingCount)'),
+      (key: 'Declined', label: 'Declined ($declinedCount)'),
+      (key: 'Pinned', label: 'Pinned ($pinnedCount)'),
+      (key: 'Settled', label: 'Settled ($settledCount)'),
+    ];
+
+    void cycleSort() {
+      setState(() {
+        _sortBy = switch (_sortBy) {
+          'Recent' => 'Amount',
+          'Amount' => 'Name',
+          _ => 'Recent',
+        };
+      });
+    }
+
+    void openFilterSheet() {
+      showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (sheetCtx) {
+          return StatefulBuilder(
+            builder: (context, setSheetState) {
+              return SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Filter & Sort Groups',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              setState(() {
+                                _statusFilter = 'All';
+                                _sortBy = 'Recent';
+                              });
+                              Navigator.pop(sheetCtx);
+                            },
+                            child: const Text('Reset'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Status',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: filterChips.map((chip) {
+                          final selected = _statusFilter == chip.key;
+                          return ChoiceChip(
+                            label: Text(chip.label),
+                            selected: selected,
+                            selectedColor: const Color(0xFF17633D),
+                            labelStyle: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: selected
+                                  ? Colors.white
+                                  : const Color(0xFF334155),
+                            ),
+                            onSelected: (_) {
+                              setState(() => _statusFilter = chip.key);
+                              setSheetState(() {});
+                            },
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Sort By',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        children: ['Recent', 'Amount', 'Name'].map((sort) {
+                          final selected = _sortBy == sort;
+                          return ChoiceChip(
+                            label: Text(sort),
+                            selected: selected,
+                            selectedColor: const Color(0xFF17633D),
+                            labelStyle: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: selected
+                                  ? Colors.white
+                                  : const Color(0xFF334155),
+                            ),
+                            onSelected: (_) {
+                              setState(() => _sortBy = sort);
+                              setSheetState(() {});
+                            },
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
+        SizedBox(
           width: isMobile ? double.infinity : 290,
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Row(
-            children: [
-              const Icon(
+          child: TextField(
+            onChanged: (v) => setState(() => _searchQuery = v),
+            decoration: InputDecoration(
+              hintText: isMobile
+                  ? 'Search $allCount groups, tickets...'
+                  : 'Search split tickets...',
+              hintStyle: const TextStyle(
+                color: Color(0xFF94A3B8),
+                fontSize: 12.5,
+              ),
+              prefixIcon: const Icon(
                 LucideIcons.search,
                 color: Color(0xFF94A3B8),
                 size: 15,
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  onChanged: (v) => setState(() => _searchQuery = v),
-                  decoration: const InputDecoration(
-                    hintText: 'Search split tickets...',
-                    hintStyle: TextStyle(
-                      color: Color(0xFF94A3B8),
-                      fontSize: 12.5,
+              suffixIcon: isMobile
+                  ? IconButton(
+                      tooltip: 'Filter & Sort',
+                      onPressed: openFilterSheet,
+                      icon: Icon(
+                        Icons.filter_list,
+                        size: 18,
+                        color: (_statusFilter != 'All' || _sortBy != 'Recent')
+                            ? const Color(0xFF17633D)
+                            : const Color(0xFF475569),
+                      ),
+                    )
+                  : null,
+              filled: true,
+              fillColor: Colors.white,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 11,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: Color(0xFF17633D),
+                  width: 1.4,
+                ),
+              ),
+            ),
+            style: const TextStyle(
+              fontSize: 12.5,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+        ),
+        if (isMobile) ...[
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            child: Row(
+              children: [
+                for (var i = 0; i < filterChips.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: () =>
+                        setState(() => _statusFilter = filterChips[i].key),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _statusFilter == filterChips[i].key
+                            ? const Color(0xFF17633D)
+                            : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        filterChips[i].label,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: _statusFilter == filterChips[i].key
+                              ? Colors.white
+                              : const Color(0xFF334155),
+                        ),
+                      ),
                     ),
-                    border: InputBorder.none,
-                    isDense: true,
                   ),
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: Color(0xFF0F172A),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${filtered.length} Groups',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF475569),
+                ),
+              ),
+              InkWell(
+                onTap: cycleSort,
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'Sorted by: ',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                      Text(
+                        _sortBy,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF17633D),
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      const Icon(
+                        LucideIcons.arrowDown,
+                        size: 13,
+                        color: Color(0xFF17633D),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 20),
+          const SizedBox(height: 8),
+        ] else
+          const SizedBox(height: 20),
         if (state.status == SplitDataStatus.loading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 80),
@@ -445,6 +780,8 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
               ),
             ),
           )
+        else if (isMobile)
+          _buildMobileGroupsList(filtered, currentEmail)
         else
           LayoutBuilder(
             builder: (context, constraints) {
@@ -454,6 +791,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                   ? (constraints.maxWidth - 32) / 3
                   : (constraints.maxWidth - 16) / 2;
 
+              final currentEmail =
+                  ref.watch(transactionAccountContextProvider).userAccountKey;
+
               return Wrap(
                 spacing: 16,
                 runSpacing: 16,
@@ -461,6 +801,14 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                   final isPinned = _pinnedIds.contains(g.id);
                   final currency = (g.currency ?? 'INR').toUpperCase();
                   final desc = (g.description ?? '').trim();
+                  final isPending = g.isPendingForEmail(currentEmail);
+                  final isDeclined = g.isDeclinedForEmail(currentEmail);
+                  final effectiveRole = g.roleForEmail(currentEmail);
+                  final roleLower = (effectiveRole ?? '').trim().toLowerCase();
+                  final isAdminRole =
+                      roleLower.contains('admin') ||
+                      roleLower.contains('creator');
+                  final isEditRole = roleLower.contains('edit');
 
                   return InkWell(
                     onTap: () => setState(() {
@@ -476,12 +824,12 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: g.isPendingInvite
+                          color: isPending
                               ? const Color(0xFFF59E0B)
                               : isPinned
                               ? const Color(0xFF17633D)
                               : const Color(0xFFE5ECE7),
-                          width: g.isPendingInvite ? 1.5 : 1,
+                          width: isPending ? 1.5 : 1,
                         ),
                       ),
                       child: Column(
@@ -611,12 +959,34 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                 bg: const Color(0xFFF1F5F9),
                                 fg: const Color(0xFF475569),
                               ),
-                              _pillBadge(
-                                'Admin',
-                                icon: LucideIcons.crown,
-                                bg: const Color(0xFFF3E8FF),
-                                fg: const Color(0xFF7C3AED),
-                              ),
+                              if (isAdminRole)
+                                _pillBadge(
+                                  'Admin',
+                                  icon: LucideIcons.crown,
+                                  bg: const Color(0xFFF3E8FF),
+                                  fg: const Color(0xFF7C3AED),
+                                )
+                              else if (isEditRole)
+                                _pillBadge(
+                                  'Edit Access',
+                                  icon: LucideIcons.pencil,
+                                  bg: const Color(0xFFEFF6FF),
+                                  fg: const Color(0xFF2563EB),
+                                )
+                              else
+                                _pillBadge(
+                                  'Viewer',
+                                  icon: LucideIcons.eye,
+                                  bg: const Color(0xFFFEF3C7),
+                                  fg: const Color(0xFFB45309),
+                                ),
+                              if (isDeclined)
+                                _pillBadge(
+                                  'Declined',
+                                  icon: LucideIcons.xCircle,
+                                  bg: const Color(0xFFFEE2E2),
+                                  fg: const Color(0xFFDC2626),
+                                ),
                             ],
                           ),
                           const SizedBox(height: 10),
@@ -629,7 +999,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                               color: Color(0xFF64748B),
                             ),
                           ),
-                          if (g.isPendingInvite) ...[
+                          if (isPending) ...[
                             const SizedBox(height: 14),
                             Container(
                               width: double.infinity,
@@ -654,7 +1024,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                       const SizedBox(width: 6),
                                       Expanded(
                                         child: Text(
-                                          'Split Request: ${_formatRoleLabel(g.myRole)}',
+                                          'Split Request: ${_formatRoleLabel(effectiveRole)}',
                                           style: const TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w800,
@@ -675,7 +1045,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                                 .read(splitMutationProvider)
                                                 .respondToInvitation(
                                                   splitId: g.id,
-                                                  action: 'accept',
+                                                  action: 'accepted',
                                                 ),
                                             successMessage:
                                                 'Joined "${g.title}".',
@@ -713,7 +1083,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                               .read(splitMutationProvider)
                                               .respondToInvitation(
                                                 splitId: g.id,
-                                                action: 'decline',
+                                                action: 'declined',
                                               ),
                                           successMessage:
                                               'Declined "${g.title}".',
@@ -813,9 +1183,396 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
     );
   }
 
+  ({String emoji, Color bg}) _groupEmojiStyle(String title) {
+    final t = title.toLowerCase();
+    if (t.contains('goa') || t.contains('trip') || t.contains('flight') || t.contains('travel')) {
+      return (emoji: '✈️', bg: const Color(0xFFEFF6FF));
+    }
+    if (t.contains('tour') || t.contains('beach') || t.contains('holiday')) {
+      return (emoji: '🏖️', bg: const Color(0xFFFEF3C7));
+    }
+    if (t.contains('flat') || t.contains('home') || t.contains('rent') || t.contains('house')) {
+      return (emoji: '🏠', bg: const Color(0xFFFFEDD5));
+    }
+    if (t.contains('dinner') || t.contains('food') || t.contains('lunch') || t.contains('cafe')) {
+      return (emoji: '🍕', bg: const Color(0xFFFCE7F3));
+    }
+    if (t.contains('road') || t.contains('car') || t.contains('fuel')) {
+      return (emoji: '🚗', bg: const Color(0xFFFEE2E2));
+    }
+    if (t.contains('party') || t.contains('birthday') || t.contains('bash')) {
+      return (emoji: '🎂', bg: const Color(0xFFF3E8FF));
+    }
+    if (t.contains('grocer') || t.contains('shop') || t.contains('mart')) {
+      return (emoji: '🛒', bg: const Color(0xFFDCFCE7));
+    }
+    return (emoji: '🧾', bg: const Color(0xFFF1F5F9));
+  }
+
+  Widget _buildMobileGroupsList(
+    List<SplitGroup> groups,
+    String currentEmail,
+  ) {
+    return Column(
+      children: List.generate(groups.length, (index) {
+        final g = groups[index];
+        final isPinned = _pinnedIds.contains(g.id);
+        final desc = (g.description ?? '').trim();
+        final isPending = g.isPendingForEmail(currentEmail);
+        final isDeclined = g.isDeclinedForEmail(currentEmail);
+        final effectiveRole = g.roleForEmail(currentEmail);
+        final roleLower = (effectiveRole ?? '').trim().toLowerCase();
+        final isAdminRole =
+            roleLower.contains('admin') || roleLower.contains('creator');
+        final isEditRole = roleLower.contains('edit');
+        final emojiStyle = _groupEmojiStyle(g.title);
+
+        return Column(
+          children: [
+            InkWell(
+              onTap: () => setState(() {
+                _selectedSplitId = g.id;
+                _showExpenseSearch = false;
+                _expenseSearchQuery = '';
+              }),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: emojiStyle.bg,
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            emojiStyle.emoji,
+                            style: const TextStyle(fontSize: 18),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  if (isPinned) ...[
+                                    const Icon(
+                                      LucideIcons.pin,
+                                      size: 12,
+                                      color: Color(0xFF17633D),
+                                    ),
+                                    const SizedBox(width: 4),
+                                  ],
+                                  Flexible(
+                                    child: Text(
+                                      g.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    desc.isNotEmpty
+                                        ? '${g.participants.length} ${g.participants.length == 1 ? 'member' : 'members'} • $desc'
+                                        : '${g.participants.length} ${g.participants.length == 1 ? 'member' : 'members'}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                  if (isDeclined)
+                                    _pillBadge(
+                                      'Declined',
+                                      icon: LucideIcons.xCircle,
+                                      bg: const Color(0xFFFEE2E2),
+                                      fg: const Color(0xFFDC2626),
+                                    )
+                                  else if (isAdminRole)
+                                    _pillBadge(
+                                      'Admin',
+                                      icon: LucideIcons.crown,
+                                      bg: const Color(0xFFF3E8FF),
+                                      fg: const Color(0xFF7C3AED),
+                                    )
+                                  else if (isEditRole)
+                                    _pillBadge(
+                                      'Edit Access',
+                                      icon: LucideIcons.pencil,
+                                      bg: const Color(0xFFEFF6FF),
+                                      fg: const Color(0xFF2563EB),
+                                    )
+                                  else
+                                    _pillBadge(
+                                      'Viewer',
+                                      icon: LucideIcons.eye,
+                                      bg: const Color(0xFFFEF3C7),
+                                      fg: const Color(0xFFB45309),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              MoneyAmount.formatRupees(
+                                g.totalAmountPaise,
+                                withSpace: false,
+                              ),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            const Text(
+                              'TOTAL SPENT',
+                              style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF94A3B8),
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                        PopupMenuButton<String>(
+                          padding: EdgeInsets.zero,
+                          icon: const Icon(
+                            LucideIcons.ellipsisVertical,
+                            size: 16,
+                            color: Color(0xFF64748B),
+                          ),
+                          color: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          onSelected: (action) {
+                            if (action == 'pin') {
+                              setState(() {
+                                if (isPinned) {
+                                  _pinnedIds.remove(g.id);
+                                } else {
+                                  _pinnedIds.add(g.id);
+                                }
+                              });
+                            } else if (action == 'edit') {
+                              _openEditTicketDialog(g);
+                            } else if (action == 'delete') {
+                              _runBusyAction(
+                                'del_split_${g.id}',
+                                () => ref
+                                    .read(splitMutationProvider)
+                                    .deleteSplit(g.id),
+                                successMessage: 'Ticket deleted.',
+                              );
+                            }
+                          },
+                          itemBuilder: (_) => [
+                            PopupMenuItem(
+                              value: 'pin',
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    LucideIcons.pin,
+                                    size: 14,
+                                    color: Color(0xFF2563EB),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    isPinned ? 'Unpin Ticket' : 'Pin to top',
+                                    style: const TextStyle(fontSize: 13),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const PopupMenuItem(
+                              value: 'edit',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    LucideIcons.pencil,
+                                    size: 14,
+                                    color: Color(0xFF475569),
+                                  ),
+                                  SizedBox(width: 10),
+                                  Text(
+                                    'Edit Ticket',
+                                    style: TextStyle(fontSize: 13),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const PopupMenuItem(
+                              value: 'delete',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    LucideIcons.trash2,
+                                    size: 14,
+                                    color: Color(0xFFDC2626),
+                                  ),
+                                  SizedBox(width: 10),
+                                  Text(
+                                    'Delete Ticket',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: Color(0xFFDC2626),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    if (isPending) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF9C3),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFFCD34D)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(
+                                  LucideIcons.mail,
+                                  size: 13,
+                                  color: Color(0xFFB45309),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    'Split Request: ${_formatRoleLabel(effectiveRole)}',
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF92400E),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: ElevatedButton.icon(
+                                    onPressed: () => _runBusyAction(
+                                      'resp_accept_${g.id}',
+                                      () => ref
+                                          .read(splitMutationProvider)
+                                          .respondToInvitation(
+                                            splitId: g.id,
+                                            action: 'accepted',
+                                          ),
+                                      successMessage: 'Joined "${g.title}".',
+                                    ),
+                                    icon: const Icon(LucideIcons.check, size: 13),
+                                    label: const Text('Accept & Join'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF17633D),
+                                      foregroundColor: Colors.white,
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 8,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      textStyle: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                OutlinedButton(
+                                  onPressed: () => _runBusyAction(
+                                    'resp_decline_${g.id}',
+                                    () => ref
+                                        .read(splitMutationProvider)
+                                        .respondToInvitation(
+                                          splitId: g.id,
+                                          action: 'declined',
+                                        ),
+                                    successMessage: 'Declined "${g.title}".',
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: const Color(0xFFDC2626),
+                                    side: const BorderSide(
+                                      color: Color(0xFFFECACA),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    textStyle: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  child: const Text('Decline'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            if (index < groups.length - 1)
+              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          ],
+        );
+      }),
+    );
+  }
+
   String _formatRoleLabel(String? role) {
     final r = (role ?? '').trim().toLowerCase();
-    if (r.contains('admin')) return 'Admin';
+    if (r.contains('admin') || r.contains('creator')) return 'Admin';
     if (r.contains('edit')) return 'Edit Access';
     return 'View Only';
   }
@@ -1133,7 +1890,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
-                    'Paid by ${e.paidBy ?? '-'} â€¢ ${e.date ?? '-'}',
+                    'Paid by ${e.paidBy ?? '-'} • ${e.date ?? '-'}',
                     style: const TextStyle(fontSize: 12),
                   ),
                   trailing: Row(
@@ -1303,7 +2060,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                               ],
                               const SizedBox(height: 4),
                               const Text(
-                                'Charged â‚¹0, Paid â‚¹0',
+                                'Charged ₹0, Paid ₹0',
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: Color(0xFF64748B),
@@ -1313,7 +2070,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                           ),
                         ),
                         const Text(
-                          'â‚¹0',
+                          '₹0',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
@@ -1405,7 +2162,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
               ],
             ),
             Text(
-              'Settled: â‚¹0',
+              'Settled: ₹0',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -2101,7 +2858,7 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
       return;
     }
     if (paise == null || paise <= 0) {
-      setState(() => _err = 'Enter a valid amount > â‚¹0.');
+      setState(() => _err = 'Enter a valid amount > ₹0.');
       return;
     }
     final payerId = _selectedPaidBy;
@@ -2417,7 +3174,7 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                                 ),
                                 const SizedBox(width: 8),
                                 const Text(
-                                  'â‚¹',
+                                  '₹',
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     color: Color(0xFF64748B),
@@ -2459,7 +3216,7 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                               child: Text(
                                 matchesPerfectly
                                     ? 'All allocations match total perfectly!'
-                                    : 'Remaining to allocate: â‚¹${math.max(0, totalRupees - allocatedRupees).toStringAsFixed(2)}',
+                                    : 'Remaining to allocate: ₹${math.max(0, totalRupees - allocatedRupees).toStringAsFixed(2)}',
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
@@ -2533,7 +3290,7 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Amount (â‚¹)',
+          'Amount (₹)',
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
@@ -2698,10 +3455,10 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
   bool _isSubmitting = false;
 
   static const List<(String, String)> _currencies = [
-    ('INR', 'INR (â‚¹)'),
+    ('INR', 'INR (₹)'),
     ('USD', 'USD (\$)'),
-    ('EUR', 'EUR (â‚¬)'),
-    ('GBP', 'GBP (Â£)'),
+    ('EUR', 'EUR (€)'),
+    ('GBP', 'GBP (£)'),
   ];
 
   @override
@@ -2803,73 +3560,92 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final screenSize = MediaQuery.sizeOf(context);
+    final isMobile = screenSize.width < 600;
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     final maxHeight =
-        (MediaQuery.sizeOf(context).height -
-                MediaQuery.viewInsetsOf(context).bottom -
-                40)
-            .clamp(300.0, 820.0);
+        (screenSize.height - keyboardInset - (isMobile ? 24 : 40))
+            .clamp(280.0, 820.0);
 
     return Dialog(
       backgroundColor: Colors.white,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 12 : 16,
+        vertical: isMobile ? 12 : 20,
+      ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 500, maxHeight: maxHeight),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(22),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final twoCol = constraints.maxWidth >= 380;
-
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 20, 22, 12),
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Edit Split Ticket',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF14532D),
-                          ),
-                        ),
-                      ),
-                      InkWell(
-                        onTap: _isSubmitting
-                            ? null
-                            : () => Navigator.of(context).pop(false),
-                        borderRadius: BorderRadius.circular(10),
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(
-                            LucideIcons.x,
-                            size: 15,
-                            color: Color(0xFF334155),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (_err != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      _err!,
-                      style: const TextStyle(
-                        color: Color(0xFFDC2626),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                  const Expanded(
+                    child: Text(
+                      'Edit Split Ticket',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF14532D),
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 16),
+                  ),
+                  InkWell(
+                    onTap: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(false),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        LucideIcons.x,
+                        size: 15,
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: Color(0xFFE5ECE7)),
+            Flexible(
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: EdgeInsets.fromLTRB(
+                  22,
+                  16,
+                  22,
+                  22 + (isMobile ? keyboardInset : 0),
+                ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final twoCol = constraints.maxWidth >= 380;
+
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (_err != null) ...[
+                          Text(
+                            _err!,
+                            style: const TextStyle(
+                              color: Color(0xFFDC2626),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                   const Text(
                     'TICKET TITLE',
                     style: TextStyle(
@@ -3106,6 +3882,9 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
               );
             },
           ),
+        ),
+      ),
+          ],
         ),
       ),
     );
@@ -3619,13 +4398,21 @@ class _ShareStatementDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final maxHeight =
+        (MediaQuery.sizeOf(context).height -
+                MediaQuery.viewInsetsOf(context).bottom -
+                40)
+            .clamp(240.0, 640.0);
+
     return Dialog(
       backgroundColor: Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400),
-        child: Padding(
+        constraints: BoxConstraints(maxWidth: 400, maxHeight: maxHeight),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,

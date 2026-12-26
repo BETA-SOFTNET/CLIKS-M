@@ -13,10 +13,9 @@ class UserProfileApiService {
   final BitToolApiConfig _config;
 
   UserProfileApiService({
-    required BitToolApiClient client,
-    BitToolApiConfig config = const BitToolApiConfig(),
-  })  : _client = client,
-        _config = config;
+    required this._client,
+    this._config = const BitToolApiConfig(),
+  });
 
   /// Retrieves the current authenticated user profile via GET /api/users/me.
   Future<UserProfileModel> getCurrentUser() async {

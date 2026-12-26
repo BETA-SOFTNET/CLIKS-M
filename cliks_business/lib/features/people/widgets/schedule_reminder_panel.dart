@@ -151,10 +151,13 @@ class _ScheduleReturnReminderPanelState
         _selectedPersonId != null &&
         contacts.any((c) => c.id == _selectedPersonId);
 
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     final panelContent = Container(
       constraints: BoxConstraints(
         maxWidth: isMobile ? double.infinity : 540,
-        maxHeight: isMobile ? screenHeight * 0.78 : 560,
+        maxHeight: isMobile
+            ? (screenHeight - keyboardInset - 24).clamp(280.0, screenHeight * 0.85)
+            : 560,
       ),
       decoration: BoxDecoration(
         color: Colors.white,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../widgets/app_inline_dropdown.dart';
 import '../../../widgets/app_ui_kit.dart';
 
 class AddMoneyDialog extends StatefulWidget {
@@ -25,8 +26,12 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isMobile = screenWidth < 600;
+    final screenSize = MediaQuery.sizeOf(context);
+    final isMobile = screenSize.width < 600;
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final maxHeight =
+        (screenSize.height - keyboardInset - (isMobile ? 24 : 48))
+            .clamp(240.0, 720.0);
 
     return Dialog(
       backgroundColor: Colors.white,
@@ -37,7 +42,7 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
           ? const EdgeInsets.all(16)
           : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
+        constraints: BoxConstraints(maxWidth: 480, maxHeight: maxHeight),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,6 +79,9 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
             // Content
             Flexible(
               child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,39 +203,25 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
     required List<String> items,
     required ValueChanged<String?> onChanged,
   }) {
-    return Container(
+    return AppInlineDropdown<String>(
+      value: value,
       height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE5EAF4)),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: value,
-          isExpanded: true,
-          icon: const Icon(
-            LucideIcons.chevronDown,
-            size: 16,
-            color: Color(0xFF5A7184),
+      borderRadius: 8,
+      borderColor: const Color(0xFFE5EAF4),
+      items: items.map((String item) {
+        return DropdownMenuItem<String>(
+          value: item,
+          child: Text(
+            item,
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppColors.darkText,
+              fontWeight: FontWeight.w500,
+            ),
           ),
-          items: items.map((String item) {
-            return DropdownMenuItem<String>(
-              value: item,
-              child: Text(
-                item,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.darkText,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            );
-          }).toList(),
-          onChanged: onChanged,
-        ),
-      ),
+        );
+      }).toList(),
+      onChanged: onChanged,
     );
   }
 

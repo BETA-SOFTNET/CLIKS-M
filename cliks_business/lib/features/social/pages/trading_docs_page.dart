@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/bento/bento.dart';
+import '../../navigation/shell_layout.dart';
 
 class TradingDocsPage extends StatelessWidget {
   const TradingDocsPage({super.key});
@@ -13,11 +14,18 @@ class TradingDocsPage extends StatelessWidget {
     final isMobile = screenWidth < 950;
     final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
     final paddingVal = isMobile ? 16.0 : (isMacOS ? 24.0 : 32.0);
+    final scrollBottomPadding =
+        paddingVal + mobileFloatingNavBarClearance(context);
 
     return Scaffold(
       backgroundColor: isMacOS ? const Color(0xFFF8F9FB) : null,
       body: SingleChildScrollView(
-        padding: EdgeInsets.all(paddingVal),
+        padding: EdgeInsets.fromLTRB(
+          paddingVal,
+          paddingVal,
+          paddingVal,
+          scrollBottomPadding,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -29,7 +37,7 @@ class TradingDocsPage extends StatelessWidget {
             SizedBox(height: isMacOS ? 24 : 36),
 
             // Courses Wrap Layout (Zero Overflow)
-            _buildCoursesGrid(isMobile).animate().fadeIn(duration: 500.ms, delay: 150.ms),
+            _buildCoursesGrid(context, isMobile).animate().fadeIn(duration: 500.ms, delay: 150.ms),
           ],
         ),
       ),
@@ -95,9 +103,12 @@ class TradingDocsPage extends StatelessWidget {
               children: [
                 Icon(LucideIcons.graduationCap, color: AppColors.yellow, size: 12),
                 SizedBox(width: 6),
-                Text(
-                  'INTEGRATED WEALTH CAMPUS',
-                  style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                Flexible(
+                  child: Text(
+                    'INTEGRATED WEALTH CAMPUS',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                  ),
                 ),
               ],
             ),
@@ -117,7 +128,7 @@ class TradingDocsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildCoursesGrid(bool isMobile) {
+  Widget _buildCoursesGrid(BuildContext context, bool isMobile) {
     final courses = [
       {
         'title': 'Enterprise Trading Academy',
@@ -169,13 +180,13 @@ class TradingDocsPage extends StatelessWidget {
       children: courses.map((c) {
         return SizedBox(
           width: isMobile ? double.infinity : 340,
-          child: _buildCourseCard(c),
+          child: _buildCourseCard(context, c),
         );
       }).toList(),
     );
   }
 
-  Widget _buildCourseCard(Map<String, dynamic> course) {
+  Widget _buildCourseCard(BuildContext context, Map<String, dynamic> course) {
     final Color iconColor = course['color'] as Color;
     return Container(
       padding: const EdgeInsets.all(24),
@@ -226,20 +237,123 @@ class TradingDocsPage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           InkWell(
-            onTap: () {},
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Launch Learning Track',
-                  style: TextStyle(color: iconColor, fontWeight: FontWeight.bold, fontSize: 12),
-                ),
-                const SizedBox(width: 6),
-                Icon(LucideIcons.arrowRight, color: iconColor, size: 14),
-              ],
+            onTap: () => _openCourseTrack(context, course),
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Launch Learning Track',
+                    style: TextStyle(
+                      color: iconColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(LucideIcons.arrowRight, color: iconColor, size: 14),
+                ],
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _openCourseTrack(BuildContext context, Map<String, dynamic> course) {
+    final Color iconColor = course['color'] as Color;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: iconColor.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        course['icon'] as IconData,
+                        color: iconColor,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            course['badge'] as String,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: iconColor,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            course['title'] as String,
+                            style: const TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.darkText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      icon: const Icon(LucideIcons.x, size: 18),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  course['desc'] as String,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.secondaryText,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: iconColor,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: const Text('Close'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

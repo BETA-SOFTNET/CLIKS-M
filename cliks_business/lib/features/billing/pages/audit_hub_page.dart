@@ -14,6 +14,7 @@ import '../widgets/assign_task_dialog.dart';
 import '../widgets/register_client_dialog.dart';
 import '../widgets/invite_team_dialog.dart';
 import '../widgets/verify_icai_dialog.dart';
+import '../widgets/rule_book_view.dart';
 import '../../../widgets/bento/bento.dart';
 import '../models/archived_auditor_roles.dart';
 
@@ -128,7 +129,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
 
   final List<Map<String, String>> _previewComplianceTasks = [];
 
-  bool _aruntestRemoved = false;
+  final bool _aruntestRemoved = false;
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _customProcedureController =
       TextEditingController();
@@ -203,8 +204,11 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
     _TabItem('Teams', LucideIcons.userCheck),
     _TabItem('Time Tracking', LucideIcons.clock),
     _TabItem('Workpaper', LucideIcons.fileText),
-    _TabItem('Statutory Financial Auditor', LucideIcons.briefcase),
-    _TabItem('consult', LucideIcons.wallet),
+    _TabItem('Smart Vouching & Sampler', LucideIcons.search),
+    _TabItem('Fixed Asset & Depreciation', LucideIcons.building2),
+    _TabItem('Direct Bank BRS Engine', LucideIcons.landmark),
+    _TabItem('Rule Book', LucideIcons.fileCheck),
+    _TabItem('Consult', LucideIcons.messageSquare),
     _TabItem('Reports', LucideIcons.barChart2),
     _TabItem('Senior CA', LucideIcons.userCheck),
   ];
@@ -212,10 +216,14 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
   void _selectAuditorRole(int index) {
     setState(() {
       _selectedAuditorIndex = index;
-      _activeAdvisoryTab = 6;
       _activeSubTab = 0;
-      final roleName = getAuditorRoleShortName(index);
-      _advisoryTabs[6] = _TabItem(roleName, LucideIcons.briefcase);
+      if (index == 1) {
+        _activeAdvisoryTab = 9;
+        _advisoryTabs[9] = _TabItem('Tax Auditor', LucideIcons.fileCheck);
+      } else {
+        _activeAdvisoryTab = 6;
+        _advisoryTabs[9] = _TabItem('Rule Book', LucideIcons.fileCheck);
+      }
     });
   }
 
@@ -7664,11 +7672,6 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
       );
     }
 
-    // FIN-PRO Firm View
-    if (_activeAdvisoryTab == 6) {
-      return _buildAuditorSuiteTab(isMobile);
-    }
-
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: isMobile ? 0 : 4),
       child: _buildAdvisoryContent(isMobile),
@@ -8173,12 +8176,20 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
       case 5:
         return _buildAdvisoryWorkpaperTab(isMobile);
       case 6:
-        return _buildAuditorSuiteTab(isMobile);
+        return const SizedBox.shrink();
       case 7:
-        return _buildAdvisoryConsultTab(isMobile);
+        return const SizedBox.shrink();
       case 8:
-        return _buildAdvisoryReportsTab(isMobile);
+        return const SizedBox.shrink();
       case 9:
+        return _selectedAuditorIndex == 1
+            ? _buildAuditorSuiteTab(isMobile)
+            : RuleBookView(isMobile: isMobile);
+      case 10:
+        return _buildAdvisorySeniorCATab(isMobile);
+      case 11:
+        return _buildAdvisoryReportsTab(isMobile);
+      case 12:
         return _buildAdvisorySeniorCATab(isMobile);
       default:
         return const SizedBox.shrink();
@@ -13153,10 +13164,18 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
       context: context,
       builder: (ctx) => Dialog(
         backgroundColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Padding(
+          constraints: BoxConstraints(
+            maxWidth: 640,
+            maxHeight: (MediaQuery.sizeOf(ctx).height -
+                    MediaQuery.viewInsetsOf(ctx).bottom -
+                    40)
+                .clamp(240.0, 680.0),
+          ),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -13354,15 +13373,23 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => Dialog(
           backgroundColor: Colors.white,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Padding(
+            constraints: BoxConstraints(
+              maxWidth: 560,
+              maxHeight: (MediaQuery.sizeOf(ctx).height -
+                      MediaQuery.viewInsetsOf(ctx).bottom -
+                      40)
+                  .clamp(260.0, 740.0),
+            ),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.all(24),
-              child: SingleChildScrollView(
-                child: Column(
+              child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -13538,7 +13565,6 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
             ),
           ),
         ),
-      ),
     ).then((_) => amountCtrl.dispose());
   }
 
@@ -14171,7 +14197,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '🛡️ Senior CA Executive Advisory Desk',
+                                      ' Senior CA Executive Advisory Desk',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(

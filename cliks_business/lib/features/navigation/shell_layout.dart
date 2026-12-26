@@ -5,10 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:bit_tool_calculator_module/bit_tool_calculator_module.dart';
+import 'package:bit_tool_module/bit_tool_module.dart'
+    show
+        bitToolCalculatorMainViewProvider,
+        bitToolMobileCalculatorSplitScreenProvider;
+import '../../core/network/token_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/navigation/navigation_provider.dart';
 import '../../data/account_provider.dart';
-import '../../widgets/calculator/beta_calculator.dart';
 import 'widgets/sidebar.dart';
 import 'widgets/top_nav_bar.dart';
 import 'widgets/macos_right_utility_rail.dart';
@@ -29,7 +34,6 @@ import '../payments/pages/planner_page.dart';
 import '../payments/pages/referral_page.dart';
 import '../profile/pages/profile_page.dart';
 import '../settings/pages/connected_settings_page.dart';
-import '../settings/pages/settings_page.dart';
 import '../billing/pages/new_invoice_page.dart';
 import '../billing/pages/accounting_page.dart';
 import '../billing/pages/purchase_details_page.dart';
@@ -72,6 +76,20 @@ import '../../widgets/modals/inventory_modals.dart';
 import '../people/widgets/schedule_reminder_panel.dart';
 import '../billing/pages/income_page.dart';
 import '../falc/views/falc_page.dart';
+double mobileFloatingNavBarBottomGap(BuildContext context) {
+  final bottomInset = MediaQuery.paddingOf(context).bottom;
+  return bottomInset > 0 ? bottomInset + 8.0 : 12.0;
+}
+
+/// Bottom clearance needed for mobile scrollables rendered inside [ShellLayout]
+/// when `extendBody: true` places the floating bottom navigation bar over the body.
+double mobileFloatingNavBarClearance(BuildContext context) {
+  final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
+  final width = MediaQuery.sizeOf(context).width;
+  if (isMacOS || width >= 1100) return 0.0;
+  return 76.0 + mobileFloatingNavBarBottomGap(context);
+}
+
 class ShellLayout extends ConsumerStatefulWidget {
   const ShellLayout({super.key});
 
@@ -84,6 +102,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
   bool _slideForward = true;
   int _refreshKey = 0;
   double? _splitCalculatorHeight;
+  bool _userExplicitlyChoseSplit = false;
 
   @override
   Widget build(BuildContext context) {
@@ -95,10 +114,16 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
     final isLinux = !kIsWeb && defaultTargetPlatform == TargetPlatform.linux;
     final isDesktopPlatform =
         isMacOS || isWindows || isLinux || (kIsWeb && isDesktop);
-    final isSplitCalculator =
+    final isMainCalculator =
         !isDesktopPlatform &&
         !isDesktop &&
-        ref.watch(mobileCalculatorSplitScreenProvider);
+        ref.watch(bitToolCalculatorMainViewProvider);
+    final isSplitOnly =
+        !isDesktopPlatform &&
+        !isDesktop &&
+        (ref.watch(mobileCalculatorSplitScreenProvider) ||
+            ref.watch(bitToolMobileCalculatorSplitScreenProvider));
+    final isSplitCalculator = isMainCalculator || isSplitOnly;
     final isProfileModule = navigation.currentModule == AppModule.profile;
     final headerColor = (!isDesktop && isProfileModule)
         ? AppColors.primaryGreen
@@ -109,6 +134,32 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
         if (ref.read(macosAccountMenuVisibleProvider)) {
           ref.read(macosAccountMenuVisibleProvider.notifier).state = false;
         }
+      }
+    });
+
+    ref.listen<bool>(bitToolMobileCalculatorSplitScreenProvider, (prev, next) {
+      if (next &&
+          prev != true &&
+          !_userExplicitlyChoseSplit &&
+          !isDesktopPlatform &&
+          !isDesktop) {
+        ref.read(bitToolMobileCalculatorSplitScreenProvider.notifier).state =
+            false;
+        ref.read(mobileCalculatorSplitScreenProvider.notifier).state = false;
+        ref.read(bitToolCalculatorMainViewProvider.notifier).state = true;
+      }
+    });
+
+    ref.listen<bool>(mobileCalculatorSplitScreenProvider, (prev, next) {
+      if (next &&
+          prev != true &&
+          !_userExplicitlyChoseSplit &&
+          !isDesktopPlatform &&
+          !isDesktop) {
+        ref.read(mobileCalculatorSplitScreenProvider.notifier).state = false;
+        ref.read(bitToolMobileCalculatorSplitScreenProvider.notifier).state =
+            false;
+        ref.read(bitToolCalculatorMainViewProvider.notifier).state = true;
       }
     });
 
@@ -181,9 +232,15 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
           if (isSplitCalculator) {
             setState(() {
               _splitCalculatorHeight = null;
+              _userExplicitlyChoseSplit = false;
             });
             ref.read(mobileCalculatorSplitScreenProvider.notifier).state =
                 false;
+            ref
+                    .read(bitToolMobileCalculatorSplitScreenProvider.notifier)
+                    .state =
+                false;
+            ref.read(bitToolCalculatorMainViewProvider.notifier).state = false;
             return;
           }
 
@@ -242,7 +299,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                 return AppRoute.billing;
               }
               return navigation.currentModule == AppModule.payments
-                  ? AppRoute.transaction
+                  ? AppRoute.people
                   : (navigation.currentModule == AppModule.social
                         ? AppRoute.betaClub
                         : AppRoute.dashboard);
@@ -256,7 +313,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
               case AppModule.books:
                 return AppRoute.dashboard;
               case AppModule.payments:
-                return AppRoute.transaction;
+                return AppRoute.people;
               case AppModule.social:
                 return AppRoute.betaClub;
               case AppModule.profile:
@@ -297,8 +354,6 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                 child: Column(
                   children: [
                     const TopNavBar(),
-                    if (isSplitCalculator)
-                      _buildTopSectionBar(context, ref, navigation),
                     Expanded(
                       child: Row(
                         children: [
@@ -491,7 +546,15 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                                           child: content,
                                         );
 
-                                  if (isSplitCalculator) {
+                                  if (isMainCalculator && !isSplitOnly) {
+                                    return _buildMobileSplitCalculator(
+                                      context,
+                                      ref,
+                                      isFullScreen: true,
+                                    );
+                                  }
+
+                                  if (isSplitOnly) {
                                     return LayoutBuilder(
                                       builder: (context, constraints) {
                                         final totalHeight =
@@ -516,6 +579,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                                               child: _buildMobileSplitCalculator(
                                                 context,
                                                 ref,
+                                                isFullScreen: false,
                                                 onDragUpdate: (deltaY) {
                                                   setState(() {
                                                     final current =
@@ -583,9 +647,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
           bottomNavigationBar: (!isDesktop && !isOverlay && !isSplitCalculator)
               ? _buildStylishBottomBar(context, ref, navigation)
               : null,
-          drawer: (isDesktop ||
-                  navigation.currentModule == AppModule.profile ||
-                  navigation.currentRoute == AppRoute.subscription)
+          drawer: (isDesktop || navigation.currentModule == AppModule.profile)
               ? null
               : const Drawer(child: Sidebar()),
         ),
@@ -596,53 +658,59 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
   Widget _buildMobileSplitCalculator(
     BuildContext context,
     WidgetRef ref, {
+    bool isFullScreen = false,
     void Function(double deltaY)? onDragUpdate,
   }) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 12,
-            offset: const Offset(0, -4),
-          ),
-        ],
+        borderRadius: isFullScreen
+            ? BorderRadius.zero
+            : const BorderRadius.vertical(top: Radius.circular(20)),
+        border: isFullScreen ? null : Border.all(color: AppColors.border),
+        boxShadow: isFullScreen
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 12,
+                  offset: const Offset(0, -4),
+                ),
+              ],
       ),
       child: Column(
         children: [
-          // Drag handle and header bar
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onVerticalDragUpdate: (details) {
-              onDragUpdate?.call(details.delta.dy);
-            },
+            onVerticalDragUpdate: isFullScreen
+                ? null
+                : (details) => onDragUpdate?.call(details.delta.dy),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: const BoxDecoration(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                border: Border(
+                borderRadius: isFullScreen
+                    ? BorderRadius.zero
+                    : const BorderRadius.vertical(top: Radius.circular(20)),
+                border: const Border(
                   bottom: BorderSide(color: AppColors.border, width: 0.8),
                 ),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Center drag pill handle
-                  Center(
-                    child: Container(
-                      width: 48,
-                      height: 5,
-                      margin: const EdgeInsets.only(bottom: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade400,
-                        borderRadius: BorderRadius.circular(3),
+                  if (!isFullScreen)
+                    Center(
+                      child: Container(
+                        width: 48,
+                        height: 5,
+                        margin: const EdgeInsets.only(bottom: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade400,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
                       ),
                     ),
-                  ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -650,79 +718,141 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(4),
+                            padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
-                              color: const Color(
-                                0xFF27AE60,
-                              ).withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(6),
+                              color: const Color(0xFFECFDF5),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: const Color(0xFFBBF7D0),
+                              ),
                             ),
                             child: const Icon(
                               LucideIcons.calculator,
-                              size: 14,
-                              color: Color(0xFF27AE60),
+                              size: 16,
+                              color: Color(0xFF15803D),
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 10),
                           const Text(
-                            'Calculator',
+                            'BitTool Calculator',
                             style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
                               color: AppColors.darkText,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryGreen.withValues(
-                                alpha: 0.1,
-                              ),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: const Text(
-                              'SPLIT VIEW',
-                              style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.primaryGreen,
-                                letterSpacing: 0.5,
-                              ),
                             ),
                           ),
                         ],
                       ),
-                      // "X" Close Button
-                      InkWell(
-                        onTap: () {
-                          setState(() {
-                            _splitCalculatorHeight = null;
-                          });
-                          ref
-                                  .read(
-                                    mobileCalculatorSplitScreenProvider
-                                        .notifier,
-                                  )
-                                  .state =
-                              false;
-                        },
-                        borderRadius: BorderRadius.circular(16),
-                        child: Container(
-                          padding: const EdgeInsets.all(5),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade100,
-                            shape: BoxShape.circle,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              if (isFullScreen) {
+                                _userExplicitlyChoseSplit = true;
+                                ref
+                                        .read(
+                                          bitToolCalculatorMainViewProvider
+                                              .notifier,
+                                        )
+                                        .state =
+                                    false;
+                                ref
+                                        .read(
+                                          bitToolMobileCalculatorSplitScreenProvider
+                                              .notifier,
+                                        )
+                                        .state =
+                                    true;
+                              } else {
+                                _userExplicitlyChoseSplit = false;
+                                ref
+                                        .read(
+                                          mobileCalculatorSplitScreenProvider
+                                              .notifier,
+                                        )
+                                        .state =
+                                    false;
+                                ref
+                                        .read(
+                                          bitToolMobileCalculatorSplitScreenProvider
+                                              .notifier,
+                                        )
+                                        .state =
+                                    false;
+                                ref
+                                        .read(
+                                          bitToolCalculatorMainViewProvider
+                                              .notifier,
+                                        )
+                                        .state =
+                                    true;
+                              }
+                            },
+                            icon: const Icon(LucideIcons.columns2, size: 14),
+                            label: Text(isFullScreen ? 'Split' : 'Full'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF0F172A),
+                              side: const BorderSide(color: Color(0xFFE2E8F0)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
-                          child: const Icon(
-                            LucideIcons.x,
-                            size: 15,
-                            color: AppColors.secondaryText,
+                          const SizedBox(width: 8),
+                          InkWell(
+                            onTap: () {
+                              setState(() {
+                                _splitCalculatorHeight = null;
+                                _userExplicitlyChoseSplit = false;
+                              });
+                              ref
+                                      .read(
+                                        mobileCalculatorSplitScreenProvider
+                                            .notifier,
+                                      )
+                                      .state =
+                                  false;
+                              ref
+                                      .read(
+                                        bitToolMobileCalculatorSplitScreenProvider
+                                            .notifier,
+                                      )
+                                      .state =
+                                  false;
+                              ref
+                                      .read(
+                                        bitToolCalculatorMainViewProvider
+                                            .notifier,
+                                      )
+                                      .state =
+                                  false;
+                            },
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade100,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                LucideIcons.x,
+                                size: 15,
+                                color: AppColors.secondaryText,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ],
                   ),
@@ -730,120 +860,15 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
               ),
             ),
           ),
-          // Calculator Content
-          const Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: BetaCalculator(),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: BitToolCalculatorModule(
+                tokenProvider: () => TokenService.getAccessToken(),
+              ),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildTopSectionBar(
-    BuildContext context,
-    WidgetRef ref,
-    NavigationState navigation,
-  ) {
-    return Container(
-      width: double.infinity,
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 4),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.border.withValues(alpha: 0.5)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildTopTab(
-              ref,
-              navigation,
-              AppModule.books,
-              LucideIcons.bookOpen,
-              'Books',
-            ),
-            _buildTopTab(
-              ref,
-              navigation,
-              AppModule.payments,
-              LucideIcons.wallet,
-              'Payments',
-            ),
-            _buildTopTab(
-              ref,
-              navigation,
-              AppModule.social,
-              LucideIcons.messageCircle,
-              'Social',
-            ),
-            _buildTopTab(
-              ref,
-              navigation,
-              AppModule.profile,
-              LucideIcons.user,
-              'Profile',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTopTab(
-    WidgetRef ref,
-    NavigationState navigation,
-    AppModule module,
-    IconData icon,
-    String label,
-  ) {
-    final isActive = navigation.currentModule == module;
-    return GestureDetector(
-      onTap: () => _switchToModule(ref, module),
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isActive ? AppColors.primaryGreen : Colors.transparent,
-          borderRadius: BorderRadius.circular(22),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: isActive ? Colors.white : AppColors.secondaryText,
-              size: 17,
-            ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeInOutCubic,
-              child: isActive
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(width: 6),
-                        Text(
-                          label,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -853,11 +878,10 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
     WidgetRef ref,
     NavigationState navigation,
   ) {
-    final double bottomInset = MediaQuery.of(context).padding.bottom;
     final screenWidth = MediaQuery.of(context).size.width;
     final isCompact = screenWidth < 700;
     // Elevate floating tabs slightly above the system footer / navigation bar area
-    final double bottomPadding = bottomInset > 0 ? bottomInset + 8.0 : 12.0;
+    final double bottomPadding = mobileFloatingNavBarBottomGap(context);
     return Container(
       color: Colors.transparent,
       padding: EdgeInsets.fromLTRB(0, 6, 0, bottomPadding),
@@ -1196,7 +1220,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
     } else if (module == AppModule.payments) {
       ref
           .read(navigationProvider.notifier)
-          .setModuleAndRoute(AppModule.payments, AppRoute.transaction);
+          .setModuleAndRoute(AppModule.payments, AppRoute.people);
     } else if (module == AppModule.social) {
       ref
           .read(navigationProvider.notifier)

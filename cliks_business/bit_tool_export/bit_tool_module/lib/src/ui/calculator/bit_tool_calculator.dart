@@ -239,11 +239,46 @@ class _BetaCalculatorState extends ConsumerState<BetaCalculator> {
     ));
   }
 
+  void _ensureBaseFromCurrentInput() {
+    if (_hasBase) return;
+    final value = double.tryParse(_currentInput) ?? 0.0;
+    if (value == 0.0) return;
+    _runningTotal = value;
+    _hasBase = true;
+    _tapeEntries.add(TapeEntry(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      operator: '=',
+      value: value,
+      runningTotal: value,
+      isBase: true,
+    ));
+    _currentInput = '0';
+  }
+
   void _calculate() {
     final value = double.tryParse(_currentInput) ?? 0.0;
-    if (!_hasBase) return;
+    if (!_hasBase) {
+      if (value == 0.0) return;
+      setState(() {
+        _ensureBaseFromCurrentInput();
+        _pendingOperator = '=';
+      });
+      _scrollTapeToBottom();
+      _saveToHistory();
+      return;
+    }
     setState(() {
-      _applyOperation(value);
+      if (_pendingOperator != '=') {
+        _applyOperation(value);
+      } else if (value != 0.0) {
+        _runningTotal = value;
+        _tapeEntries.add(TapeEntry(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          operator: '=',
+          value: value,
+          runningTotal: value,
+        ));
+      }
       _pendingOperator = '=';
       _currentInput = '0';
     });
@@ -253,8 +288,10 @@ class _BetaCalculatorState extends ConsumerState<BetaCalculator> {
 
   // Presets
   void _applyGstPreset(double percentage) {
-    if (!_hasBase) return;
+    final inputVal = double.tryParse(_currentInput) ?? 0.0;
+    if (!_hasBase && inputVal == 0.0) return;
     setState(() {
+      _ensureBaseFromCurrentInput();
       final gstValue = _runningTotal * (percentage / 100.0);
       _runningTotal += gstValue;
       _tapeEntries.add(TapeEntry(
@@ -269,8 +306,10 @@ class _BetaCalculatorState extends ConsumerState<BetaCalculator> {
   }
 
   void _applyDiscountPreset(double percentage) {
-    if (!_hasBase) return;
+    final inputVal = double.tryParse(_currentInput) ?? 0.0;
+    if (!_hasBase && inputVal == 0.0) return;
     setState(() {
+      _ensureBaseFromCurrentInput();
       final discValue = _runningTotal * (percentage / 100.0);
       _runningTotal -= discValue;
       _tapeEntries.add(TapeEntry(

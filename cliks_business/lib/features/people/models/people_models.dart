@@ -88,7 +88,15 @@ class PeopleContact {
         json['net_balance'] ?? json['netBalance'] ?? json['balance'],
         fieldName: 'net_balance',
       ),
-      status: _parseNullableString(json['status']),
+      status: _parseNullableString(
+        json['connection_status'] ??
+            json['request_status'] ??
+            json['link_status'] ??
+            json['status'] ??
+            (json['is_connected'] == true || json['connected'] == true
+                ? 'connected'
+                : (json['is_connected'] == false ? 'pending' : null)),
+      ),
     );
   }
 }
@@ -100,7 +108,12 @@ class PeopleConnectionRequest {
   final String? senderBnxmail;
   final String? senderPhone;
   final String requestType;
+  final int? groupId;
   final String? groupName;
+  final String? groupType;
+  final String? description;
+  final String? role;
+  final int? poolGoalPaise;
   final String? status;
   final String? createdAt;
 
@@ -110,48 +123,154 @@ class PeopleConnectionRequest {
     this.senderBnxmail,
     this.senderPhone,
     required this.requestType,
+    this.groupId,
     this.groupName,
+    this.groupType,
+    this.description,
+    this.role,
+    this.poolGoalPaise,
     this.status,
     this.createdAt,
   });
 
-  bool get isGroupInvite => requestType.toLowerCase().contains('group');
+  bool get isGroupInvite =>
+      requestType.toLowerCase().contains('group') ||
+      requestType.toLowerCase().contains('pool') ||
+      requestType.toLowerCase().contains('syndicate') ||
+      groupId != null ||
+      (groupName != null && groupName!.isNotEmpty);
+
+  String get displayBadgeLabel {
+    if (!isGroupInvite) return 'Contact';
+    final gt = (groupType ?? requestType).toLowerCase();
+    if (gt.contains('pool')) return 'Pool';
+    return 'Syndicate';
+  }
 
   factory PeopleConnectionRequest.fromJson(Map<String, dynamic> json) {
-    final sender = json['sender'];
-    final senderMap = sender is Map<String, dynamic> ? sender : null;
+    final sender =
+        json['sender'] ??
+        json['requester'] ??
+        json['from_user'] ??
+        json['user'] ??
+        json['from'];
+    final senderMap = sender is Map<String, dynamic>
+        ? sender
+        : (sender is Map ? Map<String, dynamic>.from(sender) : null);
     final group = json['group'];
     final groupMap = group is Map<String, dynamic> ? group : null;
 
     final rawName =
+        json['inviter_username'] ??
+        json['inviter_name'] ??
+        json['invited_by_name'] ??
+        json['invited_by'] ??
+        json['requester_name'] ??
+        json['requester_username'] ??
         json['sender_name'] ??
         json['from_name'] ??
+        json['from_username'] ??
+        json['user_name'] ??
+        json['owner_name'] ??
+        json['creator_name'] ??
         json['name'] ??
         senderMap?['name'] ??
+        senderMap?['username'] ??
+        json['inviter_email'] ??
+        json['requester_email'] ??
+        json['requester_bnxmail'] ??
         json['sender_bnxmail'] ??
+        json['from_email'] ??
+        json['user_email'] ??
         json['bnxmail'] ??
+        json['email'] ??
         'Unknown';
+
+    final parsedGroupId = _parseNullableInt(
+      json['group_id'] ?? groupMap?['id'],
+      fieldName: 'group_id',
+    );
+    final parsedGroupName = _parseNullableString(
+      json['group_name'] ?? groupMap?['name'] ?? json['title'],
+    );
+    final parsedGroupType = _parseNullableString(
+      json['group_type'] ?? groupMap?['type'] ?? groupMap?['group_type'],
+    );
+    final parsedDesc = _parseNullableString(
+      json['group_description'] ?? json['description'] ?? groupMap?['description'],
+    );
+    final parsedRole = _parseNullableString(
+      json['invited_role'] ?? json['role'] ?? json['member_role'],
+    );
+    final parsedPoolGoalPaise = MoneyAmount.parseJsonNullablePaise(
+      json['pool_goal'] ??
+          json['target_pool'] ??
+          json['target_amount'] ??
+          groupMap?['target_pool'] ??
+          groupMap?['pool_goal'],
+      fieldName: 'pool_goal',
+    );
 
     final rawType =
         _parseNullableString(json['type'] ?? json['request_type']) ??
-        (groupMap != null || json['group_name'] != null ? 'group' : 'contact');
+        (groupMap != null || parsedGroupId != null || parsedGroupName != null
+            ? 'group'
+            : 'contact');
+
+    final rawId =
+        json['id'] ??
+        json['membership_id'] ??
+        json['request_id'] ??
+        json['invite_id'] ??
+        parsedGroupId;
+    final parsedId = rawId is int
+        ? rawId
+        : rawId is num
+        ? rawId.toInt()
+        : (int.tryParse(rawId?.toString().trim() ?? '') ??
+              parsedGroupId ??
+              rawId?.toString().hashCode.abs() ??
+              0);
 
     return PeopleConnectionRequest(
-      id: _parseRequiredInt(json['id'], fieldName: 'id'),
+      id: parsedId,
       senderName: rawName.toString().trim(),
       senderBnxmail: _parseNullableString(
-        json['sender_bnxmail'] ??
-            json['bnxmail'] ??
+        json['inviter_email'] ??
+            json['inviter_bnxmail'] ??
+            json['requester_bnxmail'] ??
+            json['requester_email'] ??
+            json['sender_bnxmail'] ??
             json['from_bnxmail'] ??
-            senderMap?['bnxmail'],
+            json['from_email'] ??
+            json['user_email'] ??
+            json['bnxmail'] ??
+            json['email'] ??
+            senderMap?['bnxmail'] ??
+            senderMap?['email'],
       ),
       senderPhone: _parseNullableString(
         json['sender_phone'] ?? json['phone'] ?? senderMap?['phone'],
       ),
       requestType: rawType,
-      groupName: _parseNullableString(json['group_name'] ?? groupMap?['name']),
-      status: _parseNullableString(json['status']),
-      createdAt: _parseNullableString(json['created_at'] ?? json['createdAt']),
+      groupId: parsedGroupId,
+      groupName: parsedGroupName,
+      groupType: parsedGroupType,
+      description: parsedDesc,
+      role: parsedRole,
+      poolGoalPaise: parsedPoolGoalPaise,
+      status: _parseNullableString(
+        json['connection_status'] ??
+            json['request_status'] ??
+            json['link_status'] ??
+            json['status'] ??
+            (json['is_connected'] == true || json['connected'] == true
+                ? 'connected'
+                : (json['is_connected'] == false ? 'pending' : null)),
+      ),
+      createdAt: _parseNullableString(
+        json['invited_at'] ?? json['created_at'] ?? json['createdAt'],
+      ),
     );
   }
 }
@@ -166,6 +285,10 @@ class PeopleTransactionRecord {
   final String? date;
   final String? notes;
   final String? classification;
+  final String? status;
+  final String? billUrl;
+  final String? billName;
+  final int? linkedTxId;
 
   const PeopleTransactionRecord({
     required this.id,
@@ -176,6 +299,10 @@ class PeopleTransactionRecord {
     this.date,
     this.notes,
     this.classification,
+    this.status,
+    this.billUrl,
+    this.billName,
+    this.linkedTxId,
   });
 
   bool get isOutflowOrLent {
@@ -216,10 +343,17 @@ class PeopleTransactionRecord {
         json['date'] ?? json['transaction_date'] ?? json['created_at'],
       ),
       notes: _parseNullableString(
-        json['notes'] ?? json['note'] ?? json['memo'],
+        json['description'] ?? json['notes'] ?? json['note'] ?? json['memo'],
       ),
       classification: _parseNullableString(
         json['classification'] ?? json['category'],
+      ),
+      status: _parseNullableString(json['status']),
+      billUrl: _parseNullableString(json['bill_url']),
+      billName: _parseNullableString(json['bill_name']),
+      linkedTxId: _parseNullableInt(
+        json['linked_tx_id'],
+        fieldName: 'linked_tx_id',
       ),
     );
   }
@@ -259,21 +393,33 @@ class PeopleReminderRecord {
     return PeopleReminderRecord(
       id: _parseRequiredInt(json['id'], fieldName: 'id'),
       personId: _parseNullableInt(
-        json['person_id'] ?? json['personId'] ?? personMap?['id'],
+        json['person_id'] ??
+            json['contact_id'] ??
+            json['personId'] ??
+            personMap?['id'],
         fieldName: 'person_id',
       ),
       personName: _parseNullableString(
         json['person_name'] ??
+            json['target_contact'] ??
             json['personName'] ??
             json['contact_name'] ??
             personMap?['name'],
       ),
       amountPaise: MoneyAmount.parseJsonNullablePaise(
-        json['amount'],
+        json['amount'] ?? json['claim_cap'],
         fieldName: 'amount',
       ),
-      dueDate: _parseNullableString(json['due_date'] ?? json['dueDate']),
-      note: _parseNullableString(json['note'] ?? json['title'] ?? json['memo']),
+      dueDate: _parseNullableString(
+        json['due_date'] ?? json['maturity_date'] ?? json['dueDate'],
+      ),
+      note: _parseNullableString(
+        json['title'] ??
+            json['memo_label'] ??
+            json['message'] ??
+            json['note'] ??
+            json['memo'],
+      ),
       status: rawStatus,
       isCompleted: completedFlag,
     );
@@ -283,17 +429,21 @@ class PeopleReminderRecord {
 @immutable
 class FinancialGroupMember {
   final int id;
+  final int? userId;
   final String name;
   final String? bnxmail;
   final String? role;
+  final String? status;
   final String? note;
   final int? balancePaise;
 
   const FinancialGroupMember({
     required this.id,
+    this.userId,
     required this.name,
     this.bnxmail,
     this.role,
+    this.status,
     this.note,
     this.balancePaise,
   });
@@ -307,9 +457,16 @@ class FinancialGroupMember {
 
     return FinancialGroupMember(
       id: _parseRequiredInt(idRaw, fieldName: 'id'),
+      userId: _parseNullableInt(
+        json['user_id'] ?? userMap?['id'],
+        fieldName: 'user_id',
+      ),
       name: _parseRequiredString(nameRaw, fieldName: 'name'),
       bnxmail: _parseNullableString(json['bnxmail'] ?? userMap?['bnxmail']),
       role: _parseNullableString(json['role']),
+      status: _parseNullableString(
+        json['status'] ?? json['invite_status'] ?? json['membership_status'],
+      ),
       note: _parseNullableString(json['note']),
       balancePaise: MoneyAmount.parseJsonNullablePaise(
         json['balance'] ?? json['net_balance'],
@@ -326,6 +483,8 @@ class FinancialGroupTransaction {
   final String? description;
   final String? paidBy;
   final String? date;
+  final String? type;
+  final String? category;
 
   const FinancialGroupTransaction({
     required this.id,
@@ -333,6 +492,8 @@ class FinancialGroupTransaction {
     this.description,
     this.paidBy,
     this.date,
+    this.type,
+    this.category,
   });
 
   factory FinancialGroupTransaction.fromJson(Map<String, dynamic> json) {
@@ -347,9 +508,15 @@ class FinancialGroupTransaction {
     return FinancialGroupTransaction(
       id: _parseRequiredInt(json['id'], fieldName: 'id'),
       amountPaise: amountPaise,
-      description: _parseNullableString(json['description'] ?? json['note']),
-      paidBy: _parseNullableString(json['paid_by_name'] ?? json['paid_by']),
+      description: _parseNullableString(
+        json['title'] ?? json['description'] ?? json['note'],
+      ),
+      paidBy: _parseNullableString(
+        json['paid_by_name'] ?? json['paid_by'] ?? json['paid_by_member_id'],
+      ),
       date: _parseNullableString(json['date'] ?? json['created_at']),
+      type: _parseNullableString(json['type']),
+      category: _parseNullableString(json['category']),
     );
   }
 }
@@ -362,7 +529,18 @@ class FinancialGroup {
   final List<FinancialGroupMember> members;
   final List<FinancialGroupTransaction> transactions;
   final int? memberCount;
+  final int? pendingMemberCount;
+  final int? totalMembers;
   final int? totalPoolPaise;
+  final int? targetPoolPaise;
+  final int? totalContributedPaise;
+  final int? totalExpensesPaise;
+  final int? totalLoansPaise;
+  final String? groupType;
+  final String? myStatus;
+  final String? myRole;
+  final String? inviterName;
+  final String? inviterEmail;
 
   const FinancialGroup({
     required this.id,
@@ -371,10 +549,67 @@ class FinancialGroup {
     this.members = const [],
     this.transactions = const [],
     this.memberCount,
+    this.pendingMemberCount,
+    this.totalMembers,
     this.totalPoolPaise,
+    this.targetPoolPaise,
+    this.totalContributedPaise,
+    this.totalExpensesPaise,
+    this.totalLoansPaise,
+    this.groupType,
+    this.myStatus,
+    this.myRole,
+    this.inviterName,
+    this.inviterEmail,
   });
 
-  int get effectiveMemberCount => memberCount ?? members.length;
+  int get effectiveMemberCount =>
+      totalMembers ?? memberCount ?? members.length;
+
+  PeopleConnectionRequest? toPendingInvite({String? currentUserEmail}) {
+    final normalizedEmail = currentUserEmail?.trim().toLowerCase();
+    FinancialGroupMember? matchingMember;
+    if (normalizedEmail != null && normalizedEmail.isNotEmpty) {
+      for (final m in members) {
+        if (m.bnxmail?.trim().toLowerCase() == normalizedEmail) {
+          matchingMember = m;
+          break;
+        }
+      }
+    }
+    final statusStr =
+        (myStatus ?? matchingMember?.status ?? '').trim().toLowerCase();
+    if (!statusStr.contains('pend') && !statusStr.contains('invit')) {
+      return null;
+    }
+
+    String sender = (inviterName ?? '').trim();
+    String? senderMail = inviterEmail;
+    if (sender.isEmpty) {
+      for (final m in members) {
+        final r = (m.role ?? '').toLowerCase();
+        if (r.contains('admin') || r.contains('creator') || r.contains('owner')) {
+          sender = m.name;
+          senderMail ??= m.bnxmail;
+          break;
+        }
+      }
+    }
+
+    return PeopleConnectionRequest(
+      id: id,
+      senderName: sender.isEmpty ? 'Group Admin' : sender,
+      senderBnxmail: senderMail,
+      requestType: 'group',
+      groupId: id,
+      groupName: name,
+      groupType: groupType,
+      description: description,
+      role: myRole ?? matchingMember?.role ?? 'MEMBER',
+      poolGoalPaise: targetPoolPaise,
+      status: 'pending',
+    );
+  }
 
   factory FinancialGroup.fromJson(Map<String, dynamic> json) {
     final rawMembers = json['members'];
@@ -407,9 +642,60 @@ class FinancialGroup {
         json['member_count'] ?? json['memberCount'],
         fieldName: 'member_count',
       ),
+      pendingMemberCount: _parseNullableInt(
+        json['pending_member_count'] ?? json['pendingMemberCount'],
+        fieldName: 'pending_member_count',
+      ),
+      totalMembers: _parseNullableInt(
+        json['total_members'] ?? json['totalMembers'],
+        fieldName: 'total_members',
+      ),
       totalPoolPaise: MoneyAmount.parseJsonNullablePaise(
-        json['total_pool'] ?? json['total_amount'],
+        json['total_pool'] ??
+            json['total_amount'] ??
+            json['total_contributed'],
         fieldName: 'total_pool',
+      ),
+      targetPoolPaise: MoneyAmount.parseJsonNullablePaise(
+        json['target_pool'] ?? json['pool_goal'] ?? json['target_amount'],
+        fieldName: 'target_pool',
+      ),
+      totalContributedPaise: MoneyAmount.parseJsonNullablePaise(
+        json['total_contributed'],
+        fieldName: 'total_contributed',
+      ),
+      totalExpensesPaise: MoneyAmount.parseJsonNullablePaise(
+        json['total_expenses'],
+        fieldName: 'total_expenses',
+      ),
+      totalLoansPaise: MoneyAmount.parseJsonNullablePaise(
+        json['total_loans'],
+        fieldName: 'total_loans',
+      ),
+      groupType: _parseNullableString(
+        json['group_type'] ?? json['type'] ?? json['model'],
+      ),
+      myStatus: _parseNullableString(
+        json['my_membership_status'] ??
+            json['my_status'] ??
+            json['membership_status'] ??
+            json['invite_status'] ??
+            json['user_status'] ??
+            json['status'],
+      ),
+      myRole: _parseNullableString(json['my_role'] ?? json['role']),
+      inviterName: _parseNullableString(
+        json['inviter_name'] ??
+            json['invited_by_name'] ??
+            json['invited_by'] ??
+            json['owner_name'] ??
+            json['creator_name'],
+      ),
+      inviterEmail: _parseNullableString(
+        json['inviter_bnxmail'] ??
+            json['invited_by_email'] ??
+            json['owner_bnxmail'] ??
+            json['creator_email'],
       ),
     );
   }

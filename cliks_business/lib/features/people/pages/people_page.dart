@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -8,11 +9,14 @@ import '../../payments/models/transaction_models.dart';
 import '../../payments/providers/transaction_providers.dart';
 import '../models/people_models.dart';
 import '../providers/people_providers.dart';
+import '../widgets/contact_detail_dialog.dart';
 import '../widgets/create_group_dialog.dart';
 import '../widgets/enroll_contact_dialog.dart';
 import '../widgets/group_ledger_widgets.dart';
 import '../widgets/record_transaction_dialog.dart';
 import '../widgets/schedule_reminder_panel.dart';
+
+final _pinnedContactsProvider = StateProvider<Set<int>>((ref) => <int>{});
 
 class PeoplePage extends ConsumerStatefulWidget {
   const PeoplePage({super.key});
@@ -31,6 +35,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
 
   int _activeTab = 0;
   bool _searchExpanded = false;
+  bool _isFabOpen = false;
   String _searchQuery = '';
   String _contactFilter = 'All';
   final TextEditingController _searchController = TextEditingController();
@@ -52,6 +57,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       _selectedGroup = null;
       _searchQuery = '';
       _searchExpanded = false;
+      _isFabOpen = false;
       _contactFilter = 'All';
       _busyActionKeys.clear();
     });
@@ -224,7 +230,14 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       return Scaffold(
         backgroundColor: const Color(0xFFF7FAF8),
         body: SingleChildScrollView(
-          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          padding: EdgeInsets.fromLTRB(
+            isMobile ? 16 : 24,
+            isMobile ? 16 : 24,
+            isMobile ? 16 : 24,
+            isMobile
+                ? math.max(20.0, MediaQuery.paddingOf(context).bottom + 12.0)
+                : 24.0,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -258,50 +271,492 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7FAF8),
+      floatingActionButton: isMobile
+          ? _buildMobileSpeedDialFab(
+              context,
+              contactsCount: contactsState.items.length,
+            )
+          : null,
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           isMobile ? 14 : 24,
           isMobile ? 14 : 20,
           isMobile ? 14 : 24,
-          32,
+          isMobile
+              ? math.max(20.0, MediaQuery.paddingOf(context).bottom + 12.0)
+              : 32.0,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(isMobile: isMobile, hasAccount: true),
-            const SizedBox(height: 16),
-            _buildKpiCards(
+            _buildPeopleEngineBanner(
               isMobile: isMobile,
               summary: summary,
-              contactsState: contactsState,
-              transactionsState: transactionsState,
-            ),
-            const SizedBox(height: 16),
-            _buildTabAndFilterBar(
-              isMobile: isMobile,
               contactsCount: contactsState.items.length,
-              pendingRequestsCount: requestsState.items.length,
+              groupsCount: groupsState.items.length,
             ),
-            if (_searchExpanded) ...[
-              const SizedBox(height: 10),
-              _buildInlineSearchField(),
+            if (!isMobile) ...[
+              const SizedBox(height: 16),
+              _buildHeader(isMobile: false, hasAccount: true),
             ],
-            const SizedBox(height: 14),
-            _buildActiveTabBody(
-              isMobile: isMobile,
-              contactsState: contactsState,
-              groupsState: groupsState,
-              requestsState: requestsState,
-              transactionsState: transactionsState,
-              remindersState: remindersState,
-            ),
+            if (_mergeIncomingAndGroupInvites(
+              requestsState.items,
+              groupsState.items,
+              accountContext.userAccountKey,
+            ) case final allRequests) ...[
+              if (allRequests.isNotEmpty && _activeTab != 2) ...[
+                SizedBox(height: isMobile ? 12 : 16),
+                _buildPendingInvitationsBanner(
+                  allRequests,
+                  isMobile: isMobile,
+                ),
+              ],
+              SizedBox(height: isMobile ? 12 : 16),
+              _buildTabAndFilterBar(
+                isMobile: isMobile,
+                contactsCount: contactsState.items.length,
+                pendingRequestsCount: allRequests.length,
+              ),
+              if (_searchExpanded) ...[
+                const SizedBox(height: 10),
+                _buildInlineSearchField(),
+              ],
+              SizedBox(height: isMobile ? 10 : 14),
+              _buildActiveTabBody(
+                isMobile: isMobile,
+                contactsState: contactsState,
+                groupsState: groupsState,
+                requestsState: requestsState,
+                mergedRequests: allRequests,
+                transactionsState: transactionsState,
+                remindersState: remindersState,
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
+  String _contactFilterLabel(int contactsCount) {
+    switch (_contactFilter) {
+      case 'Receivable':
+        return 'To Receive';
+      case 'Payable':
+        return 'To Pay';
+      case 'Settled':
+        return 'Settled';
+      default:
+        return 'All Contacts ($contactsCount)';
+    }
+  }
+
+  Future<void> _openContactFilterDialog(int contactsCount) async {
+    final options = [
+      (value: 'All', label: 'All Contacts ($contactsCount)'),
+      (value: 'Receivable', label: 'To Receive'),
+      (value: 'Payable', label: 'To Pay'),
+      (value: 'Settled', label: 'Settled'),
+    ];
+    await showDialog<void>(
+      context: context,
+      barrierColor: const Color(0x6007543D),
+      builder: (dialogContext) => BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+        child: Dialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 24,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Filter Contacts',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ...options.map((opt) {
+                    final selected = _contactFilter == opt.value;
+                    return ListTile(
+                      dense: true,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      tileColor: selected ? _softGreenBg : null,
+                      title: Text(
+                        opt.label,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
+                          color: selected
+                              ? _primaryGreen
+                              : const Color(0xFF1E293B),
+                        ),
+                      ),
+                      trailing: selected
+                          ? const Icon(
+                              LucideIcons.check,
+                              size: 16,
+                              color: _primaryGreen,
+                            )
+                          : null,
+                      onTap: () {
+                        setState(() => _contactFilter = opt.value);
+                        Navigator.of(dialogContext).pop();
+                      },
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMobileSpeedDialFab(
+    BuildContext context, {
+    required int contactsCount,
+  }) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomClearance = bottomInset > 0 ? bottomInset : 84.0;
+
+    Widget buildMiniAction({
+      required IconData icon,
+      required String label,
+      required VoidCallback onTap,
+    }) {
+      return Material(
+        color: Colors.white,
+        elevation: 4,
+        shadowColor: Colors.black26,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: () {
+            setState(() => _isFabOpen = false);
+            onTap();
+          },
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _softGreenBorder),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 16, color: _primaryGreen),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: _darkGreenText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomClearance),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (_isFabOpen) ...[
+            if (_activeTab == 0) ...[
+              buildMiniAction(
+                icon: LucideIcons.filter,
+                label: _contactFilterLabel(contactsCount),
+                onTap: () => _openContactFilterDialog(contactsCount),
+              ),
+              const SizedBox(height: 10),
+            ],
+            if (_activeTab == 4) ...[
+              buildMiniAction(
+                icon: LucideIcons.bell,
+                label: 'Dispatch Alert',
+                onTap: _openDispatchAlertDialog,
+              ),
+              const SizedBox(height: 10),
+            ],
+            buildMiniAction(
+              icon: LucideIcons.search,
+              label: 'Search',
+              onTap: _openSearchDialog,
+            ),
+            const SizedBox(height: 10),
+            buildMiniAction(
+              icon: LucideIcons.arrowLeftRight,
+              label: 'Log Transaction',
+              onTap: _openLogTransactionDialog,
+            ),
+            const SizedBox(height: 10),
+            buildMiniAction(
+              icon: LucideIcons.userPlus,
+              label: 'Add Contact',
+              onTap: _openAddContactDialog,
+            ),
+            const SizedBox(height: 12),
+          ],
+          FloatingActionButton(
+            heroTag: 'people_speed_dial_fab',
+            onPressed: () => setState(() => _isFabOpen = !_isFabOpen),
+            backgroundColor: _primaryGreen,
+            foregroundColor: Colors.white,
+            elevation: 4,
+            child: Icon(
+              _isFabOpen ? LucideIcons.x : LucideIcons.plus,
+              size: 22,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPeopleEngineBanner({
+    required bool isMobile,
+    required PeopleSummaryMetrics summary,
+    required int contactsCount,
+    required int groupsCount,
+  }) {
+    final tiles = [
+      (
+        label: 'To Receive',
+        value: MoneyAmount.formatRupees(
+          summary.toReceivePaise,
+          withSpace: false,
+        ),
+        icon: LucideIcons.trendingUp,
+      ),
+      (
+        label: 'To Pay',
+        value: MoneyAmount.formatRupees(
+          summary.toPayPaise,
+          withSpace: false,
+        ),
+        icon: LucideIcons.trendingDown,
+      ),
+      (
+        label: 'Contacts',
+        value: '$contactsCount Active',
+        icon: LucideIcons.user,
+      ),
+      (
+        label: 'Groups',
+        value: '$groupsCount Groups',
+        icon: LucideIcons.wallet,
+      ),
+    ];
+
+    Widget buildTile(({String label, String value, IconData icon}) tile) {
+      return Expanded(
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: isMobile ? 6 : 10,
+            vertical: isMobile ? 6 : 9,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                tile.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: isMobile ? 9 : 10.5,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white.withValues(alpha: 0.82),
+                ),
+              ),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  tile.value,
+                  style: TextStyle(
+                    fontSize: isMobile ? 11.5 : 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(isMobile ? 8 : 12),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF14532D), Color(0xFF17633D)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < tiles.length; i++) ...[
+            if (i > 0) SizedBox(width: isMobile ? 6 : 10),
+            buildTile(tiles[i]),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildHeader({required bool isMobile, required bool hasAccount}) {
+    final logBtn = SizedBox(
+      height: 42,
+      child: OutlinedButton.icon(
+        onPressed: hasAccount ? () => _openLogTransactionDialog() : null,
+        icon: const Icon(LucideIcons.arrowLeftRight, size: 15),
+        label: const Text(
+          'Log Transaction',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: _softGreenBg,
+          foregroundColor: _primaryGreen,
+          side: const BorderSide(color: _softGreenBorder),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+
+    final addBtn = SizedBox(
+      height: 42,
+      child: ElevatedButton.icon(
+        onPressed: hasAccount ? () => _openAddContactDialog() : null,
+        icon: const Icon(LucideIcons.plus, size: 16),
+        label: const Text(
+          'Add People Contact',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: _primaryGreen,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+
+    if (isMobile) {
+      final mobileLogBtn = SizedBox(
+        height: 40,
+        child: OutlinedButton.icon(
+          onPressed: hasAccount ? () => _openLogTransactionDialog() : null,
+          icon: const Icon(LucideIcons.arrowLeftRight, size: 14),
+          label: const Text(
+            'Log Transaction',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          style: OutlinedButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: const Color(0xFF0F172A),
+            side: const BorderSide(color: Color(0xFFE2E8F0)),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            textStyle: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      );
+      final mobileAddBtn = SizedBox(
+        height: 40,
+        child: ElevatedButton.icon(
+          onPressed: hasAccount ? () => _openAddContactDialog() : null,
+          icon: const Icon(LucideIcons.plus, size: 15),
+          label: const Text(
+            'Add Contact',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _primaryGreen,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            textStyle: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      );
+      return Row(
+        children: [
+          Expanded(child: mobileLogBtn),
+          const SizedBox(width: 10),
+          Expanded(child: mobileAddBtn),
+        ],
+      );
+    }
+
     final titleSection = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -344,86 +799,17 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       ],
     );
 
-    final actionButtons = Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        if (hasAccount)
-          IconButton(
-            tooltip: 'Refresh People data',
-            onPressed: () {
-              ref.read(peopleContactsProvider.notifier).refresh();
-              ref.read(peopleGroupsProvider.notifier).refresh();
-              ref.read(peopleIncomingRequestsProvider.notifier).refresh();
-              ref.read(peopleTransactionsProvider.notifier).refresh();
-              ref.read(peopleRemindersProvider.notifier).refresh();
-            },
-            icon: const Icon(
-              LucideIcons.refreshCw,
-              size: 16,
-              color: _primaryGreen,
-            ),
-            style: IconButton.styleFrom(
-              backgroundColor: Colors.white,
-              side: const BorderSide(color: _cardBorder),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-          ),
-        OutlinedButton.icon(
-          onPressed: hasAccount ? () => _openLogTransactionDialog() : null,
-          icon: const Icon(LucideIcons.arrowLeftRight, size: 15),
-          label: const Text('Log Transaction'),
-          style: OutlinedButton.styleFrom(
-            backgroundColor: _softGreenBg,
-            foregroundColor: _primaryGreen,
-            side: const BorderSide(color: _softGreenBorder),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            textStyle: const TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        ElevatedButton.icon(
-          onPressed: hasAccount ? () => _openAddContactDialog() : null,
-          icon: const Icon(LucideIcons.plus, size: 16),
-          label: const Text('Add People Contact'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _primaryGreen,
-            foregroundColor: Colors.white,
-            elevation: 0,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            textStyle: const TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
-    );
-
-    if (isMobile) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [titleSection, const SizedBox(height: 14), actionButtons],
-      );
-    }
-
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(child: titleSection),
         const SizedBox(width: 16),
-        actionButtons,
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [logBtn, addBtn],
+        ),
       ],
     );
   }
@@ -505,6 +891,407 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         const SizedBox(width: 14),
         Expanded(child: toPayCard),
       ],
+    );
+  }
+
+  Widget _buildPendingInvitationsBanner(
+    List<PeopleConnectionRequest> requests, {
+    required bool isMobile,
+  }) {
+    final groupCount = requests.where((r) => r.isGroupInvite).length;
+    final contactCount = requests.length - groupCount;
+    final String subtitle;
+    if (groupCount > 0 && contactCount == 0) {
+      subtitle =
+          '$groupCount financial group invitation(s) sent to your @bnxmail.com address.';
+    } else if (contactCount > 0 && groupCount == 0) {
+      subtitle =
+          '$contactCount contact request(s) sent to your @bnxmail.com address.';
+    } else {
+      subtitle =
+          '$contactCount contact request(s) & $groupCount group invitation(s) sent to your @bnxmail.com address.';
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(isMobile ? 14 : 18),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5F8FF),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFDBEAFE)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                ),
+                child: const Icon(
+                  LucideIcons.userPlus,
+                  size: 18,
+                  color: Color(0xFF2563EB),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pending Invitations (${requests.length})',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1E3A8A),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF475569),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: () => setState(() => _activeTab = 2),
+                style: TextButton.styleFrom(
+                  backgroundColor: const Color(0xFFEFF6FF),
+                  foregroundColor: const Color(0xFF2563EB),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+                child: Text(
+                  'Review All (${requests.length})',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: requests.map((req) {
+              final isGroup = req.isGroupInvite;
+              final title = isGroup
+                  ? (req.groupName ?? req.senderName)
+                  : req.senderName;
+              final badge = req.displayBadgeLabel;
+
+              return Container(
+                width: isMobile ? double.infinity : null,
+                constraints: isMobile
+                    ? null
+                    : const BoxConstraints(minWidth: 320, maxWidth: 420),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isGroup)
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF4F46E5),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              LucideIcons.folder,
+                              size: 18,
+                              color: Colors.white,
+                            ),
+                          )
+                        else
+                          CircleAvatar(
+                            radius: 20,
+                            backgroundColor: const Color(0xFF1E293B),
+                            child: Text(
+                              req.senderName.isEmpty
+                                  ? '?'
+                                  : req.senderName[0].toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (isGroup) ...[
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      title,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFEEF2FF),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        badge,
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF4338CA),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Invited by ${req.senderName}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                              ] else ...[
+                                Text(
+                                  req.senderName,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF0F172A),
+                                  ),
+                                ),
+                                if ((req.senderBnxmail ?? '').isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        LucideIcons.mail,
+                                        size: 12,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          req.senderBnxmail!,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: Color(0xFF64748B),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                      Row(
+                        children: [
+                          if (isMobile) ...[
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: () => _runBusyAction(
+                                  'banner_acc_${req.id}',
+                                  () => ref
+                                      .read(peopleMutationProvider)
+                                      .respondToRequest(
+                                        requestId: req.id,
+                                        action: 'accept',
+                                        groupId: req.groupId,
+                                        isGroupInvite: req.isGroupInvite,
+                                      ),
+                                  successMessage: isGroup
+                                      ? 'Joined group.'
+                                      : 'Request accepted.',
+                                ),
+                                icon: const Icon(LucideIcons.check, size: 14),
+                                label: Text(isGroup ? 'Join' : 'Accept'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: isGroup
+                                      ? const Color(0xFF4F46E5)
+                                      : const Color(0xFF16A34A),
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 11,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => _runBusyAction(
+                                  'banner_dec_${req.id}',
+                                  () => ref
+                                      .read(peopleMutationProvider)
+                                      .respondToRequest(
+                                        requestId: req.id,
+                                        action: 'reject',
+                                        groupId: req.groupId,
+                                        isGroupInvite: req.isGroupInvite,
+                                      ),
+                                  successMessage: 'Invitation declined.',
+                                ),
+                                icon: const Icon(LucideIcons.x, size: 14),
+                                label: const Text('Decline'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFFDC2626),
+                                  side: const BorderSide(
+                                    color: Color(0xFFFECACA),
+                                  ),
+                                  backgroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 11,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ] else ...[
+                            ElevatedButton.icon(
+                              onPressed: () => _runBusyAction(
+                                'banner_acc_${req.id}',
+                                () => ref
+                                    .read(peopleMutationProvider)
+                                    .respondToRequest(
+                                      requestId: req.id,
+                                      action: 'accept',
+                                      groupId: req.groupId,
+                                      isGroupInvite: req.isGroupInvite,
+                                    ),
+                                successMessage: isGroup
+                                    ? 'Joined group.'
+                                    : 'Request accepted.',
+                              ),
+                              icon: const Icon(LucideIcons.check, size: 14),
+                              label: Text(isGroup ? 'Join' : 'Accept'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: isGroup
+                                    ? const Color(0xFF4F46E5)
+                                    : const Color(0xFF16A34A),
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                textStyle: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            OutlinedButton.icon(
+                              onPressed: () => _runBusyAction(
+                                'banner_dec_${req.id}',
+                                () => ref
+                                    .read(peopleMutationProvider)
+                                    .respondToRequest(
+                                      requestId: req.id,
+                                      action: 'reject',
+                                      groupId: req.groupId,
+                                      isGroupInvite: req.isGroupInvite,
+                                    ),
+                                successMessage: 'Invitation declined.',
+                              ),
+                              icon: const Icon(LucideIcons.x, size: 14),
+                              label: const Text('Decline'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFFDC2626),
+                                side: const BorderSide(
+                                  color: Color(0xFFFECACA),
+                                ),
+                                backgroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                textStyle: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                  ],
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
     );
   }
 
@@ -619,6 +1406,170 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     );
   }
 
+  Future<void> _openSearchDialog() async {
+    _searchController.text = _searchQuery;
+    _searchController.selection = TextSelection.fromPosition(
+      TextPosition(offset: _searchController.text.length),
+    );
+    await showDialog<void>(
+      context: context,
+      barrierColor: const Color(0x6007543D),
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+              child: Dialog(
+                backgroundColor: Colors.white,
+                surfaceTintColor: Colors.transparent,
+                insetPadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 24,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: _softGreenBg,
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              child: const Icon(
+                                LucideIcons.search,
+                                size: 16,
+                                color: _primaryGreen,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            const Expanded(
+                              child: Text(
+                                'Search People & Ledger',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () => Navigator.of(dialogContext).pop(),
+                              icon: const Icon(LucideIcons.x, size: 18),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        TextField(
+                          controller: _searchController,
+                          autofocus: true,
+                          textInputAction: TextInputAction.search,
+                          onChanged: (value) {
+                            setModalState(() {});
+                            setState(() => _searchQuery = value);
+                          },
+                          onSubmitted: (_) => Navigator.of(dialogContext).pop(),
+                          decoration: InputDecoration(
+                            hintText:
+                                'Search contacts, groups, ledger memos...',
+                            hintStyle: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF94A3B8),
+                            ),
+                            prefixIcon: const Icon(
+                              LucideIcons.search,
+                              size: 16,
+                              color: Color(0xFF64748B),
+                            ),
+                            suffixIcon: _searchController.text.isNotEmpty
+                                ? IconButton(
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      setModalState(() {});
+                                      setState(() => _searchQuery = '');
+                                    },
+                                    icon: const Icon(LucideIcons.x, size: 16),
+                                  )
+                                : null,
+                            filled: true,
+                            fillColor: const Color(0xFFF8FAFC),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: const BorderSide(
+                                color: Color(0xFFE2E8F0),
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: const BorderSide(
+                                color: Color(0xFFE2E8F0),
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: const BorderSide(
+                                color: _primaryGreen,
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            if (_searchController.text.isNotEmpty)
+                              TextButton(
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setModalState(() {});
+                                  setState(() => _searchQuery = '');
+                                },
+                                child: const Text('Clear'),
+                              ),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                              onPressed: () =>
+                                  Navigator.of(dialogContext).pop(),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: _primaryGreen,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              child: const Text('Done'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Widget _buildTabAndFilterBar({
     required bool isMobile,
     required int contactsCount,
@@ -638,9 +1589,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     ];
 
     final tabStrip = Container(
-      padding: const EdgeInsets.all(5),
+      padding: isMobile ? EdgeInsets.zero : const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: _tabBarBg,
+        color: isMobile ? Colors.transparent : _tabBarBg,
         borderRadius: BorderRadius.circular(12),
       ),
       child: SingleChildScrollView(
@@ -655,9 +1606,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 onTap: () => setState(() => _activeTab = index),
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 9,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isMobile ? 10 : 14,
+                    vertical: isMobile ? 7 : 9,
                   ),
                   decoration: BoxDecoration(
                     color: selected ? _primaryGreen : Colors.white,
@@ -671,16 +1622,16 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                     children: [
                       Icon(
                         tab.icon,
-                        size: 14,
+                        size: isMobile ? 13 : 14,
                         color: selected
                             ? Colors.white
                             : const Color(0xFF475569),
                       ),
-                      const SizedBox(width: 7),
+                      SizedBox(width: isMobile ? 5 : 7),
                       Text(
                         tab.label,
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: isMobile ? 11.5 : 12.5,
                           fontWeight: FontWeight.w600,
                           color: selected
                               ? Colors.white
@@ -700,7 +1651,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     final rightControls = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (_activeTab == 0) ...[
+        if (_activeTab == 0 && !isMobile) ...[
           Container(
             height: 40,
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -750,37 +1701,32 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
           ),
           const SizedBox(width: 8),
         ],
-        InkWell(
-          onTap: () {
-            setState(() {
-              _searchExpanded = !_searchExpanded;
-              if (!_searchExpanded) {
-                _searchController.clear();
-                _searchQuery = '';
-              }
-            });
-          },
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: _searchExpanded ? _softGreenBg : Colors.white,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: _searchExpanded
-                    ? _softGreenBorder
-                    : const Color(0xFFE2E8F0),
+        if (!isMobile)
+          InkWell(
+            onTap: _openSearchDialog,
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: _searchQuery.isNotEmpty ? _softGreenBg : Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: _searchQuery.isNotEmpty
+                      ? _softGreenBorder
+                      : const Color(0xFFE2E8F0),
+                ),
+              ),
+              child: Icon(
+                LucideIcons.search,
+                size: 16,
+                color: _searchQuery.isNotEmpty
+                    ? _primaryGreen
+                    : const Color(0xFF475569),
               ),
             ),
-            child: Icon(
-              LucideIcons.search,
-              size: 16,
-              color: _searchExpanded ? _primaryGreen : const Color(0xFF475569),
-            ),
           ),
-        ),
-        if (_activeTab == 4) ...[
+        if (_activeTab == 4 && !isMobile) ...[
           const SizedBox(width: 8),
           OutlinedButton.icon(
             onPressed: () => _openDispatchAlertDialog(),
@@ -864,11 +1810,32 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     );
   }
 
+  List<PeopleConnectionRequest> _mergeIncomingAndGroupInvites(
+    List<PeopleConnectionRequest> incoming,
+    List<FinancialGroup> groups,
+    String? accountKey,
+  ) {
+    final merged = List<PeopleConnectionRequest>.from(incoming);
+    final existingGroupIds = incoming
+        .where((r) => r.groupId != null)
+        .map((r) => r.groupId!)
+        .toSet();
+    for (final g in groups) {
+      if (existingGroupIds.contains(g.id)) continue;
+      final derived = g.toPendingInvite(currentUserEmail: accountKey);
+      if (derived != null) {
+        merged.add(derived);
+      }
+    }
+    return merged;
+  }
+
   Widget _buildActiveTabBody({
     required bool isMobile,
     required PeopleListState<PeopleContact> contactsState,
     required PeopleListState<FinancialGroup> groupsState,
     required PeopleListState<PeopleConnectionRequest> requestsState,
+    required List<PeopleConnectionRequest> mergedRequests,
     required PeopleListState<PeopleTransactionRecord> transactionsState,
     required PeopleListState<PeopleReminderRecord> remindersState,
   }) {
@@ -878,7 +1845,11 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       case 1:
         return _buildGroupsTab(groupsState, isMobile: isMobile);
       case 2:
-        return _buildRequestsTab(requestsState);
+        return _buildRequestsTab(
+          requestsState,
+          mergedRequests,
+          isMobile: isMobile,
+        );
       case 3:
         return _buildGlobalLedgerTab(transactionsState);
       case 4:
@@ -892,6 +1863,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
   // Tab 0: Contacts
   // ---------------------------------------------------------------------------
   Widget _buildContactsTab(PeopleListState<PeopleContact> state) {
+    final pinnedIds = ref.watch(_pinnedContactsProvider);
     final query = _searchQuery.toLowerCase();
     final filtered = state.items.where((c) {
       if (_contactFilter == 'Receivable' && (c.netBalancePaise ?? 0) <= 0) {
@@ -908,7 +1880,12 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
           c.displayEmail.toLowerCase().contains(query) ||
           (c.phone ?? '').toLowerCase().contains(query) ||
           (c.company ?? '').toLowerCase().contains(query);
-    }).toList();
+    }).toList()
+      ..sort((a, b) {
+        final aPinned = pinnedIds.contains(a.id) ? 0 : 1;
+        final bPinned = pinnedIds.contains(b.id) ? 0 : 1;
+        return aPinned.compareTo(bPinned);
+      });
 
     return _buildTableCard(
       columns: const [
@@ -917,6 +1894,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         _TableColumnSpec('COMPANY / LINK', flex: 2),
         _TableColumnSpec('PHONE / EMAIL', flex: 3),
         _TableColumnSpec('NET EXPOSURE', flex: 2, alignEnd: true),
+        _TableColumnSpec('', flex: 1, alignEnd: true, showFilter: false),
       ],
       stateStatus: state.status,
       errorMessage: state.errorMessage,
@@ -927,22 +1905,37 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         final bal = contact.netBalancePaise;
         final Color balColor;
         final String balText;
+        final String? balSubtitle;
         if (bal == null) {
           balColor = const Color(0xFF64748B);
           balText = '-';
+          balSubtitle = null;
         } else if (bal > 0) {
           balColor = _primaryGreen;
           balText = '+${MoneyAmount.formatRupees(bal, withSpace: false)}';
+          balSubtitle = 'RECEIVABLE';
         } else if (bal < 0) {
           balColor = const Color(0xFFDC2626);
           balText = MoneyAmount.formatRupees(bal, withSpace: false);
+          balSubtitle = 'PAYABLE';
         } else {
-          balColor = const Color(0xFF475569);
+          balColor = _primaryGreen;
           balText = '₹0';
+          balSubtitle = 'RECEIVABLE';
         }
 
+        const avatarPalettes = [
+          (bg: Color(0xFFE8F7EE), fg: Color(0xFF047857)),
+          (bg: Color(0xFFFEF3C7), fg: Color(0xFFB45309)),
+          (bg: Color(0xFFFFEDD5), fg: Color(0xFFC2410C)),
+          (bg: Color(0xFFE0E7FF), fg: Color(0xFF3730A3)),
+        ];
+        final palette =
+            avatarPalettes[contact.id.abs() % avatarPalettes.length];
+
+        final isPinned = pinnedIds.contains(contact.id);
         return InkWell(
-          onTap: () => setState(() => _selectedContact = contact),
+          onTap: () => _openContactDetailDialog(contact),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             child: Row(
@@ -953,28 +1946,86 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                     children: [
                       CircleAvatar(
                         radius: 16,
-                        backgroundColor: const Color(0xFFE8F7EE),
+                        backgroundColor: palette.bg,
                         child: Text(
                           contact.name.isEmpty
                               ? '?'
                               : contact.name[0].toUpperCase(),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
-                            color: _primaryGreen,
+                            color: palette.fg,
                           ),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          contact.name,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF0F172A),
-                          ),
+                        child: Builder(
+                          builder: (context) {
+                            final statusBadge =
+                                _buildContactStatusBadge(contact);
+                            final isMobileView =
+                                MediaQuery.sizeOf(context).width < 950;
+                            if (isMobileView) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          contact.name,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF0F172A),
+                                          ),
+                                        ),
+                                      ),
+                                      if (isPinned) ...[
+                                        const SizedBox(width: 6),
+                                        const Icon(
+                                          LucideIcons.pin,
+                                          size: 13,
+                                          color: Color(0xFF2563EB),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  if (statusBadge != null) ...[
+                                    const SizedBox(height: 4),
+                                    statusBadge,
+                                  ],
+                                ],
+                              );
+                            }
+                            return Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  contact.name,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF0F172A),
+                                  ),
+                                ),
+                                if (isPinned)
+                                  const Icon(
+                                    LucideIcons.pin,
+                                    size: 13,
+                                    color: Color(0xFF2563EB),
+                                  ),
+                                ?statusBadge,
+                              ],
+                            );
+                          },
                         ),
                       ),
                     ],
@@ -990,7 +2041,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: const Color(0xFFEEF2FF),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -998,7 +2049,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569),
+                          color: Color(0xFF3730A3),
                         ),
                       ),
                     ),
@@ -1044,16 +2095,158 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 ),
                 Expanded(
                   flex: 2,
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      balText,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: balColor,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        balText,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: balColor,
+                        ),
                       ),
-                    ),
+                      if (balSubtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          balSubtitle,
+                          style: const TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF64748B),
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Expanded(
+                  flex: 1,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isPinned)
+                        const Padding(
+                          padding: EdgeInsets.only(right: 2),
+                          child: Icon(
+                            LucideIcons.pin,
+                            size: 13,
+                            color: Color(0xFF2563EB),
+                          ),
+                        ),
+                      PopupMenuButton<String>(
+                        padding: EdgeInsets.zero,
+                        tooltip: 'Contact actions',
+                        color: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Padding(
+                          padding: EdgeInsets.all(6),
+                          child: Icon(
+                            LucideIcons.ellipsisVertical,
+                            size: 16,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                        onSelected: (action) {
+                          final next = {...ref.read(_pinnedContactsProvider)};
+                          final currentlyPinned = next.contains(contact.id);
+                          if (action == 'pin') {
+                            if (currentlyPinned) {
+                              next.remove(contact.id);
+                            } else {
+                              next.add(contact.id);
+                            }
+                            ref.read(_pinnedContactsProvider.notifier).state =
+                                next;
+                            AppSnackbar.show(
+                              context,
+                              currentlyPinned
+                                  ? '${contact.name} unpinned.'
+                                  : '${contact.name} pinned to top.',
+                              type: SnackType.info,
+                            );
+                          } else if (action == 'edit') {
+                            _openEditContactDialog(contact);
+                          } else if (action == 'delete') {
+                            _runBusyAction(
+                              'del_person_${contact.id}',
+                              () => ref
+                                  .read(peopleMutationProvider)
+                                  .deletePerson(contact.id),
+                              successMessage: 'Contact deleted.',
+                            );
+                          }
+                        },
+                        itemBuilder: (_) {
+                          final currentlyPinned =
+                              ref.read(_pinnedContactsProvider).contains(
+                                    contact.id,
+                                  );
+                          return [
+                            PopupMenuItem(
+                              value: 'pin',
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    LucideIcons.pin,
+                                    size: 14,
+                                    color: Color(0xFF2563EB),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    currentlyPinned
+                                        ? 'Unpin Contact'
+                                        : 'Pin Contact',
+                                    style: const TextStyle(fontSize: 13),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const PopupMenuItem(
+                              value: 'edit',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    LucideIcons.pencil,
+                                    size: 14,
+                                    color: Color(0xFF475569),
+                                  ),
+                                  SizedBox(width: 10),
+                                  Text(
+                                    'Edit Profile',
+                                    style: TextStyle(fontSize: 13),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const PopupMenuItem(
+                              value: 'delete',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    LucideIcons.trash2,
+                                    size: 14,
+                                    color: Color(0xFFDC2626),
+                                  ),
+                                  SizedBox(width: 10),
+                                  Text(
+                                    'Delete Contact',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: Color(0xFFDC2626),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ];
+                        },
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -1061,6 +2254,65 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
           ),
         );
       }).toList(),
+    );
+  }
+
+  Widget? _buildContactStatusBadge(PeopleContact contact) {
+    final s = (contact.status ?? '').trim().toLowerCase();
+    if (s.isEmpty) return null;
+
+    final bool isConnected = s.contains('connect') ||
+        s.contains('accept') ||
+        s == 'active';
+    final bool isPending = s.contains('pend') ||
+        s.contains('request') ||
+        s.contains('wait');
+    final bool isDeclined = s.contains('declin') || s.contains('reject');
+
+    if (!isConnected && !isPending && !isDeclined) return null;
+
+    final Color bg = isConnected
+        ? const Color(0xFFDCFCE7)
+        : isDeclined
+        ? const Color(0xFFFEE2E2)
+        : const Color(0xFFFEF3C7);
+    final Color fg = isConnected
+        ? const Color(0xFF15803D)
+        : isDeclined
+        ? const Color(0xFFDC2626)
+        : const Color(0xFFB45309);
+    final IconData icon = isConnected
+        ? LucideIcons.check
+        : isDeclined
+        ? LucideIcons.x
+        : LucideIcons.clock;
+    final String label = isConnected
+        ? 'Connected'
+        : isDeclined
+        ? 'Declined'
+        : 'Pending Request';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: fg),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: fg,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1466,16 +2718,22 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
   // ---------------------------------------------------------------------------
   // Tab 2: Requests
   // ---------------------------------------------------------------------------
-  Widget _buildRequestsTab(PeopleListState<PeopleConnectionRequest> state) {
+  Widget _buildRequestsTab(
+    PeopleListState<PeopleConnectionRequest> state,
+    List<PeopleConnectionRequest> allRequests, {
+    required bool isMobile,
+  }) {
     final query = _searchQuery.toLowerCase();
-    final filtered = state.items.where((r) {
+    final filtered = allRequests.where((r) {
       if (query.isEmpty) return true;
       return r.senderName.toLowerCase().contains(query) ||
           (r.senderBnxmail ?? '').toLowerCase().contains(query) ||
           (r.groupName ?? '').toLowerCase().contains(query);
     }).toList();
 
-    final pendingCount = state.items.length;
+    final groupInvites = filtered.where((r) => r.isGroupInvite).toList();
+    final contactRequests = filtered.where((r) => !r.isGroupInvite).toList();
+    final pendingCount = allRequests.length;
 
     return Container(
       width: double.infinity,
@@ -1531,13 +2789,268 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
             ],
           ),
           const SizedBox(height: 18),
+          if (groupInvites.isNotEmpty) ...[
+            Row(
+              children: [
+                const Icon(
+                  LucideIcons.folder,
+                  size: 15,
+                  color: Color(0xFF1E3A8A),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    'Financial Group Invitations (${groupInvites.length})',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF1E3A8A),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 14,
+              runSpacing: 14,
+              children: groupInvites.map((req) {
+                final busyAccept = _busyActionKeys.contains(
+                  'req_accept_${req.id}',
+                );
+                final busyReject = _busyActionKeys.contains(
+                  'req_reject_${req.id}',
+                );
+                final isBusy = busyAccept || busyReject;
+                final title = req.groupName ?? req.senderName;
+                final badge = req.displayBadgeLabel;
+                final inviterLine =
+                    (req.senderBnxmail ?? '').trim().isNotEmpty
+                        ? 'Invited by: ${req.senderName} (${req.senderBnxmail!.trim()})'
+                        : 'Invited by: ${req.senderName}';
+
+                return Container(
+                  width: isMobile ? double.infinity : 340,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF4F46E5),
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            child: const Icon(
+                              LucideIcons.folder,
+                              size: 20,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      title,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFEEF2FF),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        badge,
+                                        style: const TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF4338CA),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if ((req.description ?? '').trim().isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    req.description!.trim(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 6),
+                                Text(
+                                  inviterLine,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: Color(0xFF475569),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'Role: ${(req.role ?? 'MEMBER').toUpperCase()}',
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF334155),
+                              ),
+                            ),
+                          ),
+                          if (req.poolGoalPaise != null &&
+                              req.poolGoalPaise! > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE8F7EE),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                'Pool Goal: ${MoneyAmount.formatRupees(req.poolGoalPaise!, withSpace: false)}',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: _primaryGreen,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              onPressed: isBusy
+                                  ? null
+                                  : () => _runBusyAction(
+                                      'req_accept_${req.id}',
+                                      () => ref
+                                          .read(peopleMutationProvider)
+                                          .respondToRequest(
+                                            requestId: req.id,
+                                            action: 'accept',
+                                            groupId: req.groupId,
+                                            isGroupInvite: req.isGroupInvite,
+                                          ),
+                                      successMessage: 'Joined group.',
+                                    ),
+                              icon: const Icon(LucideIcons.check, size: 14),
+                              label: const Text('Join Group'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF4F46E5),
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 11,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                textStyle: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton.icon(
+                            onPressed: isBusy
+                                ? null
+                                : () => _runBusyAction(
+                                    'req_reject_${req.id}',
+                                    () => ref
+                                        .read(peopleMutationProvider)
+                                        .respondToRequest(
+                                          requestId: req.id,
+                                          action: 'reject',
+                                          groupId: req.groupId,
+                                          isGroupInvite: req.isGroupInvite,
+                                        ),
+                                    successMessage: 'Invitation declined.',
+                                  ),
+                            icon: const Icon(LucideIcons.x, size: 14),
+                            label: const Text('Decline'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFFDC2626),
+                              side: const BorderSide(color: Color(0xFFFECACA)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 11,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 22),
+          ],
           Row(
             children: [
               const Icon(LucideIcons.users, size: 15, color: Color(0xFF334155)),
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  'Contact Connections (${filtered.length})',
+                  'Contact Connections (${contactRequests.length})',
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 13,
@@ -1549,20 +3062,21 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
             ],
           ),
           const SizedBox(height: 12),
-          if (state.status == PeopleDataStatus.loading)
+          if (state.status == PeopleDataStatus.loading && allRequests.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 48),
               child: Center(
                 child: CircularProgressIndicator(color: _primaryGreen),
               ),
             )
-          else if (state.status == PeopleDataStatus.error)
+          else if (state.status == PeopleDataStatus.error &&
+              allRequests.isEmpty)
             _buildInlineErrorState(
               state.errorMessage ?? 'Unable to load incoming requests.',
               onRetry: () =>
                   ref.read(peopleIncomingRequestsProvider.notifier).refresh(),
             )
-          else if (filtered.isEmpty)
+          else if (contactRequests.isEmpty && groupInvites.isEmpty)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 44),
@@ -1611,9 +3125,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 ],
               ),
             )
-          else
+          else if (contactRequests.isNotEmpty)
             Column(
-              children: filtered.map((req) {
+              children: contactRequests.map((req) {
                 final busyAccept = _busyActionKeys.contains(
                   'req_accept_${req.id}',
                 );
@@ -1629,89 +3143,217 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 18,
-                        backgroundColor: const Color(0xFFE8F7EE),
-                        child: Text(
-                          req.senderName.isEmpty
-                              ? '?'
-                              : req.senderName[0].toUpperCase(),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: _primaryGreen,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
+                  child: isMobile
+                      ? Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              req.isGroupInvite && req.groupName != null
-                                  ? '${req.senderName} • Group: ${req.groupName}'
-                                  : req.senderName,
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF0F172A),
-                              ),
+                            Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor: const Color(0xFF1E293B),
+                                  child: Text(
+                                    req.senderName.isEmpty
+                                        ? '?'
+                                        : req.senderName[0].toUpperCase(),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        req.senderName,
+                                        style: const TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF0F172A),
+                                        ),
+                                      ),
+                                      if ((req.senderBnxmail ?? '').isNotEmpty)
+                                        Text(
+                                          req.senderBnxmail!,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: Color(0xFF64748B),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                            if ((req.senderBnxmail ?? '').isNotEmpty)
-                              Text(
-                                req.senderBnxmail!,
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: ElevatedButton.icon(
+                                    onPressed: isBusy
+                                        ? null
+                                        : () => _runBusyAction(
+                                            'req_accept_${req.id}',
+                                            () => ref
+                                                .read(peopleMutationProvider)
+                                                .respondToRequest(
+                                                  requestId: req.id,
+                                                  action: 'accept',
+                                                  groupId: req.groupId,
+                                                  isGroupInvite:
+                                                      req.isGroupInvite,
+                                                ),
+                                            successMessage: 'Request accepted.',
+                                          ),
+                                    icon: const Icon(
+                                      LucideIcons.check,
+                                      size: 14,
+                                    ),
+                                    label: const Text('Accept'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF16A34A),
+                                      foregroundColor: Colors.white,
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 11,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(9),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: isBusy
+                                        ? null
+                                        : () => _runBusyAction(
+                                            'req_reject_${req.id}',
+                                            () => ref
+                                                .read(peopleMutationProvider)
+                                                .respondToRequest(
+                                                  requestId: req.id,
+                                                  action: 'reject',
+                                                  groupId: req.groupId,
+                                                  isGroupInvite:
+                                                      req.isGroupInvite,
+                                                ),
+                                            successMessage: 'Request declined.',
+                                          ),
+                                    icon: const Icon(LucideIcons.x, size: 14),
+                                    label: const Text('Decline'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: const Color(0xFFDC2626),
+                                      side: const BorderSide(
+                                        color: Color(0xFFFECACA),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 11,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(9),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 18,
+                              backgroundColor: const Color(0xFF1E293B),
+                              child: Text(
+                                req.senderName.isEmpty
+                                    ? '?'
+                                    : req.senderName[0].toUpperCase(),
                                 style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF64748B),
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
                                 ),
                               ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    req.isGroupInvite && req.groupName != null
+                                        ? '${req.senderName} • Group: ${req.groupName}'
+                                        : req.senderName,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  if ((req.senderBnxmail ?? '').isNotEmpty)
+                                    Text(
+                                      req.senderBnxmail!,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            OutlinedButton(
+                              onPressed: isBusy
+                                  ? null
+                                  : () => _runBusyAction(
+                                      'req_reject_${req.id}',
+                                      () => ref
+                                          .read(peopleMutationProvider)
+                                          .respondToRequest(
+                                            requestId: req.id,
+                                            action: 'reject',
+                                            groupId: req.groupId,
+                                            isGroupInvite: req.isGroupInvite,
+                                          ),
+                                      successMessage: 'Request declined.',
+                                    ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFFDC2626),
+                                side: const BorderSide(
+                                  color: Color(0xFFFECACA),
+                                ),
+                              ),
+                              child: const Text('Decline'),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                              onPressed: isBusy
+                                  ? null
+                                  : () => _runBusyAction(
+                                      'req_accept_${req.id}',
+                                      () => ref
+                                          .read(peopleMutationProvider)
+                                          .respondToRequest(
+                                            requestId: req.id,
+                                            action: 'accept',
+                                            groupId: req.groupId,
+                                            isGroupInvite: req.isGroupInvite,
+                                          ),
+                                      successMessage: 'Request accepted.',
+                                    ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: _primaryGreen,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                              ),
+                              child: const Text('Accept'),
+                            ),
                           ],
                         ),
-                      ),
-                      OutlinedButton(
-                        onPressed: isBusy
-                            ? null
-                            : () => _runBusyAction(
-                                'req_reject_${req.id}',
-                                () => ref
-                                    .read(peopleMutationProvider)
-                                    .respondToRequest(
-                                      requestId: req.id,
-                                      action: 'reject',
-                                    ),
-                                successMessage: 'Request declined.',
-                              ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFFDC2626),
-                          side: const BorderSide(color: Color(0xFFFECACA)),
-                        ),
-                        child: const Text('Decline'),
-                      ),
-                      const SizedBox(width: 8),
-                      ElevatedButton(
-                        onPressed: isBusy
-                            ? null
-                            : () => _runBusyAction(
-                                'req_accept_${req.id}',
-                                () => ref
-                                    .read(peopleMutationProvider)
-                                    .respondToRequest(
-                                      requestId: req.id,
-                                      action: 'accept',
-                                    ),
-                                successMessage: 'Request accepted.',
-                              ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _primaryGreen,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                        ),
-                        child: const Text('Accept'),
-                      ),
-                    ],
-                  ),
                 );
               }).toList(),
             ),
@@ -1746,9 +3388,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       emptyMessage: 'No logged P2P activities found.',
       isEmpty: filtered.isEmpty,
       rows: filtered.map((tx) {
-        final isOut = tx.isOutflowOrLent;
+        final isLent = tx.isOutflowOrLent;
+        final isBorrowed = !isLent;
         final amountText =
-            '${isOut ? '-' : '+'}${MoneyAmount.formatRupees(tx.amountPaise, withSpace: false)}';
+            '${isLent ? '-' : '+'}${MoneyAmount.formatRupees(tx.amountPaise, withSpace: false)}';
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
           child: Row(
@@ -1797,7 +3440,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: isOut
+                      color: isBorrowed
                           ? const Color(0xFFFEE2E2)
                           : const Color(0xFFDCFCE7),
                       borderRadius: BorderRadius.circular(6),
@@ -1807,7 +3450,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
-                        color: isOut
+                        color: isBorrowed
                             ? const Color(0xFFDC2626)
                             : const Color(0xFF166534),
                       ),
@@ -1825,7 +3468,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: isOut ? const Color(0xFFDC2626) : _primaryGreen,
+                        color: isBorrowed
+                            ? const Color(0xFFDC2626)
+                            : _primaryGreen,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -1869,11 +3514,13 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     }).toList();
 
     return _buildTableCard(
+      minTableWidth: 520.0,
       columns: const [
-        _TableColumnSpec('MATURITY / DUE DATE', flex: 2),
-        _TableColumnSpec('TARGET CONTACT', flex: 2),
-        _TableColumnSpec('MEMO LABEL', flex: 3),
-        _TableColumnSpec('CLAIM CAP', flex: 2, alignEnd: true),
+        _TableColumnSpec('DUE DATE', flex: 2),
+        _TableColumnSpec('CONTACT', flex: 2),
+        _TableColumnSpec('MEMO', flex: 2),
+        _TableColumnSpec('AMOUNT', flex: 2, alignEnd: true),
+        _TableColumnSpec('', flex: 2, alignEnd: true, showFilter: false),
       ],
       stateStatus: state.status,
       errorMessage: state.errorMessage,
@@ -1884,18 +3531,36 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         final capText = rem.amountPaise == null
             ? '-'
             : MoneyAmount.formatRupees(rem.amountPaise!, withSpace: false);
+        final formattedDate = _formatAlertDate(rem.dueDate);
+        final dateColor = rem.isCompleted
+            ? const Color(0xFF059669)
+            : const Color(0xFFDC2626);
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
               Expanded(
                 flex: 2,
-                child: Text(
-                  rem.dueDate ?? '-',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: Color(0xFF475569),
-                  ),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.calendar,
+                      size: 13,
+                      color: dateColor,
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        formattedDate,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: dateColor,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Expanded(
@@ -1905,20 +3570,34 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                       (rem.personId != null ? 'Contact #${rem.personId}' : '-'),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0F172A),
                   ),
                 ),
               ),
               Expanded(
-                flex: 3,
+                flex: 2,
                 child: Text(
                   rem.note ?? '-',
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12.5,
-                    color: Color(0xFF475569),
+                    fontSize: 12,
+                    color: Color(0xFF334155),
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 2,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    capText,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F172A),
+                    ),
                   ),
                 ),
               ),
@@ -1927,20 +3606,50 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Text(
-                      capText,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+                    Material(
+                      color: const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(8),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => _runBusyAction(
+                          'send_rem_${rem.id}',
+                          () => ref.read(peopleMutationProvider).updateReminder(
+                            reminderId: rem.id,
+                            status: 'sent',
+                          ),
+                          successMessage: 'Repayment alert sent.',
+                        ),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          child: Text(
+                            'Send',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF059669),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 4),
                     IconButton(
                       tooltip: 'Delete reminder',
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
+                      ),
+                      padding: const EdgeInsets.all(4),
+                      style: IconButton.styleFrom(
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
                       icon: const Icon(
                         LucideIcons.trash2,
-                        size: 14,
+                        size: 15,
                         color: Color(0xFF94A3B8),
                       ),
                       onPressed: () => _runBusyAction(
@@ -1951,6 +3660,38 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         successMessage: 'Reminder removed.',
                       ),
                     ),
+                    const SizedBox(width: 2),
+                    IconButton(
+                      tooltip: rem.isCompleted
+                          ? 'Mark pending'
+                          : 'Mark completed',
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
+                      ),
+                      padding: const EdgeInsets.all(4),
+                      style: IconButton.styleFrom(
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: Icon(
+                        rem.isCompleted
+                            ? Icons.check_circle_rounded
+                            : Icons.check_circle_outline_rounded,
+                        size: 17,
+                        color: const Color(0xFF10B981),
+                      ),
+                      onPressed: () => _runBusyAction(
+                        'done_rem_${rem.id}',
+                        () => ref.read(peopleMutationProvider).updateReminder(
+                          reminderId: rem.id,
+                          status: rem.isCompleted ? 'pending' : 'completed',
+                        ),
+                        successMessage: rem.isCompleted
+                            ? 'Alert marked pending.'
+                            : 'Alert marked completed.',
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -1959,6 +3700,24 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         );
       }).toList(),
     );
+  }
+
+  String _formatAlertDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '-';
+    final trimmed = raw.trim();
+    final parsed = DateTime.tryParse(trimmed);
+    if (parsed != null) {
+      final d = parsed.day.toString().padLeft(2, '0');
+      final m = parsed.month.toString().padLeft(2, '0');
+      final y = parsed.year.toString();
+      return '$d/$m/$y';
+    }
+    final datePart = trimmed.split('T').first;
+    final parts = datePart.split('-');
+    if (parts.length == 3 && parts[0].length == 4) {
+      return '${parts[2].padLeft(2, '0')}/${parts[1].padLeft(2, '0')}/${parts[0]}';
+    }
+    return trimmed;
   }
 
   // ---------------------------------------------------------------------------
@@ -1972,6 +3731,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     required String emptyMessage,
     required bool isEmpty,
     required List<Widget> rows,
+    double minTableWidth = 740.0,
   }) {
     return Container(
       width: double.infinity,
@@ -1982,8 +3742,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final tableWidth = constraints.maxWidth < 740
-              ? 740.0
+          final tableWidth = constraints.maxWidth < minTableWidth
+              ? minTableWidth
               : constraints.maxWidth;
 
           return SingleChildScrollView(
@@ -2018,24 +3778,26 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(5),
-                                  border: Border.all(
-                                    color: const Color(0xFFE2E8F0),
+                              if (col.showFilter && col.title.isNotEmpty) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(5),
+                                    border: Border.all(
+                                      color: const Color(0xFFE2E8F0),
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    LucideIcons.filter,
+                                    size: 10,
+                                    color: Color(0xFF94A3B8),
                                   ),
                                 ),
-                                child: const Icon(
-                                  LucideIcons.filter,
-                                  size: 10,
-                                  color: Color(0xFF94A3B8),
-                                ),
-                              ),
+                              ],
                             ],
                           ),
                         );
@@ -2093,6 +3855,17 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     );
   }
 
+  Future<void> _openContactDetailDialog(PeopleContact contact) async {
+    await showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.35),
+      builder: (_) => BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
+        child: ContactDetailDialog(contact: contact),
+      ),
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // Contact Detail View (GET /people/:id/transactions, Edit, Delete, Reminder)
   // ---------------------------------------------------------------------------
@@ -2104,7 +3877,14 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     final bal = contact.netBalancePaise;
 
     return SingleChildScrollView(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 24,
+        isMobile ? 16 : 24,
+        isMobile ? 16 : 24,
+        isMobile
+            ? math.max(20.0, MediaQuery.paddingOf(context).bottom + 12.0)
+            : 24.0,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2327,7 +4107,14 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     final detailAsync = ref.watch(peopleGroupDetailProvider(group.id));
 
     return SingleChildScrollView(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 24,
+        isMobile ? 16 : 24,
+        isMobile ? 16 : 24,
+        isMobile
+            ? math.max(20.0, MediaQuery.paddingOf(context).bottom + 12.0)
+            : 24.0,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2408,6 +4195,16 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                       ),
                   successMessage: 'Private note saved.',
                 ),
+                onDeletePrivateNote: (m) => _runBusyAction(
+                  'del_note_${m.id}',
+                  () => ref
+                      .read(peopleMutationProvider)
+                      .deleteMemberNote(
+                        groupId: detail.id,
+                        memberId: m.id,
+                      ),
+                  successMessage: 'Private note deleted.',
+                ),
               );
             },
           ),
@@ -2418,18 +4215,24 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
 
   Future<void> _openInviteMemberDialog(FinancialGroup group) async {
     final navigator = Navigator.of(context, rootNavigator: true);
-    final route = DialogRoute<String>(
+    final route = DialogRoute<Map<String, String>>(
       context: context,
       builder: (_) => const InvitePartnerGroupDialog(),
     );
-    final email = await navigator.push(route);
+    final result = await navigator.push(route);
     await route.completed;
-    if (!mounted || email == null || email.isEmpty) return;
+    final email = result?['email'] ?? '';
+    if (!mounted || email.isEmpty) return;
     await _runBusyAction(
       'invite_${group.id}',
       () => ref
           .read(peopleMutationProvider)
-          .inviteGroupMember(groupId: group.id, bnxmail: email),
+          .inviteGroupMember(
+            groupId: group.id,
+            bnxmail: email,
+            name: result?['name'],
+            role: result?['role'],
+          ),
       successMessage: 'Invitation sent to $email.',
     );
   }
@@ -2529,6 +4332,426 @@ class _TableColumnSpec {
   final String title;
   final int flex;
   final bool alignEnd;
+  final bool showFilter;
 
-  const _TableColumnSpec(this.title, {this.flex = 1, this.alignEnd = false});
+  const _TableColumnSpec(
+    this.title, {
+    this.flex = 1,
+    this.alignEnd = false,
+    this.showFilter = true,
+  });
+}
+
+extension on _PeoplePageState {
+  Future<void> _openEditContactDialog(PeopleContact contact) async {
+    final accountKey = ref
+        .read(transactionAccountContextProvider)
+        .userAccountKey;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final route = DialogRoute<bool>(
+      context: context,
+      builder: (_) => _EditContactProfileDialog(
+        contact: contact,
+        accountKey: accountKey,
+        ref: ref,
+      ),
+    );
+    final updated = await navigator.push(route);
+    await route.completed;
+    if (updated == true && mounted) {
+      AppSnackbar.show(
+        context,
+        'Contact profile updated.',
+        type: SnackType.success,
+      );
+    }
+  }
+}
+
+class _EditContactProfileDialog extends StatefulWidget {
+  const _EditContactProfileDialog({
+    required this.contact,
+    required this.accountKey,
+    required this.ref,
+  });
+
+  final PeopleContact contact;
+  final String? accountKey;
+  final WidgetRef ref;
+
+  @override
+  State<_EditContactProfileDialog> createState() =>
+      _EditContactProfileDialogState();
+}
+
+class _EditContactProfileDialogState extends State<_EditContactProfileDialog> {
+  static const List<String> _roles = [
+    'Friend',
+    'Family',
+    'Colleague',
+    'Business Partner',
+    'Others (Custom)',
+  ];
+
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _companyCtrl;
+  late final TextEditingController _phoneCtrl;
+  late final TextEditingController _emailCtrl;
+  late String _role;
+  String? _err;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(text: widget.contact.name);
+    _companyCtrl = TextEditingController(text: widget.contact.company ?? '');
+    _phoneCtrl = TextEditingController(text: widget.contact.phone ?? '');
+    _emailCtrl = TextEditingController(text: widget.contact.displayEmail);
+    final rawRole = (widget.contact.classification ?? '').trim();
+    _role = _roles.firstWhere(
+      (r) => r.toLowerCase() == rawRole.toLowerCase(),
+      orElse: () => 'Friend',
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _companyCtrl.dispose();
+    _phoneCtrl.dispose();
+    _emailCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final name = _nameCtrl.text.trim();
+    final phone = _phoneCtrl.text.trim();
+    final email = _emailCtrl.text.trim();
+    if (name.isEmpty) {
+      setState(() => _err = 'Full Identity Name is required.');
+      return;
+    }
+    if (phone.isEmpty) {
+      setState(() => _err = 'Phone Contact is required.');
+      return;
+    }
+    if (!email.contains('@')) {
+      setState(() => _err = 'Valid @bnxmail.com address is required.');
+      return;
+    }
+    if (widget.ref.read(transactionAccountContextProvider).userAccountKey !=
+        widget.accountKey) {
+      setState(
+        () => _err =
+            'The active account changed. Reopen this form to continue.',
+      );
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+      _err = null;
+    });
+
+    try {
+      await widget.ref
+          .read(peopleMutationProvider)
+          .updatePerson(
+            personId: widget.contact.id,
+            name: name,
+            roleType: _role,
+            company: _companyCtrl.text.trim(),
+            phone: phone,
+            bnxmail: email,
+          );
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } on PeopleMutationException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _err = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _err = 'Failed to update contact profile.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final maxHeight =
+        (MediaQuery.sizeOf(context).height -
+                MediaQuery.viewInsetsOf(context).bottom -
+                40)
+            .clamp(280.0, 680.0);
+
+    return Dialog(
+      backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 480, maxHeight: maxHeight),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final twoCol = constraints.maxWidth >= 360;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Edit Contact Profile',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF14532D),
+                          ),
+                        ),
+                      ),
+                      InkWell(
+                        onTap: _isSubmitting
+                            ? null
+                            : () => Navigator.of(context).pop(false),
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            LucideIcons.x,
+                            size: 15,
+                            color: Color(0xFF334155),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_err != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      _err!,
+                      style: const TextStyle(
+                        color: Color(0xFFDC2626),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Full Identity Name *',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _nameCtrl,
+                    enabled: !_isSubmitting,
+                    decoration: _deco(),
+                  ),
+                  const SizedBox(height: 14),
+                  if (twoCol)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: _roleField()),
+                        const SizedBox(width: 12),
+                        Expanded(child: _companyField()),
+                      ],
+                    )
+                  else ...[
+                    _roleField(),
+                    const SizedBox(height: 12),
+                    _companyField(),
+                  ],
+                  const SizedBox(height: 14),
+                  if (twoCol)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: _phoneField()),
+                        const SizedBox(width: 12),
+                        Expanded(child: _emailField()),
+                      ],
+                    )
+                  else ...[
+                    _phoneField(),
+                    const SizedBox(height: 12),
+                    _emailField(),
+                  ],
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: ElevatedButton(
+                      onPressed: _isSubmitting ? null : _submit,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF14532D),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(
+                        _isSubmitting ? 'Saving...' : 'Save Profile Changes',
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _roleField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Network Role',
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF1E293B),
+          ),
+        ),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<String>(
+          initialValue: _role,
+          isExpanded: true,
+          decoration: _deco(),
+          items: _roles
+              .map(
+                (r) => DropdownMenuItem(
+                  value: r,
+                  child: Text(r, style: const TextStyle(fontSize: 13)),
+                ),
+              )
+              .toList(),
+          onChanged: _isSubmitting
+              ? null
+              : (v) {
+                  if (v != null) setState(() => _role = v);
+                },
+        ),
+      ],
+    );
+  }
+
+  Widget _companyField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Company Label',
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF1E293B),
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _companyCtrl,
+          enabled: !_isSubmitting,
+          decoration: _deco(),
+        ),
+      ],
+    );
+  }
+
+  Widget _phoneField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Phone Contact *',
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF1E293B),
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _phoneCtrl,
+          enabled: !_isSubmitting,
+          keyboardType: TextInputType.phone,
+          decoration: _deco(),
+        ),
+      ],
+    );
+  }
+
+  Widget _emailField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'E-Mail Address (bnxmail) *',
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF1E293B),
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _emailCtrl,
+          enabled: !_isSubmitting,
+          keyboardType: TextInputType.emailAddress,
+          decoration: _deco(),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Only @bnxmail.com accepted. Request will be sent for approval.',
+          style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+        ),
+      ],
+    );
+  }
+
+  InputDecoration _deco() {
+    return InputDecoration(
+      filled: true,
+      fillColor: Colors.white,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFF14532D), width: 1.3),
+      ),
+    );
+  }
 }

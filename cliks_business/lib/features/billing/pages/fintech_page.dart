@@ -1097,6 +1097,7 @@ class _FintechPageState extends State<FintechPage> {
       builder: (ctx) {
         final textCtrl = TextEditingController();
         return AlertDialog(
+          scrollable: true,
           title: const Row(
             children: [
               Icon(LucideIcons.messageSquare, size: 18, color: Color(0xFF166534)),

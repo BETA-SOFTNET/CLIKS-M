@@ -131,12 +131,15 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
 
     return Scaffold(
       backgroundColor: Colors.white,
+      resizeToAvoidBottomInset: true,
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           paddingVal,
           isMobile ? 12 : 20,
           paddingVal,
-          isMobile ? 80 : 32,
+          isMobile
+              ? math.max(20.0, MediaQuery.paddingOf(context).bottom + 12.0)
+              : 32.0,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,80 +207,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
       );
     }
 
-    final isIncome = _activeTab == 0;
-    final entries = (payments.valueOrNull ?? const <RecordedPayment>[])
-        .where((entry) => entry.isIncome == isIncome)
-        .toList();
-    if (entries.isEmpty) return null;
-
-    // Entries are rendered directly inside the main table when ledger items
-    // from /payments/reports are empty, avoiding a duplicate card above it.
-    final ledgerState = isIncome
-        ? ref.watch(customerReceivablesProvider)
-        : ref.watch(supplierPayablesProvider);
-    if (ledgerState.items.isEmpty) return null;
-    final indexed = entries.indexed.toList();
-    final undated = DateTime.fromMillisecondsSinceEpoch(0);
-    indexed.sort((a, b) {
-      final order = (b.$2.date ?? undated).compareTo(a.$2.date ?? undated);
-      return order == 0 ? a.$1.compareTo(b.$1) : order;
-    });
-
-    final formatter = MaterialLocalizations.of(context);
-    final query = _searchQuery.trim().toLowerCase();
-    final rows = <Widget>[];
-    for (final (_, entry) in indexed) {
-      final date = entry.date;
-      final details = [
-        if (entry.category?.isNotEmpty == true) entry.category!,
-        if (entry.paymentMode?.isNotEmpty == true) entry.paymentMode!,
-        if (date != null) formatter.formatCompactDate(date),
-        if (entry.status?.isNotEmpty == true) entry.status!,
-      ].join(' · ');
-      if (query.isNotEmpty &&
-          ![
-            entry.id,
-            entry.description,
-            details,
-            entry.notes ?? '',
-            if (date != null) date.toIso8601String(),
-          ].any((value) => value.toLowerCase().contains(query))) {
-        continue;
-      }
-      final amount = entry.amountPaise;
-      rows.add(
-        ListTile(
-          key: ValueKey(entry.id),
-          title: Text(entry.description.isEmpty ? entry.id : entry.description),
-          subtitle: details.isEmpty ? null : Text(details),
-          trailing: Text(
-            amount == null
-                ? '—'
-                : MoneyAmount.formatRupees(amount, withSpace: false),
-          ),
-        ),
-      );
-    }
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListTile(
-            title: Text(
-              isIncome ? 'Recorded income' : 'Recorded expenses',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-          const Divider(height: 1),
-          if (rows.isEmpty)
-            const ListTile(title: Text('No matching recorded transactions'))
-          else
-            ...rows,
-        ],
-      ),
-    );
+    // All recorded entries are merged directly into the main ledger table
+    // via _mergeRecordedIntoLedger so there is no separate duplicate card.
+    return null;
   }
 
   String _formatMetricValue({
@@ -395,116 +327,66 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
-    final paymentActionsButton = IconButton(
-      tooltip: 'Customer and supplier payments',
-      onPressed: _showTransactionTypePicker,
-      style: IconButton.styleFrom(
-        foregroundColor: const Color(0xFF17633D),
-        backgroundColor: const Color(0xFFF1F7F4),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
-      ),
-      icon: const Icon(LucideIcons.receipt, size: 17),
-    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: const Color(0xFF17633D),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(
-                LucideIcons.receipt,
-                color: Colors.white,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Transactions',
-                    style: TextStyle(
-                      color: const Color(0xFF07543D),
-                      fontSize: isMobile ? 23 : 30,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.7,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Record and track all your money entries, income, expenses, and accounts.',
-                    style: TextStyle(
-                      color: const Color(0xFF475569),
-                      fontSize: isMobile ? 12 : 14,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (!isMobile) ...[
-              const SizedBox(width: 12),
-              if (accountContext.isAccountSelected)
-                IconButton(
-                  tooltip: 'Refresh payment reports',
-                  onPressed:
-                      reportState.status == PaymentsCapabilityStatus.loading
-                      ? null
-                      : _refreshTransactions,
-                  style: IconButton.styleFrom(
-                    foregroundColor: const Color(0xFF17633D),
-                    backgroundColor: const Color(0xFFF1F7F4),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                  ),
-                  icon: const Icon(LucideIcons.refreshCw, size: 17),
-                ),
-              const SizedBox(width: 8),
-              if (accountContext.isAccountSelected) ...[
-                paymentActionsButton,
-                const SizedBox(width: 8),
-              ],
-              addButton,
-            ],
-          ],
+        _buildPaymentsEngineBanner(
+          isMobile: isMobile,
+          inflowStr: inflowStr,
+          outflowStr: outflowStr,
+          availableBalanceStr: availableBalanceStr,
+          netCashBalanceStr: netCashBalanceStr,
         ),
-        if (isMobile) ...[
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
+        SizedBox(height: isMobile ? 12 : 18),
+        if (isMobile)
+          SizedBox(width: double.infinity, child: addButton)
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              addButton,
-              if (accountContext.isAccountSelected) paymentActionsButton,
-              if (accountContext.isAccountSelected)
-                IconButton(
-                  tooltip: 'Refresh payment reports',
-                  onPressed:
-                      reportState.status == PaymentsCapabilityStatus.loading
-                      ? null
-                      : _refreshTransactions,
-                  style: IconButton.styleFrom(
-                    foregroundColor: const Color(0xFF17633D),
-                    backgroundColor: const Color(0xFFF1F7F4),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                  ),
-                  icon: const Icon(LucideIcons.refreshCw, size: 17),
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF17633D),
+                  borderRadius: BorderRadius.circular(14),
                 ),
+                child: const Icon(
+                  LucideIcons.receipt,
+                  color: Colors.white,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Transactions',
+                      style: TextStyle(
+                        color: Color(0xFF07543D),
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.7,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Record and track all your money entries, income, expenses, and accounts.',
+                      style: TextStyle(
+                        color: Color(0xFF475569),
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              addButton,
             ],
           ),
-        ],
         if (!accountContext.isAccountSelected) ...[
           const SizedBox(height: 12),
           Container(
@@ -533,68 +415,183 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
             ),
           ),
         ],
-        const SizedBox(height: 22),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            const spacing = 16.0;
-            final columns = !isMobile
-                ? 4
-                : (constraints.maxWidth >= 290 ? 2 : 1);
-            final width =
-                (constraints.maxWidth - spacing * (columns - 1)) / columns;
-            return Wrap(
-              spacing: spacing,
-              runSpacing: 12,
-              children: [
-                SizedBox(
-                  width: width,
-                  child: _buildHeroChip(
-                    'TOTAL INFLOW (INCOME)',
-                    inflowStr,
-                    LucideIcons.arrowDownLeft,
-                    const Color(0xFFDCF3E6),
-                    const Color(0xFF17633D),
-                  ),
-                ),
-                SizedBox(
-                  width: width,
-                  child: _buildHeroChip(
-                    'TOTAL OUTFLOW (EXPENSE)',
-                    outflowStr,
-                    LucideIcons.arrowUpRight,
-                    const Color(0xFFFFE1E3),
-                    const Color(0xFFEF4444),
-                  ),
-                ),
-                SizedBox(
-                  width: width,
-                  child: _buildHeroChip(
-                    'AVAILABLE BALANCES',
-                    availableBalanceStr,
-                    LucideIcons.wallet,
-                    const Color(0xFFDFEAFF),
-                    const Color(0xFF3B82F6),
-                  ),
-                ),
-                SizedBox(
-                  width: width,
-                  child: _buildHeroChip(
-                    'NET CASH BALANCE',
-                    netCashBalanceStr,
-                    LucideIcons.circleCheck,
-                    const Color(0xFFD8F7F1),
-                    const Color(0xFF0F9F93),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
         if (reportState.status == PaymentsCapabilityStatus.error) ...[
           const SizedBox(height: 12),
           _buildReportErrorBanner(reportState.errorMessage),
         ],
       ],
+    );
+  }
+
+  Widget _buildPaymentsEngineBanner({
+    required bool isMobile,
+    required String inflowStr,
+    required String outflowStr,
+    required String availableBalanceStr,
+    required String netCashBalanceStr,
+  }) {
+    final tiles = [
+      (label: 'Inflow', value: inflowStr, icon: LucideIcons.trendingUp),
+      (label: 'Outflow', value: outflowStr, icon: LucideIcons.trendingDown),
+      (label: 'Available', value: availableBalanceStr, icon: LucideIcons.wallet),
+      (
+        label: 'Net Balance',
+        value: netCashBalanceStr,
+        icon: LucideIcons.circleCheck,
+      ),
+    ];
+
+    Widget buildTile(
+      ({String label, String value, IconData icon}) tile, {
+      bool expand = false,
+    }) {
+      final card = Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: isMobile ? 7 : 12,
+          vertical: isMobile ? 7 : 11,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+        ),
+        child: Row(
+          mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+          children: [
+            Icon(
+              tile.icon,
+              size: isMobile ? 12 : 14,
+              color: Colors.white.withValues(alpha: 0.88),
+            ),
+            SizedBox(width: isMobile ? 5 : 8),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    tile.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: isMobile ? 9 : 10.5,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white.withValues(alpha: 0.82),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      tile.value,
+                      style: TextStyle(
+                        fontSize: isMobile ? 11.5 : 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+
+      if (expand) return Expanded(child: card);
+      return card;
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(isMobile ? 12 : 16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF14532D), Color(0xFF17633D)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!isMobile) ...[
+            Row(
+              children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: const Icon(
+                    LucideIcons.creditCard,
+                    size: 13,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'PAYMENTS & CASH FLOW ENGINE',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: isMobile ? 9.5 : 11.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
+                      color: Colors.white.withValues(alpha: 0.94),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isMobile ? 8 : 9,
+                    vertical: isMobile ? 3 : 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        LucideIcons.activity,
+                        size: isMobile ? 11 : 12,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'LIVE',
+                        style: TextStyle(
+                          fontSize: isMobile ? 9 : 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          Row(
+            children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0) SizedBox(width: isMobile ? 6 : 10),
+                buildTile(tiles[i], expand: true),
+              ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -641,9 +638,13 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     Color iconBackground,
     Color iconColor,
   ) {
+    final isCompact = MediaQuery.sizeOf(context).width < 950;
     return Container(
-      constraints: const BoxConstraints(minHeight: 80),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      constraints: BoxConstraints(minHeight: isCompact ? 68 : 80),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 12 : 16,
+        vertical: isCompact ? 10 : 12,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -656,51 +657,99 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
           ),
         ],
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
+      child: isCompact
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF64748B),
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF64748B),
+                          height: 1.2,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: iconBackground,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Icon(icon, size: 15, color: iconColor),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
                     value,
                     style: const TextStyle(
-                      fontSize: 21,
+                      fontSize: 20,
                       fontWeight: FontWeight.w800,
                       color: Color(0xFF0F172A),
                     ),
                   ),
                 ),
               ],
+            )
+          : Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          value,
+                          style: const TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: iconBackground,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, size: 21, color: iconColor),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: iconBackground,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, size: 21, color: iconColor),
-          ),
-        ],
-      ),
     );
   }
 
@@ -712,134 +761,198 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
       {'title': 'Overdue Reminders', 'icon': LucideIcons.clock},
     ];
 
-    return Row(
-      children: [
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F7F4),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2EEE7)),
-            ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              child: Row(
-                children: List.generate(tabs.length, (index) {
-                  final isSelected = _activeTab == index;
-                  final tabItem = tabs[index];
-                  final icon = tabItem['icon'] as IconData;
-                  final title = tabItem['title'] as String;
+    Widget buildTabPill(int index, {bool expand = false}) {
+      final isSelected = _activeTab == index;
+      final tabItem = tabs[index];
+      final icon = tabItem['icon'] as IconData;
+      final title = tabItem['title'] as String;
 
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: GestureDetector(
-                      onTap: () => setState(() => _activeTab = index),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        padding: EdgeInsets.symmetric(
-                          horizontal: isMobile ? 10 : 14,
-                          vertical: 9,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? const Color(0xFF17633D)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              icon,
-                              size: 14,
-                              color: isSelected
-                                  ? Colors.white
-                                  : AppColors.secondaryText,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              title,
-                              style: TextStyle(
-                                color: isSelected
-                                    ? Colors.white
-                                    : const Color(0xFF475569),
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+      final pill = GestureDetector(
+        onTap: () => setState(() => _activeTab = index),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: EdgeInsets.symmetric(
+            horizontal: isMobile ? 8 : 14,
+            vertical: 9,
+          ),
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFF17633D) : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Center(
+            heightFactor: 1.0,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    icon,
+                    size: 14,
+                    color: isSelected ? Colors.white : AppColors.secondaryText,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      color: isSelected
+                          ? Colors.white
+                          : const Color(0xFF475569),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
                     ),
-                  );
-                }),
+                  ),
+                ],
               ),
             ),
           ),
         ),
-        if (_activeTab == 0 || _activeTab == 1) ...[
-          const SizedBox(width: 10),
-          if (_isSearchOpen)
-            SizedBox(
-              width: isMobile ? 130 : 220,
-              height: 44,
-              child: TextField(
-                controller: _searchController,
-                autofocus: true,
-                onChanged: (value) => setState(() => _searchQuery = value),
-                decoration: InputDecoration(
-                  hintText: 'Search records',
-                  isDense: true,
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                  suffixIcon: IconButton(
-                    tooltip: 'Close search',
+      );
+
+      if (expand) {
+        return Expanded(child: pill);
+      }
+      return Padding(
+        padding: const EdgeInsets.only(right: 4),
+        child: pill,
+      );
+    }
+
+    Widget buildSearchField({bool fullWidth = false}) {
+      return SizedBox(
+        width: fullWidth ? double.infinity : (isMobile ? 160 : 220),
+        height: 44,
+        child: TextField(
+          controller: _searchController,
+          autofocus: !fullWidth,
+          onChanged: (value) => setState(() => _searchQuery = value),
+          decoration: InputDecoration(
+            hintText: 'Search records',
+            prefixIcon: fullWidth
+                ? const Icon(
+                    LucideIcons.search,
+                    size: 17,
+                    color: Color(0xFF64748B),
+                  )
+                : null,
+            isDense: true,
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
+            suffixIcon: (!fullWidth || _searchQuery.isNotEmpty)
+                ? IconButton(
+                    tooltip: fullWidth ? 'Clear search' : 'Close search',
                     onPressed: () {
                       setState(() {
                         _searchController.clear();
                         _searchQuery = '';
-                        _isSearchOpen = false;
+                        if (!fullWidth) {
+                          _isSearchOpen = false;
+                        }
                       });
                     },
                     icon: const Icon(LucideIcons.x, size: 16),
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(11),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(11),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  )
+                : null,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(11),
+              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(11),
+              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isNarrow = constraints.maxWidth < 600;
+        if (isNarrow) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F7F4),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2EEE7)),
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  child: Row(
+                    children: List.generate(
+                      tabs.length,
+                      (index) => buildTabPill(index),
+                    ),
                   ),
                 ),
               ),
-            )
-          else
-            SizedBox(
-              width: 44,
-              height: 44,
-              child: IconButton(
-                tooltip: 'Search transactions',
-                onPressed: () => setState(() => _isSearchOpen = true),
-                style: IconButton.styleFrom(
-                  foregroundColor: const Color(0xFF64748B),
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: Color(0xFFE2E8F0)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(11),
+              if (_activeTab == 0 || _activeTab == 1) ...[
+                const SizedBox(height: 10),
+                buildSearchField(fullWidth: true),
+              ],
+            ],
+          );
+        }
+
+        return Row(
+          children: [
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F7F4),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2EEE7)),
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  child: Row(
+                    children: List.generate(
+                      tabs.length,
+                      (index) => buildTabPill(index),
+                    ),
                   ),
                 ),
-                icon: const Icon(LucideIcons.search, size: 18),
               ),
             ),
-        ],
-      ],
+            if (_activeTab == 0 || _activeTab == 1) ...[
+              const SizedBox(width: 10),
+              if (_isSearchOpen)
+                buildSearchField()
+              else
+                SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: IconButton(
+                    tooltip: 'Search transactions',
+                    onPressed: () => setState(() => _isSearchOpen = true),
+                    style: IconButton.styleFrom(
+                      foregroundColor: const Color(0xFF64748B),
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: Color(0xFFE2E8F0)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                    ),
+                    icon: const Icon(LucideIcons.search, size: 18),
+                  ),
+                ),
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -893,8 +1006,8 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
           _LedgerColumn('DATE', 1.1, showFilter: true),
           _LedgerColumn('SUPPLIER', 1.7, showFilter: true),
           _LedgerColumn('INVOICE LINKED', 1.5, showFilter: true),
-          _LedgerColumn('ORIGINAL AMOUNT', 1.6, showFilter: true),
-          _LedgerColumn('PAID AMOUNT', 1.4, showFilter: true),
+          _LedgerColumn('ORIGINAL AMOUNT', 1.6, showFilter: true, alignEnd: true),
+          _LedgerColumn('PAID AMOUNT', 1.4, showFilter: true, alignEnd: true),
           _LedgerColumn('MODE', 1.1, showFilter: true),
           _LedgerColumn('REFERENCE', 1.4, showFilter: true),
         ],
@@ -920,8 +1033,8 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
         _LedgerColumn('DATE', 1.1, showFilter: true),
         _LedgerColumn('CUSTOMER', 1.7, showFilter: true),
         _LedgerColumn('INVOICE LINKED', 1.5, showFilter: true),
-        _LedgerColumn('ORIGINAL AMOUNT', 1.6, showFilter: true),
-        _LedgerColumn('PAID AMOUNT', 1.4, showFilter: true),
+        _LedgerColumn('ORIGINAL AMOUNT', 1.6, showFilter: true, alignEnd: true),
+        _LedgerColumn('PAID AMOUNT', 1.4, showFilter: true, alignEnd: true),
         _LedgerColumn('MODE', 1.1, showFilter: true),
         _LedgerColumn('RECONCILIATION', 1.6, showFilter: true),
       ],
@@ -938,36 +1051,39 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     required List<RecordedPayment> recorded,
     required bool isIncome,
   }) {
-    if (base.items.isNotEmpty) return base;
     final matching = recorded.where((e) => e.isIncome == isIncome).toList();
     if (matching.isEmpty) return base;
 
     final undated = DateTime.fromMillisecondsSinceEpoch(0);
     matching.sort((a, b) => (b.date ?? undated).compareTo(a.date ?? undated));
 
-    final rows = matching.map((e) {
-      final d = e.date;
-      final dateStr = d == null
-          ? '—'
-          : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
-      return PaymentLedgerRecord(
-        id: e.id,
-        accountKey: base.accountKey,
-        date: dateStr,
-        partyName: e.description.isEmpty ? e.id : e.description,
-        invoiceLinked: e.category?.isNotEmpty == true ? e.category! : '—',
-        totalOriginalPaise: e.amountPaise,
-        paidAmountPaise: e.amountPaise,
-        mode: e.paymentMode?.isNotEmpty == true ? e.paymentMode! : '—',
-        reconciliationStatus: e.status?.isNotEmpty == true
-            ? e.status!
-            : 'RECORDED',
-      );
-    }).toList(growable: false);
+    final existingIds = base.items.map((item) => item.id).toSet();
+    final recordedRows = matching
+        .where((e) => !existingIds.contains(e.id))
+        .map((e) {
+          final d = e.date;
+          final dateStr = d == null
+              ? '—'
+              : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+          return PaymentLedgerRecord(
+            id: e.id,
+            accountKey: base.accountKey,
+            date: dateStr,
+            partyName: e.description.isEmpty ? e.id : e.description,
+            invoiceLinked: e.category?.isNotEmpty == true ? e.category! : '—',
+            totalOriginalPaise: e.amountPaise,
+            paidAmountPaise: e.amountPaise,
+            mode: e.paymentMode?.isNotEmpty == true ? e.paymentMode! : '—',
+            reconciliationStatus: e.status?.isNotEmpty == true
+                ? e.status!
+                : 'RECORDED',
+          );
+        })
+        .toList(growable: false);
 
     return ScopedCapabilityState<PaymentLedgerRecord>.loaded(
       accountKey: base.accountKey,
-      items: rows,
+      items: <PaymentLedgerRecord>[...recordedRows, ...base.items],
     );
   }
 
@@ -1079,6 +1195,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                               (col) => _tableHeaderCell(
                                 col.label,
                                 showFilter: col.showFilter,
+                                alignEnd: col.alignEnd,
                               ),
                             )
                             .toList(),
@@ -1110,42 +1227,49 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     );
   }
 
-  Widget _tableHeaderCell(String label, {bool showFilter = false}) {
+  Widget _tableHeaderCell(
+    String label, {
+    bool showFilter = false,
+    bool alignEnd = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF64748B),
-                letterSpacing: 0.3,
+      child: Align(
+        alignment: alignEnd ? Alignment.centerRight : Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF64748B),
+                  letterSpacing: 0.3,
+                ),
               ),
             ),
-          ),
-          if (showFilter) ...[
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+            if (showFilter) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: const Icon(
+                  LucideIcons.filter,
+                  size: 10,
+                  color: Color(0xFF94A3B8),
+                ),
               ),
-              child: const Icon(
-                LucideIcons.filter,
-                size: 10,
-                color: Color(0xFF94A3B8),
-              ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -1191,25 +1315,35 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     }
 
     final cells = <Widget>[
-      _tableValueCell(tx.id, bold: true),
-      _tableValueCell(tx.date ?? '—'),
-      _tableValueCell(tx.partyName ?? '—'),
-      _tableValueCell(tx.invoiceLinked ?? '—', muted: true),
-      _tableValueCell(totalText),
-      _tableValueCell(paidText, bold: true, color: AppColors.primaryGreen),
+      _tableValueCell(tx.id, bold: true, color: AppColors.primaryGreen),
+      _tableValueCell(tx.date ?? '—', muted: true),
+      _tableValueCell(tx.partyName ?? '—', bold: true),
+      _tableValueCell(tx.invoiceLinked ?? '—'),
+      _tableValueCell(totalText, alignEnd: true),
+      _tableValueCell(
+        paidText,
+        bold: true,
+        color: AppColors.primaryGreen,
+        alignEnd: true,
+      ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
         child: Align(
-          alignment: Alignment.centerLeft,
+          alignment: Alignment.center,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: const Color(0xFFECFDF5),
               borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: const Color(0xFFD1FAE5)),
             ),
             child: Text(
               tx.mode ?? '—',
-              style: const TextStyle(fontSize: 12, color: AppColors.darkText),
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF047857),
+              ),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -1231,16 +1365,20 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     bool bold = false,
     bool muted = false,
     Color? color,
+    bool alignEnd = false,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-      child: Text(
-        value,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
-          color:
-              color ?? (muted ? AppColors.secondaryText : AppColors.darkText),
+      child: Align(
+        alignment: alignEnd ? Alignment.centerRight : Alignment.centerLeft,
+        child: Text(
+          value,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+            color:
+                color ?? (muted ? AppColors.secondaryText : AppColors.darkText),
+          ),
         ),
       ),
     );
@@ -1250,23 +1388,28 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       child: Align(
-        alignment: Alignment.centerLeft,
+        alignment: Alignment.center,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
             color: isReconciled
                 ? const Color(0xFFD1FAE5)
-                : const Color(0xFFF1F5F9),
+                : const Color(0xFFEFF6FF),
             borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: isReconciled
+                  ? const Color(0xFFA7F3D0)
+                  : const Color(0xFFDBEAFE),
+            ),
           ),
           child: Text(
-            statusText,
+            statusText.toUpperCase(),
             style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
               color: isReconciled
                   ? const Color(0xFF065F46)
-                  : const Color(0xFF475569),
+                  : const Color(0xFF2563EB),
             ),
             overflow: TextOverflow.ellipsis,
           ),
@@ -1500,51 +1643,70 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                           ),
                           decoration: BoxDecoration(
                             color: isReconciled
-                                ? const Color(0xFFDCFCE7)
-                                : const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(20),
+                                ? const Color(0xFFD1FAE5)
+                                : const Color(0xFFEFF6FF),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: isReconciled
+                                  ? const Color(0xFFA7F3D0)
+                                  : const Color(0xFFDBEAFE),
+                            ),
                           ),
                           child: Text(
-                            statusText,
+                            statusText.toUpperCase(),
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
                               color: isReconciled
-                                  ? const Color(0xFF166534)
-                                  : const Color(0xFF475569),
+                                  ? const Color(0xFF065F46)
+                                  : const Color(0xFF2563EB),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: const Color(0xFFD1FAE5)),
+                          ),
+                          child: Text(
+                            mode,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF047857),
                             ),
                           ),
                         ),
                         const SizedBox(width: 6),
                         Flexible(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
+                          child: Text(
+                            tx.id,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryGreen,
                             ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              tx.invoiceLinked ?? tx.id,
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF475569),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    'Read-only',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                  Text(
+                    tx.invoiceLinked ?? '—',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF64748B),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
@@ -1588,21 +1750,10 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     }
 
     if (registersState.status == PaymentsCapabilityStatus.error) {
-      return Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.tableBorder),
-        ),
-        child: _buildCapabilityBannerCard(
-          icon: LucideIcons.alertTriangle,
-          title: 'Unable to Load Bank & Cash Registers',
-          subtitle: registersState.errorMessage ?? 'Request failed.',
-          actionLabel: 'Retry',
-          onAction: () => ref.read(paymentReportProvider.notifier).refresh(),
-          isError: true,
-        ),
+      return _buildCapabilityBannerCard(
+        icon: LucideIcons.landmark,
+        title: 'No bank or cash registers',
+        subtitle: 'The payment report contains no registers for this account.',
       );
     }
 
@@ -1621,7 +1772,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
             ? MoneyAmount.formatRupees(reg.currentBalancePaise!)
             : 'Unavailable';
         return Container(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(isMobile ? 14 : 24),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
@@ -1671,12 +1822,12 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: isMobile ? 12 : 24),
               Text(
                 reg.name,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.darkText,
-                  fontSize: 18,
+                  fontSize: isMobile ? 16 : 18,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -1688,7 +1839,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                   fontSize: 13,
                 ),
               ),
-              const SizedBox(height: 32),
+              SizedBox(height: isMobile ? 14 : 32),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -1701,9 +1852,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                   ),
                   Text(
                     balanceStr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.primaryGreen,
-                      fontSize: 22,
+                      fontSize: isMobile ? 18 : 22,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -1716,34 +1867,24 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
 
       return isMobile
           ? Column(
-              children: [
-                ...registerCards.map(
-                  (c) => Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: c,
-                  ),
-                ),
-                _buildUnavailableTransferCard(),
-              ],
+              children: registerCards
+                  .map(
+                    (c) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: c,
+                    ),
+                  )
+                  .toList(),
             )
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    children: registerCards
-                        .map(
-                          (c) => Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: c,
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ),
-                const SizedBox(width: 24),
-                Expanded(child: _buildUnavailableTransferCard()),
-              ],
+          : Column(
+              children: registerCards
+                  .map(
+                    (c) => Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: c,
+                    ),
+                  )
+                  .toList(),
             );
     }
 
@@ -1793,51 +1934,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
       ),
     );
 
-    final transferCard = _buildUnavailableTransferCard();
-
-    return isMobile
-        ? Column(
-            children: [
-              unavailableRegistersCard,
-              const SizedBox(height: 16),
-              transferCard,
-            ],
-          )
-        : Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: unavailableRegistersCard),
-              const SizedBox(width: 24),
-              Expanded(child: transferCard),
-            ],
-          );
-  }
-
-  Widget _buildUnavailableTransferCard() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x060F172A),
-            blurRadius: 10,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: _buildCapabilityBannerCard(
-        icon: LucideIcons.arrowUpRight,
-        title: 'Internal Fund Transfers Unavailable',
-        subtitle:
-            'Moving funds between Cash-in-Hand and Bank accounts is disabled because no internal transfer endpoint is confirmed in the backend API documentation.',
-        contractNote:
-            'POST internal transfer endpoint (source_account_id, destination_account_id, amount)',
-        compact: true,
-      ),
-    );
+    return unavailableRegistersCard;
   }
 
   Widget _buildCapabilityBannerCard({
@@ -1849,6 +1946,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     VoidCallback? onAction,
     bool isError = false,
     bool compact = false,
+    bool isMobile = false,
   }) {
     final fg = isError ? const Color(0xFF9B1C1C) : const Color(0xFF0F172A);
     final iconBg = isError ? const Color(0xFFFFE4E6) : const Color(0xFFF1F5F9);
@@ -1858,8 +1956,8 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
 
     return Padding(
       padding: EdgeInsets.symmetric(
-        vertical: compact ? 12 : 44,
-        horizontal: compact ? 8 : 24,
+        vertical: compact ? (isMobile ? 4 : 12) : 44,
+        horizontal: compact ? (isMobile ? 4 : 8) : 24,
       ),
       child: Center(
         child: ConstrainedBox(
@@ -1868,40 +1966,40 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 48,
-                height: 48,
+                width: isMobile ? 38 : 48,
+                height: isMobile ? 38 : 48,
                 decoration: BoxDecoration(
                   color: iconBg,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: iconColor, size: 22),
+                child: Icon(icon, color: iconColor, size: isMobile ? 18 : 22),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: isMobile ? 8 : 14),
               Text(
                 title,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: isMobile ? 14 : 15,
                   fontWeight: FontWeight.bold,
                   color: fg,
                 ),
               ),
-              const SizedBox(height: 6),
+              SizedBox(height: isMobile ? 4 : 6),
               Text(
                 subtitle,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFF64748B),
-                  fontSize: 12.5,
-                  height: 1.45,
+                style: TextStyle(
+                  color: const Color(0xFF64748B),
+                  fontSize: isMobile ? 12 : 12.5,
+                  height: 1.4,
                 ),
               ),
               if (contractNote != null && contractNote.trim().isNotEmpty) ...[
-                const SizedBox(height: 12),
+                SizedBox(height: isMobile ? 8 : 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isMobile ? 10 : 12,
+                    vertical: isMobile ? 6 : 8,
                   ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFC),
@@ -1939,6 +2037,12 @@ class _LedgerColumn {
   final String label;
   final double flex;
   final bool showFilter;
+  final bool alignEnd;
 
-  const _LedgerColumn(this.label, this.flex, {this.showFilter = false});
+  const _LedgerColumn(
+    this.label,
+    this.flex, {
+    this.showFilter = false,
+    this.alignEnd = false,
+  });
 }

@@ -30,6 +30,10 @@ dependencies:
   pdf: ^3.13.1
   printing: ^5.15.1
   flutter_cashfree_pg_sdk: ^2.8.1+57
+  bit_tool_module:
+    path: ./bit_tool_export/bit_tool_module
+  bit_tool_calculator_module:
+    path: ./bit_tool_export/bit_tool_calculator_module
 
 dev_dependencies:
   flutter_test:

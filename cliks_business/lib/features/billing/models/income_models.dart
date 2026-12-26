@@ -137,6 +137,12 @@ class IncomeMutationPayload {
   final DateTime date;
   final String? accountId;
   final String? notes;
+  final String? category;
+  final String? paymentMode;
+  final String? incomeType;
+  final bool? isRecurring;
+  final String? schedule;
+  final String? time;
 
   const IncomeMutationPayload({
     required this.source,
@@ -144,6 +150,12 @@ class IncomeMutationPayload {
     required this.date,
     this.accountId,
     this.notes,
+    this.category,
+    this.paymentMode,
+    this.incomeType,
+    this.isRecurring,
+    this.schedule,
+    this.time,
   });
 
   Map<String, dynamic> toJson() {
@@ -162,6 +174,35 @@ class IncomeMutationPayload {
 
     if (trimmedAccountId != null && trimmedAccountId.isNotEmpty) {
       map['account_id'] = numericAccountId ?? trimmedAccountId;
+    }
+
+    final trimmedCategory = category?.trim();
+    if (trimmedCategory != null && trimmedCategory.isNotEmpty) {
+      map['category'] = trimmedCategory;
+    }
+
+    final trimmedPaymentMode = paymentMode?.trim();
+    if (trimmedPaymentMode != null && trimmedPaymentMode.isNotEmpty) {
+      map['payment_mode'] = trimmedPaymentMode;
+    }
+
+    final trimmedIncomeType = incomeType?.trim();
+    if (trimmedIncomeType != null && trimmedIncomeType.isNotEmpty) {
+      map['income_type'] = trimmedIncomeType;
+    }
+
+    if (isRecurring != null) {
+      map['is_recurring'] = isRecurring;
+    }
+
+    final trimmedSchedule = schedule?.trim();
+    if (trimmedSchedule != null && trimmedSchedule.isNotEmpty) {
+      map['schedule'] = trimmedSchedule;
+    }
+
+    final trimmedTime = time?.trim();
+    if (trimmedTime != null && trimmedTime.isNotEmpty) {
+      map['time'] = trimmedTime;
     }
 
     final trimmedNotes = notes?.trim();

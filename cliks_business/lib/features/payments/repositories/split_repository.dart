@@ -188,30 +188,54 @@ class SplitRepository {
     );
   }
 
-  Future<void> inviteParticipant({
+  Future<SplitGroup?> inviteParticipant({
     required String splitId,
     required String bnxmail,
+    String? name,
+    String? role,
   }) async {
     final normalized = bnxmail.trim();
-    await _request(
+    final json = await _request(
       method: 'POST',
       path: '/split-expenses/$splitId/invite',
       body: <String, dynamic>{
         'email': normalized,
         'bnxmail': normalized,
+        if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+        if (role != null && role.trim().isNotEmpty) 'role': role.trim(),
       },
     );
+    final raw = json['data'];
+    if (raw is Map) {
+      return SplitGroup.fromJson(
+        raw is Map<String, dynamic> ? raw : Map<String, dynamic>.from(raw),
+      );
+    }
+    return null;
   }
 
-  Future<void> respondToInvitation({
+  Future<SplitGroup?> respondToInvitation({
     required String splitId,
     required String action,
   }) async {
-    await _request(
-      method: 'POST',
-      path: '/split-expenses/$splitId/respond',
-      body: <String, dynamic>{'action': action},
+    final normalized = switch (action.trim().toLowerCase()) {
+      'accept' || 'accepted' => 'accepted',
+      'decline' || 'declined' => 'declined',
+      'reject' || 'rejected' => 'rejected',
+      final other => other,
+    };
+    final json = await _request(
+      method: 'PATCH',
+      path: '/split-expenses/$splitId/respond-invite',
+      body: <String, dynamic>{'status': normalized},
     );
+    final raw = json['data'];
+    if (raw is Map) {
+      return SplitGroup.fromJson(
+        raw is Map<String, dynamic> ? raw : Map<String, dynamic>.from(raw),
+      );
+    }
+    return null;
   }
 
   Future<void> updateMemberRole({

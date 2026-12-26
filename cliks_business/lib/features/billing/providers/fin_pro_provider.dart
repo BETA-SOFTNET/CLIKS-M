@@ -47,11 +47,10 @@ class FinProNotifier extends StateNotifier<FinProState> {
   int _gen = 0;
 
   FinProNotifier({
-    required FinProRepository repository,
+    required this._repository,
     required String accountKey,
     bool isLoggedIn = false,
-  }) : _repository = repository,
-       super(FinProState(accountKey: accountKey)) {
+  }) : super(FinProState(accountKey: accountKey)) {
     if (isLoggedIn || accountKey.isNotEmpty) {
       refresh();
     }

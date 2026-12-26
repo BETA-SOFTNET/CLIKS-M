@@ -4,7 +4,7 @@ import '../constants/auth_constants.dart';
 class AuthTextField extends StatefulWidget {
   final String label;
   final String hintText;
-  final IconData prefixIcon;
+  final IconData? prefixIcon;
   final bool isPassword;
   final TextEditingController controller;
   final String? Function(String?)? validator;
@@ -15,7 +15,7 @@ class AuthTextField extends StatefulWidget {
     super.key,
     required this.label,
     required this.hintText,
-    required this.prefixIcon,
+    this.prefixIcon,
     this.isPassword = false,
     required this.controller,
     this.validator,
@@ -75,11 +75,13 @@ class _AuthTextFieldState extends State<AuthTextField> {
               decoration: InputDecoration(
                 hintText: widget.hintText,
                 hintStyle: const TextStyle(color: Color(0xFFA0AEC0)),
-                prefixIcon: Icon(
-                  widget.prefixIcon,
-                  color: AuthConstants.textSecondary,
-                  size: 20,
-                ),
+                prefixIcon: widget.prefixIcon != null
+                    ? Icon(
+                        widget.prefixIcon,
+                        color: AuthConstants.textSecondary,
+                        size: 20,
+                      )
+                    : null,
                 suffixIcon: widget.isPassword
                     ? IconButton(
                         icon: Icon(

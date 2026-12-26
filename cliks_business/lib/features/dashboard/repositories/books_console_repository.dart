@@ -156,14 +156,17 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
     }
 
     // /home/books-dashboard returns 404 on the backend; aggregate from live
-    // /transactions, /income, /goal-wallets, /investments, /people, and /expenses endpoints.
+    // endpoints.
     final results = await Future.wait([
-      _safeGet('/transactions'),
-      _safeGet('/goal-wallets'),
-      _safeGet('/investments'),
-      _safeGet('/people'),
-      _safeGet('/expenses'),
-      _safeGet('/income'),
+      _safeGet('/transactions'), // 0
+      _safeGet('/goal-wallets'), // 1
+      _safeGet('/investments'), // 2
+      _safeGet('/people'), // 3
+      _safeGet('/expenses'), // 4
+      _safeGet('/income'), // 5
+      _safeGet('/accounts'), // 6
+      _safeGet('/budgets'), // 7
+      _safeGet('/planned-payments'), // 8
     ]);
 
     final Map<String, dynamic>? summaryRes = null;
@@ -173,12 +176,30 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
     final people = _extractList(results[3]);
     final expenses = _extractList(results[4]);
     final incomes = _extractList(results[5]);
+    final accounts = _extractList(results[6]);
+    final budgets = _extractList(results[7]);
+    final plannedPayments = _extractList(results[8]);
+    const renewals = <Map<String, dynamic>>[];
 
     final monthlyIncome = List<double>.filled(12, 0.0);
     final monthlyExpense = List<double>.filled(12, 0.0);
     var txIncomeTotal = 0.0;
     var txExpenseTotal = 0.0;
     var hasTxForYear = false;
+
+    final records = <DashboardTransactionItem>[];
+
+    String strVal(dynamic raw, [String fallback = '']) {
+      if (raw == null) return fallback;
+      final s = raw.toString().trim();
+      return s.isEmpty ? fallback : s;
+    }
+
+    String normalizeNature(dynamic raw) {
+      final n = strVal(raw).toLowerCase();
+      if (n == 'must' || n == 'need' || n == 'want') return n;
+      return 'unclassified';
+    }
 
     for (final tx in transactions) {
       final type = (tx['type'] ?? '').toString().trim().toLowerCase();
@@ -190,9 +211,51 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       if (isIncome) {
         if (incomes.isEmpty) {
           txIncomeTotal += amount;
+          records.add(
+            DashboardTransactionItem(
+              id: strVal(tx['id']),
+              title: strVal(
+                tx['description'] ?? tx['title'] ?? tx['notes'],
+                'Income',
+              ),
+              category: strVal(tx['category_name'] ?? tx['category'], 'Income'),
+              accountOrMethod: strVal(
+                tx['account_name'] ?? tx['payment_method'],
+                'Bank/Cash',
+              ),
+              amount: amount,
+              isIncome: true,
+              date: dt,
+            ),
+          );
         }
       } else {
         txExpenseTotal += amount;
+        if (expenses.isEmpty) {
+          records.add(
+            DashboardTransactionItem(
+              id: strVal(tx['id']),
+              title: strVal(
+                tx['description'] ?? tx['title'] ?? tx['notes'],
+                'Expense',
+              ),
+              category: strVal(
+                tx['category_name'] ?? tx['category'],
+                'General',
+              ),
+              accountOrMethod: strVal(
+                tx['account_name'] ?? tx['payment_method'],
+                'Bank/Cash',
+              ),
+              amount: amount,
+              isIncome: false,
+              date: dt,
+              nature: normalizeNature(
+                tx['nature'] ?? tx['spending_nature'] ?? tx['classification'],
+              ),
+            ),
+          );
+        }
       }
 
       if (dt != null && dt.year == year) {
@@ -219,6 +282,29 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
         final rawDate =
             inc['income_date'] ?? inc['date'] ?? inc['created_at'];
         final dt = DateTime.tryParse(rawDate?.toString().trim() ?? '');
+        records.add(
+          DashboardTransactionItem(
+            id: strVal(inc['id']),
+            title: strVal(
+              inc['description'] ??
+                  inc['source'] ??
+                  inc['title'] ??
+                  inc['notes'],
+              'Income',
+            ),
+            category: strVal(
+              inc['category_name'] ?? inc['category'],
+              'Sales & Revenue',
+            ),
+            accountOrMethod: strVal(
+              inc['account_name'] ?? inc['payment_method'],
+              'Bank/Cash',
+            ),
+            amount: amt,
+            isIncome: true,
+            date: dt,
+          ),
+        );
         if (dt != null && dt.year == year) {
           hasTxForYear = true;
           final idx = dt.month - 1;
@@ -229,24 +315,125 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       }
     }
 
-    if (txExpenseTotal == 0 && expenses.isNotEmpty) {
+    if (expenses.isNotEmpty) {
+      final shouldAccumulateTotals = txExpenseTotal == 0;
       for (final exp in expenses) {
         final rawAmt = _numVal(exp['amount']);
         final amt = rawAmt > 0 ? rawAmt : _numVal(exp['expense_amount']);
-        if (amt <= 0) continue;
-        txExpenseTotal += amt;
+        if (amt < 0) continue;
         final rawDate =
             exp['expense_date'] ?? exp['date'] ?? exp['created_at'];
         final dt = DateTime.tryParse(rawDate?.toString().trim() ?? '');
-        if (dt != null && dt.year == year) {
-          hasTxForYear = true;
-          final idx = dt.month - 1;
-          if (idx >= 0 && idx < 12) {
-            monthlyExpense[idx] += amt;
+        records.add(
+          DashboardTransactionItem(
+            id: strVal(exp['id']),
+            title: strVal(
+              exp['description'] ??
+                  exp['payee_name'] ??
+                  exp['title'] ??
+                  exp['notes'],
+              'Expense',
+            ),
+            category: strVal(
+              exp['category_name'] ?? exp['category'],
+              'General',
+            ),
+            accountOrMethod: strVal(
+              exp['account_name'] ?? exp['payment_method'],
+              'Bank/Cash',
+            ),
+            amount: amt,
+            isIncome: false,
+            date: dt,
+            nature: normalizeNature(
+              exp['nature'] ?? exp['spending_nature'] ?? exp['classification'],
+            ),
+          ),
+        );
+        if (shouldAccumulateTotals && amt > 0) {
+          txExpenseTotal += amt;
+          if (dt != null && dt.year == year) {
+            hasTxForYear = true;
+            final idx = dt.month - 1;
+            if (idx >= 0 && idx < 12) {
+              monthlyExpense[idx] += amt;
+            }
           }
         }
       }
     }
+
+    records.sort((a, b) {
+      final ad = a.date ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final bd = b.date ?? DateTime.fromMillisecondsSinceEpoch(0);
+      return bd.compareTo(ad);
+    });
+
+    final availableAccountBalance = accounts.fold<double>(
+      0.0,
+      (sum, a) =>
+          sum +
+          _numVal(
+            a['current_balance'] ?? a['balance'] ?? a['available_balance'],
+          ),
+    );
+
+    double? monthlyBudgetAmount;
+    for (final b in budgets) {
+      final amt = _numVal(
+        b['monthly_limit'] ?? b['limit'] ?? b['amount'] ?? b['budget_amount'],
+      );
+      if (amt > 0) {
+        monthlyBudgetAmount = (monthlyBudgetAmount ?? 0.0) + amt;
+      }
+    }
+
+    final commitments = <DashboardCommitmentItem>[];
+    for (final p in plannedPayments) {
+      final amt = _numVal(p['amount']);
+      if (amt <= 0) continue;
+      final status = strVal(p['status'], 'pending').toLowerCase();
+      if (status == 'paid' || status == 'completed' || status == 'cancelled') {
+        continue;
+      }
+      final dueDt = DateTime.tryParse(
+        strVal(p['due_date'] ?? p['next_due_date'] ?? p['date']),
+      );
+      commitments.add(
+        DashboardCommitmentItem(
+          id: strVal(p['id']),
+          title: strVal(p['title'] ?? p['description'] ?? p['name'], 'Payment'),
+          typeLabel: strVal(p['type_label'] ?? p['category'], 'Scheduled Payment'),
+          amount: amt,
+          dueDate: dueDt,
+          status: status,
+        ),
+      );
+    }
+    for (final r in renewals) {
+      final amt = _numVal(r['amount'] ?? r['cost']);
+      if (amt <= 0) continue;
+      final status = strVal(r['status'], 'pending').toLowerCase();
+      if (status == 'paid' || status == 'cancelled') continue;
+      final dueDt = DateTime.tryParse(
+        strVal(r['renewal_date'] ?? r['due_date'] ?? r['next_due_date']),
+      );
+      commitments.add(
+        DashboardCommitmentItem(
+          id: strVal(r['id']),
+          title: strVal(r['title'] ?? r['service_name'] ?? r['name'], 'Renewal'),
+          typeLabel: 'Renewal',
+          amount: amt,
+          dueDate: dueDt,
+          status: status,
+        ),
+      );
+    }
+    commitments.sort((a, b) {
+      final ad = a.dueDate ?? DateTime(2099);
+      final bd = b.dueDate ?? DateTime(2099);
+      return ad.compareTo(bd);
+    });
 
     final summaryData = summaryRes?['data'] is Map
         ? Map<String, dynamic>.from(summaryRes!['data'] as Map)
@@ -304,6 +491,10 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
         activeWalletsCount: wallets.length,
         targetSavedAmount: targetSavedAmount,
       ),
+      availableAccountBalance: availableAccountBalance,
+      monthlyBudgetAmount: monthlyBudgetAmount,
+      records: records,
+      commitments: commitments,
     );
   }
 }

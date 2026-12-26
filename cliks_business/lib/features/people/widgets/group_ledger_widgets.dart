@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../widgets/app_inline_dropdown.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../../payments/models/transaction_models.dart';
 import '../../payments/providers/transaction_providers.dart';
@@ -18,6 +19,7 @@ class GroupLedgerView extends ConsumerStatefulWidget {
     required this.onRemoveMember,
     required this.onDeleteTransaction,
     required this.onSavePrivateNote,
+    this.onDeletePrivateNote,
   });
 
   final FinancialGroup group;
@@ -29,6 +31,7 @@ class GroupLedgerView extends ConsumerStatefulWidget {
   final Future<void> Function(FinancialGroupTransaction tx) onDeleteTransaction;
   final Future<void> Function(FinancialGroupMember member, String note)
   onSavePrivateNote;
+  final Future<void> Function(FinancialGroupMember member)? onDeletePrivateNote;
 
   @override
   ConsumerState<GroupLedgerView> createState() => _GroupLedgerViewState();
@@ -40,11 +43,13 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
   @override
   Widget build(BuildContext context) {
     final detail = widget.group;
-    final totalContributed = detail.totalPoolPaise ?? 0;
-    final totalExpenses = detail.transactions.fold<int>(
-      0,
-      (sum, t) => sum + t.amountPaise,
-    );
+    final totalContributed =
+        detail.totalContributedPaise ?? detail.totalPoolPaise ?? 0;
+    final totalExpenses = detail.totalExpensesPaise ??
+        detail.transactions.fold<int>(
+          0,
+          (sum, t) => sum + t.amountPaise,
+        );
     final netFundInHand = totalContributed - totalExpenses;
 
     return Container(
@@ -695,14 +700,19 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Shared Financial Entries',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF0F172A),
+            const Expanded(
+              child: Text(
+                'Shared Financial Entries',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
               ),
             ),
+            const SizedBox(width: 8),
             ElevatedButton.icon(
               onPressed: widget.onRecordEntry,
               icon: const Icon(LucideIcons.plus, size: 14),
@@ -711,6 +721,10 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                 backgroundColor: const Color(0xFF17633D),
                 foregroundColor: Colors.white,
                 elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -995,7 +1009,9 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
   }
 
   Future<void> _openNoteDialog(FinancialGroupMember m) async {
+    final hasExistingNote = (m.note ?? '').trim().isNotEmpty;
     final ctrl = TextEditingController(text: m.note ?? '');
+    const deleteSentinel = '__DELETE_NOTE__';
     final saved = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1009,6 +1025,14 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
           ),
         ),
         actions: [
+          if (hasExistingNote && widget.onDeletePrivateNote != null)
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(deleteSentinel),
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFFDC2626),
+              ),
+              child: const Text('Delete Note'),
+            ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('Cancel'),
@@ -1025,7 +1049,9 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
       ),
     );
     ctrl.dispose();
-    if (saved != null && saved.isNotEmpty) {
+    if (saved == deleteSentinel || (saved != null && saved.isEmpty && hasExistingNote)) {
+      await widget.onDeletePrivateNote?.call(m);
+    } else if (saved != null && saved.isNotEmpty) {
       await widget.onSavePrivateNote(m, saved);
     }
   }
@@ -1153,8 +1179,10 @@ class _RecordGroupTransactionDialogState
       setState(() => _err = 'Title / Description is required.');
       return;
     }
-    final payerId = widget.group.members.isNotEmpty
-        ? widget.group.members.first.id
+    final firstMember =
+        widget.group.members.isNotEmpty ? widget.group.members.first : null;
+    final payerId = firstMember != null
+        ? (firstMember.userId ?? firstMember.id)
         : 1;
 
     setState(() {
@@ -1163,13 +1191,24 @@ class _RecordGroupTransactionDialogState
     });
 
     try {
+      final mappedType = switch (_entryType) {
+        'Member Deposit' => 'contribution',
+        'Member Loan' => 'loan',
+        'Settlement' => 'settlement',
+        _ => 'expense',
+      };
+      final apiDate =
+          '${_date.year.toString().padLeft(4, '0')}-${_date.month.toString().padLeft(2, '0')}-${_date.day.toString().padLeft(2, '0')}';
       await widget.ref
           .read(peopleMutationProvider)
           .createGroupTransaction(
             groupId: widget.group.id,
             amountPaise: paise,
-            description: '$_entryType: $desc',
+            description: desc,
             paidBy: payerId > 0 ? payerId : 1,
+            type: mappedType,
+            category: _catCtrl.text.trim(),
+            date: apiDate,
           );
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -1369,10 +1408,9 @@ class _RecordGroupTransactionDialogState
           ),
         ),
         const SizedBox(height: 6),
-        DropdownButtonFormField<String>(
-          initialValue: _entryType,
-          isExpanded: true,
-          decoration: _deco(),
+        AppInlineDropdown<String>(
+          value: _entryType,
+          height: 44,
           items: _entryTypes
               .map((t) => DropdownMenuItem(value: t, child: Text(t)))
               .toList(),
@@ -1534,11 +1572,21 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
 
   void _submit() {
     final email = _emailCtrl.text.trim();
+    final name = _nameCtrl.text.trim();
     if (!email.contains('@')) {
       setState(() => _err = 'Enter a valid @bnxmail.com email.');
       return;
     }
-    Navigator.of(context).pop(email);
+    final normalizedRole = switch (_role) {
+      final r when r.startsWith('Manager') => 'manager',
+      final r when r.startsWith('Auditor') => 'auditor',
+      _ => 'member',
+    };
+    Navigator.of(context).pop(<String, String>{
+      'email': email,
+      'name': name.isEmpty ? email.split('@').first : name,
+      'role': normalizedRole,
+    });
   }
 
   @override
@@ -1556,6 +1604,8 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 440, maxHeight: maxHeight),
         child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1636,15 +1686,18 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
                 ),
               ),
               const SizedBox(height: 6),
-              DropdownButtonFormField<String>(
-                initialValue: _role,
-                isExpanded: true,
-                decoration: _deco(),
+              AppInlineDropdown<String>(
+                value: _role,
+                height: 44,
                 items: _roles
                     .map(
                       (r) => DropdownMenuItem(
                         value: r,
-                        child: Text(r, style: const TextStyle(fontSize: 12.5)),
+                        child: Text(
+                          r,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
                       ),
                     )
                     .toList(),

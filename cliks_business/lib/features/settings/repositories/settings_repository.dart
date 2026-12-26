@@ -33,18 +33,84 @@ class UserProfileData {
   final String name;
   final String email;
   final String phone;
+  final String? currentPlan;
+  final String? renewalDate;
+  final String? subscriptionStatus;
 
   const UserProfileData({
     this.name = '',
     this.email = '',
     this.phone = '',
+    this.currentPlan,
+    this.renewalDate,
+    this.subscriptionStatus,
   });
 
+  static String? _formatIsoDate(dynamic raw) {
+    final s = raw?.toString().trim() ?? '';
+    if (s.isEmpty) return null;
+    final dt = DateTime.tryParse(s);
+    if (dt == null) return s;
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${dt.day.toString().padLeft(2, '0')} ${months[dt.month - 1]} ${dt.year}';
+  }
+
   factory UserProfileData.fromJson(Map<String, dynamic> json) {
+    final activeSubs = json['active_subscriptions'];
+    final subsMap = activeSubs is Map
+        ? Map<String, dynamic>.from(activeSubs)
+        : null;
+    final biz = subsMap?['business'] is Map
+        ? Map<String, dynamic>.from(subsMap!['business'] as Map)
+        : null;
+
+    final planRaw =
+        biz?['plan'] ?? json['tier'] ?? json['license_tier'];
+    final plan = planRaw?.toString().trim();
+    final expiry = _formatIsoDate(
+      biz?['expiryDate'] ?? biz?['valid_until'],
+    );
+
+    final isActive = biz?['active'] == true;
+    final isExpired =
+        biz?['trial_expired'] == true || json['trial_expired'] == true;
+    final daysRaw =
+        json['subscription_days_remaining'] ?? json['days_remaining'];
+    final daysLeft = daysRaw is num
+        ? daysRaw.toInt()
+        : int.tryParse(daysRaw?.toString().trim() ?? '');
+
+    String? status;
+    if (isExpired) {
+      status = 'Expired';
+    } else if (isActive) {
+      status = (daysLeft != null && daysLeft > 0)
+          ? 'Active ($daysLeft days left)'
+          : 'Active';
+    } else if (biz != null) {
+      status = 'Inactive';
+    }
+
     return UserProfileData(
       name: json['name']?.toString().trim() ?? '',
       email: json['email']?.toString().trim() ?? '',
       phone: json['phone']?.toString().trim() ?? '',
+      currentPlan: (plan != null && plan.isNotEmpty) ? plan : null,
+      renewalDate: expiry,
+      subscriptionStatus: status,
     );
   }
 }

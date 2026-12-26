@@ -108,15 +108,25 @@ class PurchaseDetailsRepository {
     return PurchaseInvoiceDetail.fromJson(rawData);
   }
 
-  /// `GET /customer-loyalty/wallet`
+  /// `GET /customer/loyalty-wallet` (with fallback to `/customer-loyalty/wallet`)
   Future<LoyaltyWalletSummary> getLoyaltyWallet({
     required String accountKey,
   }) async {
-    final response = await _request(
-      method: 'GET',
-      path: '/customer-loyalty/wallet',
-      accountKey: accountKey,
-    );
+    Map<String, dynamic> response;
+    try {
+      response = await _request(
+        method: 'GET',
+        path: '/customer/loyalty-wallet',
+        accountKey: accountKey,
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode != 404) rethrow;
+      response = await _request(
+        method: 'GET',
+        path: '/customer-loyalty/wallet',
+        accountKey: accountKey,
+      );
+    }
     final rawData = response['data'];
     if (rawData is! Map<String, dynamic>) {
       throw const FormatException(
@@ -126,13 +136,13 @@ class PurchaseDetailsRepository {
     return LoyaltyWalletSummary.fromJson(rawData);
   }
 
-  /// `GET /finance-plus/loyalty-stats`
+  /// `GET /finance-plus/loyalty`
   Future<LoyaltyStatsSummary> getLoyaltyStats({
     required String accountKey,
   }) async {
     final response = await _request(
       method: 'GET',
-      path: '/finance-plus/loyalty-stats',
+      path: '/finance-plus/loyalty',
       accountKey: accountKey,
     );
     final rawData = response['data'];
@@ -144,15 +154,25 @@ class PurchaseDetailsRepository {
     return LoyaltyStatsSummary.fromJson(rawData);
   }
 
-  /// `GET /customer-loyalty/merchants`
+  /// `GET /customer/merchants` (with fallback to `/customer-loyalty/merchants`)
   Future<List<LoyaltyMerchant>> getMerchants({
     required String accountKey,
   }) async {
-    final response = await _request(
-      method: 'GET',
-      path: '/customer-loyalty/merchants',
-      accountKey: accountKey,
-    );
+    Map<String, dynamic> response;
+    try {
+      response = await _request(
+        method: 'GET',
+        path: '/customer/merchants',
+        accountKey: accountKey,
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode != 404) rethrow;
+      response = await _request(
+        method: 'GET',
+        path: '/customer-loyalty/merchants',
+        accountKey: accountKey,
+      );
+    }
     final rawData = response['data'];
     if (rawData is! List) {
       throw const FormatException(

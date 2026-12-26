@@ -154,7 +154,10 @@ class CliksSettingsState {
         SettingField.sessionTimeout: ['15 min', '30 min', '1 hour', 'Never'],
         SettingField.fontSize: ['Small', 'Medium', 'Large'],
       },
-      currentPlan: (st != null && st.plan.isNotEmpty) ? st.plan : null,
+      currentPlan: bundle.profile.currentPlan ??
+          ((st != null && st.plan.isNotEmpty) ? st.plan : null),
+      renewalDate: bundle.profile.renewalDate,
+      subscriptionStatus: bundle.profile.subscriptionStatus,
     );
   }
 
@@ -180,10 +183,9 @@ class CliksSettingsNotifier extends StateNotifier<CliksSettingsState> {
   int _gen = 0;
 
   CliksSettingsNotifier({
-    required SettingsRepository repository,
+    required this._repository,
     required String accountKey,
-  }) : _repository = repository,
-       super(CliksSettingsState(accountKey: accountKey)) {
+  }) : super(CliksSettingsState(accountKey: accountKey)) {
     if (accountKey.isNotEmpty) {
       refresh();
     }

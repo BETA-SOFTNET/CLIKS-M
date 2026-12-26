@@ -1156,8 +1156,19 @@ class _RegisterAccountTypeScreenState
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Exact BNX Mail Dove-over-Envelope Logo
-          const Center(child: BnxMailLogo(size: 50)),
+          // BETA Logo
+          Center(
+            child: Image.asset(
+              'assets/beta_logo.png',
+              height: 54,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) => const Icon(
+                Icons.shield_rounded,
+                size: 54,
+                color: Color(0xFF0B469B),
+              ),
+            ),
+          ),
           const SizedBox(height: 16),
           // Title
           const Text(

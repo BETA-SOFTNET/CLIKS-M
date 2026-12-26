@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../widgets/app_inline_dropdown.dart';
 import '../models/people_models.dart';
 import '../providers/people_providers.dart';
 
@@ -12,19 +14,79 @@ class CreateGroupDialog extends ConsumerStatefulWidget {
   ConsumerState<CreateGroupDialog> createState() => _CreateGroupDialogState();
 }
 
+class _InvitedPartnerDraft {
+  final String name;
+  final String email;
+  final String role;
+
+  const _InvitedPartnerDraft({
+    required this.name,
+    required this.email,
+    required this.role,
+  });
+}
+
 class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
+  static const List<String> _financialModels = <String>[
+    'Business Syndicate',
+    'Savings & Contribution Pool',
+    'Project Expenses',
+    'Lending & Credit Circle',
+  ];
+  static const List<String> _partnerRoles = <String>[
+    'Member',
+    'Admin',
+    'Viewer',
+  ];
+
   final _nameController = TextEditingController();
+  final _targetAmountController = TextEditingController();
   final _descController = TextEditingController();
+  final _partnerNameController = TextEditingController();
+  final _partnerEmailController = TextEditingController();
+
+  String _financialModel = _financialModels.first;
+  String _partnerRole = _partnerRoles.first;
+  final List<_InvitedPartnerDraft> _invitedPartners = [];
 
   String? _nameError;
+  String? _partnerError;
   String? _submitError;
   bool _isSubmitting = false;
 
   @override
   void dispose() {
     _nameController.dispose();
+    _targetAmountController.dispose();
     _descController.dispose();
+    _partnerNameController.dispose();
+    _partnerEmailController.dispose();
     super.dispose();
+  }
+
+  void _addPartner() {
+    final pName = _partnerNameController.text.trim();
+    final pEmail = _partnerEmailController.text.trim().toLowerCase();
+    if (pEmail.isEmpty || !pEmail.contains('@')) {
+      setState(() => _partnerError = 'Enter a valid @bnxmail.com address.');
+      return;
+    }
+    if (_invitedPartners.any((p) => p.email == pEmail)) {
+      setState(() => _partnerError = 'Partner already added.');
+      return;
+    }
+    setState(() {
+      _partnerError = null;
+      _invitedPartners.add(
+        _InvitedPartnerDraft(
+          name: pName.isEmpty ? pEmail.split('@').first : pName,
+          email: pEmail,
+          role: _partnerRole,
+        ),
+      );
+      _partnerNameController.clear();
+      _partnerEmailController.clear();
+    });
   }
 
   Future<void> _submit() async {
@@ -36,6 +98,14 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
       return;
     }
 
+    // Auto-save any partner entered in the input fields even if "Add" wasn't tapped.
+    final pendingEmail = _partnerEmailController.text.trim();
+    final pendingName = _partnerNameController.text.trim();
+    if (pendingEmail.isNotEmpty || pendingName.isNotEmpty) {
+      _addPartner();
+      if (_partnerError != null) return;
+    }
+
     setState(() {
       _nameError = null;
       _submitError = null;
@@ -43,9 +113,23 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
     });
 
     try {
-      final FinancialGroup created = await ref
-          .read(peopleMutationProvider)
-          .createGroup(name: name, description: _descController.text.trim());
+      final mutation = ref.read(peopleMutationProvider);
+      final FinancialGroup created = await mutation.createGroup(
+        name: name,
+        description: _descController.text.trim(),
+      );
+      for (final partner in _invitedPartners) {
+        try {
+          await mutation.inviteGroupMember(
+            groupId: created.id,
+            bnxmail: partner.email,
+            name: partner.name,
+            role: partner.role.toLowerCase(),
+          );
+        } catch (_) {
+          // Group is created; continue inviting remaining partners.
+        }
+      }
       if (!mounted) return;
       Navigator.of(context).pop(created);
     } on PeopleMutationException catch (e) {
@@ -65,16 +149,31 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 600;
+    final screenSize = MediaQuery.sizeOf(context);
+    final compact = screenSize.width < 600;
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final maxHeight =
+        (screenSize.height - keyboardInset - (compact ? 24 : 48))
+            .clamp(280.0, 860.0);
 
     return Dialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      child: SizedBox(
-        width: 644,
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: compact ? 12 : 16,
+        vertical: compact ? 12 : 24,
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 644, maxHeight: maxHeight),
         child: SingleChildScrollView(
-          padding: EdgeInsets.all(compact ? 20 : 32),
+          physics: const AlwaysScrollableScrollPhysics(),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.fromLTRB(
+            compact ? 20 : 32,
+            compact ? 20 : 32,
+            compact ? 20 : 32,
+            (compact ? 20 : 32) + (compact ? keyboardInset : 0),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -233,7 +332,7 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
                               ),
                             )
                           : const Text(
-                              'Create Group',
+                              'Create Group & Send Invites',
                               textAlign: TextAlign.center,
                               style: TextStyle(fontWeight: FontWeight.w800),
                             ),
@@ -251,20 +350,43 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
   Widget _buildFinancialFields() {
     final model = _field(
       label: 'Group Financial Model',
-      child: Tooltip(
-        message: 'The financial model is a preview.',
-        child: _readOnlyField(
-          'Business Syndicate',
-          selected: true,
-          showChevron: true,
-        ),
+      child: AppInlineDropdown<String>(
+        value: _financialModel,
+        height: 44,
+        borderRadius: 12,
+        items: _financialModels
+            .map(
+              (m) => DropdownMenuItem<String>(
+                value: m,
+                child: Text(
+                  m,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF17633D),
+                  ),
+                ),
+              ),
+            )
+            .toList(),
+        onChanged: _isSubmitting
+            ? null
+            : (val) {
+                if (val != null) setState(() => _financialModel = val);
+              },
       ),
     );
     final target = _field(
       label: 'Target Pool Amount (Optional)',
-      child: Tooltip(
-        message: 'The target pool amount is a preview.',
-        child: _readOnlyField('e.g. 500000'),
+      child: TextField(
+        controller: _targetAmountController,
+        enabled: !_isSubmitting,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+        ],
+        decoration: _decoration(hint: 'e.g. 500000'),
       ),
     );
 
@@ -299,11 +421,11 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Row(
+          Row(
             children: [
-              Expanded(
+              const Expanded(
                 child: Text(
-                  'Invite Group Partners',
+                  'Invite Group Partners (Strictly @bnxmail.com)',
                   style: TextStyle(
                     fontSize: 13,
                     color: AppColors.darkText,
@@ -311,20 +433,20 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
                   ),
                 ),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
-                '0 invited',
-                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                '${_invitedPartners.length} invited',
+                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
               ),
             ],
           ),
           const SizedBox(height: 12),
           LayoutBuilder(
             builder: (context, constraints) {
-              const roleWidth = 94.0;
-              const addWidth = 56.0;
+              const roleWidth = 114.0;
+              const addWidth = 64.0;
               const gap = 8.0;
-              final inputWidth = constraints.maxWidth >= 460
+              final inputWidth = constraints.maxWidth >= 480
                   ? (constraints.maxWidth - roleWidth - addWidth - 3 * gap) / 2
                   : constraints.maxWidth;
 
@@ -333,42 +455,128 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
                 runSpacing: gap,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  SizedBox(width: inputWidth, child: _readOnlyField('Name')),
                   SizedBox(
                     width: inputWidth,
-                    child: _readOnlyField('partner@bnxmail.com'),
+                    child: TextField(
+                      controller: _partnerNameController,
+                      enabled: !_isSubmitting,
+                      decoration: _decoration(hint: 'Name').copyWith(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 11,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: inputWidth,
+                    child: TextField(
+                      controller: _partnerEmailController,
+                      enabled: !_isSubmitting,
+                      keyboardType: TextInputType.emailAddress,
+                      onChanged: (_) {
+                        if (_partnerError != null) {
+                          setState(() => _partnerError = null);
+                        }
+                      },
+                      decoration: _decoration(hint: 'partner@bnxmail.com')
+                          .copyWith(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 11,
+                            ),
+                          ),
+                    ),
                   ),
                   SizedBox(
                     width: roleWidth,
-                    child: _readOnlyField(
-                      'Member',
-                      selected: true,
-                      showChevron: true,
+                    child: AppInlineDropdown<String>(
+                      value: _partnerRole,
+                      height: 42,
+                      borderRadius: 12,
+                      items: _partnerRoles
+                          .map(
+                            (r) => DropdownMenuItem<String>(
+                              value: r,
+                              child: Text(
+                                r,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF17633D),
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: _isSubmitting
+                          ? null
+                          : (val) {
+                              if (val != null) {
+                                setState(() => _partnerRole = val);
+                              }
+                            },
                     ),
                   ),
                   SizedBox(
                     width: addWidth,
                     child: FilledButton(
-                      onPressed: null,
+                      onPressed: _isSubmitting ? null : _addPartner,
                       style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 40),
+                        minimumSize: const Size(0, 42),
                         padding: EdgeInsets.zero,
-                        disabledBackgroundColor: const Color(0xFFE1EBE5),
-                        disabledForegroundColor: const Color(0xFF527563),
+                        backgroundColor: const Color(0xFF17633D),
+                        foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: const Text('Add'),
+                      child: const Text(
+                        'Add',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                 ],
               );
             },
           ),
+          if (_partnerError != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _partnerError!,
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: Color(0xFFDC2626),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+          if (_invitedPartners.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _invitedPartners.map((p) {
+                return Chip(
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFFDCE5ED)),
+                  label: Text(
+                    '${p.name} (${p.email}) • ${p.role}',
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
+                  deleteIcon: const Icon(LucideIcons.x, size: 13),
+                  onDeleted: _isSubmitting
+                      ? null
+                      : () => setState(() => _invitedPartners.remove(p)),
+                );
+              }).toList(),
+            ),
+          ],
           const SizedBox(height: 8),
           const Text(
-            'Invite partners with an @bnxmail.com address after creating the group.',
+            'Partners will receive an invitation on their @bnxmail.com address.',
             style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
           ),
         ],

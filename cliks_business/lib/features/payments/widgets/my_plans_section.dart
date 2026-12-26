@@ -512,41 +512,10 @@ class _MyPlansSectionState extends State<MyPlansSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          runSpacing: 12,
-          spacing: 12,
-          children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: isMobile ? width : width - 160,
-              ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'My Plans',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF17633D),
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Create, manage, and track your financial plans in one place.',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Plans are currently stored on this device.',
-                    style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-                  ),
-                ],
-              ),
-            ),
-            ElevatedButton.icon(
+        if (isMobile)
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
               onPressed: () => _openAddPlanForm(),
               icon: const Icon(LucideIcons.plus, size: 15),
               label: const Text('Add Plan'),
@@ -567,9 +536,66 @@ class _MyPlansSectionState extends State<MyPlansSection> {
                 ),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 18),
+          )
+        else
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 12,
+            spacing: 12,
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: width - 160,
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'My Plans',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF17633D),
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Create, manage, and track your financial plans in one place.',
+                      style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Plans are currently stored on this device.',
+                      style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                    ),
+                  ],
+                ),
+              ),
+              ElevatedButton.icon(
+                onPressed: () => _openAddPlanForm(),
+                icon: const Icon(LucideIcons.plus, size: 15),
+                label: const Text('Add Plan'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF17633D),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        SizedBox(height: isMobile ? 12 : 18),
         _buildResponsiveGrid(
           columns: kpiCols,
           spacing: 14,

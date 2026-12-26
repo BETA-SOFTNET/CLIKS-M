@@ -304,22 +304,6 @@ class Sidebar extends ConsumerWidget {
                     },
                   ),
                   _SidebarItem(
-                    icon: LucideIcons.shoppingCart,
-                    label: 'Purchases',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.purchaseDetails ||
-                        navigation.currentRoute == AppRoute.purchase,
-                    onTap: () {
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.pop(context);
-                      }
-                      ref
-                          .read(navigationProvider.notifier)
-                          .setRoute(AppRoute.purchaseDetails);
-                    },
-                  ),
-                  _SidebarItem(
                     icon: LucideIcons.banknote,
                     label: 'Income',
                     isSelected: navigation.currentRoute == AppRoute.income,
@@ -345,6 +329,22 @@ class Sidebar extends ConsumerWidget {
                       ref
                           .read(navigationProvider.notifier)
                           .setRoute(AppRoute.expenses);
+                    },
+                  ),
+                  _SidebarItem(
+                    icon: LucideIcons.shoppingCart,
+                    label: 'Purchases',
+                    isSelected:
+                        navigation.currentRoute == AppRoute.purchaseDetails ||
+                        navigation.currentRoute == AppRoute.purchase,
+                    onTap: () {
+                      final scaffold = Scaffold.maybeOf(context);
+                      if (scaffold != null && scaffold.isDrawerOpen) {
+                        Navigator.pop(context);
+                      }
+                      ref
+                          .read(navigationProvider.notifier)
+                          .setRoute(AppRoute.purchaseDetails);
                     },
                   ),
 
@@ -701,19 +701,7 @@ class Sidebar extends ConsumerWidget {
                         .setRoute(AppRoute.accounting),
                   ),
 
-                  // 3. Purchases
-                  _buildMacOSItem(
-                    icon: LucideIcons.shoppingCart,
-                    label: 'Purchases',
-                    isSelected:
-                        navigation.currentRoute == AppRoute.purchaseDetails ||
-                        navigation.currentRoute == AppRoute.purchase,
-                    onTap: () => ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.purchaseDetails),
-                  ),
-
-                  // 4. Income
+                  // 3. Income
                   _buildMacOSItem(
                     icon: LucideIcons.banknote,
                     label: 'Income',
@@ -723,7 +711,7 @@ class Sidebar extends ConsumerWidget {
                         .setRoute(AppRoute.income),
                   ),
 
-                  // 5. Expense
+                  // 4. Expense
                   _buildMacOSItem(
                     icon: LucideIcons.trendingDown,
                     label: 'Expense',
@@ -731,6 +719,18 @@ class Sidebar extends ConsumerWidget {
                     onTap: () => ref
                         .read(navigationProvider.notifier)
                         .setRoute(AppRoute.expenses),
+                  ),
+
+                  // 5. Purchases
+                  _buildMacOSItem(
+                    icon: LucideIcons.shoppingCart,
+                    label: 'Purchases',
+                    isSelected:
+                        navigation.currentRoute == AppRoute.purchaseDetails ||
+                        navigation.currentRoute == AppRoute.purchase,
+                    onTap: () => ref
+                        .read(navigationProvider.notifier)
+                        .setRoute(AppRoute.purchaseDetails),
                   ),
 
                   // Falc
@@ -882,6 +882,8 @@ class Sidebar extends ConsumerWidget {
     );
   }
 
+  bool get _showStorageCard => false;
+
   Widget _buildMacOSBottomSection(
     BuildContext context,
     WidgetRef ref,
@@ -898,7 +900,7 @@ class Sidebar extends ConsumerWidget {
           const SizedBox(height: 8),
 
           // 1. Storage Card (Compact size) — hidden from sidebar without removing code
-          if (false)
+          if (_showStorageCard)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
               child: MouseRegion(
@@ -1759,6 +1761,8 @@ typedef _MobileSidebarBottomFixed = _SidebarBottomFixed;
 class _SidebarBottomFixed extends ConsumerWidget {
   const _SidebarBottomFixed();
 
+  bool get _showStorageCard => false;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final navigation = ref.watch(navigationProvider);
@@ -1774,7 +1778,7 @@ class _SidebarBottomFixed extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           // 1. Storage Card — hidden from sidebar without removing code
-          if (false) ...[
+          if (_showStorageCard) ...[
             _buildStorageCard(context, ref),
             const SizedBox(height: 8),
           ],

@@ -6,6 +6,61 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _FakeBooksConsoleRepository implements BooksConsoleRepository {
+  const _FakeBooksConsoleRepository();
+
+  @override
+  BooksConsoleDashboardData getInitialData({
+    required BooksConsoleTimeframe timeframe,
+    required int year,
+  }) {
+    return BooksConsoleDashboardData(
+      timeframe: timeframe,
+      selectedYear: year,
+      kpis: const BooksConsoleKpis(
+        totalIncome: 0,
+        totalExpenses: 0,
+        netBalance: 0,
+        activeInvestments: 0,
+        activePeopleCount: 0,
+        activeSegregationsCount: 0,
+      ),
+      monthlySeries: const [],
+      hasTransactionsForYear: false,
+      fundSegregation: const FundSegregationSummary(
+        activeWalletsCount: 0,
+        targetSavedAmount: 0,
+      ),
+    );
+  }
+
+  @override
+  Future<BooksConsoleDashboardData> fetchDashboardData({
+    required BooksConsoleTimeframe timeframe,
+    required int year,
+  }) async {
+    final hasTx = timeframe == BooksConsoleTimeframe.allTime;
+    return BooksConsoleDashboardData(
+      timeframe: timeframe,
+      selectedYear: year,
+      kpis: BooksConsoleKpis(
+        totalIncome: hasTx ? 12500 : 0,
+        totalExpenses: hasTx ? 4200 : 0,
+        netBalance: hasTx ? 8300 : 0,
+        activeInvestments: 0,
+        activePeopleCount: 0,
+        activeSegregationsCount: 0,
+      ),
+      monthlySeries: const [],
+      hasTransactionsForYear: hasTx,
+      fundSegregation: const FundSegregationSummary(
+        activeWalletsCount: 0,
+        targetSavedAmount: 0,
+      ),
+    );
+  }
+}
+
 void main() {
   group('Books Console Dashboard MVVM & UI', () {
     Future<void> pumpDashboard(
@@ -101,7 +156,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           booksConsoleRepositoryProvider.overrideWithValue(
-            const HardcodedBooksConsoleRepository(),
+            const _FakeBooksConsoleRepository(),
           ),
         ],
       );

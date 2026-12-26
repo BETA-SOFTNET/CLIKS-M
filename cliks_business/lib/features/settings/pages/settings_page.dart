@@ -358,13 +358,11 @@ class _SettingsPageState extends State<SettingsPage> {
         height: 36,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [SettingsPalette.save, Color(0xFF568B6B)],
-            ),
+            color: const Color(0xFF14532D),
             borderRadius: BorderRadius.circular(8),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x18609875),
+                color: Color(0x2614532D),
                 blurRadius: 10,
                 offset: Offset(0, 4),
               ),
@@ -389,7 +387,8 @@ class _SettingsPageState extends State<SettingsPage> {
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.transparent,
               foregroundColor: Colors.white,
-              disabledBackgroundColor: Colors.white.withValues(alpha: 0.35),
+              disabledBackgroundColor:
+                  const Color(0xFF14532D).withValues(alpha: 0.55),
               disabledForegroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               textStyle: const TextStyle(

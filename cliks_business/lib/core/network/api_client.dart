@@ -29,6 +29,7 @@ class ApiClient {
       : _envBnxApiUrl.trim().replaceAll(RegExp(r'/+$'), '');
   static String? _cliksPaymentsBaseOverride;
   static final _cliksExchanges = <(String, String, String), Future<String>>{};
+  static final _bnxRefreshes = <String, Future<_RefreshOutcome>>{};
 
   static String get baseUrl => _activeBaseUrl;
 
@@ -192,36 +193,168 @@ class ApiClient {
     }
   }
 
-  static Future<bool> _tryRefresh() async {
+  static Future<bool> _tryRefresh({
+    http.Client? client,
+    String? expectedAccount,
+    Duration timeout = _timeout,
+  }) async {
+    final outcome = await _tryRefreshOutcome(
+      client: client,
+      expectedAccount: expectedAccount,
+      timeout: timeout,
+    );
+    return outcome.status == _RefreshStatus.success;
+  }
+
+  static Future<_RefreshOutcome> _tryRefreshOutcome({
+    http.Client? client,
+    String? expectedAccount,
+    Duration timeout = _timeout,
+  }) async {
+    final activeAccount =
+        (await TokenService.getUserEmail())?.trim().toLowerCase() ?? '';
+    final targetAccount = expectedAccount?.trim().toLowerCase();
+    if (targetAccount != null &&
+        targetAccount.isNotEmpty &&
+        activeAccount != targetAccount) {
+      return const _RefreshOutcome(
+        _RefreshStatus.definitiveAuthFailure,
+        statusCode: 401,
+        message: 'Sign in to Cliks to use Payments.',
+      );
+    }
+    if (await TokenService.isExplicitlyLoggedOut()) {
+      return const _RefreshOutcome(
+        _RefreshStatus.definitiveAuthFailure,
+        statusCode: 401,
+        message: 'Sign in to Cliks to use Payments.',
+      );
+    }
     final refresh = await TokenService.getRefreshToken();
-    if (refresh == null || refresh.isEmpty) return false;
+    if (refresh == null || refresh.trim().isEmpty) {
+      return const _RefreshOutcome(
+        _RefreshStatus.definitiveAuthFailure,
+        statusCode: 401,
+        message: 'Sign in to BNXMail again to renew your Cliks session.',
+      );
+    }
+
+    final dedupKey = activeAccount.isEmpty ? '_default' : activeAccount;
+    final inFlight = _bnxRefreshes.putIfAbsent(
+      dedupKey,
+      () => _executeRefresh(
+        refresh: refresh.trim(),
+        activeAccount: activeAccount,
+        client: client,
+        timeout: timeout,
+      ),
+    );
+    try {
+      return await inFlight;
+    } finally {
+      if (identical(_bnxRefreshes[dedupKey], inFlight)) {
+        _bnxRefreshes.remove(dedupKey);
+      }
+    }
+  }
+
+  static Future<_RefreshOutcome> _executeRefresh({
+    required String refresh,
+    required String activeAccount,
+    http.Client? client,
+    required Duration timeout,
+  }) async {
     try {
       final base = await _resolveBaseUrl();
-      final r = await http
-          .post(
-            Uri.parse('$base/api/auth/refresh'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-            body: json.encode({'refreshToken': refresh}),
-          )
-          .timeout(_timeout);
+      final uri = Uri.parse('$base/api/auth/refresh');
+      final headers = const {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      };
+      final encoded = json.encode({'refreshToken': refresh});
+      final r = await (client != null
+              ? client.post(uri, headers: headers, body: encoded)
+              : http.post(uri, headers: headers, body: encoded))
+          .timeout(timeout);
+
       if (r.statusCode == 200) {
         final body = _parseBody(r);
         final data = body['data'] as Map<String, dynamic>? ?? body;
-        final newAccess = data['accessToken']?.toString() ?? '';
-        final newRefresh = data['refreshToken']?.toString() ?? refresh;
-        if (newAccess.isNotEmpty) {
-          await TokenService.saveTokens(
-            accessToken: newAccess,
-            refreshToken: newRefresh,
+        final newAccess = data['accessToken']?.toString().trim() ?? '';
+        final rotatedRefresh = data['refreshToken']?.toString().trim() ?? '';
+        final newRefresh =
+            rotatedRefresh.isNotEmpty ? rotatedRefresh : refresh;
+        if (!TokenService.isUsableSessionToken(newAccess) ||
+            !_canUseCliksToken(newAccess)) {
+          return const _RefreshOutcome(
+            _RefreshStatus.definitiveAuthFailure,
+            statusCode: 401,
+            message: 'Sign in to BNXMail again to renew your Cliks session.',
           );
-          return true;
         }
+        final currentAccount =
+            (await TokenService.getUserEmail())?.trim().toLowerCase() ?? '';
+        if (currentAccount != activeAccount ||
+            await TokenService.isExplicitlyLoggedOut()) {
+          return const _RefreshOutcome(
+            _RefreshStatus.definitiveAuthFailure,
+            statusCode: 401,
+            message: 'Sign in to Cliks to use Payments.',
+          );
+        }
+        await TokenService.saveTokens(
+          accessToken: newAccess,
+          refreshToken: newRefresh,
+        );
+        return const _RefreshOutcome(_RefreshStatus.success);
       }
-    } catch (_) {}
-    return false;
+
+      if (r.statusCode == 400 || r.statusCode == 401 || r.statusCode == 403) {
+        return const _RefreshOutcome(
+          _RefreshStatus.definitiveAuthFailure,
+          statusCode: 401,
+          message: 'Sign in to BNXMail again to renew your Cliks session.',
+        );
+      }
+
+      return _RefreshOutcome(
+        _RefreshStatus.serverError,
+        statusCode: r.statusCode >= 500 ? r.statusCode : 502,
+        message: 'Authentication service is temporarily unavailable (${r.statusCode}).',
+      );
+    } on TimeoutException {
+      return const _RefreshOutcome(
+        _RefreshStatus.networkError,
+        statusCode: 408,
+        message: 'Session renewal timed out. Please try again.',
+      );
+    } on SocketException {
+      return const _RefreshOutcome(
+        _RefreshStatus.networkError,
+        statusCode: 503,
+        message: 'Network unavailable. Could not reach authentication server.',
+      );
+    } on http.ClientException catch (e) {
+      return _RefreshOutcome(
+        _RefreshStatus.networkError,
+        statusCode: 503,
+        message: e.message.isNotEmpty
+            ? e.message
+            : 'Network unavailable. Could not reach authentication server.',
+      );
+    } on FormatException {
+      return const _RefreshOutcome(
+        _RefreshStatus.serverError,
+        statusCode: 502,
+        message: 'Authentication server returned an invalid response.',
+      );
+    } catch (_) {
+      return const _RefreshOutcome(
+        _RefreshStatus.serverError,
+        statusCode: 500,
+        message: 'Could not renew session. Please try again.',
+      );
+    }
   }
 
   /// Refreshes the active session access token using the stored refresh token.
@@ -271,6 +404,29 @@ class ApiClient {
     timeout: _timeout,
   );
 
+  static Future<void> _refreshBnxSessionForCliks({
+    required String account,
+    required http.Client client,
+    required Duration timeout,
+  }) async {
+    final outcome = await _tryRefreshOutcome(
+      client: client,
+      expectedAccount: account,
+      timeout: timeout,
+    );
+    if (outcome.status == _RefreshStatus.success) {
+      return;
+    }
+    throw ApiException(
+      statusCode: outcome.statusCode ??
+          (outcome.status == _RefreshStatus.definitiveAuthFailure ? 401 : 503),
+      message: outcome.message ??
+          (outcome.status == _RefreshStatus.definitiveAuthFailure
+              ? 'Sign in to BNXMail again to renew your Cliks session.'
+              : 'Could not reach authentication server. Please try again.'),
+    );
+  }
+
   static Future<String> _getCliksPaymentsToken({
     required String? accountKey,
     required String? baseUrlOverride,
@@ -282,14 +438,8 @@ class ApiClient {
         ?.trim()
         .toLowerCase();
     if (account == null || account.isEmpty) throw _missingCliksSession;
-    final bnxToken = TokenService.activeBnxTokenForCliks(account);
+    var bnxToken = TokenService.activeBnxTokenForCliks(account);
     if (bnxToken == null) throw _missingCliksSession;
-    if (!_canUseCliksToken(bnxToken)) {
-      throw const ApiException(
-        statusCode: 401,
-        message: 'Sign in to BNXMail again to renew your Cliks session.',
-      );
-    }
 
     final uri = buildCliksPaymentsUri(
       '/auth/sso',
@@ -314,21 +464,61 @@ class ApiClient {
       return cached;
     }
 
-    final key = (uri.toString(), account, bnxToken);
-    final exchange = _cliksExchanges.putIfAbsent(
-      key,
-      () => _exchangeCliksToken(uri, client, timeout, account, bnxToken),
-    );
+    var refreshedBnx = false;
+    if (!_canUseCliksToken(bnxToken)) {
+      await _refreshBnxSessionForCliks(
+        account: account,
+        client: client,
+        timeout: timeout,
+      );
+      refreshedBnx = true;
+      bnxToken = TokenService.activeBnxTokenForCliks(account);
+      if (bnxToken == null || !_canUseCliksToken(bnxToken)) {
+        throw const ApiException(
+          statusCode: 401,
+          message: 'Sign in to BNXMail again to renew your Cliks session.',
+        );
+      }
+    }
+
+    Future<String> runExchange(String activeBnx) async {
+      final key = (uri.toString(), account, activeBnx);
+      final exchange = _cliksExchanges.putIfAbsent(
+        key,
+        () => _exchangeCliksToken(uri, client, timeout, account, activeBnx),
+      );
+      try {
+        final token = await exchange;
+        if (TokenService.activeBnxTokenForCliks(account) != activeBnx) {
+          throw _missingCliksSession;
+        }
+        return token;
+      } finally {
+        if (identical(_cliksExchanges[key], exchange)) {
+          _cliksExchanges.remove(key);
+        }
+      }
+    }
+
     try {
-      final token = await exchange;
-      if (TokenService.activeBnxTokenForCliks(account) != bnxToken) {
-        throw _missingCliksSession;
+      return await runExchange(bnxToken);
+    } on ApiException catch (e) {
+      if (e.statusCode != 401 || refreshedBnx) {
+        rethrow;
       }
-      return token;
-    } finally {
-      if (identical(_cliksExchanges[key], exchange)) {
-        _cliksExchanges.remove(key);
+      final rejectedBnx = bnxToken;
+      await _refreshBnxSessionForCliks(
+        account: account,
+        client: client,
+        timeout: timeout,
+      );
+      final updatedBnx = TokenService.activeBnxTokenForCliks(account);
+      if (updatedBnx == null ||
+          updatedBnx == rejectedBnx ||
+          !_canUseCliksToken(updatedBnx)) {
+        rethrow;
       }
+      return await runExchange(updatedBnx);
     }
   }
 
@@ -589,6 +779,11 @@ class ApiClient {
       }
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
+        if (kDebugMode) {
+          debugPrint(
+            '[CLIKS API] ${response.statusCode} ${method.toUpperCase()} $uri body=$trimmed',
+          );
+        }
         final msg =
             _extractErrorMessage(decodedMap) ??
             'Request failed (${response.statusCode})';
@@ -1364,4 +1559,19 @@ class ApiClient {
     }
     return {'success': true};
   }
+}
+
+enum _RefreshStatus {
+  success,
+  definitiveAuthFailure,
+  networkError,
+  serverError,
+}
+
+class _RefreshOutcome {
+  final _RefreshStatus status;
+  final int? statusCode;
+  final String? message;
+
+  const _RefreshOutcome(this.status, {this.statusCode, this.message});
 }

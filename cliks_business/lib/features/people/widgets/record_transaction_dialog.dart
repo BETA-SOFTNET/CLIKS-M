@@ -165,7 +165,10 @@ class _RecordTransactionDialogState
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: isMobile ? double.infinity : 500,
-          maxHeight: screenHeight * 0.9,
+          maxHeight: (screenHeight -
+                  MediaQuery.viewInsetsOf(context).bottom -
+                  (isMobile ? 16 : 48))
+              .clamp(280.0, screenHeight * 0.9),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

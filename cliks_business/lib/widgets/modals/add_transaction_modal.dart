@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/app_colors.dart';
+import '../app_inline_dropdown.dart';
 import '../../data/account_provider.dart';
 import '../../data/expense_provider.dart';
 import '../../data/income_provider.dart';
@@ -14,17 +15,20 @@ class AddTransactionModal extends ConsumerStatefulWidget {
   final TransactionType initialType;
   final ExpenseRecord? expenseToEdit;
   final bool isTransactionEntry;
+  final bool showTypeTabs;
 
   const AddTransactionModal({
     super.key,
     this.initialType = TransactionType.income,
     this.expenseToEdit,
+    this.showTypeTabs = true,
   }) : isTransactionEntry = false;
 
   const AddTransactionModal.forTransactions({super.key})
     : initialType = TransactionType.income,
       expenseToEdit = null,
-      isTransactionEntry = true;
+      isTransactionEntry = true,
+      showTypeTabs = true;
 
   @override
   ConsumerState<AddTransactionModal> createState() =>
@@ -65,11 +69,11 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
 
   final List<String> _expenseCategories = [
     'Office Rent',
-    'Utilities',
-    'Hardware Supplies',
-    'Travel',
-    'Software & Tools',
-    'Food & Tea',
+    'Utilities & Bills',
+    'Supplies & Hardware',
+    'Staff & Payroll',
+    'Travel & Fuel',
+    'Food & Refreshments',
     'Other Expense',
   ];
 
@@ -77,8 +81,10 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
     'UPI',
     'Bank Transfer',
     'Cash',
-    'Card',
+    'Credit Card',
+    'Debit Card',
     'Cheque',
+    'Other',
   ];
 
   String? get _defaultCategory => widget.isTransactionEntry
@@ -283,7 +289,7 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
         category: category,
         date: _selectedDate,
         paymentMode: _selectedPaymentMode,
-        notes: title,
+        notes: title.isNotEmpty ? title : notes,
       );
       if (!mounted) return;
       ref.invalidate(expenseEntriesProvider);
@@ -436,6 +442,8 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
         ? _incomeCategories
         : <String>{
             ..._expenseCategories,
+            if (_selectedCategory != null && _selectedCategory!.isNotEmpty)
+              _selectedCategory!,
             if (!widget.isTransactionEntry)
               ...?ref
                   .watch(expenseEntriesProvider)
@@ -443,6 +451,10 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                   ?.map((expense) => expense.category)
                   .where((category) => category.isNotEmpty),
           };
+    final paymentModes = <String>{
+      ..._paymentModes,
+      if (_selectedPaymentMode.isNotEmpty) _selectedPaymentMode,
+    };
     final primaryColor = isIncome ? incomeColor : const Color(0xFFDC2626);
     final headerTextColor = isIncome || isTransactionEntry
         ? const Color(0xFF064E3B)
@@ -459,21 +471,38 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
       _selectedDate.day.toString().padLeft(2, '0'),
       _selectedDate.month.toString().padLeft(2, '0'),
       _selectedDate.year.toString(),
-    ].join(isTransactionEntry ? '-' : '/');
+    ].join('-');
+
+    final screenSize = MediaQuery.sizeOf(context);
+    final isMobile = screenSize.width < 600;
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final maxHeight =
+        (screenSize.height - keyboardInset - (isMobile ? 24 : 48))
+            .clamp(280.0, 820.0);
+    final basePad = isTransactionEntry && screenSize.width >= 560 ? 32.0 : 24.0;
 
     final dialog = Dialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(isTransactionEntry ? 26 : 20),
       ),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 12 : 16,
+        vertical: isMobile ? 12 : 24,
+      ),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: isTransactionEntry ? 512 : 480),
+        constraints: BoxConstraints(
+          maxWidth: isTransactionEntry ? 512 : 480,
+          maxHeight: maxHeight,
+        ),
         child: SingleChildScrollView(
-          padding: EdgeInsets.all(
-            isTransactionEntry && MediaQuery.sizeOf(context).width >= 560
-                ? 32
-                : 24,
+          physics: const AlwaysScrollableScrollPhysics(),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.fromLTRB(
+            basePad,
+            basePad,
+            basePad,
+            basePad + (isMobile ? keyboardInset : 0),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -538,7 +567,7 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
               const SizedBox(height: 18),
 
               // 2. Toggle Tabs (Income / Expense)
-              if (!isEditing)
+              if (!isEditing && widget.showTypeTabs) ...[
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
@@ -567,7 +596,9 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                     ],
                   ),
                 ),
-              const SizedBox(height: 18),
+                const SizedBox(height: 18),
+              ] else
+                const SizedBox(height: 14),
 
               // 3. Field 1: Source / Paid To Description
               Text(
@@ -577,7 +608,7 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                           : 'Paid To / Description')
                     : (isIncome
                           ? 'Income Source / Received From *'
-                          : 'Description / Notes (Optional)'),
+                          : 'Source Name *'),
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -746,51 +777,27 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Container(
+                        AppInlineDropdown<String>(
+                          value: _selectedCategory,
                           height: fieldHeight,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
-                          ),
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<String>(
-                              value: _selectedCategory,
-                              isExpanded: true,
-                              hint: const Text(
-                                'Select Category',
+                          hint: 'Select Category',
+                          items: categories.map((cat) {
+                            return DropdownMenuItem<String>(
+                              value: cat,
+                              child: Text(
+                                cat,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              icon: const Icon(
-                                LucideIcons.chevronDown,
-                                size: 14,
-                                color: Color(0xFF64748B),
-                              ),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: AppColors.darkText,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              items: categories.map((cat) {
-                                return DropdownMenuItem<String>(
-                                  value: cat,
-                                  child: Text(
-                                    cat,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                );
-                              }).toList(),
-                              onChanged: (val) {
-                                if (val != null) {
-                                  setState(() {
-                                    _selectedCategory = val;
-                                    _saveError = null;
-                                  });
-                                }
-                              },
-                            ),
-                          ),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _selectedCategory = val;
+                                _saveError = null;
+                              });
+                            }
+                          },
                         ),
                       ],
                     ),
@@ -810,41 +817,23 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Container(
+                        AppInlineDropdown<String>(
+                          value: _selectedPaymentMode,
                           height: fieldHeight,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
-                          ),
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<String>(
-                              value: _selectedPaymentMode,
-                              isExpanded: true,
-                              icon: const Icon(
-                                LucideIcons.chevronDown,
-                                size: 14,
-                                color: Color(0xFF64748B),
+                          items: paymentModes.map((mode) {
+                            return DropdownMenuItem<String>(
+                              value: mode,
+                              child: Text(
+                                mode,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: AppColors.darkText,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              items: _paymentModes.map((mode) {
-                                return DropdownMenuItem<String>(
-                                  value: mode,
-                                  child: Text(mode),
-                                );
-                              }).toList(),
-                              onChanged: (val) {
-                                if (val != null) {
-                                  setState(() => _selectedPaymentMode = val);
-                                }
-                              },
-                            ),
-                          ),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() => _selectedPaymentMode = val);
+                            }
+                          },
                         ),
                       ],
                     ),
@@ -854,39 +843,37 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
               const SizedBox(height: 14),
 
               // 6. Field 4: Notes / Reference
-              if (isIncome || isTransactionEntry) ...[
-                const Text(
-                  'Notes / Reference (Optional)',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.darkText,
+              const Text(
+                'Notes / Reference (Optional)',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.darkText,
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _notesController,
+                style: const TextStyle(fontSize: 13.5),
+                decoration: InputDecoration(
+                  hintText: 'e.g. Transaction ID, receipt #, or remark',
+                  hintStyle: TextStyle(
+                    fontSize: 13,
+                    color: Colors.grey.shade400,
+                  ),
+                  contentPadding: fieldPadding,
+                  filled: true,
+                  fillColor: Colors.white,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: primaryColor, width: 1.5),
                   ),
                 ),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: _notesController,
-                  style: const TextStyle(fontSize: 13.5),
-                  decoration: InputDecoration(
-                    hintText: 'e.g. Transaction ID, receipt #, or remark',
-                    hintStyle: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey.shade400,
-                    ),
-                    contentPadding: fieldPadding,
-                    filled: true,
-                    fillColor: Colors.white,
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: primaryColor, width: 1.5),
-                    ),
-                  ),
-                ),
-              ],
+              ),
               if (_saveError case final message?) ...[
                 const SizedBox(height: 12),
                 Text(message, style: const TextStyle(color: Color(0xFFB91C1C))),

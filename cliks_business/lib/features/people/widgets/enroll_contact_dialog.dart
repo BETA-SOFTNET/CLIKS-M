@@ -174,10 +174,108 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
     }
   }
 
+  Future<void> _pickNetworkRoleMobile(List<String> roleItems) async {
+    FocusScope.of(context).unfocus();
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Text(
+                    'Select Network Role',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF07543D),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ...roleItems.map((role) {
+                  final isSelected = role == _roleType;
+                  return InkWell(
+                    onTap: () => Navigator.of(sheetCtx).pop(role),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 13,
+                      ),
+                      margin: const EdgeInsets.only(bottom: 4),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? const Color(0xFFE8F7EE)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              role,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isSelected
+                                    ? const Color(0xFF17633D)
+                                    : AppColors.darkText,
+                              ),
+                            ),
+                          ),
+                          if (isSelected)
+                            const Icon(
+                              LucideIcons.check,
+                              size: 18,
+                              color: Color(0xFF17633D),
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (selected != null && mounted) {
+      setState(() => _roleType = selected);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     final isMobile = screenWidth < 600;
     final roleItems = _roleOptions.contains(_roleType)
         ? _roleOptions
@@ -200,7 +298,9 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: isMobile ? double.infinity : 480,
-          maxHeight: screenHeight * 0.9,
+          maxHeight: isMobile
+              ? (screenHeight - keyboardInset).clamp(280.0, screenHeight * 0.92)
+              : screenHeight * 0.9,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -273,6 +373,9 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
             const Divider(height: 1, color: AppColors.border),
             Flexible(
               child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.all(22),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,49 +420,93 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _buildFieldLabel('Network Role *'),
-                              DropdownButtonFormField<String>(
-                                value: _roleType,
-                                isExpanded: true,
-                                decoration: InputDecoration(
-                                  filled: true,
-                                  fillColor: Colors.white,
-                                  isDense: true,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 11,
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.border,
+                              if (isMobile)
+                                InkWell(
+                                  onTap: _isSubmitting
+                                      ? null
+                                      : () => _pickNetworkRoleMobile(roleItems),
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 12,
                                     ),
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.border,
-                                    ),
-                                  ),
-                                ),
-                                items: roleItems
-                                    .map(
-                                      (role) => DropdownMenuItem<String>(
-                                        value: role,
-                                        child: Text(
-                                          role,
-                                          style: const TextStyle(fontSize: 13),
-                                        ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: AppColors.border,
                                       ),
-                                    )
-                                    .toList(),
-                                onChanged: _isSubmitting
-                                    ? null
-                                    : (val) {
-                                        if (val != null) {
-                                          setState(() => _roleType = val);
-                                        }
-                                      },
-                              ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            _roleType,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              color: AppColors.darkText,
+                                            ),
+                                          ),
+                                        ),
+                                        const Icon(
+                                          LucideIcons.chevronDown,
+                                          size: 16,
+                                          color: Color(0xFF64748B),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              else
+                                DropdownButtonFormField<String>(
+                                  initialValue: _roleType,
+                                  isExpanded: true,
+                                  borderRadius: BorderRadius.circular(12),
+                                  decoration: InputDecoration(
+                                    filled: true,
+                                    fillColor: Colors.white,
+                                    isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 11,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                      borderSide: const BorderSide(
+                                        color: AppColors.border,
+                                      ),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                      borderSide: const BorderSide(
+                                        color: AppColors.border,
+                                      ),
+                                    ),
+                                  ),
+                                  items: roleItems
+                                      .map(
+                                        (role) => DropdownMenuItem<String>(
+                                          value: role,
+                                          child: Text(
+                                            role,
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: _isSubmitting
+                                      ? null
+                                      : (val) {
+                                          if (val != null) {
+                                            setState(() => _roleType = val);
+                                          }
+                                        },
+                                ),
                             ],
                           ),
                         ),
@@ -480,6 +627,7 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
       children: [
         TextField(
           controller: controller,
+          autofocus: false,
           enabled: !_isSubmitting,
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,

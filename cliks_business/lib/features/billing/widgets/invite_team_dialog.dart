@@ -26,9 +26,15 @@ class _InviteTeamDialogState extends ConsumerState<InviteTeamDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
+    final screenSize = MediaQuery.sizeOf(context);
+    final screenWidth = screenSize.width;
+    final screenHeight = screenSize.height;
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     final isMobile = screenWidth < 600;
+    final mobileMaxHeight = (screenHeight - keyboardInset - 24).clamp(
+      240.0,
+      screenHeight * 0.85,
+    );
 
     return Dialog(
       backgroundColor: Colors.white,
@@ -45,7 +51,7 @@ class _InviteTeamDialogState extends ConsumerState<InviteTeamDialog> {
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: 500,
-          maxHeight: isMobile ? screenHeight * 0.65 : double.infinity,
+          maxHeight: isMobile ? mobileMaxHeight : (screenHeight - keyboardInset - 48).clamp(280.0, 760.0),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -97,6 +103,8 @@ class _InviteTeamDialogState extends ConsumerState<InviteTeamDialog> {
             // Form Content
             Flexible(
               child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -265,28 +273,138 @@ class _InviteTeamDialogState extends ConsumerState<InviteTeamDialog> {
     required List<String> items,
     required ValueChanged<String?> onChanged,
   }) {
-    return Container(
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE5EAF4)),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: value,
-          isExpanded: true,
-          icon: const Icon(LucideIcons.chevronDown, size: 14, color: Color(0xFF5A7184)),
-          items: items.map((String item) {
-            return DropdownMenuItem<String>(
-              value: item,
-              child: Text(item, style: const TextStyle(fontSize: 12, color: AppColors.darkText, fontWeight: FontWeight.w500)),
-            );
-          }).toList(),
-          onChanged: onChanged,
+    return _InlineDropdownField(
+      value: value,
+      items: items,
+      onChanged: onChanged,
+    );
+  }
+}
+
+class _InlineDropdownField extends StatefulWidget {
+  const _InlineDropdownField({
+    required this.value,
+    required this.items,
+    required this.onChanged,
+  });
+
+  final String value;
+  final List<String> items;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  State<_InlineDropdownField> createState() => _InlineDropdownFieldState();
+}
+
+class _InlineDropdownFieldState extends State<_InlineDropdownField> {
+  bool _isOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        InkWell(
+          onTap: () => setState(() => _isOpen = !_isOpen),
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: _isOpen
+                    ? const Color(0xFF1B5E20)
+                    : const Color(0xFFE5EAF4),
+                width: _isOpen ? 1.5 : 1.0,
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.darkText,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                Icon(
+                  _isOpen ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+                  size: 14,
+                  color: const Color(0xFF5A7184),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
+        if (_isOpen)
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFE5EAF4)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: widget.items.map((item) {
+                final isSelected = item == widget.value;
+                return InkWell(
+                  onTap: () {
+                    setState(() => _isOpen = false);
+                    widget.onChanged(item);
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    color: isSelected
+                        ? const Color(0xFFECFDF5)
+                        : Colors.transparent,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight:
+                                  isSelected ? FontWeight.w700 : FontWeight.w500,
+                              color: isSelected
+                                  ? const Color(0xFF1B5E20)
+                                  : AppColors.darkText,
+                            ),
+                          ),
+                        ),
+                        if (isSelected)
+                          const Icon(
+                            LucideIcons.check,
+                            size: 14,
+                            color: Color(0xFF1B5E20),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+      ],
     );
   }
 }

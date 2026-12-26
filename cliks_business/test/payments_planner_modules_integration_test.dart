@@ -62,6 +62,7 @@ void main() {
             final body = jsonDecode(req.body) as Map<String, dynamic>;
             expect(body['name'], 'Emergency Fund');
             expect(body['target_amount'], 100000);
+            expect(body['description'], 'Rainy day reserve');
             return http.Response(
               jsonEncode({
                 'success': true,
@@ -103,8 +104,10 @@ void main() {
           name: 'Emergency Fund',
           targetAmountPaise: 10000000,
           targetDate: '2027-06-01',
+          description: 'Rainy day reserve',
         );
         expect(created.id, 1);
+        expect(created.notes, 'Rainy day reserve');
 
         final updatedBal = await repo.recordTransaction(
           walletId: 1,

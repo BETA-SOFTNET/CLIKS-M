@@ -46,12 +46,10 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
   int _gen = 0;
 
   SubscriptionNotifier({
-    required SubscriptionRepository repository,
-    required String accountKey,
+    required this._repository,
+    required this._accountKey,
     bool isLoggedIn = false,
-  }) : _repository = repository,
-       _accountKey = accountKey,
-       super(const SubscriptionState()) {
+  }) : super(const SubscriptionState()) {
     if (isLoggedIn || _accountKey.isNotEmpty) {
       refresh();
     }

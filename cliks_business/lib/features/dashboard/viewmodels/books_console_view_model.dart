@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/navigation/navigation_provider.dart';
+import '../../../core/network/token_service.dart';
 import '../models/books_console_models.dart';
 import '../repositories/books_console_repository.dart';
 
@@ -14,6 +15,14 @@ const List<DashboardShortcutItem> defaultDashboardShortcuts = [
     iconColor: Color(0xFF15803D),
     iconBackground: Color(0xFFDCFCE7),
     route: AppRoute.accounting,
+  ),
+  DashboardShortcutItem(
+    id: 'loan_map',
+    label: 'Loan Map',
+    icon: LucideIcons.landmark,
+    iconColor: Color(0xFF0F766E),
+    iconBackground: Color(0xFFCCFBF1),
+    route: AppRoute.debtPayoff,
   ),
   DashboardShortcutItem(
     id: 'purchases',
@@ -40,6 +49,22 @@ const List<DashboardShortcutItem> defaultDashboardShortcuts = [
     route: AppRoute.expenses,
   ),
   DashboardShortcutItem(
+    id: 'refer_earn',
+    label: 'Refer & Earn',
+    icon: LucideIcons.gift,
+    iconColor: Color(0xFF9333EA),
+    iconBackground: Color(0xFFF3E8FF),
+    route: AppRoute.referral,
+  ),
+  DashboardShortcutItem(
+    id: 'loyalty_rewards',
+    label: 'Loyalty Rewards',
+    icon: LucideIcons.award,
+    iconColor: Color(0xFFD97706),
+    iconBackground: Color(0xFFFEF3C7),
+    route: AppRoute.rewards,
+  ),
+  DashboardShortcutItem(
     id: 'people',
     label: 'People',
     icon: LucideIcons.users,
@@ -48,12 +73,52 @@ const List<DashboardShortcutItem> defaultDashboardShortcuts = [
     route: AppRoute.people,
   ),
   DashboardShortcutItem(
+    id: 'transaction',
+    label: 'Transaction',
+    icon: LucideIcons.creditCard,
+    iconColor: Color(0xFF0284C7),
+    iconBackground: Color(0xFFE0F2FE),
+    route: AppRoute.transaction,
+  ),
+  DashboardShortcutItem(
     id: 'segregation',
     label: 'Segregation',
     icon: LucideIcons.target,
     iconColor: Color(0xFF7C3AED),
     iconBackground: Color(0xFFEDE9FE),
     route: AppRoute.segregation,
+  ),
+  DashboardShortcutItem(
+    id: 'split_collect',
+    label: 'Split & Collect',
+    icon: LucideIcons.gitBranch,
+    iconColor: Color(0xFF059669),
+    iconBackground: Color(0xFFD1FAE5),
+    route: AppRoute.splitCollect,
+  ),
+  DashboardShortcutItem(
+    id: 'planner',
+    label: 'Planner',
+    icon: LucideIcons.calendar,
+    iconColor: Color(0xFF0284C7),
+    iconBackground: Color(0xFFE0F2FE),
+    route: AppRoute.planner,
+  ),
+  DashboardShortcutItem(
+    id: 'contacts',
+    label: 'Contacts',
+    icon: LucideIcons.contact,
+    iconColor: Color(0xFF0D9488),
+    iconBackground: Color(0xFFCCFBF1),
+    route: AppRoute.customers,
+  ),
+  DashboardShortcutItem(
+    id: 'falc',
+    label: 'Falc',
+    icon: LucideIcons.calculator,
+    iconColor: Color(0xFF15803D),
+    iconBackground: Color(0xFFDCFCE7),
+    route: AppRoute.falc,
   ),
 ];
 
@@ -69,6 +134,7 @@ class BooksConsoleState {
   final String? errorMessage;
   final BooksConsoleDashboardData data;
   final List<String> enabledShortcutIds;
+  final List<String> addedInsightCardIds;
   final bool showKpiRow;
   final bool showQuickActions;
   final bool showIncomeVsExpense;
@@ -84,6 +150,7 @@ class BooksConsoleState {
     required this.errorMessage,
     required this.data,
     required this.enabledShortcutIds,
+    this.addedInsightCardIds = const [],
     required this.showKpiRow,
     required this.showQuickActions,
     required this.showIncomeVsExpense,
@@ -106,6 +173,7 @@ class BooksConsoleState {
     bool clearError = false,
     BooksConsoleDashboardData? data,
     List<String>? enabledShortcutIds,
+    List<String>? addedInsightCardIds,
     bool? showKpiRow,
     bool? showQuickActions,
     bool? showIncomeVsExpense,
@@ -123,6 +191,7 @@ class BooksConsoleState {
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       data: data ?? this.data,
       enabledShortcutIds: enabledShortcutIds ?? this.enabledShortcutIds,
+      addedInsightCardIds: addedInsightCardIds ?? this.addedInsightCardIds,
       showKpiRow: showKpiRow ?? this.showKpiRow,
       showQuickActions: showQuickActions ?? this.showQuickActions,
       showIncomeVsExpense: showIncomeVsExpense ?? this.showIncomeVsExpense,
@@ -145,7 +214,10 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
       timeframe: initialTimeframe,
       year: initialYear,
     );
-    Future.microtask(_reloadData);
+    Future.microtask(() async {
+      await _loadPersistedShortcuts();
+      await _reloadData();
+    });
 
     return BooksConsoleState(
       timeframe: initialTimeframe,
@@ -156,8 +228,13 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
       isLoading: false,
       errorMessage: null,
       data: initialData,
-      enabledShortcutIds: [
-        for (final item in defaultDashboardShortcuts) item.id,
+      enabledShortcutIds: const [
+        'accounts',
+        'purchases',
+        'income',
+        'expense',
+        'people',
+        'segregation',
       ],
       showKpiRow: true,
       showQuickActions: true,
@@ -198,12 +275,42 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
   void toggleShortcut(String shortcutId) {
     final next = List<String>.from(state.enabledShortcutIds);
     if (next.contains(shortcutId)) {
-      if (next.length == 1) return;
       next.remove(shortcutId);
     } else {
       next.add(shortcutId);
     }
     state = state.copyWith(enabledShortcutIds: next);
+    _persistShortcuts(next);
+  }
+
+  Future<void> _loadPersistedShortcuts() async {
+    try {
+      final saved = await TokenService.getQuickActionShortcuts();
+      if (saved == null) return;
+      final validIds = defaultDashboardShortcuts.map((e) => e.id).toSet();
+      final filtered = saved.where(validIds.contains).toList();
+      state = state.copyWith(enabledShortcutIds: filtered);
+    } catch (_) {}
+  }
+
+  Future<void> _persistShortcuts(List<String> ids) async {
+    try {
+      await TokenService.saveQuickActionShortcuts(ids);
+    } catch (_) {}
+  }
+
+  void addInsightCards(List<String> cardIds) {
+    if (cardIds.isEmpty) return;
+    final next = List<String>.from(state.addedInsightCardIds);
+    for (final id in cardIds) {
+      if (!next.contains(id)) next.add(id);
+    }
+    state = state.copyWith(addedInsightCardIds: next);
+  }
+
+  void removeInsightCard(String cardId) {
+    final next = List<String>.from(state.addedInsightCardIds)..remove(cardId);
+    state = state.copyWith(addedInsightCardIds: next);
   }
 
   void updateSectionVisibility({

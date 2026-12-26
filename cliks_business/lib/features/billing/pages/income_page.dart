@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../widgets/app_inline_dropdown.dart';
 import '../models/income_models.dart';
 import '../providers/income_api_provider.dart';
 
@@ -22,6 +25,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
   final TextEditingController _searchController = TextEditingController();
 
   _IncomeTab _selectedTab = _IncomeTab.income;
+  bool _showSearch = false;
   String _selectedCategory = 'All categories';
   String _selectedDateFilter = 'All dates';
   _SortColumn _sortColumn = _SortColumn.date;
@@ -129,6 +133,22 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     IncomeApiEntry? existing,
   }) async {
     final notifier = ref.read(incomeNotifierProvider(accountKey).notifier);
+    final _IncomeFormMode formMode;
+    if (existing != null) {
+      if (existing.incomeType == 'fixed' || existing.isRecurring) {
+        formMode = _IncomeFormMode.fixed;
+      } else if (existing.incomeType == 'additional') {
+        formMode = _IncomeFormMode.additional;
+      } else {
+        formMode = _IncomeFormMode.standard;
+      }
+    } else if (_selectedTab == _IncomeTab.fixed) {
+      formMode = _IncomeFormMode.fixed;
+    } else if (_selectedTab == _IncomeTab.additional) {
+      formMode = _IncomeFormMode.additional;
+    } else {
+      formMode = _IncomeFormMode.standard;
+    }
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -136,6 +156,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
         initialEntry: existing,
         accounts: accounts,
         initialAccountId: existing?.accountId ?? selectedFinancialAccountId,
+        formMode: formMode,
         onSubmit: (payload) async {
           if (existing == null) {
             await notifier.createIncome(payload);
@@ -495,59 +516,707 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAF9),
       body: RefreshIndicator(
+        notificationPredicate: (_) => false,
         onRefresh: () =>
             ref.read(incomeNotifierProvider(accountKey).notifier).refresh(),
         color: const Color(0xFF14532D),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(paddingVal, 24, paddingVal, paddingVal),
+          padding: EdgeInsets.fromLTRB(
+            paddingVal,
+            isMobile ? 14 : 24,
+            paddingVal,
+            isMobile
+                ? math.max(20.0, MediaQuery.paddingOf(context).bottom + 12.0)
+                : paddingVal,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(
-                isMobile: isMobile,
-                isMutating: incomeState.isMutating,
-                onAddTap: () => _openAddOrEditDialog(
-                  accountKey: accountKey,
-                  accounts: accounts,
-                  selectedFinancialAccountId: selectedFinancialAccountId,
-                ),
-              ).animate().fadeIn(duration: 350.ms),
-              const SizedBox(height: 22),
-              _buildStatCards(
-                screenWidth,
-                totalIncome,
-                recurringRevenue,
-                activeSourcesCount,
-                uniqueCategoriesCount,
-                isLoading: incomeState.isLoading && scopedList.isEmpty,
-              ).animate().fadeIn(duration: 400.ms, delay: 80.ms),
-              const SizedBox(height: 22),
-              _buildSearchBar(
-                isMobile: isMobile,
-                accountKey: accountKey,
-                accounts: accounts,
-                selectedFinancialAccountId: selectedFinancialAccountId,
-              ).animate().fadeIn(duration: 450.ms, delay: 120.ms),
-              const SizedBox(height: 18),
-              _buildTabSwitcher()
-                  .animate()
-                  .fadeIn(duration: 450.ms, delay: 150.ms),
-              const SizedBox(height: 16),
-              _buildIncomeTable(
-                context: context,
-                accountKey: accountKey,
-                accounts: accounts,
-                selectedFinancialAccountId: selectedFinancialAccountId,
-                incomeState: incomeState,
-                list: filteredList,
-                isMobile: isMobile,
-              ).animate().fadeIn(duration: 500.ms, delay: 180.ms),
-              SizedBox(height: isMobile ? 110 : 36),
-            ],
+            children: isMobile
+                ? [
+                    _buildMobileHeroCard(
+                      totalIncome: totalIncome,
+                      recurringRevenue: recurringRevenue,
+                      activeSourcesCount: activeSourcesCount,
+                      isLoading: incomeState.isLoading && scopedList.isEmpty,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildMobileActionRow(
+                      accountKey: accountKey,
+                      accounts: accounts,
+                      selectedFinancialAccountId: selectedFinancialAccountId,
+                      isMutating: incomeState.isMutating,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildMobileTabAndSearchRow(),
+                    if (_showSearch) ...[
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _searchController,
+                        style: const TextStyle(fontSize: 12.5),
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          hintText: 'Search income sources...',
+                          hintStyle: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF6B7280),
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.search,
+                            size: 16,
+                            color: Color(0xFF6B7280),
+                          ),
+                          isDense: true,
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFE5E7EB),
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFE5E7EB),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(
+                              color: Color(0xFF14532D),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    _buildMobileIncomeList(
+                      accountKey: accountKey,
+                      accounts: accounts,
+                      selectedFinancialAccountId: selectedFinancialAccountId,
+                      incomeState: incomeState,
+                      list: filteredList,
+                    ),
+                  ]
+                : [
+                    _buildHeader(
+                      isMobile: isMobile,
+                      isMutating: incomeState.isMutating,
+                      onAddTap: () => _openAddOrEditDialog(
+                        accountKey: accountKey,
+                        accounts: accounts,
+                        selectedFinancialAccountId: selectedFinancialAccountId,
+                      ),
+                    ).animate().fadeIn(duration: 350.ms),
+                    const SizedBox(height: 22),
+                    _buildStatCards(
+                      screenWidth,
+                      totalIncome,
+                      recurringRevenue,
+                      activeSourcesCount,
+                      uniqueCategoriesCount,
+                      isLoading: incomeState.isLoading && scopedList.isEmpty,
+                    ).animate().fadeIn(duration: 400.ms, delay: 80.ms),
+                    const SizedBox(height: 22),
+                    _buildSearchBar(
+                      isMobile: isMobile,
+                      accountKey: accountKey,
+                      accounts: accounts,
+                      selectedFinancialAccountId: selectedFinancialAccountId,
+                    ).animate().fadeIn(duration: 450.ms, delay: 120.ms),
+                    const SizedBox(height: 18),
+                    _buildTabSwitcher()
+                        .animate()
+                        .fadeIn(duration: 450.ms, delay: 150.ms),
+                    const SizedBox(height: 16),
+                    _buildIncomeTable(
+                      context: context,
+                      accountKey: accountKey,
+                      accounts: accounts,
+                      selectedFinancialAccountId: selectedFinancialAccountId,
+                      incomeState: incomeState,
+                      list: filteredList,
+                      isMobile: isMobile,
+                    ).animate().fadeIn(duration: 500.ms, delay: 180.ms),
+                    const SizedBox(height: 36),
+                  ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildMobileHeroCard({
+    required double totalIncome,
+    required double recurringRevenue,
+    required int activeSourcesCount,
+    required bool isLoading,
+  }) {
+    const primaryGreen = Color(0xFF14532D);
+    const primaryGreenLight = Color(0xFF166534);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [primaryGreen, primaryGreenLight],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: primaryGreen.withValues(alpha: 0.18),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _buildMobileHeroStatTile(
+                  icon: Icons.currency_rupee_rounded,
+                  label: 'Total Income',
+                  value: isLoading
+                      ? '—'
+                      : '₹${_formatIndianNumber(totalIncome)}',
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildMobileHeroStatTile(
+                  icon: Icons.repeat_rounded,
+                  label: 'Recurring',
+                  value: isLoading
+                      ? '—'
+                      : '₹${_formatIndianNumber(recurringRevenue)}',
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildMobileHeroStatTile(
+                  icon: Icons.pie_chart_outline_rounded,
+                  label: 'Sources',
+                  value: isLoading ? '—' : '$activeSourcesCount Active',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobileHeroStatTile({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 12, color: Colors.white70),
+              const SizedBox(width: 3),
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    color: Colors.white70,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openMobileFilterSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Filter Income',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF111827),
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            _selectedCategory = 'All categories';
+                            _selectedDateFilter = 'All dates';
+                          });
+                          Navigator.pop(ctx);
+                        },
+                        child: const Text('Reset'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Category',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF6B7280),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _categories.map((cat) {
+                      final selected = _selectedCategory == cat;
+                      return ChoiceChip(
+                        label: Text(cat),
+                        selected: selected,
+                        selectedColor: const Color(0xFF14532D),
+                        labelStyle: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: selected
+                              ? Colors.white
+                              : const Color(0xFF111827),
+                        ),
+                        onSelected: (_) {
+                          setState(() => _selectedCategory = cat);
+                          setSheetState(() {});
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Date Range',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF6B7280),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _dateFilters.map((df) {
+                      final selected = _selectedDateFilter == df;
+                      return ChoiceChip(
+                        label: Text(df),
+                        selected: selected,
+                        selectedColor: const Color(0xFF14532D),
+                        labelStyle: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: selected
+                              ? Colors.white
+                              : const Color(0xFF111827),
+                        ),
+                        onSelected: (_) {
+                          setState(() => _selectedDateFilter = df);
+                          setSheetState(() {});
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMobileActionRow({
+    required String accountKey,
+    required List<IncomeAccountOption> accounts,
+    required String? selectedFinancialAccountId,
+    required bool isMutating,
+  }) {
+    const primaryGreen = Color(0xFF14532D);
+    const cardBorder = Color(0xFFE5E7EB);
+    const textPrimary = Color(0xFF111827);
+    return Row(
+      children: [
+        InkWell(
+          onTap: () =>
+              ref.read(incomeNotifierProvider(accountKey).notifier).refresh(),
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            height: 38,
+            width: 38,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: cardBorder),
+            ),
+            child: const Icon(
+              Icons.refresh_rounded,
+              size: 18,
+              color: textPrimary,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: SizedBox(
+            height: 38,
+            child: OutlinedButton.icon(
+              onPressed: _openMobileFilterSheet,
+              style: OutlinedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: textPrimary,
+                side: const BorderSide(color: cardBorder),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              icon: const Icon(Icons.tune_rounded, size: 15),
+              label: const Text(
+                'Filter',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: SizedBox(
+            height: 38,
+            child: ElevatedButton.icon(
+              onPressed: isMutating
+                  ? null
+                  : () => _openAddOrEditDialog(
+                      accountKey: accountKey,
+                      accounts: accounts,
+                      selectedFinancialAccountId: selectedFinancialAccountId,
+                    ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryGreen,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              icon: const Icon(Icons.add_rounded, size: 16),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _addButtonLabel(),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobileTabAndSearchRow() {
+    const primaryGreen = Color(0xFF14532D);
+    const cardBorder = Color(0xFFE5E7EB);
+    const textPrimary = Color(0xFF111827);
+    return Row(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildMobilePillTab(_IncomeTab.income, 'All'),
+                const SizedBox(width: 6),
+                _buildMobilePillTab(_IncomeTab.fixed, 'Fixed'),
+                const SizedBox(width: 6),
+                _buildMobilePillTab(_IncomeTab.additional, 'Additional'),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        InkWell(
+          onTap: () => setState(() {
+            _showSearch = !_showSearch;
+            if (!_showSearch) {
+              _searchController.clear();
+            }
+          }),
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            height: 32,
+            width: 32,
+            decoration: BoxDecoration(
+              color: _showSearch ? primaryGreen : Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: _showSearch ? primaryGreen : cardBorder,
+              ),
+            ),
+            child: Icon(
+              _showSearch ? Icons.close_rounded : Icons.search_rounded,
+              size: 16,
+              color: _showSearch ? Colors.white : textPrimary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobilePillTab(_IncomeTab tab, String label) {
+    const primaryGreen = Color(0xFF14532D);
+    const cardBorder = Color(0xFFE5E7EB);
+    const textPrimary = Color(0xFF111827);
+    final isSelected = _selectedTab == tab;
+    return InkWell(
+      onTap: () => setState(() => _selectedTab = tab),
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: isSelected ? primaryGreen : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: isSelected ? primaryGreen : cardBorder),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: isSelected ? Colors.white : textPrimary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMobileIncomeList({
+    required String accountKey,
+    required List<IncomeAccountOption> accounts,
+    required String? selectedFinancialAccountId,
+    required IncomeState incomeState,
+    required List<IncomeApiEntry> list,
+  }) {
+    const primaryGreen = Color(0xFF14532D);
+    const cardBorder = Color(0xFFE5E7EB);
+    const textPrimary = Color(0xFF111827);
+    const textMuted = Color(0xFF6B7280);
+    const accentGreen = Color(0xFF15803D);
+
+    if (incomeState.isLoading && list.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 48),
+        child: Center(
+          child: CircularProgressIndicator(color: primaryGreen),
+        ),
+      );
+    }
+
+    if (incomeState.errorMessage != null && list.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: cardBorder),
+        ),
+        child: Column(
+          children: [
+            Text(
+              incomeState.errorMessage!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626)),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton(
+              onPressed: () =>
+                  ref.read(incomeNotifierProvider(accountKey).notifier).refresh(),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (list.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 36),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: cardBorder),
+        ),
+        child: const Center(
+          child: Text(
+            'No income entries found.',
+            style: TextStyle(fontSize: 12, color: textMuted),
+          ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: list.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      itemBuilder: (_, index) {
+        final item = list[index];
+        final isFixed = item.isRecurring || item.incomeType == 'fixed';
+        return InkWell(
+          onTap: () => _openViewDialog(
+            item: item,
+            accountKey: accountKey,
+            accounts: accounts,
+            selectedFinancialAccountId: selectedFinancialAccountId,
+          ),
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: cardBorder),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.025),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  height: 36,
+                  width: 36,
+                  decoration: BoxDecoration(
+                    color: primaryGreen.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    isFixed
+                        ? Icons.repeat_rounded
+                        : Icons.account_balance_wallet_outlined,
+                    size: 17,
+                    color: primaryGreen,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.source,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${item.category} • ${_formatDate(item.date)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '₹${_formatCurrency(item.amount)}',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: accentGreen,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isFixed ? 'Fixed' : 'Additional',
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        color: textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -559,6 +1228,29 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     required bool isMutating,
     required VoidCallback onAddTap,
   }) {
+    final addButton = ElevatedButton.icon(
+      onPressed: isMutating ? null : onAddTap,
+      icon: const Icon(LucideIcons.plus, size: 16),
+      label: Text(
+        _addButtonLabel(),
+        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xFF14532D),
+        foregroundColor: Colors.white,
+        elevation: 2,
+        shadowColor: const Color(0xFF14532D).withValues(alpha: 0.25),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
+    );
+
+    if (isMobile) {
+      return SizedBox(width: double.infinity, child: addButton);
+    }
+
     final titleSection = Row(
       children: [
         Container(
@@ -612,36 +1304,6 @@ class _IncomePageState extends ConsumerState<IncomePage> {
         ),
       ],
     );
-
-    final addButton = ElevatedButton.icon(
-      onPressed: isMutating ? null : onAddTap,
-      icon: const Icon(LucideIcons.plus, size: 16),
-      label: Text(
-        _addButtonLabel(),
-        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-      ),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFF14532D),
-        foregroundColor: Colors.white,
-        elevation: 2,
-        shadowColor: const Color(0xFF14532D).withValues(alpha: 0.25),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
-      ),
-    );
-
-    if (isMobile) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          titleSection,
-          const SizedBox(height: 14),
-          SizedBox(width: double.infinity, child: addButton),
-        ],
-      );
-    }
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -745,14 +1407,17 @@ class _IncomePageState extends ConsumerState<IncomePage> {
       );
     }
 
-    return Column(
-      children: [
-        c1,
-        const SizedBox(height: 12),
-        c2,
-        const SizedBox(height: 12),
-        c3,
-      ],
+    return GridView.count(
+      padding: EdgeInsets.zero,
+      crossAxisCount: screenWidth >= 280 ? 2 : 1,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      childAspectRatio: screenWidth >= 420
+          ? 1.45
+          : (screenWidth >= 360 ? 1.2 : 1.05),
+      children: [c1, c2, c3],
     );
   }
 
@@ -1209,6 +1874,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
             )
           else
             ListView.separated(
+              padding: EdgeInsets.zero,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: list.length,
@@ -1475,16 +2141,20 @@ class _IncomePageState extends ConsumerState<IncomePage> {
 // -----------------------------------------------------------------------------
 // Add / Edit Income Dialog (API-backed)
 // -----------------------------------------------------------------------------
+enum _IncomeFormMode { standard, fixed, additional }
+
 class _IncomeApiFormDialog extends StatefulWidget {
   final IncomeApiEntry? initialEntry;
   final List<IncomeAccountOption> accounts;
   final String? initialAccountId;
+  final _IncomeFormMode formMode;
   final Future<void> Function(IncomeMutationPayload payload) onSubmit;
 
   const _IncomeApiFormDialog({
     this.initialEntry,
     required this.accounts,
     this.initialAccountId,
+    this.formMode = _IncomeFormMode.standard,
     required this.onSubmit,
   });
 
@@ -1498,10 +2168,63 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
   late final TextEditingController _amountController;
   late final TextEditingController _notesController;
 
+  static const List<String> _categoryOptions = [
+    'Sales & Revenue',
+    'Client Retainer',
+    'Freelance',
+    'Investment Return',
+    'Consulting',
+    'Salary',
+    'Other Income',
+  ];
+
+  static const List<String> _paymentModeOptions = [
+    'UPI',
+    'Bank Transfer',
+    'Cash',
+    'Card',
+    'Cheque',
+    'Net Banking',
+    'Other',
+  ];
+
+  static const List<String> _fixedCategoryOptions = [
+    'Salary',
+    'Business',
+    'Freelance',
+    'Rent Income',
+    'Investment',
+    'Dividends',
+    'Gift',
+    'Bonus',
+    'Other',
+  ];
+
+  static const List<String> _scheduleOptions = [
+    'Monthly',
+    'Weekly',
+    'Quarterly',
+    'Yearly',
+    'Daily',
+  ];
+
+  static const String _noWalletValue = '__no_wallet__';
+
   late DateTime _selectedDate;
+  TimeOfDay? _selectedTime;
   String? _selectedAccountId;
+  late String _selectedCategory;
+  late String _selectedPaymentMode;
+  late String _selectedSchedule;
   bool _isSaving = false;
   String? _errorMessage;
+
+  bool get _isSpecialMode => widget.formMode != _IncomeFormMode.standard;
+  bool get _isFixedMode => widget.formMode == _IncomeFormMode.fixed;
+  bool get _isAdditionalMode => widget.formMode == _IncomeFormMode.additional;
+
+  List<String> get _activeCategoryOptions =>
+      _isSpecialMode ? _fixedCategoryOptions : _categoryOptions;
 
   @override
   void initState() {
@@ -1517,7 +2240,16 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
     );
     _notesController = TextEditingController(text: e?.notes ?? '');
     _selectedDate = e?.date ?? DateTime.now();
-    _selectedAccountId = e?.accountId ?? widget.initialAccountId;
+    _selectedAccountId = _isSpecialMode
+        ? (e?.accountId ?? _noWalletValue)
+        : (e?.accountId ?? widget.initialAccountId);
+    _selectedCategory = (e != null && e.category.trim().isNotEmpty)
+        ? e.category.trim()
+        : _activeCategoryOptions.first;
+    _selectedPaymentMode = (e != null && e.paymentMode.trim().isNotEmpty)
+        ? e.paymentMode.trim()
+        : _paymentModeOptions.first;
+    _selectedSchedule = _scheduleOptions.first;
   }
 
   @override
@@ -1547,17 +2279,45 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
     });
   }
 
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _selectedTime ?? TimeOfDay.now(),
+    );
+    if (picked == null) return;
+    setState(() => _selectedTime = picked);
+  }
+
+  String _formatTime(TimeOfDay? t) {
+    if (t == null) return '--:--';
+    final h = t.hour.toString().padLeft(2, '0');
+    final m = t.minute.toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
   Future<void> _handleSave() async {
     if (_isSaving) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final parsedAmount = double.parse(_amountController.text.trim());
+    final effectiveAccountId =
+        _selectedAccountId == _noWalletValue ? null : _selectedAccountId;
     final payload = IncomeMutationPayload(
       source: _sourceController.text.trim(),
       amount: parsedAmount,
       date: _selectedDate,
-      accountId: _selectedAccountId,
+      accountId: effectiveAccountId,
       notes: _notesController.text.trim(),
+      category: _selectedCategory,
+      paymentMode: _isSpecialMode ? null : _selectedPaymentMode,
+      incomeType: _isFixedMode
+          ? 'fixed'
+          : (_isAdditionalMode ? 'additional' : null),
+      isRecurring: _isFixedMode ? true : (_isAdditionalMode ? false : null),
+      schedule: _isFixedMode ? _selectedSchedule : null,
+      time: (_isSpecialMode && _selectedTime != null)
+          ? _formatTime(_selectedTime)
+          : null,
     );
 
     setState(() {
@@ -1587,13 +2347,19 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
     final isEditing = widget.initialEntry != null;
     final dateStr =
         '${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}';
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final maxHeight = (MediaQuery.sizeOf(context).height - keyboardInset - 32)
+        .clamp(260.0, 760.0);
 
     return Dialog(
       backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
+        constraints: BoxConstraints(maxWidth: 460, maxHeight: maxHeight),
         child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(24),
           child: Form(
             key: _formKey,
@@ -1603,28 +2369,40 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF14532D),
-                        borderRadius: BorderRadius.circular(9),
+                    if (!_isSpecialMode) ...[
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF14532D),
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          LucideIcons.trendingUp,
+                          size: 18,
+                          color: Colors.white,
+                        ),
                       ),
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        LucideIcons.trendingUp,
-                        size: 18,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
+                      const SizedBox(width: 12),
+                    ],
                     Expanded(
                       child: Text(
-                        isEditing ? 'Edit Income' : 'Add Income',
-                        style: const TextStyle(
+                        _isFixedMode
+                            ? (isEditing
+                                ? 'Edit Fixed Income'
+                                : 'Add Fixed Income')
+                            : _isAdditionalMode
+                                ? (isEditing
+                                    ? 'Edit Additional Income'
+                                    : 'Add Additional Income')
+                                : (isEditing ? 'Edit Income' : 'Add Income'),
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.darkText,
+                          color: _isSpecialMode
+                              ? const Color(0xFF14532D)
+                              : AppColors.darkText,
                         ),
                       ),
                     ),
@@ -1657,61 +2435,438 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                   ),
                   const SizedBox(height: 14),
                 ],
+                if (_isSpecialMode) ...[
+                  TextFormField(
+                    controller: _sourceController,
+                    enabled: !_isSaving,
+                    decoration: _inputDecoration(
+                      'Source Name *',
+                      hint: 'e.g. Monthly Salary, Bonus',
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Source name is required'
+                        : null,
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _notesController,
+                    enabled: !_isSaving,
+                    decoration: _inputDecoration(
+                      'Description',
+                      hint: 'Optional details...',
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  if (_isFixedMode)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: TextFormField(
+                            controller: _amountController,
+                            enabled: !_isSaving,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration:
+                                _inputDecoration('Amount (₹) *', hint: '0.00'),
+                            validator: (v) {
+                              final parsed = double.tryParse((v ?? '').trim());
+                              if (parsed == null || parsed <= 0) {
+                                return 'Enter valid amount';
+                              }
+                              return null;
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Schedule',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF475569),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              AppInlineDropdown<String>(
+                                value: _selectedSchedule,
+                                hint: 'Schedule',
+                                items: _scheduleOptions
+                                    .map(
+                                      (s) => DropdownMenuItem<String>(
+                                        value: s,
+                                        child: Text(
+                                          s,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: _isSaving
+                                    ? null
+                                    : (val) {
+                                        if (val != null) {
+                                          setState(
+                                            () => _selectedSchedule = val,
+                                          );
+                                        }
+                                      },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    TextFormField(
+                      controller: _amountController,
+                      enabled: !_isSaving,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration:
+                          _inputDecoration('Amount (₹) *', hint: '0.00'),
+                      validator: (v) {
+                        final parsed = double.tryParse((v ?? '').trim());
+                        if (parsed == null || parsed <= 0) {
+                          return 'Enter valid amount';
+                        }
+                        return null;
+                      },
+                    ),
+                  const SizedBox(height: 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Category',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            AppInlineDropdown<String>(
+                              value: _selectedCategory,
+                              hint: 'Category',
+                              items: {
+                                ..._fixedCategoryOptions,
+                                _selectedCategory,
+                              }
+                                  .map(
+                                    (cat) => DropdownMenuItem<String>(
+                                      value: cat,
+                                      child: Text(
+                                        cat,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: _isSaving
+                                  ? null
+                                  : (val) {
+                                      if (val != null) {
+                                        setState(() => _selectedCategory = val);
+                                      }
+                                    },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Associated Wallet',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            AppInlineDropdown<String>(
+                              value: (_selectedAccountId == _noWalletValue ||
+                                      widget.accounts.any(
+                                        (a) => a.id == _selectedAccountId,
+                                      ))
+                                  ? _selectedAccountId
+                                  : _noWalletValue,
+                              hint: 'No Wallet',
+                              items: [
+                                const DropdownMenuItem<String>(
+                                  value: _noWalletValue,
+                                  child: Text(
+                                    'No Wallet',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                ...widget.accounts.map(
+                                  (acc) => DropdownMenuItem<String>(
+                                    value: acc.id,
+                                    child: Text(
+                                      acc.balance != null
+                                          ? '${acc.name} (₹${acc.balance!.toStringAsFixed(0)})'
+                                          : acc.name,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              onChanged: _isSaving
+                                  ? null
+                                  : (val) => setState(
+                                        () => _selectedAccountId = val,
+                                      ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: _isSaving ? null : _pickDate,
+                          borderRadius: BorderRadius.circular(10),
+                          child: InputDecorator(
+                            decoration: _inputDecoration('Date'),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    '${_selectedDate.day.toString().padLeft(2, '0')}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.year}',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13.5),
+                                  ),
+                                ),
+                                const Icon(
+                                  LucideIcons.calendar,
+                                  size: 16,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: InkWell(
+                          onTap: _isSaving ? null : _pickTime,
+                          borderRadius: BorderRadius.circular(10),
+                          child: InputDecorator(
+                            decoration: _inputDecoration('Time'),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    _formatTime(_selectedTime),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13.5),
+                                  ),
+                                ),
+                                const Icon(
+                                  LucideIcons.clock,
+                                  size: 16,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ] else ...[
                 TextFormField(
                   controller: _sourceController,
                   enabled: !_isSaving,
                   decoration: _inputDecoration(
-                    'Income Source *',
-                    hint: 'e.g. Salary, Freelance',
+                    'Source Name *',
+                    hint: 'e.g. Client Payment, Product Sales, Salary',
                   ),
                   validator: (v) => (v == null || v.trim().isEmpty)
                       ? 'Income source is required'
                       : null,
                 ),
                 const SizedBox(height: 14),
-                TextFormField(
-                  controller: _amountController,
-                  enabled: !_isSaving,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: _inputDecoration('Amount (₹) *', hint: '15000'),
-                  validator: (v) {
-                    final parsed = double.tryParse((v ?? '').trim());
-                    if (parsed == null || parsed <= 0) {
-                      return 'Enter a valid positive amount';
-                    }
-                    return null;
-                  },
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _amountController,
+                        enabled: !_isSaving,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: _inputDecoration('Amount (₹) *', hint: '0.00'),
+                        validator: (v) {
+                          final parsed = double.tryParse((v ?? '').trim());
+                          if (parsed == null || parsed <= 0) {
+                            return 'Enter valid amount';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: InkWell(
+                        onTap: _isSaving ? null : _pickDate,
+                        borderRadius: BorderRadius.circular(10),
+                        child: InputDecorator(
+                          decoration: _inputDecoration('Date *'),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  dateStr,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 13.5),
+                                ),
+                              ),
+                              const Icon(
+                                LucideIcons.calendar,
+                                size: 16,
+                                color: Color(0xFF64748B),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 14),
-                InkWell(
-                  onTap: _isSaving ? null : _pickDate,
-                  borderRadius: BorderRadius.circular(10),
-                  child: InputDecorator(
-                    decoration: _inputDecoration('Date *'),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(dateStr, style: const TextStyle(fontSize: 13.5)),
-                        const Icon(
-                          LucideIcons.calendar,
-                          size: 16,
-                          color: Color(0xFF64748B),
-                        ),
-                      ],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Category',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF475569),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          AppInlineDropdown<String>(
+                            value: _selectedCategory,
+                            hint: 'Category',
+                            items: {
+                              ..._categoryOptions,
+                              _selectedCategory,
+                            }
+                                .map(
+                                  (cat) => DropdownMenuItem<String>(
+                                    value: cat,
+                                    child: Text(
+                                      cat,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: _isSaving
+                                ? null
+                                : (val) {
+                                    if (val != null) {
+                                      setState(() => _selectedCategory = val);
+                                    }
+                                  },
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Payment Mode',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF475569),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          AppInlineDropdown<String>(
+                            value: _selectedPaymentMode,
+                            hint: 'Payment Mode',
+                            items: {
+                              ..._paymentModeOptions,
+                              _selectedPaymentMode,
+                            }
+                                .map(
+                                  (mode) => DropdownMenuItem<String>(
+                                    value: mode,
+                                    child: Text(
+                                      mode,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: _isSaving
+                                ? null
+                                : (val) {
+                                    if (val != null) {
+                                      setState(
+                                        () => _selectedPaymentMode = val,
+                                      );
+                                    }
+                                  },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
                 if (widget.accounts.isNotEmpty) ...[
                   const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    initialValue: widget.accounts.any(
+                  const Text(
+                    'Account *',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF475569),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  AppInlineDropdown<String>(
+                    value: widget.accounts.any(
                       (a) => a.id == _selectedAccountId,
                     )
                         ? _selectedAccountId
                         : null,
-                    decoration: _inputDecoration('Account *'),
+                    hint: 'Select an account',
                     items: widget.accounts
                         .map(
                           (acc) => DropdownMenuItem<String>(
@@ -1723,9 +2878,6 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                     onChanged: _isSaving
                         ? null
                         : (val) => setState(() => _selectedAccountId = val),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Select an account'
-                        : null,
                   ),
                 ],
                 const SizedBox(height: 14),
@@ -1734,10 +2886,11 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                   enabled: !_isSaving,
                   maxLines: 2,
                   decoration: _inputDecoration(
-                    'Notes',
-                    hint: 'Optional details...',
+                    'Notes / Reference (Optional)',
+                    hint: 'e.g. Transaction ID, receipt #, or remark',
                   ),
                 ),
+                ],
                 const SizedBox(height: 20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -1771,7 +2924,11 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                                 color: Colors.white,
                               ),
                             )
-                          : Text(isEditing ? 'Save Changes' : 'Save Income'),
+                          : Text(
+                              _isSpecialMode
+                                  ? 'Save'
+                                  : (isEditing ? 'Save Changes' : 'Save Income'),
+                            ),
                     ),
                   ],
                 ),
@@ -1825,8 +2982,9 @@ class _IncomeStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCompact = MediaQuery.sizeOf(context).width < 850;
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isCompact ? 12 : 20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -1843,6 +3001,9 @@ class _IncomeStatCard extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: isCompact
+            ? MainAxisAlignment.spaceBetween
+            : MainAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1850,36 +3011,40 @@ class _IncomeStatCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
+                  maxLines: 2,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: isCompact ? 11.5 : 13.5,
                     fontWeight: FontWeight.w500,
                     color: Colors.grey.shade600,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              const SizedBox(width: 6),
               iconWidget,
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: isCompact ? 4 : 12),
           FittedBox(
             alignment: Alignment.centerLeft,
             fit: BoxFit.scaleDown,
             child: Text(
               value,
-              style: const TextStyle(
-                fontSize: 28,
+              style: TextStyle(
+                fontSize: isCompact ? 20 : 28,
                 fontWeight: FontWeight.bold,
                 color: AppColors.darkText,
                 letterSpacing: -0.5,
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: isCompact ? 3 : 8),
           Text(
             subtext,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: isCompact ? 10.5 : 12,
               fontWeight: FontWeight.w600,
               color: subtextColor,
             ),

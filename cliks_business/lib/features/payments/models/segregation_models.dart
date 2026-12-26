@@ -18,6 +18,42 @@ String? _parseNullableString(dynamic raw) {
 }
 
 @immutable
+class GoalAllocationEntry {
+  final int amountPaise;
+  final String type;
+  final String dateLabel;
+
+  const GoalAllocationEntry({
+    required this.amountPaise,
+    required this.type,
+    required this.dateLabel,
+  });
+
+  factory GoalAllocationEntry.fromJson(Map<String, dynamic> json) {
+    final paise =
+        MoneyAmount.parseJsonNullablePaise(
+          json['amount'] ?? json['value'],
+          fieldName: 'amount',
+        ) ??
+        0;
+    final rawType =
+        (json['type'] ?? json['direction'] ?? 'IN / CREDIT')
+            .toString()
+            .trim()
+            .toUpperCase();
+    final rawDate =
+        (json['created_at'] ?? json['date'] ?? json['timestamp'] ?? '')
+            .toString()
+            .trim();
+    return GoalAllocationEntry(
+      amountPaise: paise,
+      type: rawType.isEmpty ? 'IN / CREDIT' : rawType,
+      dateLabel: rawDate,
+    );
+  }
+}
+
+@immutable
 class GoalWallet {
   final int id;
   final String name;
@@ -27,6 +63,7 @@ class GoalWallet {
   final String? notes;
   final String? status;
   final bool isClaimedFlag;
+  final List<GoalAllocationEntry> history;
 
   const GoalWallet({
     required this.id,
@@ -37,6 +74,7 @@ class GoalWallet {
     this.notes,
     this.status,
     this.isClaimedFlag = false,
+    this.history = const [],
   });
 
   bool get isTargetMet =>
@@ -71,6 +109,24 @@ class GoalWallet {
         ) ??
         0;
 
+    final rawHistory =
+        json['transactions'] ??
+        json['allocations'] ??
+        json['history'] ??
+        json['ledger'];
+    final historyList = <GoalAllocationEntry>[];
+    if (rawHistory is List) {
+      for (final item in rawHistory) {
+        if (item is Map<String, dynamic>) {
+          historyList.add(GoalAllocationEntry.fromJson(item));
+        } else if (item is Map) {
+          historyList.add(
+            GoalAllocationEntry.fromJson(Map<String, dynamic>.from(item)),
+          );
+        }
+      }
+    }
+
     return GoalWallet(
       id: _parseRequiredInt(json['id'], fieldName: 'id'),
       name: name,
@@ -84,6 +140,7 @@ class GoalWallet {
       isClaimedFlag: json['is_claimed'] == true ||
           json['claimed'] == true ||
           json['claimed_at'] != null,
+      history: historyList,
     );
   }
 }

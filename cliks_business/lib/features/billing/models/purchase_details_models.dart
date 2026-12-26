@@ -215,11 +215,21 @@ class LoyaltyWalletSummary {
   });
 
   factory LoyaltyWalletSummary.fromJson(Map<String, dynamic> json) {
-    final pts = _parseNullableInt(json['total_points']);
-    final val = _parseNullableDouble(json['value_inr']);
-    if (pts == null || val == null) {
+    final walletMap = json['wallet'] is Map
+        ? Map<String, dynamic>.from(json['wallet'] as Map)
+        : null;
+    final pts = _parseNullableInt(
+      json['total_points'] ??
+          json['points_balance'] ??
+          walletMap?['points_balance'],
+    );
+    final val = _parseNullableDouble(
+          json['value_inr'] ?? walletMap?['value_inr'],
+        ) ??
+        0.0;
+    if (pts == null) {
       throw const FormatException(
-        'Loyalty wallet response is missing total_points or value_inr.',
+        'Loyalty wallet response is missing total_points.',
       );
     }
     return LoyaltyWalletSummary(totalPoints: pts, valueInr: val);
@@ -237,8 +247,12 @@ class LoyaltyStatsSummary {
   });
 
   factory LoyaltyStatsSummary.fromJson(Map<String, dynamic> json) {
-    final earned = _parseNullableInt(json['total_earned']);
-    final redeemed = _parseNullableInt(json['total_redeemed']);
+    final earned = _parseNullableInt(
+      json['total_earned'] ?? json['lifetime_earned'] ?? json['earned_points'],
+    );
+    final redeemed = _parseNullableInt(
+      json['total_redeemed'] ?? json['redeemed_points'],
+    );
     if (earned == null || redeemed == null) {
       throw const FormatException(
         'Loyalty stats response is missing total_earned or total_redeemed.',

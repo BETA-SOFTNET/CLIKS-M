@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/app_inline_dropdown.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class VerifyIcaiDialog extends StatefulWidget {
@@ -170,64 +171,62 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
     required List<String> items,
     required ValueChanged<String?> onChanged,
   }) {
-    return Container(
+    return AppInlineDropdown<String>(
+      value: value,
       height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFD1D5DB), width: 1.1),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: value,
-          isExpanded: true,
-          icon: const Icon(LucideIcons.chevronDown, size: 16, color: Color(0xFF056B43)),
-          items: items.map((item) {
-            return DropdownMenuItem<String>(
-              value: item,
-              child: Text(
-                item,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFF056B43),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            );
-          }).toList(),
-          onChanged: onChanged,
-        ),
-      ),
+      borderColor: const Color(0xFFD1D5DB),
+      activeBorderColor: const Color(0xFF056B43),
+      items: items.map((item) {
+        return DropdownMenuItem<String>(
+          value: item,
+          child: Text(
+            item,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 13,
+              color: Color(0xFF056B43),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        );
+      }).toList(),
+      onChanged: onChanged,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenSize = MediaQuery.sizeOf(context);
+    final screenWidth = screenSize.width;
     final isMobile = screenWidth < 600;
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final maxHeight =
+        (screenSize.height - keyboardInset - (isMobile ? 24 : 48))
+            .clamp(260.0, 780.0);
 
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 14 : 20, vertical: 24),
-      child: Container(
-        width: 660,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.18),
-              blurRadius: 28,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: SingleChildScrollView(
-          child: Column(
+      insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 14 : 20, vertical: 16),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 660, maxHeight: maxHeight),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.18),
+                blurRadius: 28,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -619,6 +618,7 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

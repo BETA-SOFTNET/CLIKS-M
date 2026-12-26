@@ -113,7 +113,11 @@ class _TaxDeductionsPageState extends ConsumerState<TaxDeductionsPage> {
             children: [
               const Icon(LucideIcons.checkCircle2, color: Colors.white, size: 20),
               const SizedBox(width: 10),
-              Text('Tax records updated for $_selectedFY. Taxable: ₹${taxable.toStringAsFixed(0)}'),
+              Expanded(
+                child: Text(
+                  'Tax records updated for $_selectedFY. Taxable: ₹${taxable.toStringAsFixed(0)}',
+                ),
+              ),
             ],
           ),
           backgroundColor: const Color(0xFF166534),
@@ -131,7 +135,11 @@ class _TaxDeductionsPageState extends ConsumerState<TaxDeductionsPage> {
           children: [
             const Icon(LucideIcons.fileSpreadsheet, color: Colors.white, size: 20),
             const SizedBox(width: 10),
-            Text('Tax Summary for $_selectedFY exported successfully.'),
+            Expanded(
+              child: Text(
+                'Tax Summary for $_selectedFY exported successfully.',
+              ),
+            ),
           ],
         ),
         backgroundColor: const Color(0xFF0F172A),
@@ -262,9 +270,13 @@ class _TaxDeductionsPageState extends ConsumerState<TaxDeductionsPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
-          horizontal: isMobile ? 16 : (isDesktop ? 28 : 20),
-          vertical: 20,
+        padding: EdgeInsets.fromLTRB(
+          isMobile ? 16 : (isDesktop ? 28 : 20),
+          isMobile ? 12 : 20,
+          isMobile ? 16 : (isDesktop ? 28 : 20),
+          isMobile
+              ? (MediaQuery.paddingOf(context).bottom + 12.0).clamp(20.0, 200.0)
+              : 28,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,7 +286,7 @@ class _TaxDeductionsPageState extends ConsumerState<TaxDeductionsPage> {
             // ════════════════════════════════════════════════════════════════════
             _buildHeader(isMobile),
 
-            const SizedBox(height: 24),
+            SizedBox(height: isMobile ? 16 : 24),
 
             // ════════════════════════════════════════════════════════════════════
             // 2. 4 TOP STAT CARDS (ESTIMATED TAX, TOTAL PAID, DUE AMOUNT, POTENTIAL REFUND)
@@ -315,7 +327,7 @@ class _TaxDeductionsPageState extends ConsumerState<TaxDeductionsPage> {
               _buildTaxComplianceCard(),
             ],
 
-            SizedBox(height: isMobile ? 110 : 40),
+            if (!isMobile) const SizedBox(height: 40),
           ],
         ),
       ),
@@ -384,63 +396,85 @@ class _TaxDeductionsPageState extends ConsumerState<TaxDeductionsPage> {
       ],
     );
 
+    final actionItems = <Widget>[
+      // FY Dropdown
+      Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            value: _selectedFY,
+            icon: const Icon(LucideIcons.chevronDown, size: 16, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            items: _financialYears
+                .map((fy) => DropdownMenuItem(value: fy, child: Text(fy)))
+                .toList(),
+            onChanged: (val) {
+              if (val != null) {
+                setState(() => _selectedFY = val);
+                _recalculateTaxes(notifyUser: true);
+              }
+            },
+          ),
+        ),
+      ),
+      // Export Summary Button
+      ElevatedButton.icon(
+        onPressed: _exportTaxSummary,
+        icon: const Icon(LucideIcons.download, size: 15, color: Colors.white),
+        label: const Text('Export Summary', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF166534),
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          elevation: 0,
+        ),
+      ),
+    ];
+
+    if (isMobile) {
+      return Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          InkWell(
+            onTap: () {
+              ref.read(navigationProvider.notifier).setRoute(AppRoute.accounting);
+            },
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: const Icon(
+                LucideIcons.arrowLeft,
+                size: 18,
+                color: Color(0xFF0F172A),
+              ),
+            ),
+          ),
+          ...actionItems,
+        ],
+      );
+    }
+
     final actionSection = Wrap(
       spacing: 10,
       runSpacing: 10,
       crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        // FY Dropdown
-        Container(
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: _selectedFY,
-              icon: const Icon(LucideIcons.chevronDown, size: 16, color: Color(0xFF64748B)),
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-              items: _financialYears
-                  .map((fy) => DropdownMenuItem(value: fy, child: Text(fy)))
-                  .toList(),
-              onChanged: (val) {
-                if (val != null) {
-                  setState(() => _selectedFY = val);
-                  _recalculateTaxes(notifyUser: true);
-                }
-              },
-            ),
-          ),
-        ),
-        // Export Summary Button
-        ElevatedButton.icon(
-          onPressed: _exportTaxSummary,
-          icon: const Icon(LucideIcons.download, size: 15, color: Colors.white),
-          label: const Text('Export Summary', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF166534),
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            elevation: 0,
-          ),
-        ),
-      ],
+      children: actionItems,
     );
-
-    if (isMobile) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          titleSection,
-          const SizedBox(height: 14),
-          actionSection,
-        ],
-      );
-    }
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -718,28 +752,38 @@ class _TaxDeductionsPageState extends ConsumerState<TaxDeductionsPage> {
           ),
           const SizedBox(height: 6),
         ],
-        Container(
-          height: 42,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+        TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF0F172A),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.centerLeft,
-          child: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-            decoration: InputDecoration(
-              hintText: hintText,
-              hintStyle: const TextStyle(fontSize: 14, color: Color(0xFF94A3B8)),
-              border: InputBorder.none,
-              isDense: true,
-              contentPadding: EdgeInsets.zero,
+          decoration: InputDecoration(
+            hintText: hintText,
+            hintStyle: const TextStyle(fontSize: 14, color: Color(0xFF94A3B8)),
+            filled: true,
+            fillColor: Colors.white,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 11,
             ),
-            onChanged: (val) => _recalculateTaxes(notifyUser: false),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: Color(0xFF166534), width: 1.5),
+            ),
           ),
+          onChanged: (val) => _recalculateTaxes(notifyUser: false),
         ),
       ],
     );

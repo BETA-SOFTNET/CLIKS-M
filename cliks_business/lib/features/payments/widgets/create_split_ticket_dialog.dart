@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../../../widgets/app_inline_dropdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../models/split_models.dart';
@@ -79,6 +80,7 @@ class _CreateSplitTicketDialogState
           (p) => <String, String>{
             'name': p['name'] ?? '',
             'bnxmail': p['bnxmail'] ?? '',
+            'email': p['bnxmail'] ?? '',
           },
         )
         .toList();
@@ -120,7 +122,10 @@ class _CreateSplitTicketDialogState
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: 460,
-            maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+            maxHeight: (MediaQuery.sizeOf(context).height -
+                    MediaQuery.viewInsetsOf(context).bottom -
+                    48)
+                .clamp(280.0, MediaQuery.sizeOf(context).height * 0.88),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -164,7 +169,15 @@ class _CreateSplitTicketDialogState
               ),
               Flexible(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(22, 4, 22, 22),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: EdgeInsets.fromLTRB(
+                    22,
+                    4,
+                    22,
+                    22 + (compact ? MediaQuery.viewInsetsOf(context).bottom : 0),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -205,56 +218,33 @@ class _CreateSplitTicketDialogState
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 _buildLabel('GROUP CURRENCY'),
-                                Container(
+                                AppInlineDropdown<String>(
+                                  value: _selectedCurrency,
                                   height: 42,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: const Color(0xFFE5E7EB),
+                                  borderColor: const Color(0xFFE5E7EB),
+                                  items: const [
+                                    DropdownMenuItem(
+                                      value: 'INR (₹)',
+                                      child: Text('INR (₹)'),
                                     ),
-                                  ),
-                                  child: DropdownButtonHideUnderline(
-                                    child: DropdownButton<String>(
-                                      value: _selectedCurrency,
-                                      isExpanded: true,
-                                      icon: const Icon(
-                                        LucideIcons.chevronDown,
-                                        size: 15,
-                                        color: Color(0xFF64748B),
-                                      ),
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        color: Color(0xFF0F172A),
-                                      ),
-                                      items: const [
-                                        DropdownMenuItem(
-                                          value: 'INR (₹)',
-                                          child: Text('INR (₹)'),
-                                        ),
-                                        DropdownMenuItem(
-                                          value: 'USD (\$)',
-                                          child: Text('USD (\$)'),
-                                        ),
-                                        DropdownMenuItem(
-                                          value: 'EUR (€)',
-                                          child: Text('EUR (€)'),
-                                        ),
-                                      ],
-                                      onChanged: _isSubmitting
-                                          ? null
-                                          : (val) {
-                                              if (val != null) {
-                                                setState(
-                                                  () => _selectedCurrency = val,
-                                                );
-                                              }
-                                            },
+                                    DropdownMenuItem(
+                                      value: 'USD (\$)',
+                                      child: Text('USD (\$)'),
                                     ),
-                                  ),
+                                    DropdownMenuItem(
+                                      value: 'EUR (€)',
+                                      child: Text('EUR (€)'),
+                                    ),
+                                  ],
+                                  onChanged: _isSubmitting
+                                      ? null
+                                      : (val) {
+                                          if (val != null) {
+                                            setState(
+                                              () => _selectedCurrency = val,
+                                            );
+                                          }
+                                        },
                                 ),
                               ],
                             ),
@@ -325,51 +315,38 @@ class _CreateSplitTicketDialogState
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Container(
-                            height: 40,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: const Color(0xFFE5E7EB),
+                          SizedBox(
+                            width: 124,
+                            child: AppInlineDropdown<String>(
+                              value: _selectedRole,
+                              height: 40,
+                              borderColor: const Color(0xFFE5E7EB),
+                              textStyle: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF334155),
                               ),
-                            ),
-                            child: DropdownButtonHideUnderline(
-                              child: DropdownButton<String>(
-                                value: _selectedRole,
-                                icon: const Icon(
-                                  LucideIcons.chevronDown,
-                                  size: 14,
-                                  color: Color(0xFF64748B),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'Edit Access',
+                                  child: Text('Edit Access'),
                                 ),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF334155),
+                                DropdownMenuItem(
+                                  value: 'View Only',
+                                  child: Text('View Only'),
                                 ),
-                                items: const [
-                                  DropdownMenuItem(
-                                    value: 'Edit Access',
-                                    child: Text('Edit Access'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: 'View Only',
-                                    child: Text('View Only'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: 'Admin',
-                                    child: Text('Admin'),
-                                  ),
-                                ],
-                                onChanged: _isSubmitting
-                                    ? null
-                                    : (val) {
-                                        if (val != null) {
-                                          setState(() => _selectedRole = val);
-                                        }
-                                      },
-                              ),
+                                DropdownMenuItem(
+                                  value: 'Admin',
+                                  child: Text('Admin'),
+                                ),
+                              ],
+                              onChanged: _isSubmitting
+                                  ? null
+                                  : (val) {
+                                      if (val != null) {
+                                        setState(() => _selectedRole = val);
+                                      }
+                                    },
                             ),
                           ),
                           const SizedBox(width: 8),

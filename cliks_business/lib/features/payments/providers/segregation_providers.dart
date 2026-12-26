@@ -154,6 +154,7 @@ class SegregationMutationController {
     required String name,
     required int targetAmountPaise,
     required String targetDate,
+    String? description,
   }) async {
     final ctx = _requireContext();
     final repo = _ref.read(segregationRepositoryProvider);
@@ -162,6 +163,7 @@ class SegregationMutationController {
         name: name,
         targetAmountPaise: targetAmountPaise,
         targetDate: targetDate,
+        description: description,
       );
       _refreshIfSameContext(ctx.userAccountKey);
       return created;

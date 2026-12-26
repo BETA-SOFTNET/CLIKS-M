@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/auth/notifiers/auth_notifier.dart';
 import '../../features/payments/financial_tools/navigation/financial_tools_route.dart';
 
 enum AppModule { books, payments, social, profile }
@@ -244,10 +245,19 @@ class NavigationNotifier extends StateNotifier<NavigationState> {
   void setModuleAndRoute(AppModule module, AppRoute route) {
     state = state.copyWith(currentModule: module, currentRoute: route);
   }
+
+  void resetToDashboard() {
+    state = NavigationState(
+      currentModule: AppModule.books,
+      currentRoute: AppRoute.dashboard,
+      dashboardTabIndex: 0,
+    );
+  }
 }
 
 final navigationProvider =
     StateNotifierProvider<NavigationNotifier, NavigationState>((ref) {
+      ref.watch(authProvider.select((s) => s.isLoggedIn));
       return NavigationNotifier();
     });
 

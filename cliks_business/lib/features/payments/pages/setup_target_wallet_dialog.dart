@@ -91,6 +91,7 @@ class _SetupTargetWalletDialogState
             name: _name.text.trim(),
             targetAmountPaise: _targetPaise!,
             targetDate: targetDateIso,
+            description: _notes.text.trim(),
           );
       if (!mounted) return;
       widget.onWalletCreated?.call(created);

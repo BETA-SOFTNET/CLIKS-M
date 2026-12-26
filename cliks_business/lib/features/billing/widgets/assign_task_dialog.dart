@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/app_inline_dropdown.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class AssignTaskDialog extends StatefulWidget {
@@ -103,20 +104,27 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isMobile = screenWidth < 600;
+    final screenSize = MediaQuery.sizeOf(context);
+    final isMobile = screenSize.width < 600;
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final maxHeight =
+        (screenSize.height - keyboardInset - (isMobile ? 24 : 48))
+            .clamp(260.0, 760.0);
 
     return Dialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
       ),
-      insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24, vertical: 24),
+      insetPadding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24, vertical: 16),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(
+        constraints: BoxConstraints(
           maxWidth: 500,
+          maxHeight: maxHeight,
         ),
         child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.all(isMobile ? 18 : 28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -144,40 +152,30 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
               // 1. SELECT CLIENT
               _buildFieldLabel('SELECT CLIENT'),
               const SizedBox(height: 8),
-              Container(
+              AppInlineDropdown<String>(
+                value: _selectedClient,
                 height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFD1D5DB), width: 1.2),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _selectedClient,
-                    isExpanded: true,
-                    hint: const SizedBox.shrink(),
-                    icon: const Icon(LucideIcons.chevronDown, size: 16, color: Color(0xFF4B5563)),
-                    items: _clients.map((client) {
-                      return DropdownMenuItem<String>(
-                        value: client,
-                        child: Text(
-                          client,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            color: Color(0xFF111827),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      setState(() {
-                        _selectedClient = val;
-                      });
-                    },
-                  ),
-                ),
+                borderColor: const Color(0xFFD1D5DB),
+                activeBorderColor: const Color(0xFF166534),
+                hint: 'Select client...',
+                items: _clients.map((client) {
+                  return DropdownMenuItem<String>(
+                    value: client,
+                    child: Text(
+                      client,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        color: Color(0xFF111827),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  );
+                }).toList(),
+                onChanged: (val) {
+                  setState(() {
+                    _selectedClient = val;
+                  });
+                },
               ),
               const SizedBox(height: 18),
 
@@ -259,41 +257,31 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
                       children: [
                         _buildFieldLabel('PRIORITY'),
                         const SizedBox(height: 8),
-                        Container(
+                        AppInlineDropdown<String>(
+                          value: _selectedPriority,
                           height: 48,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFD1D5DB), width: 1.2),
-                          ),
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<String>(
-                              value: _selectedPriority,
-                              isExpanded: true,
-                              icon: const Icon(LucideIcons.chevronDown, size: 16, color: Color(0xFF4B5563)),
-                              items: _priorities.map((priority) {
-                                return DropdownMenuItem<String>(
-                                  value: priority,
-                                  child: Text(
-                                    priority,
-                                    style: const TextStyle(
-                                      fontSize: 13.5,
-                                      color: Color(0xFF111827),
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                              onChanged: (val) {
-                                if (val != null) {
-                                  setState(() {
-                                    _selectedPriority = val;
-                                  });
-                                }
-                              },
-                            ),
-                          ),
+                          borderColor: const Color(0xFFD1D5DB),
+                          activeBorderColor: const Color(0xFF166534),
+                          items: _priorities.map((priority) {
+                            return DropdownMenuItem<String>(
+                              value: priority,
+                              child: Text(
+                                priority,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  color: Color(0xFF111827),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _selectedPriority = val;
+                              });
+                            }
+                          },
                         ),
                       ],
                     ),

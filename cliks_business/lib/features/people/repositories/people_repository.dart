@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
@@ -118,9 +119,7 @@ class PeopleRepository {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Contacts Directory (/people)
-  // ---------------------------------------------------------------------------
+ 
 
   Future<List<PeopleContact>> listPeople() async {
     final json = await _request(method: 'GET', path: '/people');
@@ -159,6 +158,21 @@ class PeopleRepository {
     }
   }
 
+  Future<Map<String, dynamic>> _requestPutWithPatchFallback({
+    required String path,
+    required Map<String, dynamic> body,
+  }) async {
+    try {
+      return await _request(method: 'PUT', path: path, body: body);
+    } on ApiException catch (e) {
+      final isRouteMissing =
+          e.statusCode == 404 ||
+          e.message.toLowerCase().contains('not found');
+      if (!isRouteMissing) rethrow;
+      return await _request(method: 'PATCH', path: path, body: body);
+    }
+  }
+
   Future<PeopleContact> updatePerson({
     required int personId,
     required String name,
@@ -167,8 +181,7 @@ class PeopleRepository {
     required String phone,
     required String bnxmail,
   }) async {
-    final json = await _request(
-      method: 'PUT',
+    final json = await _requestPutWithPatchFallback(
       path: '/people/$personId',
       body: <String, dynamic>{
         'name': name.trim(),
@@ -181,8 +194,19 @@ class PeopleRepository {
       },
     );
     try {
-      final data = _parseMapData(json, label: 'contact');
-      return PeopleContact.fromJson(data);
+      final data = json['data'];
+      if (data is Map<String, dynamic>) {
+        return PeopleContact.fromJson(data);
+      }
+      return PeopleContact(
+        id: personId,
+        name: name.trim(),
+        phone: phone.trim(),
+        bnxmail: bnxmail.trim(),
+        email: bnxmail.trim(),
+        company: company?.trim(),
+        classification: roleType.trim(),
+      );
     } on FormatException catch (e) {
       throw ApiException(statusCode: 0, message: e.message);
     }
@@ -196,23 +220,102 @@ class PeopleRepository {
   // Incoming Connection & Group Requests (/people/requests)
   // ---------------------------------------------------------------------------
 
-  Future<List<PeopleConnectionRequest>> listIncomingRequests() async {
-    final json = await _request(
-      method: 'GET',
-      path: '/people/requests/incoming',
+  Future<List<PeopleConnectionRequest>> _fetchRequestListFromPath(
+    String path, {
+    bool forceGroupType = false,
+  }) async {
+    final json = await _request(method: 'GET', path: path);
+    if (kDebugMode) {
+      debugPrint('[PeopleRepo] GET $path -> $json');
+    }
+    final data = json['data'];
+    final Map? container = data is Map ? data : (data == null ? json : null);
+    if (container != null) {
+      final merged = <PeopleConnectionRequest>[];
+      const inviteKeys = <String>[
+        'requests',
+        'connection_requests',
+        'contact_requests',
+        'group_requests',
+        'groupRequests',
+        'group_invites',
+        'groupInvites',
+        'group_invitations',
+        'groupInvitations',
+        'invitations',
+        'incoming',
+        'items',
+      ];
+      var foundTypedList = false;
+      for (final key in inviteKeys) {
+        final listVal = container[key];
+        if (listVal is List) {
+          foundTypedList = true;
+          for (final raw in listVal) {
+            if (raw is Map) {
+              final map = raw is Map<String, dynamic>
+                  ? raw
+                  : Map<String, dynamic>.from(raw);
+              if ((forceGroupType || key.contains('group')) &&
+                  !map.containsKey('type') &&
+                  !map.containsKey('request_type')) {
+                map['request_type'] = 'group';
+              }
+              merged.add(PeopleConnectionRequest.fromJson(map));
+            }
+          }
+        }
+      }
+      if (foundTypedList) return merged;
+    }
+    final items = _parseListData(
+      json,
+      (map) {
+        if (forceGroupType &&
+            !map.containsKey('type') &&
+            !map.containsKey('request_type')) {
+          map = <String, dynamic>{...map, 'request_type': 'group'};
+        }
+        return PeopleConnectionRequest.fromJson(map);
+      },
+      label: 'incoming requests',
     );
-    try {
-      return _parseListData(
-        json,
-        PeopleConnectionRequest.fromJson,
-        label: 'incoming requests',
+    return items;
+  }
+
+  Future<List<PeopleConnectionRequest>> listContactRequests() =>
+      _fetchRequestListFromPath('/people/requests/incoming');
+
+  Future<List<PeopleConnectionRequest>> listGroupInvitations() =>
+      _fetchRequestListFromPath(
+        '/people/groups/requests/incoming',
+        forceGroupType: true,
       );
+
+  Future<List<PeopleConnectionRequest>> listIncomingRequests() async {
+    try {
+      Object? contactErr;
+      Object? groupErr;
+      final results = await Future.wait<List<PeopleConnectionRequest>>([
+        listContactRequests().catchError((e) {
+          contactErr = e;
+          return <PeopleConnectionRequest>[];
+        }),
+        listGroupInvitations().catchError((e) {
+          groupErr = e;
+          return <PeopleConnectionRequest>[];
+        }),
+      ]);
+      if (contactErr != null && groupErr != null) {
+        throw contactErr!;
+      }
+      return <PeopleConnectionRequest>[...results[1], ...results[0]];
     } on FormatException catch (e) {
       throw ApiException(statusCode: 0, message: e.message);
     }
   }
 
-  Future<void> respondToRequest({
+  Future<void> respondToContactRequest({
     required int requestId,
     required String action,
   }) async {
@@ -222,6 +325,48 @@ class PeopleRepository {
       path: '/people/requests/$requestId/respond',
       body: <String, dynamic>{'action': action},
     );
+  }
+
+  Future<void> respondToGroupInvitation({
+    required int membershipId,
+    required String action,
+  }) async {
+    assert(action == 'accept' || action == 'reject');
+    await _request(
+      method: 'POST',
+      path: '/people/groups/requests/$membershipId/respond',
+      body: <String, dynamic>{'action': action},
+    );
+  }
+
+  Future<void> respondToRequest({
+    required int requestId,
+    required String action,
+    int? groupId,
+    bool isGroupInvite = false,
+  }) async {
+    assert(action == 'accept' || action == 'reject');
+    if (isGroupInvite) {
+      try {
+        await respondToGroupInvitation(membershipId: requestId, action: action);
+        return;
+      } on ApiException catch (e) {
+        final isMissing =
+            e.statusCode == 404 || e.message.toLowerCase().contains('not found');
+        if (!isMissing) rethrow;
+        if (groupId != null) {
+          await _request(
+            method: 'POST',
+            path: '/people/groups/$groupId/respond',
+            body: <String, dynamic>{'action': action},
+          );
+          return;
+        }
+        rethrow;
+      }
+    } else {
+      await respondToContactRequest(requestId: requestId, action: action);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -246,6 +391,17 @@ class PeopleRepository {
     }
   }
 
+  String _normalizePersonTxType(String raw) {
+    final t = raw.trim().toLowerCase();
+    if (t == 'gave' || t == 'lent' || t == 'paid' || t == 'outflow') {
+      return 'lent';
+    }
+    if (t == 'took' || t == 'got' || t == 'borrowed' || t == 'received') {
+      return 'borrowed';
+    }
+    return t;
+  }
+
   Future<PeopleTransactionRecord> createPersonTransaction({
     required int personId,
     required String type,
@@ -253,11 +409,16 @@ class PeopleRepository {
     required String date,
     String? notes,
   }) async {
+    final trimmedNotes = notes?.trim();
+    final normalizedType = _normalizePersonTxType(type);
     final body = <String, dynamic>{
-      'type': type,
+      'type': normalizedType,
       'amount': MoneyAmount.toJsonNumber(amountPaise),
       'date': date,
-      if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      if (trimmedNotes != null && trimmedNotes.isNotEmpty) ...{
+        'notes': trimmedNotes,
+        'description': trimmedNotes,
+      },
     };
     final json = await _request(
       method: 'POST',
@@ -267,7 +428,7 @@ class PeopleRepository {
     try {
       final data = _parseMapData(json, label: 'person transaction');
       if (!data.containsKey('type')) {
-        data['type'] = type;
+        data['type'] = normalizedType;
       }
       if (!data.containsKey('person_id')) {
         data['person_id'] = personId;
@@ -275,8 +436,10 @@ class PeopleRepository {
       if (!data.containsKey('date')) {
         data['date'] = date;
       }
-      if (!data.containsKey('notes') && notes != null) {
-        data['notes'] = notes.trim();
+      if (!data.containsKey('description') &&
+          !data.containsKey('notes') &&
+          trimmedNotes != null) {
+        data['description'] = trimmedNotes;
       }
       return PeopleTransactionRecord.fromJson(data);
     } on FormatException catch (e) {
@@ -291,14 +454,18 @@ class PeopleRepository {
     required String date,
     String? notes,
   }) async {
-    await _request(
-      method: 'PUT',
+    final trimmedNotes = notes?.trim();
+    final normalizedType = _normalizePersonTxType(type);
+    await _requestPutWithPatchFallback(
       path: '/people/transactions/$transactionId',
       body: <String, dynamic>{
-        'type': type,
+        'type': normalizedType,
         'amount': MoneyAmount.toJsonNumber(amountPaise),
         'date': date,
-        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+        if (trimmedNotes != null && trimmedNotes.isNotEmpty) ...{
+          'notes': trimmedNotes,
+          'description': trimmedNotes,
+        },
       },
     );
   }
@@ -333,14 +500,24 @@ class PeopleRepository {
     required String dueDate,
     required String note,
   }) async {
+    final trimmedTitle = note.trim().isEmpty ? 'Maturity Reminder' : note.trim();
+    final amt = MoneyAmount.toJsonNumber(amountPaise);
+    final body = <String, dynamic>{
+      'person_id': personId,
+      'contact_id': personId,
+      'title': trimmedTitle,
+      'memo_label': trimmedTitle,
+      'message': trimmedTitle,
+      'note': trimmedTitle,
+      'due_date': dueDate,
+      'maturity_date': dueDate,
+      'amount': amt,
+      'claim_cap': amt,
+    };
     final json = await _request(
       method: 'POST',
       path: '/people/$personId/reminders',
-      body: <String, dynamic>{
-        'amount': MoneyAmount.toJsonNumber(amountPaise),
-        'due_date': dueDate,
-        'note': note.trim(),
-      },
+      body: body,
     );
     try {
       final data = json['data'];
@@ -352,7 +529,7 @@ class PeopleRepository {
         personId: personId,
         amountPaise: amountPaise,
         dueDate: dueDate,
-        note: note.trim(),
+        note: trimmedTitle,
       );
     } on FormatException catch (e) {
       throw ApiException(statusCode: 0, message: e.message);
@@ -366,14 +543,22 @@ class PeopleRepository {
     String? note,
     String? status,
   }) async {
+    final trimmedNote = note?.trim();
+    final amt = amountPaise != null
+        ? MoneyAmount.toJsonNumber(amountPaise)
+        : null;
     final body = <String, dynamic>{
-      if (amountPaise != null) 'amount': MoneyAmount.toJsonNumber(amountPaise),
-      'due_date': ?dueDate,
-      if (note != null) 'note': note.trim(),
+      if (amt != null) ...{'amount': amt, 'claim_cap': amt},
+      if (dueDate != null) ...{'due_date': dueDate, 'maturity_date': dueDate},
+      if (trimmedNote != null) ...{
+        'title': trimmedNote,
+        'memo_label': trimmedNote,
+        'message': trimmedNote,
+        'note': trimmedNote,
+      },
       'status': ?status,
     };
-    await _request(
-      method: 'PUT',
+    await _requestPutWithPatchFallback(
       path: '/people/reminders/$reminderId',
       body: body,
     );
@@ -437,12 +622,30 @@ class PeopleRepository {
   Future<void> inviteGroupMember({
     required int groupId,
     required String bnxmail,
+    String? name,
+    String? role,
   }) async {
-    await _request(
-      method: 'POST',
-      path: '/people/groups/$groupId/invite',
-      body: <String, dynamic>{'bnxmail': bnxmail.trim()},
-    );
+    final trimmedMail = bnxmail.trim();
+    final body = <String, dynamic>{
+      'bnxmail': trimmedMail,
+      'email': trimmedMail,
+      if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+      if (role != null && role.trim().isNotEmpty) 'role': role.trim(),
+    };
+    try {
+      await _request(
+        method: 'POST',
+        path: '/people/groups/$groupId/members',
+        body: body,
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode != 404) rethrow;
+      await _request(
+        method: 'POST',
+        path: '/people/groups/$groupId/members/invite',
+        body: body,
+      );
+    }
   }
 
   Future<void> removeGroupMember({
@@ -460,18 +663,32 @@ class PeopleRepository {
     required int amountPaise,
     required String description,
     required int paidBy,
+    String? type,
+    String? category,
+    String? date,
+    String? notes,
   }) async {
-    if (paidBy <= 0) {
-      throw const ApiException(statusCode: 400, message: 'Select who paid.');
+    final body = <String, dynamic>{
+      'type': (type != null && type.trim().isNotEmpty)
+          ? type.trim()
+          : 'expense',
+      'amount': MoneyAmount.toJsonNumber(amountPaise).toString(),
+      'title': description.trim(),
+      'category': (category != null && category.trim().isNotEmpty)
+          ? category.trim()
+          : 'General',
+      'notes': notes?.trim() ?? '',
+      if (date != null && date.trim().isNotEmpty) 'date': date.trim(),
+    };
+    if (kDebugMode) {
+      debugPrint(
+        '[PeopleRepo] POST /people/groups/$groupId/transactions body=$body',
+      );
     }
     await _request(
       method: 'POST',
       path: '/people/groups/$groupId/transactions',
-      body: <String, dynamic>{
-        'amount': MoneyAmount.toJsonNumber(amountPaise),
-        'description': description.trim(),
-        'paid_by': paidBy,
-      },
+      body: body,
     );
   }
 

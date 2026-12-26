@@ -62,71 +62,340 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     } catch (_) {}
   }
 
+  void _openAddAccountSignIn() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+    );
+  }
+
   void _showAddAccountDialog() {
+    var showAddView = false;
+    final accounts = ref.read(accountsProvider);
+    final activeAcc = ref.read(activeAccountProvider);
+
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Add or Switch Account',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Sign in to an existing BNX account or create a brand new account for mobile.',
-                style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
-              ),
-              const SizedBox(height: 20),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryGreen.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          const darkGreen = Color(0xFF0A4A2E);
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFCBD5E1),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
                   ),
-                  child: const Icon(LucideIcons.logIn, color: AppColors.primaryGreen, size: 20),
-                ),
-                title: const Text('Sign in with existing account', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                subtitle: const Text('Log in with your existing BNX Mail credentials', style: TextStyle(fontSize: 12)),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  );
-                },
+                  const SizedBox(height: 16),
+                  if (!showAddView) ...[
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Accounts',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          icon: const Icon(
+                            LucideIcons.x,
+                            size: 20,
+                            color: Color(0xFF0F172A),
+                          ),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 32,
+                            minHeight: 32,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    for (var i = 0; i < accounts.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 10),
+                      Builder(
+                        builder: (_) {
+                          final acc = accounts[i];
+                          final isActive = acc.id == activeAcc.id ||
+                              acc.email.trim().toLowerCase() ==
+                                  activeAcc.email.trim().toLowerCase();
+                          final initial = acc.name.trim().isNotEmpty
+                              ? acc.name.trim()[0].toUpperCase()
+                              : (acc.email.trim().isNotEmpty
+                                    ? acc.email.trim()[0].toUpperCase()
+                                    : '?');
+                          return InkWell(
+                            onTap: isActive
+                                ? null
+                                : () {
+                                    ref
+                                        .read(accountsProvider.notifier)
+                                        .switchAccount(acc.id);
+                                    Navigator.pop(ctx);
+                                  },
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isActive
+                                    ? const Color(0xFFE7F3EB)
+                                    : const Color(0xFFF3F4F6),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 20,
+                                    backgroundColor: isActive
+                                        ? darkGreen
+                                        : const Color(0xFF9CA3AF),
+                                    child: Text(
+                                      initial,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          acc.name.isNotEmpty
+                                              ? acc.name
+                                              : acc.email.split('@').first,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF0F172A),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          acc.email,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            color: Color(0xFF64748B),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  if (isActive)
+                                    const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.check_circle,
+                                          size: 18,
+                                          color: darkGreen,
+                                        ),
+                                        SizedBox(width: 4),
+                                        Text(
+                                          'Active',
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: darkGreen,
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  else
+                                    const Icon(
+                                      LucideIcons.chevronRight,
+                                      size: 18,
+                                      color: Color(0xFF475569),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        onPressed: () =>
+                            setSheetState(() => showAddView = true),
+                        icon: const Icon(LucideIcons.plus, size: 18),
+                        label: const Text(
+                          'Add account',
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: darkGreen,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ] else ...[
+                    Row(
+                      children: [
+                        IconButton(
+                          onPressed: () =>
+                              setSheetState(() => showAddView = false),
+                          icon: const Icon(
+                            LucideIcons.arrowLeft,
+                            size: 20,
+                            color: Color(0xFF0F172A),
+                          ),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 32,
+                            minHeight: 32,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Add account',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          icon: const Icon(
+                            LucideIcons.x,
+                            size: 20,
+                            color: Color(0xFF0F172A),
+                          ),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 32,
+                            minHeight: 32,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Sign in with your BETA Account.',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: Color(0xFF475569),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const LoginScreen(),
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: darkGreen,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          'Sign in',
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: OutlinedButton(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const RegisterAccountTypeScreen(),
+                            ),
+                          );
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: darkGreen,
+                          side: const BorderSide(color: darkGreen, width: 1.3),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          'Create account',
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Center(
+                      child: Text(
+                        'Personal, child, or business account',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-              const Divider(height: 16),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF195BAC).withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(LucideIcons.userPlus, color: Color(0xFF195BAC), size: 20),
-                ),
-                title: const Text('Create a new account', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                subtitle: const Text('Register for personal, child, or business BNX Mail', style: TextStyle(fontSize: 12)),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const RegisterAccountTypeScreen()),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -140,6 +409,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final paddingVal = isMobile ? 16.0 : 32.0;
     final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
     Widget maybeAnim(Widget w, Widget Function(Widget) fn) => isMacOS ? w : fn(w);
+
+    if (isMobile && !isMacOS) {
+      return _buildMobileAccountMenu(context);
+    }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -514,6 +787,213 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     );
   }
 
+  Widget _buildMobileAccountMenu(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: AppColors.primaryGreen,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF6F8F7),
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              _buildProfileHeader(true),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 110),
+                child: Column(
+                  children: [
+                    _buildMobileMenuCard(
+                      icon: LucideIcons.userCog,
+                      iconBg: const Color(0xFFEEF2FF),
+                      iconColor: const Color(0xFF2563EB),
+                      title: 'Manage Account',
+                      titleColor: const Color(0xFF0F172A),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ManageAccountScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _buildMobileMenuCard(
+                      icon: LucideIcons.userPlus,
+                      iconBg: const Color(0xFFEEF2FF),
+                      iconColor: const Color(0xFF2563EB),
+                      title: 'Add another account',
+                      titleColor: const Color(0xFF0F172A),
+                      onTap: _openAddAccountSignIn,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildMobileMenuCard(
+                      icon: LucideIcons.logOut,
+                      iconBg: const Color(0xFFFEF3C7),
+                      iconColor: const Color(0xFFD97706),
+                      title: 'Sign out of this account',
+                      titleColor: const Color(0xFFD97706),
+                      onTap: () => _confirmSignOut(
+                        context,
+                        title: 'Sign out of this account',
+                        message:
+                            'Are you sure you want to sign out of this account?',
+                        confirmLabel: 'Sign Out',
+                        successMessage: 'Signed out successfully.',
+                        singleAccountOnly: true,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildMobileMenuCard(
+                      icon: LucideIcons.power,
+                      iconBg: const Color(0xFFFEE2E2),
+                      iconColor: const Color(0xFFDC2626),
+                      title: 'Sign out of all accounts',
+                      titleColor: const Color(0xFFDC2626),
+                      onTap: () => _confirmSignOut(
+                        context,
+                        title: 'Sign out of all accounts?',
+                        message:
+                            'Are you sure you want to sign out of all connected accounts?',
+                        confirmLabel: 'Sign Out All',
+                        successMessage: 'Signed out of all accounts.',
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    const Text(
+                      'CLIKS Business v2.4.0 • Enterprise Core',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.secondaryText,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMobileMenuCard({
+    required IconData icon,
+    required Color iconBg,
+    required Color iconColor,
+    required String title,
+    required Color titleColor,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 18, color: iconColor),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: titleColor,
+                  ),
+                ),
+              ),
+              const Icon(
+                LucideIcons.chevronRight,
+                size: 18,
+                color: Color(0xFF64748B),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _confirmSignOut(
+    BuildContext context, {
+    required String title,
+    required String message,
+    required String confirmLabel,
+    required String successMessage,
+    bool singleAccountOnly = false,
+  }) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              if (singleAccountOnly) {
+                final activeAccount = ref.read(activeAccountProvider);
+                final target = activeAccount.email.trim().isNotEmpty
+                    ? activeAccount.email.trim()
+                    : activeAccount.id.trim();
+                await ref.read(accountsProvider.notifier).signOutSingleAccount(
+                      targetEmail: target,
+                      ref: ref,
+                      context: context,
+                    );
+                return;
+              }
+              try {
+                await ref.read(authProvider.notifier).logout();
+              } catch (_) {}
+              ref.read(accountsProvider.notifier).clear();
+              ref.read(navigationProvider.notifier).resetToDashboard();
+              if (context.mounted) {
+                Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  (route) => false,
+                );
+                AppSnackbar.show(
+                  context,
+                  successMessage,
+                  type: SnackType.success,
+                );
+              }
+            },
+            child: Text(
+              confirmLabel,
+              style: const TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ═══════════════════════════════════════════════════════════════
   // MACOS SOFT UI BENTO HERO
   // ═══════════════════════════════════════════════════════════════
@@ -597,7 +1077,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 ),
               ),
               ElevatedButton.icon(
-                onPressed: _showAddAccountDialog,
+                onPressed: _openAddAccountSignIn,
                 icon: const Icon(LucideIcons.userPlus, size: 13),
                 label: const Text('Add Account', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
@@ -632,7 +1112,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F172A)),
                     ),
                     TextButton.icon(
-                      onPressed: _showAddAccountDialog,
+                      onPressed: _openAddAccountSignIn,
                       icon: const Icon(LucideIcons.plus, size: 12),
                       label: const Text('New Profile', style: TextStyle(fontSize: 12)),
                       style: TextButton.styleFrom(foregroundColor: const Color(0xFF166534)),
@@ -907,93 +1387,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     ),
                   );
                 }),
-                // Manage Account button
-                GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const ManageAccountScreen(),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    margin: const EdgeInsets.only(top: 4, bottom: 4),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
-                          ),
-                          child: const Icon(
-                            LucideIcons.userCog,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        const Text(
-                          'Manage Account',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                // Add another account button
-                GestureDetector(
-                  onTap: () {
-                    _showAddAccountDialog();
-                  },
-                  child: Container(
-                    margin: const EdgeInsets.only(top: 4),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
-                          ),
-                          child: const Icon(
-                            LucideIcons.plus,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        const Text(
-                          'Add another account',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
@@ -1187,6 +1580,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     await ref.read(authProvider.notifier).logout();
                   } catch (_) {}
                   ref.read(accountsProvider.notifier).clear();
+                  ref.read(navigationProvider.notifier).resetToDashboard();
                   if (context.mounted) {
                     Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
                       MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -1232,6 +1626,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       await ref.read(authProvider.notifier).logout();
                     } catch (_) {}
                     ref.read(accountsProvider.notifier).clear();
+                    ref.read(navigationProvider.notifier).resetToDashboard();
                     if (context.mounted) {
                       Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
                         MaterialPageRoute(builder: (_) => const LoginScreen()),

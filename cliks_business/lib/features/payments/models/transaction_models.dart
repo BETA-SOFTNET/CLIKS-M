@@ -514,15 +514,18 @@ class BankCashRegisterRecord {
     Map<String, dynamic> row, {
     required String accountKey,
   }) {
-    final id = int.tryParse((row['id'] ?? row['account_id']).toString());
-    if (id == null || id <= 0) {
-      throw const FormatException('Missing or invalid payment account ID.');
-    }
+    final rawId = row['id'] ?? row['account_id'] ?? row['register_id'];
+    final id = int.tryParse((rawId ?? '').toString()) ?? 0;
+    final idLabel = rawId?.toString() ?? '';
     return BankCashRegisterRecord(
       id: id,
-      code: (row['code'] ?? row['account_code'] ?? id).toString(),
-      name: (row['name'] ?? row['account_name'] ?? row['bank_name'] ?? id)
-          .toString(),
+      code: (row['code'] ?? row['account_code'] ?? idLabel).toString(),
+      name:
+          (row['name'] ??
+                  row['account_name'] ??
+                  row['bank_name'] ??
+                  (idLabel.isNotEmpty ? idLabel : 'Register'))
+              .toString(),
       type: (row['type'] ?? row['account_type'] ?? '').toString(),
       accountNumber: (row['account_number'] ?? row['account_no'])?.toString(),
       currentBalancePaise: _reportMoney(

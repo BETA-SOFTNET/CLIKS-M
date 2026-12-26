@@ -45,49 +45,75 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 860;
-        final titleBlock = const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Books Console',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF064E3B),
-                letterSpacing: -0.3,
-                height: 1.2,
-              ),
-            ),
-            SizedBox(height: 3),
-            Text(
-              'Monitor your personal finance & operational intelligence suite.',
-              style: TextStyle(
-                fontSize: 12,
-                color: Color(0xFF475569),
-                height: 1.4,
-              ),
-            ),
-          ],
+        const titleBlock = Text(
+          'Books Console',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF064E3B),
+            letterSpacing: -0.3,
+            height: 1.2,
+          ),
         );
 
-        final timeframeBar = Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF6FAF8),
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+        final timeframeDropdown = PopupMenuButton<BooksConsoleTimeframe>(
+          initialValue: selectedTimeframe,
+          onSelected: onSelectTimeframe,
+          color: const Color(0xFFF6F7F5),
+          offset: const Offset(0, 40),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
           ),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          itemBuilder: (context) => [
+            for (final tf in BooksConsoleTimeframe.values)
+              PopupMenuItem<BooksConsoleTimeframe>(
+                value: tf,
+                height: 44,
+                child: Text(
+                  tf.label,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: tf == selectedTimeframe
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                    color: const Color(0xFF0F172A),
+                  ),
+                ),
+              ),
+          ],
+          child: Container(
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: const Color(0xFFD5E3DA)),
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (final tf in BooksConsoleTimeframe.values)
-                  _TimeframeChip(
-                    timeframe: tf,
-                    isSelected: tf == selectedTimeframe,
-                    onTap: () => onSelectTimeframe(tf),
+                if (selectedTimeframe == BooksConsoleTimeframe.calendar) ...[
+                  const Icon(
+                    LucideIcons.calendar,
+                    size: 14,
+                    color: Color(0xFF14532D),
                   ),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  selectedTimeframe.label,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  LucideIcons.chevronDown,
+                  size: 14,
+                  color: Color(0xFF475569),
+                ),
               ],
             ),
           ),
@@ -102,112 +128,204 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
             foregroundColor: Colors.white,
             elevation: 0,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            minimumSize: const Size(0, 34),
+            minimumSize: const Size(0, 36),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             textStyle: const TextStyle(
-              fontSize: 11.5,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(9),
             ),
           ),
         );
 
-        return Container(
-          width: double.infinity,
-          padding: EdgeInsets.symmetric(
-            horizontal: isCompact ? 16 : 22,
-            vertical: isCompact ? 14 : 16,
-          ),
-          decoration: BoxDecoration(
-            color: const Color(0xFFEEF7F2),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: isCompact
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    titleBlock,
-                    const SizedBox(height: 12),
-                    timeframeBar,
-                    const SizedBox(height: 10),
-                    customiseButton,
-                  ],
-                )
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: titleBlock),
-                    const SizedBox(width: 16),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        timeframeBar,
-                        const SizedBox(height: 8),
-                        customiseButton,
-                      ],
+        return LayoutBuilder(
+          builder: (context, constraints2) {
+            final isMobileCard = constraints.maxWidth < 760;
+            if (isMobileCard) {
+              return Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF14532D), Color(0xFF166534)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF14532D).withValues(alpha: 0.16),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: PopupMenuButton<BooksConsoleTimeframe>(
+                        initialValue: selectedTimeframe,
+                        onSelected: onSelectTimeframe,
+                        color: const Color(0xFFF6F7F5),
+                        offset: const Offset(0, 40),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        itemBuilder: (context) => [
+                          for (final tf in BooksConsoleTimeframe.values)
+                            PopupMenuItem<BooksConsoleTimeframe>(
+                              value: tf,
+                              height: 44,
+                              child: Text(
+                                tf.label,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: tf == selectedTimeframe
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: const Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                        ],
+                        child: Container(
+                          height: 36,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.22),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                LucideIcons.calendar,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 7),
+                              Flexible(
+                                child: Text(
+                                  selectedTimeframe.label,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(
+                                LucideIcons.chevronDown,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: InkWell(
+                        onTap: onCustomiseDashboard,
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          height: 36,
+                          padding: const EdgeInsets.symmetric(horizontal: 13),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.22),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                LucideIcons.slidersHorizontal,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                              SizedBox(width: 7),
+                              Text(
+                                'Customize',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            return Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(
+                horizontal: isCompact ? 16 : 22,
+                vertical: isCompact ? 14 : 16,
+              ),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEEF7F2),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: isCompact
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        titleBlock,
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            timeframeDropdown,
+                            customiseButton,
+                          ],
+                        ),
+                      ],
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const Expanded(child: titleBlock),
+                        const SizedBox(width: 16),
+                        timeframeDropdown,
+                        const SizedBox(width: 10),
+                        customiseButton,
+                      ],
+                    ),
+            );
+          },
         );
       },
     );
   }
 }
 
-class _TimeframeChip extends StatelessWidget {
-  final BooksConsoleTimeframe timeframe;
-  final bool isSelected;
-  final VoidCallback onTap;
 
-  const _TimeframeChip({
-    required this.timeframe,
-    required this.isSelected,
-    required this.onTap,
-  });
 
-  @override
-  Widget build(BuildContext context) {
-    final isCalendar = timeframe == BooksConsoleTimeframe.calendar;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(7),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF14532D) : Colors.transparent,
-          borderRadius: BorderRadius.circular(7),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isCalendar) ...[
-              Icon(
-                LucideIcons.calendar,
-                size: 12,
-                color: isSelected ? Colors.white : const Color(0xFF475569),
-              ),
-              const SizedBox(width: 5),
-            ],
-            Text(
-              timeframe.label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? Colors.white : const Color(0xFF334155),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 6-card KPI summary row with colored top accent strips.
-class BooksConsoleKpiRow extends StatelessWidget {
+/// 6-card KPI summary row with colored top accent strips (desktop) and
+/// horizontally scrollable cards with dot indicators (mobile).
+class BooksConsoleKpiRow extends StatefulWidget {
   final BooksConsoleKpis kpis;
   final VoidCallback onTapIncome;
   final VoidCallback onTapExpenses;
@@ -228,61 +346,225 @@ class BooksConsoleKpiRow extends StatelessWidget {
   });
 
   @override
+  State<BooksConsoleKpiRow> createState() => _BooksConsoleKpiRowState();
+}
+
+class _BooksConsoleKpiRowState extends State<BooksConsoleKpiRow> {
+  final ScrollController _scrollController = ScrollController();
+  int _activeDot = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final maxExtent = _scrollController.position.maxScrollExtent;
+    if (maxExtent <= 0) return;
+    final ratio = (_scrollController.offset / maxExtent).clamp(0.0, 1.0);
+    final idx = (ratio * 5).round().clamp(0, 5);
+    if (idx != _activeDot) {
+      setState(() => _activeDot = idx);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final kpis = widget.kpis;
     final items = <_KpiCardSpec>[
       _KpiCardSpec(
         label: 'TOTAL INCOME',
         value: formatBooksInr(kpis.totalIncome),
+        subtitle: 'Income recorded',
+        subtitleColor: const Color(0xFF16A34A),
         accentColor: const Color(0xFF16A34A),
         iconBg: const Color(0xFFDCFCE7),
         icon: LucideIcons.arrowUpRight,
-        onTap: onTapIncome,
+        onTap: widget.onTapIncome,
       ),
       _KpiCardSpec(
         label: 'TOTAL EXPENSES',
         value: formatBooksInr(kpis.totalExpenses),
+        subtitle: 'Recorded spend',
+        subtitleColor: const Color(0xFF6B7280),
         accentColor: const Color(0xFFEF4444),
         iconBg: const Color(0xFFFEE2E2),
         icon: LucideIcons.arrowDownLeft,
-        onTap: onTapExpenses,
+        onTap: widget.onTapExpenses,
       ),
       _KpiCardSpec(
         label: 'NET BALANCE',
         value: formatBooksInr(kpis.netBalance),
+        subtitle: kpis.netBalance >= 0 ? 'Safe to spend' : 'Deficit balance',
+        subtitleColor: kpis.netBalance >= 0
+            ? const Color(0xFF16A34A)
+            : const Color(0xFFDC2626),
         accentColor: const Color(0xFF059669),
         iconBg: const Color(0xFFDCFCE7),
         icon: LucideIcons.wallet,
-        onTap: onTapNetBalance,
+        onTap: widget.onTapNetBalance,
       ),
       _KpiCardSpec(
         label: 'ACTIVE\nINVESTMENTS',
         value: formatBooksInr(kpis.activeInvestments),
+        subtitle: 'Portfolio value',
+        subtitleColor: const Color(0xFF2563EB),
         accentColor: const Color(0xFF2563EB),
         iconBg: const Color(0xFFEFF6FF),
         icon: LucideIcons.landmark,
-        onTap: onTapInvestments,
+        onTap: widget.onTapInvestments,
       ),
       _KpiCardSpec(
         label: 'ACTIVE PEOPLE',
         value: '${kpis.activePeopleCount} Contacts',
+        subtitle: 'Saved contacts',
+        subtitleColor: const Color(0xFFD97706),
         accentColor: const Color(0xFFF59E0B),
         iconBg: const Color(0xFFFEF3C7),
         icon: LucideIcons.users,
-        onTap: onTapPeople,
+        onTap: widget.onTapPeople,
       ),
       _KpiCardSpec(
         label: 'ACTIVE\nSEGREGATIONS',
         value: '${kpis.activeSegregationsCount} Records',
+        subtitle: 'Active goals',
+        subtitleColor: const Color(0xFF059669),
         accentColor: const Color(0xFF10B981),
         iconBg: const Color(0xFFECFDF5),
         icon: LucideIcons.layers,
-        onTap: onTapSegregations,
+        onTap: widget.onTapSegregations,
       ),
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
+        if (width < 760) {
+          return Column(
+            children: [
+              SizedBox(
+                height: 88,
+                child: ListView.separated(
+                  controller: _scrollController,
+                  scrollDirection: Axis.horizontal,
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (_, index) {
+                    final item = items[index];
+                    return InkWell(
+                      onTap: item.onTap,
+                      borderRadius: BorderRadius.circular(11),
+                      child: Container(
+                        width: 132,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(color: const Color(0xFFE5E7EB)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.02),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    item.label.replaceAll('\n', ' '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF6B7280),
+                                      letterSpacing: 0.3,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Container(
+                                  width: 22,
+                                  height: 22,
+                                  decoration: BoxDecoration(
+                                    color: item.iconBg,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    item.icon,
+                                    size: 12,
+                                    color: item.accentColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                item.value,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF111827),
+                                ),
+                              ),
+                            ),
+                            Text(
+                              item.subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: item.subtitleColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(items.length, (i) {
+                  final active = i == _activeDot;
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: active ? 18 : 5,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: active
+                          ? const Color(0xFF14532D)
+                          : const Color(0xFFCBD5E1),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          );
+        }
+
         final columns = width >= 1040
             ? 6
             : width >= 640
@@ -312,6 +594,8 @@ class BooksConsoleKpiRow extends StatelessWidget {
 class _KpiCardSpec {
   final String label;
   final String value;
+  final String subtitle;
+  final Color subtitleColor;
   final Color accentColor;
   final Color iconBg;
   final IconData icon;
@@ -320,6 +604,8 @@ class _KpiCardSpec {
   const _KpiCardSpec({
     required this.label,
     required this.value,
+    required this.subtitle,
+    required this.subtitleColor,
     required this.accentColor,
     required this.iconBg,
     required this.icon,
@@ -452,6 +738,131 @@ class BooksConsoleQuickActionCenter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < 760;
+
+    if (isMobile) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDCFCE7),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  LucideIcons.zap,
+                  size: 14,
+                  color: Color(0xFF16A34A),
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Quick Action Center',
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+              ),
+              InkWell(
+                onTap: onManageShortcuts,
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFECFDF5),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFBBF7D0)),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        LucideIcons.layoutGrid,
+                        size: 13,
+                        color: Color(0xFF166534),
+                      ),
+                      SizedBox(width: 5),
+                      Text(
+                        'Manage',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF166534),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (shortcuts.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            GridView.builder(
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: shortcuts.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 0.98,
+              ),
+              itemBuilder: (context, index) {
+                final shortcut = shortcuts[index];
+                return InkWell(
+                  onTap: () => onTapShortcut(shortcut),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: shortcut.iconBackground,
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Icon(
+                          shortcut.icon,
+                          size: 19,
+                          color: shortcut.iconColor,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        shortcut.label,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF334155),
+                          height: 1.15,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1456,7 +1867,7 @@ class BooksConsoleCustomizeDialog extends StatelessWidget {
 }
 
 /// Interactive dialog for toggling Quick Action Center shortcuts.
-class BooksConsoleShortcutsDialog extends StatelessWidget {
+class BooksConsoleShortcutsDialog extends StatefulWidget {
   final BooksConsoleState state;
   final BooksConsoleViewModel viewModel;
 
@@ -1467,51 +1878,259 @@ class BooksConsoleShortcutsDialog extends StatelessWidget {
   });
 
   @override
+  State<BooksConsoleShortcutsDialog> createState() =>
+      _BooksConsoleShortcutsDialogState();
+}
+
+class _BooksConsoleShortcutsDialogState
+    extends State<BooksConsoleShortcutsDialog> {
+  late Set<String> _selectedIds;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIds = Set<String>.from(widget.state.enabledShortcutIds);
+  }
+
+  void _toggle(String id) {
+    setState(() {
+      if (_selectedIds.contains(id)) {
+        _selectedIds.remove(id);
+      } else {
+        _selectedIds.add(id);
+      }
+    });
+  }
+
+  void _save() {
+    for (final shortcut in defaultDashboardShortcuts) {
+      final wasEnabled =
+          widget.state.enabledShortcutIds.contains(shortcut.id);
+      final isEnabled = _selectedIds.contains(shortcut.id);
+      if (wasEnabled != isEnabled) {
+        widget.viewModel.toggleShortcut(shortcut.id);
+      }
+    }
+    Navigator.of(context).pop();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    final screenSize = MediaQuery.sizeOf(context);
+    final isMobile = screenSize.width < 600;
+    final maxHeight = (screenSize.height - 40).clamp(320.0, 640.0);
+
+    return Dialog(
       backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      title: const Text(
-        'Manage Shortcuts',
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w700,
-          color: Color(0xFF064E3B),
-        ),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 14 : 24,
+        vertical: 20,
       ),
-      content: SizedBox(
-        width: 380,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final shortcut in defaultDashboardShortcuts)
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                activeColor: const Color(0xFF156B45),
-                title: Text(
-                  shortcut.label,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 440, maxHeight: maxHeight),
+        child: Padding(
+          padding: EdgeInsets.all(isMobile ? 18 : 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Configure Quick Actions',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF064E3B),
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Pin your most frequent workflows straight to the Dashboard overview.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFF64748B),
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                secondary: Icon(
-                  shortcut.icon,
-                  size: 16,
-                  color: shortcut.iconColor,
-                ),
-                value: state.enabledShortcutIds.contains(shortcut.id),
-                onChanged: (_) => viewModel.toggleShortcut(shortcut.id),
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () => Navigator.of(context).pop(),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        LucideIcons.x,
+                        size: 16,
+                        color: Color(0xFF475569),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-          ],
+              const SizedBox(height: 14),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: defaultDashboardShortcuts.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, idx) {
+                    final shortcut = defaultDashboardShortcuts[idx];
+                    final isSelected = _selectedIds.contains(shortcut.id);
+                    return InkWell(
+                      onTap: () => _toggle(shortcut.id),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? shortcut.iconBackground.withValues(alpha: 0.28)
+                              : const Color(0xFF0F2922),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isSelected
+                                ? shortcut.iconColor
+                                : const Color(0xFF0F2922),
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? shortcut.iconBackground
+                                    : Colors.white.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(
+                                shortcut.icon,
+                                size: 16,
+                                color: isSelected
+                                    ? shortcut.iconColor
+                                    : const Color(0xFF94A3B8),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                shortcut.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isSelected
+                                      ? const Color(0xFF0F172A)
+                                      : Colors.white,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            if (isSelected)
+                              Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  color: shortcut.iconColor,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Icon(
+                                  LucideIcons.x,
+                                  size: 13,
+                                  color: Colors.white,
+                                ),
+                              )
+                            else
+                              Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.7),
+                                    width: 1.4,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: TextButton.styleFrom(
+                      backgroundColor: const Color(0xFFF0FDF4),
+                      foregroundColor: const Color(0xFF15803D),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _save,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF14532D),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text(
+                        'Save Configuration',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Done'),
-        ),
-      ],
     );
   }
 }

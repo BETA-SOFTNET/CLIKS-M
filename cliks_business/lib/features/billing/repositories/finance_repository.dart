@@ -276,43 +276,7 @@ class FinanceRepository {
     );
   }
 
-  // --- Property & Rent (`/finance-plus/properties`, `/finance-plus/rent`) ---
-  Future<List<Map<String, dynamic>>> getProperties({
-    required String accountKey,
-  }) async {
-    try {
-      final res = await _request(
-        method: 'GET',
-        path: '/finance-plus/properties',
-        accountKey: accountKey,
-      );
-      return _extractList(res);
-    } on ApiException catch (e) {
-      if (e.statusCode == 404 || e.statusCode == 405) return const [];
-      rethrow;
-    }
-  }
-
-  Future<void> createProperty({
-    required String accountKey,
-    required String name,
-    required String type,
-    required double value,
-    required double monthlyRent,
-  }) async {
-    await _request(
-      method: 'POST',
-      path: '/finance-plus/properties',
-      accountKey: accountKey,
-      body: {
-        'name': name.trim(),
-        'type': type.trim(),
-        'value': value,
-        'monthly_rent': monthlyRent,
-      },
-    );
-  }
-
+  // --- Rent (`/finance-plus/rent`) ---
   Future<void> recordRent({
     required String accountKey,
     required String propertyId,

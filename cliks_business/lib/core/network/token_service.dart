@@ -17,6 +17,7 @@ class TokenService {
   static const _kSavedAccountsRegistry = 'bnx_saved_accounts_registry';
   static const _kCliksSessionPrefix = 'cliks_session_';
   static const _kExplicitlyLoggedOut = 'bnx_user_explicitly_logged_out';
+  static const _kQuickActionShortcuts = 'books_console_enabled_shortcut_ids_v1';
 
   static String? _cachedAccessToken;
   static String? get cachedAccessToken {
@@ -127,6 +128,30 @@ class TokenService {
     _ensureFallbackLoaded();
     _memoryFallback.remove(key);
     _persistFallback();
+  }
+
+  static Future<List<String>?> getQuickActionShortcuts() async {
+    try {
+      final raw = await _safeRead(key: _kQuickActionShortcuts);
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .map((e) => e?.toString().trim() ?? '')
+            .where((e) => e.isNotEmpty)
+            .toList();
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<void> saveQuickActionShortcuts(List<String> ids) async {
+    try {
+      await _safeWrite(
+        key: _kQuickActionShortcuts,
+        value: jsonEncode(ids),
+      );
+    } catch (_) {}
   }
 
   static Future<void> _safeDeleteAll() async {

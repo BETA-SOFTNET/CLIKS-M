@@ -1,14 +1,31 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/navigation/navigation_provider.dart';
 import 'viewmodels/books_console_view_model.dart';
 import 'widgets/books_console_widgets.dart';
+import 'widgets/financial_analytics_cards.dart';
 
 /// Books Console Dashboard View (MVVM + Riverpod 2).
 /// Reads all state and dispatches all user intents through [booksConsoleViewModelProvider].
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
+
+  Future<void> _openAddCardsDialog(BuildContext context, WidgetRef ref) async {
+    final currentIds = ref.read(booksConsoleViewModelProvider).addedInsightCardIds;
+    final picked = await showDialog<List<String>>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.35),
+      builder: (_) => AddFinancialAnalyticsCardsDialog(
+        alreadyAddedIds: currentIds,
+      ),
+    );
+    if (picked != null && picked.isNotEmpty) {
+      ref.read(booksConsoleViewModelProvider.notifier).addInsightCards(picked);
+    }
+  }
 
   void _openCustomizeDialog(BuildContext context) {
     showDialog<void>(
@@ -52,7 +69,9 @@ class DashboardPage extends ConsumerWidget {
               padding,
               14,
               padding,
-              isMobile ? 96 : 28,
+              isMobile
+                  ? math.max(20.0, MediaQuery.paddingOf(context).bottom + 12.0)
+                  : 28.0,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,7 +92,7 @@ class DashboardPage extends ConsumerWidget {
                   ),
                 ],
                 if (state.showKpiRow) ...[
-                  const SizedBox(height: 16),
+                  SizedBox(height: isMobile ? 12 : 16),
                   BooksConsoleKpiRow(
                     kpis: state.data.kpis,
                     onTapIncome: () => nav.setRoute(AppRoute.income),
@@ -85,7 +104,7 @@ class DashboardPage extends ConsumerWidget {
                   ),
                 ],
                 if (state.showQuickActions) ...[
-                  const SizedBox(height: 20),
+                  SizedBox(height: isMobile ? 14 : 20),
                   BooksConsoleQuickActionCenter(
                     shortcuts: state.visibleShortcuts,
                     onTapShortcut: (item) => nav.setRoute(item.route),
@@ -93,7 +112,7 @@ class DashboardPage extends ConsumerWidget {
                         _openManageShortcutsDialog(context),
                   ),
                 ],
-                const SizedBox(height: 22),
+                SizedBox(height: isMobile ? 14 : 22),
                 BooksConsoleFinancialInsights(
                   data: state.data,
                   availableYears: state.availableYears,
@@ -103,8 +122,16 @@ class DashboardPage extends ConsumerWidget {
                   onSelectYear: viewModel.selectYear,
                   onSelectFilter: viewModel.selectSeriesFilter,
                   onHoverMonth: viewModel.setHoveredMonth,
-                  onAddCards: () => _openCustomizeDialog(context),
+                  onAddCards: () => _openAddCardsDialog(context, ref),
                 ),
+                if (state.addedInsightCardIds.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  FinancialInsightAddedCardsGrid(
+                    addedCardIds: state.addedInsightCardIds,
+                    data: state.data,
+                    onRemoveCard: viewModel.removeInsightCard,
+                  ),
+                ],
                 if (state.showFundSegregation) ...[
                   const SizedBox(height: 18),
                   BooksConsoleFundSegregationCard(

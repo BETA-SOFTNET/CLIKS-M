@@ -71,7 +71,9 @@ class SegregationRepository {
     required String name,
     required int targetAmountPaise,
     required String targetDate,
+    String? description,
   }) async {
+    final trimmedDescription = description?.trim();
     final json = await _request(
       method: 'POST',
       path: '/goal-wallets',
@@ -79,6 +81,8 @@ class SegregationRepository {
         'name': name.trim(),
         'target_amount': MoneyAmount.toJsonNumber(targetAmountPaise),
         'target_date': targetDate,
+        if (trimmedDescription != null && trimmedDescription.isNotEmpty)
+          'description': trimmedDescription,
       },
     );
     try {
@@ -92,6 +96,12 @@ class SegregationRepository {
         }
         if (!map.containsKey('target_date')) {
           map['target_date'] = targetDate;
+        }
+        if (!map.containsKey('description') &&
+            !map.containsKey('notes') &&
+            trimmedDescription != null &&
+            trimmedDescription.isNotEmpty) {
+          map['description'] = trimmedDescription;
         }
         return GoalWallet.fromJson(map);
       }

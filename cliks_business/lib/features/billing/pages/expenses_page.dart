@@ -1,11 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../data/expense_provider.dart';
+import '../../../widgets/app_inline_dropdown.dart';
 import '../../../widgets/modals/add_transaction_modal.dart';
 import '../../dashboard/analytics/dashboard_analytics_aggregator.dart';
+import '../models/income_models.dart';
+import '../providers/income_api_provider.dart';
 
 /// Books **Expenses** page matching `cliks.beta-softnet.com/books/expenses`:
 /// - Mint-green top banner with red Expenses badge, subtitle, and `+ Add Expense` CTA
@@ -22,9 +27,14 @@ class ExpensesPage extends ConsumerStatefulWidget {
 class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   static const _actionsColumnWidth = 96.0;
   final TextEditingController _searchController = TextEditingController();
+  int _activeTab = 0;
+  bool _showSearch = false;
   String _selectedCategory = 'All categories';
   String _selectedDateFilter = 'All dates';
   final Set<String> _deletingIds = {};
+  final List<_ScheduledExpenseItem> _fixedExpenses = [];
+  final List<_ScheduledExpenseItem> _additionalExpenses = [];
+  final List<_SpendWiseProductItem> _spendWiseProducts = [];
 
   static const List<String> _defaultCategories = [
     'All categories',
@@ -58,6 +68,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
       builder: (_) => AddTransactionModal(
         initialType: TransactionType.expense,
         expenseToEdit: expense,
+        showTypeTabs: false,
       ),
     );
   }
@@ -176,69 +187,166 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     final categories = _buildCategoryOptions(expenseList);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: isMobile ? const Color(0xFFF8FAFC) : AppColors.background,
       body: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildMintHeaderBanner(horizontalPadding, screenWidth),
+            if (!isMobile) _buildMintHeaderBanner(horizontalPadding, screenWidth),
             Padding(
               padding: EdgeInsets.fromLTRB(
-                horizontalPadding,
-                22,
-                horizontalPadding,
-                isMobile ? 110 : 36,
+                isMobile ? 14 : horizontalPadding,
+                isMobile ? 14 : 22,
+                isMobile ? 14 : horizontalPadding,
+                isMobile
+                    ? math.max(20.0, MediaQuery.paddingOf(context).bottom + 12.0)
+                    : 36,
               ),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1320),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (expenses.isLoading)
-                        const Center(child: CircularProgressIndicator())
-                      else if (expenses.hasError) ...[
-                        Text(
-                          expenseErrorMessage(
-                            expenses.error!,
-                            'Could not load expenses.',
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton(
-                            onPressed: () =>
-                                ref.invalidate(expenseEntriesProvider),
-                            child: const Text('Retry'),
-                          ),
-                        ),
-                      ] else ...[
-                        if (incompleteCount > 0) ...[
-                          Text(
-                            '$incompleteCount expense records have missing details. Missing amounts are excluded from totals.',
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        _buildStatCards(
-                          screenWidth: screenWidth,
-                          totalSpend: totalSpend,
-                          dailyAverage: dailyAverage,
-                          totalTransactions: totalTransactions,
-                          uniqueCategoriesCount: uniqueCategoriesCount,
-                        ),
-                        const SizedBox(height: 20),
-                        _buildSearchAndFilters(
-                          screenWidth: screenWidth,
-                          categories: categories,
-                        ),
-                        const SizedBox(height: 18),
-                        _buildExpensesTableCard(
-                          context: context,
-                          filteredList: filteredList,
-                          screenWidth: screenWidth,
-                        ),
-                      ],
-                    ],
+                    children: isMobile
+                        ? [
+                            _buildMobileHeroCard(
+                              totalSpend: totalSpend,
+                              dailyAverage: dailyAverage,
+                              totalTransactions: totalTransactions,
+                              categories: categories,
+                              isLoading: expenses.isLoading,
+                            ),
+                            const SizedBox(height: 12),
+                            _buildMobileActionRow(categories: categories),
+                            const SizedBox(height: 12),
+                            _buildMobileTabAndSearchRow(),
+                            if (_showSearch) ...[
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: _searchController,
+                                style: const TextStyle(fontSize: 12.5),
+                                onChanged: (_) => setState(() {}),
+                                decoration: InputDecoration(
+                                  hintText: 'Search expenses...',
+                                  hintStyle: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF6B7280),
+                                  ),
+                                  prefixIcon: const Icon(
+                                    Icons.search,
+                                    size: 16,
+                                    color: Color(0xFF6B7280),
+                                  ),
+                                  isDense: true,
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: const BorderSide(
+                                      color: Color(0xFFE5E7EB),
+                                    ),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: const BorderSide(
+                                      color: Color(0xFFE5E7EB),
+                                    ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: const BorderSide(
+                                      color: Color(0xFF14532D),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 14),
+                            if (expenses.isLoading)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 48),
+                                child: Center(
+                                  child: CircularProgressIndicator(
+                                    color: Color(0xFF14532D),
+                                  ),
+                                ),
+                              )
+                            else if (expenses.hasError) ...[
+                              Text(
+                                expenseErrorMessage(
+                                  expenses.error!,
+                                  'Could not load expenses.',
+                                ),
+                              ),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton(
+                                  onPressed: () =>
+                                      ref.invalidate(expenseEntriesProvider),
+                                  child: const Text('Retry'),
+                                ),
+                              ),
+                            ] else if (_activeTab == 0)
+                              _buildMobileExpenseList(filteredList)
+                            else
+                              _buildActiveTabContent(
+                                context: context,
+                                filteredList: filteredList,
+                                screenWidth: screenWidth,
+                              ),
+                          ]
+                        : [
+                            if (expenses.isLoading)
+                              const Center(child: CircularProgressIndicator())
+                            else if (expenses.hasError) ...[
+                              Text(
+                                expenseErrorMessage(
+                                  expenses.error!,
+                                  'Could not load expenses.',
+                                ),
+                              ),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton(
+                                  onPressed: () =>
+                                      ref.invalidate(expenseEntriesProvider),
+                                  child: const Text('Retry'),
+                                ),
+                              ),
+                            ] else ...[
+                              if (incompleteCount > 0) ...[
+                                Text(
+                                  '$incompleteCount expense records have missing details. Missing amounts are excluded from totals.',
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                              _buildStatCards(
+                                screenWidth: screenWidth,
+                                totalSpend: totalSpend,
+                                dailyAverage: dailyAverage,
+                                totalTransactions: totalTransactions,
+                                uniqueCategoriesCount: uniqueCategoriesCount,
+                              ),
+                              SizedBox(height: screenWidth < 850 ? 12 : 20),
+                              _buildSearchAndFilters(
+                                screenWidth: screenWidth,
+                                categories: categories,
+                              ),
+                              const SizedBox(height: 16),
+                              _buildExpenseTabs(isMobile),
+                              const SizedBox(height: 16),
+                              _buildActiveTabContent(
+                                context: context,
+                                filteredList: filteredList,
+                                screenWidth: screenWidth,
+                              ),
+                            ],
+                          ],
                   ),
                 ),
               ),
@@ -249,61 +357,592 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     );
   }
 
-  Widget _buildMintHeaderBanner(double horizontalPadding, double screenWidth) {
-    final compact = screenWidth < 600;
-    final leftTitle = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: const Color(0xFFDC2626),
-                borderRadius: BorderRadius.circular(9),
+  Widget _buildMobileHeroCard({
+    required double totalSpend,
+    required double dailyAverage,
+    required int totalTransactions,
+    required List<String> categories,
+    required bool isLoading,
+  }) {
+    const primaryGreen = Color(0xFF14532D);
+    const primaryGreenLight = Color(0xFF166534);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [primaryGreen, primaryGreenLight],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: primaryGreen.withValues(alpha: 0.18),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _buildMobileHeroStatTile(
+                  icon: Icons.currency_rupee_rounded,
+                  label: 'Total Spend',
+                  value: isLoading ? '—' : '₹${_formatAmount(totalSpend)}',
+                ),
               ),
-              alignment: Alignment.center,
-              child: const Icon(
-                LucideIcons.trendingDown,
-                size: 19,
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildMobileHeroStatTile(
+                  icon: Icons.calendar_today_outlined,
+                  label: 'Daily Avg',
+                  value: isLoading ? '—' : '₹${_formatAmount(dailyAverage)}',
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildMobileHeroStatTile(
+                  icon: Icons.receipt_long_outlined,
+                  label: 'Records',
+                  value: isLoading ? '—' : '$totalTransactions Active',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobileHeroStatTile({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 12, color: Colors.white70),
+              const SizedBox(width: 3),
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    color: Colors.white70,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
                 color: Colors.white,
               ),
             ),
-            const SizedBox(width: 12),
-            const Flexible(
-              child: Text(
-                'Expenses',
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF064E3B),
-                  letterSpacing: -0.3,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openMobileFilterSheet(List<String> categories) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Filter Expenses',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF111827),
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            _selectedCategory = 'All categories';
+                            _selectedDateFilter = 'All dates';
+                          });
+                          Navigator.pop(ctx);
+                        },
+                        child: const Text('Reset'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Category',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF6B7280),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: categories.map((cat) {
+                      final selected = _selectedCategory == cat;
+                      return ChoiceChip(
+                        label: Text(cat),
+                        selected: selected,
+                        selectedColor: const Color(0xFF14532D),
+                        labelStyle: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: selected
+                              ? Colors.white
+                              : const Color(0xFF111827),
+                        ),
+                        onSelected: (_) {
+                          setState(() => _selectedCategory = cat);
+                          setSheetState(() {});
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Date Range',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF6B7280),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _dateFilters.map((df) {
+                      final selected = _selectedDateFilter == df;
+                      return ChoiceChip(
+                        label: Text(df),
+                        selected: selected,
+                        selectedColor: const Color(0xFF14532D),
+                        labelStyle: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: selected
+                              ? Colors.white
+                              : const Color(0xFF111827),
+                        ),
+                        onSelected: (_) {
+                          setState(() => _selectedDateFilter = df);
+                          setSheetState(() {});
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMobileActionRow({required List<String> categories}) {
+    const primaryGreen = Color(0xFF14532D);
+    const cardBorder = Color(0xFFE5E7EB);
+    const textPrimary = Color(0xFF111827);
+    return Row(
+      children: [
+        InkWell(
+          onTap: () => ref.invalidate(expenseEntriesProvider),
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            height: 38,
+            width: 38,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: cardBorder),
+            ),
+            child: const Icon(
+              Icons.refresh_rounded,
+              size: 18,
+              color: textPrimary,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: SizedBox(
+            height: 38,
+            child: OutlinedButton.icon(
+              onPressed: () => _openMobileFilterSheet(categories),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: textPrimary,
+                side: const BorderSide(color: cardBorder),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              icon: const Icon(Icons.tune_rounded, size: 15),
+              label: const Text(
+                'Filter',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: SizedBox(
+            height: 38,
+            child: ElevatedButton.icon(
+              onPressed: _handleAddAction,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryGreen,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              icon: const Icon(Icons.add_rounded, size: 16),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _addButtonLabel,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Monitor and control your spending habits',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF475569),
           ),
         ),
       ],
     );
+  }
 
+  Widget _buildMobileTabAndSearchRow() {
+    const primaryGreen = Color(0xFF14532D);
+    const cardBorder = Color(0xFFE5E7EB);
+    const textPrimary = Color(0xFF111827);
+    const tabs = [
+      'Expenses',
+      'Fixed Expense',
+      'Additional Expense',
+      'SpendWise',
+    ];
+    return Row(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: List.generate(tabs.length, (index) {
+                final isSelected = _activeTab == index;
+                return Padding(
+                  padding: EdgeInsets.only(right: index == tabs.length - 1 ? 0 : 6),
+                  child: InkWell(
+                    onTap: () => setState(() => _activeTab = index),
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isSelected ? primaryGreen : Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isSelected ? primaryGreen : cardBorder,
+                        ),
+                      ),
+                      child: Text(
+                        tabs[index],
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: isSelected ? Colors.white : textPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        InkWell(
+          onTap: () => setState(() {
+            _showSearch = !_showSearch;
+            if (!_showSearch) {
+              _searchController.clear();
+            }
+          }),
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            height: 32,
+            width: 32,
+            decoration: BoxDecoration(
+              color: _showSearch ? primaryGreen : Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: _showSearch ? primaryGreen : cardBorder,
+              ),
+            ),
+            child: Icon(
+              _showSearch ? Icons.close_rounded : Icons.search_rounded,
+              size: 16,
+              color: _showSearch ? Colors.white : textPrimary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobileExpenseList(List<ExpenseRecord> list) {
+    const cardBorder = Color(0xFFE5E7EB);
+    const textPrimary = Color(0xFF111827);
+    const textMuted = Color(0xFF6B7280);
+
+    if (list.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 36),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: cardBorder),
+        ),
+        child: const Center(
+          child: Text(
+            'No expenses found.',
+            style: TextStyle(fontSize: 12, color: textMuted),
+          ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: list.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      itemBuilder: (_, index) {
+        final item = list[index];
+        final date = item.date;
+        final dateLabel = date == null
+            ? '—'
+            : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+        final title = item.notes?.isNotEmpty == true
+            ? item.notes!
+            : (item.category.isNotEmpty ? item.category : 'Expense');
+        final deleting = _deletingIds.contains(item.id);
+
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: cardBorder),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.025),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                height: 36,
+                width: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.trending_down_rounded,
+                  size: 17,
+                  color: Color(0xFFDC2626),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${item.category.isEmpty ? 'General' : item.category} • $dateLabel',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        color: textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    item.amount == null
+                        ? '—'
+                        : '-₹${_formatAmount(item.amount!)}',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFDC2626),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    item.paymentMode.isEmpty ? '—' : item.paymentMode,
+                    style: const TextStyle(
+                      fontSize: 9.5,
+                      color: textMuted,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 4),
+              PopupMenuButton<String>(
+                padding: EdgeInsets.zero,
+                icon: const Icon(
+                  Icons.more_vert_rounded,
+                  size: 16,
+                  color: textMuted,
+                ),
+                onSelected: (value) {
+                  if (value == 'edit') {
+                    _openExpenseModal(item);
+                  } else if (value == 'delete' && !deleting) {
+                    _deleteExpense(item);
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'edit', child: Text('Edit')),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(
+                      'Delete',
+                      style: TextStyle(color: Color(0xFFDC2626)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  String _formatAmount(double value) {
+    final fixed = value.toStringAsFixed(value.truncateToDouble() == value ? 0 : 2);
+    final parts = fixed.split('.');
+    final intPart = parts[0];
+    if (intPart.length <= 3) return fixed;
+    final lastThree = intPart.substring(intPart.length - 3);
+    var rest = intPart.substring(0, intPart.length - 3);
+    final chunks = <String>[];
+    while (rest.length > 2) {
+      chunks.insert(0, rest.substring(rest.length - 2));
+      rest = rest.substring(0, rest.length - 2);
+    }
+    if (rest.isNotEmpty) chunks.insert(0, rest);
+    final formattedInt = '${chunks.join(',')},$lastThree';
+    return parts.length > 1 ? '$formattedInt.${parts[1]}' : formattedInt;
+  }
+
+  String get _addButtonLabel => switch (_activeTab) {
+    1 => 'Add Fixed Expense',
+    2 => 'Add Additional Expense',
+    3 => 'Add SpendWise Product',
+    _ => 'Add Expense',
+  };
+
+  void _handleAddAction() {
+    switch (_activeTab) {
+      case 1:
+        _openScheduledExpenseDialog(isFixed: true);
+        break;
+      case 2:
+        _openScheduledExpenseDialog(isFixed: false);
+        break;
+      case 3:
+        _openSpendWiseProductDialog();
+        break;
+      default:
+        _openExpenseModal();
+    }
+  }
+
+  Widget _buildMintHeaderBanner(double horizontalPadding, double screenWidth) {
+    final compact = screenWidth < 600;
     final addBtn = ElevatedButton.icon(
-      onPressed: () => _openExpenseModal(),
+      onPressed: _handleAddAction,
       icon: const Icon(LucideIcons.plus, size: 15),
-      label: const Text(
-        'Add Expense',
-        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+      label: Text(
+        _addButtonLabel,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
       ),
       style: ElevatedButton.styleFrom(
         backgroundColor: const Color(0xFF166534),
@@ -318,7 +957,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
       width: double.infinity,
       padding: EdgeInsets.symmetric(
         horizontal: horizontalPadding,
-        vertical: compact ? 16 : 18,
+        vertical: compact ? 14 : 18,
       ),
       decoration: const BoxDecoration(
         color: Color(0xFFEFFAF3),
@@ -328,15 +967,59 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1320),
           child: compact
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [leftTitle, const SizedBox(height: 12), addBtn],
-                )
+              ? SizedBox(width: double.infinity, child: addBtn)
               : Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Expanded(child: leftTitle),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFDC2626),
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                alignment: Alignment.center,
+                                child: const Icon(
+                                  LucideIcons.trendingDown,
+                                  size: 19,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              const Flexible(
+                                child: Text(
+                                  'Expenses',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF064E3B),
+                                    letterSpacing: -0.3,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Monitor and control your spending habits',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: Color(0xFF475569),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(width: 16),
                     addBtn,
                   ],
@@ -400,14 +1083,17 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
       );
     }
 
-    return Column(
-      children: [
-        c1,
-        const SizedBox(height: 12),
-        c2,
-        const SizedBox(height: 12),
-        c3,
-      ],
+    return GridView.count(
+      padding: EdgeInsets.zero,
+      crossAxisCount: screenWidth >= 280 ? 2 : 1,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      childAspectRatio: screenWidth >= 420
+          ? 1.55
+          : (screenWidth >= 360 ? 1.32 : 1.15),
+      children: [c1, c2, c3],
     );
   }
 
@@ -503,6 +1189,1224 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     );
   }
 
+  Widget _buildExpenseTabs(bool isMobile) {
+    const tabs = [
+      'Expenses',
+      'Fixed Expense',
+      'Additional Expense',
+      'SpendWise',
+    ];
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(tabs.length, (index) {
+            final selected = _activeTab == index;
+            return GestureDetector(
+              onTap: () => setState(() => _activeTab = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: EdgeInsets.symmetric(
+                  horizontal: isMobile ? 12 : 16,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: selected ? const Color(0xFF166534) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  tabs[index],
+                  style: TextStyle(
+                    fontSize: isMobile ? 12 : 13,
+                    fontWeight: FontWeight.w700,
+                    color: selected ? Colors.white : const Color(0xFF475569),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActiveTabContent({
+    required BuildContext context,
+    required List<ExpenseRecord> filteredList,
+    required double screenWidth,
+  }) {
+    switch (_activeTab) {
+      case 1:
+        return _buildScheduledExpenseTable(
+          items: _fixedExpenses,
+          isFixed: true,
+          screenWidth: screenWidth,
+        );
+      case 2:
+        return _buildScheduledExpenseTable(
+          items: _additionalExpenses,
+          isFixed: false,
+          screenWidth: screenWidth,
+        );
+      case 3:
+        return _buildSpendWiseSection(screenWidth);
+      default:
+        return _buildExpensesTableCard(
+          context: context,
+          filteredList: filteredList,
+          screenWidth: screenWidth,
+        );
+    }
+  }
+
+  Widget _buildScheduledExpenseTable({
+    required List<_ScheduledExpenseItem> items,
+    required bool isFixed,
+    required double screenWidth,
+  }) {
+    final q = _searchController.text.trim().toLowerCase();
+    final filtered = items.where((e) {
+      if (q.isEmpty) return true;
+      return e.name.toLowerCase().contains(q) ||
+          e.description.toLowerCase().contains(q);
+    }).toList();
+
+    final minWidth = isFixed ? 760.0 : 660.0;
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final tableWidth = constraints.maxWidth < minWidth
+              ? minWidth
+              : constraints.maxWidth;
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: tableWidth,
+              child: Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(14),
+                      ),
+                      border: Border(
+                        bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          flex: 2,
+                          child: Text(
+                            'NAME ↑↓',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF64748B),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                        const Expanded(
+                          flex: 3,
+                          child: Text(
+                            'DESCRIPTION',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF64748B),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                        const Expanded(
+                          flex: 2,
+                          child: Text(
+                            'DATE ↑↓',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF64748B),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                        const Expanded(
+                          flex: 2,
+                          child: Text(
+                            'TIME',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF64748B),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                        if (isFixed)
+                          const Expanded(
+                            flex: 2,
+                            child: Text(
+                              'SCHEDULE',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF64748B),
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                        const Expanded(
+                          flex: 2,
+                          child: Text(
+                            'AMOUNT ↑↓',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF64748B),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(
+                          width: 110,
+                          child: Text(
+                            'ACTIONS',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF64748B),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (filtered.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 48,
+                      ),
+                      child: Center(
+                        child: Text(
+                          'No records found. Click the add button above to create one.',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    ListView.separated(
+                      padding: EdgeInsets.zero,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, _) => const Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: Color(0xFFF1F5F9),
+                      ),
+                      itemBuilder: (context, index) {
+                        final item = filtered[index];
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                flex: 2,
+                                child: Text(
+                                  item.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFFDC2626),
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 3,
+                                child: Text(
+                                  item.description.isEmpty
+                                      ? '—'
+                                      : item.description,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xFF334155),
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 2,
+                                child: Text(
+                                  item.dateLabel,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xFF334155),
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 2,
+                                child: Text(
+                                  item.timeLabel,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xFF334155),
+                                  ),
+                                ),
+                              ),
+                              if (isFixed)
+                                Expanded(
+                                  flex: 2,
+                                  child: Text(
+                                    item.schedule,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Color(0xFF334155),
+                                    ),
+                                  ),
+                                ),
+                              Expanded(
+                                flex: 2,
+                                child: Text(
+                                  '₹${_formatAmount(item.amount)}',
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFFDC2626),
+                                  ),
+                                ),
+                              ),
+                              SizedBox(
+                                width: 110,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    IconButton(
+                                      tooltip: 'View',
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(
+                                        minWidth: 32,
+                                        minHeight: 32,
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: () =>
+                                          _showScheduledExpenseDetails(item),
+                                      icon: const Icon(
+                                        LucideIcons.eye,
+                                        size: 15,
+                                        color: Color(0xFF475569),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Edit',
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(
+                                        minWidth: 32,
+                                        minHeight: 32,
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: () =>
+                                          _openScheduledExpenseDialog(
+                                            isFixed: isFixed,
+                                            existing: item,
+                                          ),
+                                      icon: const Icon(
+                                        LucideIcons.pencil,
+                                        size: 15,
+                                        color: Color(0xFF475569),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Delete',
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(
+                                        minWidth: 32,
+                                        minHeight: 32,
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: () {
+                                        setState(() {
+                                          if (isFixed) {
+                                            _fixedExpenses.removeWhere(
+                                              (e) => e.id == item.id,
+                                            );
+                                          } else {
+                                            _additionalExpenses.removeWhere(
+                                              (e) => e.id == item.id,
+                                            );
+                                          }
+                                        });
+                                      },
+                                      icon: const Icon(
+                                        LucideIcons.trash2,
+                                        size: 15,
+                                        color: Color(0xFFDC2626),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSpendWiseSection(double screenWidth) {
+    final isMobile = screenWidth < 768;
+    final totalPurchase = _spendWiseProducts.fold<double>(
+      0,
+      (s, p) => s + p.purchaseValue,
+    );
+    final totalAdditional = _spendWiseProducts.fold<double>(
+      0,
+      (s, p) => s + p.additionalExpenses,
+    );
+
+    Widget buildCard(
+      String label,
+      String value,
+      IconData icon,
+      Color bg,
+      Color fg,
+    ) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF64748B),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 18, color: fg),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final cards = [
+      buildCard(
+        'TOTAL PRODUCTS',
+        '${_spendWiseProducts.length}',
+        LucideIcons.package,
+        const Color(0xFFDCFCE7),
+        const Color(0xFF166534),
+      ),
+      buildCard(
+        'TOTAL PURCHASE VALUE',
+        '₹${_formatAmount(totalPurchase)}',
+        LucideIcons.indianRupee,
+        const Color(0xFFDBEAFE),
+        const Color(0xFF2563EB),
+      ),
+      buildCard(
+        'TOTAL ADDITIONAL EXPENSES',
+        '₹${_formatAmount(totalAdditional)}',
+        LucideIcons.wrench,
+        const Color(0xFFFEF3C7),
+        const Color(0xFFD97706),
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'SpendWise',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF0F172A),
+          ),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Track owned products, warranties, and actual lifecycle maintenance or running expenses.',
+          style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+        ),
+        const SizedBox(height: 16),
+        if (isMobile)
+          Column(
+            children: [
+              for (var i = 0; i < cards.length; i++) ...[
+                if (i > 0) const SizedBox(height: 10),
+                cards[i],
+              ],
+            ],
+          )
+        else
+          Row(
+            children: [
+              for (var i = 0; i < cards.length; i++) ...[
+                if (i > 0) const SizedBox(width: 14),
+                Expanded(child: cards[i]),
+              ],
+            ],
+          ),
+        const SizedBox(height: 16),
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: _spendWiseProducts.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20, vertical: 44),
+                  child: Center(
+                    child: Text(
+                      'No SpendWise products yet. Click + Add SpendWise Product above to add one.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ),
+                )
+              : ListView.separated(
+                  padding: EdgeInsets.zero,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _spendWiseProducts.length,
+                  separatorBuilder: (_, _) => const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: Color(0xFFF1F5F9),
+                  ),
+                  itemBuilder: (context, index) {
+                    final p = _spendWiseProducts[index];
+                    return ListTile(
+                      title: Text(
+                        p.name,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      subtitle: Text(
+                        'Purchase: ₹${_formatAmount(p.purchaseValue)} • Additional: ₹${_formatAmount(p.additionalExpenses)}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'Delete',
+                        onPressed: () => setState(
+                          () => _spendWiseProducts.removeWhere(
+                            (e) => e.id == p.id,
+                          ),
+                        ),
+                        icon: const Icon(
+                          LucideIcons.trash2,
+                          size: 16,
+                          color: Color(0xFFDC2626),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  void _showScheduledExpenseDetails(_ScheduledExpenseItem item) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(item.name),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (item.description.isNotEmpty) Text('Description: ${item.description}'),
+            const SizedBox(height: 6),
+            Text('Date: ${item.dateLabel} • ${item.timeLabel}'),
+            const SizedBox(height: 6),
+            Text('Schedule: ${item.schedule}'),
+            const SizedBox(height: 6),
+            Text('Amount: ₹${_formatAmount(item.amount)}'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openScheduledExpenseDialog({
+    required bool isFixed,
+    _ScheduledExpenseItem? existing,
+  }) async {
+    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final descCtrl = TextEditingController(text: existing?.description ?? '');
+    final amountCtrl = TextEditingController(
+      text: existing != null ? existing.amount.toStringAsFixed(0) : '',
+    );
+    const scheduleOptions = ['Daily', 'Weekly', 'Monthly', 'Yearly'];
+    const categoryOptions = [
+      'Food',
+      'Travel',
+      'Shopping',
+      'Rent',
+      'Education',
+      'Medical',
+      'Entertainment',
+      'Fuel',
+      'Bills',
+      'Other',
+    ];
+    const noWalletValue = '__no_wallet__';
+
+    var schedule = existing?.schedule ?? (isFixed ? 'Monthly' : 'One-time');
+    if (isFixed && !scheduleOptions.contains(schedule)) {
+      schedule = 'Monthly';
+    }
+    var category = 'Other';
+    var selectedWallet = noWalletValue;
+    var selectedDate = DateTime.now();
+    TimeOfDay? selectedTime;
+
+    final accountKey = ref.read(incomeAccountKeyProvider);
+    final accounts = accountKey == null
+        ? const <IncomeAccountOption>[]
+        : (ref.read(incomeAccountsProvider(accountKey)).valueOrNull ??
+              const <IncomeAccountOption>[]);
+
+    String formatDateDmy(DateTime d) =>
+        '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
+
+    String formatTimeHm(TimeOfDay? t) {
+      if (t == null) return '--:--';
+      return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    }
+
+    InputDecoration fieldDecoration(String hint) => InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(fontSize: 13, color: Colors.grey.shade400),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      filled: true,
+      fillColor: Colors.white,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFF14532D), width: 1.5),
+      ),
+    );
+
+    Widget fieldLabel(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF111827),
+        ),
+      ),
+    );
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) {
+          final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+          final maxHeight =
+              (MediaQuery.sizeOf(context).height - keyboardInset - 32)
+                  .clamp(280.0, 760.0);
+
+          return Dialog(
+            backgroundColor: Colors.white,
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 16,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 480, maxHeight: maxHeight),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            existing != null
+                                ? (isFixed
+                                      ? 'Edit Fixed Expense'
+                                      : 'Edit Additional Expense')
+                                : (isFixed
+                                      ? 'Add Fixed Expense'
+                                      : 'Add Additional Expense'),
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF14532D),
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          onTap: () => Navigator.pop(ctx),
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFECFDF5),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              LucideIcons.x,
+                              size: 16,
+                              color: Color(0xFF14532D),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    fieldLabel('Expense Name *'),
+                    TextField(
+                      controller: nameCtrl,
+                      decoration: fieldDecoration(
+                        'e.g. House Rent, Internet Bill',
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    fieldLabel('Description'),
+                    TextField(
+                      controller: descCtrl,
+                      decoration: fieldDecoration('Optional details...'),
+                    ),
+                    const SizedBox(height: 14),
+                    if (isFixed)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                fieldLabel('Amount (₹) *'),
+                                TextField(
+                                  controller: amountCtrl,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  decoration: fieldDecoration('0.00'),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                fieldLabel('Schedule'),
+                                AppInlineDropdown<String>(
+                                  value: schedule,
+                                  items: scheduleOptions
+                                      .map(
+                                        (s) => DropdownMenuItem<String>(
+                                          value: s,
+                                          child: Text(s),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: (v) {
+                                    if (v != null) {
+                                      setModalState(() => schedule = v);
+                                    }
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      fieldLabel('Amount (₹) *'),
+                      TextField(
+                        controller: amountCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: fieldDecoration('0.00'),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              fieldLabel('Category'),
+                              AppInlineDropdown<String>(
+                                value: category,
+                                items: categoryOptions
+                                    .map(
+                                      (c) => DropdownMenuItem<String>(
+                                        value: c,
+                                        child: Text(
+                                          c,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (v) {
+                                  if (v != null) {
+                                    setModalState(() => category = v);
+                                  }
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              fieldLabel('Associated Wallet'),
+                              AppInlineDropdown<String>(
+                                value: selectedWallet,
+                                items: [
+                                  const DropdownMenuItem<String>(
+                                    value: noWalletValue,
+                                    child: Text(
+                                      'No Wallet',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  ...accounts.map(
+                                    (acc) => DropdownMenuItem<String>(
+                                      value: acc.id,
+                                      child: Text(
+                                        acc.balance != null
+                                            ? '${acc.name} (₹${acc.balance!.toStringAsFixed(0)})'
+                                            : acc.name,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                onChanged: (v) {
+                                  if (v != null) {
+                                    setModalState(() => selectedWallet = v);
+                                  }
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              fieldLabel('Date'),
+                              InkWell(
+                                onTap: () async {
+                                  final picked = await showDatePicker(
+                                    context: context,
+                                    initialDate: selectedDate,
+                                    firstDate: DateTime(2020),
+                                    lastDate: DateTime(2035),
+                                  );
+                                  if (picked != null) {
+                                    setModalState(() => selectedDate = picked);
+                                  }
+                                },
+                                borderRadius: BorderRadius.circular(10),
+                                child: Container(
+                                  height: 44,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: const Color(0xFFE2E8F0),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Flexible(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: Text(
+                                            formatDateDmy(selectedDate),
+                                            style: const TextStyle(fontSize: 13),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Icon(
+                                        LucideIcons.calendar,
+                                        size: 16,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              fieldLabel('Time'),
+                              InkWell(
+                                onTap: () async {
+                                  final picked = await showTimePicker(
+                                    context: context,
+                                    initialTime:
+                                        selectedTime ?? TimeOfDay.now(),
+                                  );
+                                  if (picked != null) {
+                                    setModalState(() => selectedTime = picked);
+                                  }
+                                },
+                                borderRadius: BorderRadius.circular(10),
+                                child: Container(
+                                  height: 44,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: const Color(0xFFE2E8F0),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Flexible(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: Text(
+                                            formatTimeHm(selectedTime),
+                                            style: const TextStyle(fontSize: 13),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Icon(
+                                        LucideIcons.clock,
+                                        size: 16,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        OutlinedButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF111827),
+                            side: const BorderSide(color: Color(0xFFE2E8F0)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 11,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: const Text(
+                            'Cancel',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF14532D),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 22,
+                              vertical: 11,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          onPressed: () {
+                            final name = nameCtrl.text.trim();
+                            final amt =
+                                double.tryParse(amountCtrl.text.trim()) ?? 0;
+                            if (name.isEmpty || amt <= 0) return;
+                            const months = [
+                              'Jan',
+                              'Feb',
+                              'Mar',
+                              'Apr',
+                              'May',
+                              'Jun',
+                              'Jul',
+                              'Aug',
+                              'Sep',
+                              'Oct',
+                              'Nov',
+                              'Dec',
+                            ];
+                            final dateLabel =
+                                existing?.dateLabel ??
+                                '${selectedDate.day.toString().padLeft(2, '0')} ${months[selectedDate.month - 1]} ${selectedDate.year}';
+                            final effectiveTime =
+                                selectedTime ?? TimeOfDay.now();
+                            final hour12 = effectiveTime.hour % 12 == 0
+                                ? 12
+                                : effectiveTime.hour % 12;
+                            final amPm = effectiveTime.hour >= 12 ? 'pm' : 'am';
+                            final timeLabel =
+                                existing?.timeLabel ??
+                                '${hour12.toString().padLeft(2, '0')}:${effectiveTime.minute.toString().padLeft(2, '0')} $amPm';
+                            final item = _ScheduledExpenseItem(
+                              id:
+                                  existing?.id ??
+                                  DateTime.now().microsecondsSinceEpoch
+                                      .toString(),
+                              name: name,
+                              description: descCtrl.text.trim(),
+                              dateLabel: dateLabel,
+                              timeLabel: timeLabel,
+                              schedule: schedule,
+                              amount: amt,
+                            );
+                            setState(() {
+                              final list = isFixed
+                                  ? _fixedExpenses
+                                  : _additionalExpenses;
+                              if (existing != null) {
+                                final idx = list.indexWhere(
+                                  (e) => e.id == existing.id,
+                                );
+                                if (idx != -1) list[idx] = item;
+                              } else {
+                                list.insert(0, item);
+                              }
+                            });
+                            Navigator.pop(ctx);
+                          },
+                          child: const Text(
+                            'Save',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _openSpendWiseProductDialog() async {
+    final nameCtrl = TextEditingController();
+    final purchaseCtrl = TextEditingController();
+    final additionalCtrl = TextEditingController(text: '0');
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Add SpendWise Product'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'Product Name *'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: purchaseCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Purchase Value (₹) *',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: additionalCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Additional Expenses (₹)',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF166534),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              final name = nameCtrl.text.trim();
+              final purchase = double.tryParse(purchaseCtrl.text.trim()) ?? 0;
+              final additional =
+                  double.tryParse(additionalCtrl.text.trim()) ?? 0;
+              if (name.isEmpty || purchase <= 0) return;
+              setState(() {
+                _spendWiseProducts.insert(
+                  0,
+                  _SpendWiseProductItem(
+                    id: DateTime.now().microsecondsSinceEpoch.toString(),
+                    name: name,
+                    purchaseValue: purchase,
+                    additionalExpenses: additional,
+                  ),
+                );
+              });
+              Navigator.pop(ctx);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildExpensesTableCard({
     required BuildContext context,
     required List<ExpenseRecord> filteredList,
@@ -524,7 +2428,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
           Expanded(
             flex: 3,
             child: Text(
-              'DESCRIPTION',
+              'SOURCE NAME',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
@@ -615,6 +2519,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
       );
     } else {
       bodyContent = ListView.separated(
+        padding: EdgeInsets.zero,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         itemCount: filteredList.length,
@@ -805,8 +2710,9 @@ class _ExpenseStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCompact = MediaQuery.sizeOf(context).width < 850;
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isCompact ? 14 : 20),
       decoration: BoxDecoration(
         color: AppColors.cardBackground,
         borderRadius: BorderRadius.circular(16),
@@ -821,6 +2727,9 @@ class _ExpenseStatCard extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: isCompact
+            ? MainAxisAlignment.spaceBetween
+            : MainAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -828,15 +2737,16 @@ class _ExpenseStatCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13.5,
+                  style: TextStyle(
+                    fontSize: isCompact ? 12 : 13.5,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF475569),
+                    color: const Color(0xFF475569),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Container(
                 width: 36,
                 height: 36,
@@ -849,25 +2759,27 @@ class _ExpenseStatCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: isCompact ? 8 : 12),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
               value,
-              style: const TextStyle(
-                fontSize: 28,
+              style: TextStyle(
+                fontSize: isCompact ? 22 : 28,
                 fontWeight: FontWeight.w800,
                 color: AppColors.darkText,
                 letterSpacing: -0.5,
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: isCompact ? 6 : 8),
           Text(
             subtext,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: isCompact ? 11 : 12,
               fontWeight: FontWeight.w600,
               color: subtextColor,
             ),
@@ -938,4 +2850,38 @@ class _FilterChipPopup extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ScheduledExpenseItem {
+  final String id;
+  final String name;
+  final String description;
+  final String dateLabel;
+  final String timeLabel;
+  final String schedule;
+  final double amount;
+
+  const _ScheduledExpenseItem({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.dateLabel,
+    required this.timeLabel,
+    required this.schedule,
+    required this.amount,
+  });
+}
+
+class _SpendWiseProductItem {
+  final String id;
+  final String name;
+  final double purchaseValue;
+  final double additionalExpenses;
+
+  const _SpendWiseProductItem({
+    required this.id,
+    required this.name,
+    required this.purchaseValue,
+    required this.additionalExpenses,
+  });
 }

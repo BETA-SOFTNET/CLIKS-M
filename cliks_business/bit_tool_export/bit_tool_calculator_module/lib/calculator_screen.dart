@@ -268,86 +268,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             ],
           );
         } else {
-          // Mobile / Narrow Layout: use top header toggle when inside ResponsiveShell,
-          // or fallback in-body switcher when CalculatorScreen is mounted standalone.
+          // Mobile / Narrow Layout: show Calculator directly without the tab switcher.
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (widget.mobileTabNotifier == null)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isDark
-                          ? const Color(0xFF334155)
-                          : const Color(0xFFE2E8F0),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          onTap: () => setState(() => _mobileTab = 0),
-                          borderRadius: BorderRadius.circular(8),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            decoration: BoxDecoration(
-                              color: _mobileTab == 0
-                                  ? primaryColor
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              'Calculator',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: _mobileTab == 0
-                                    ? Colors.white
-                                    : (isDark
-                                          ? const Color(0xFF94A3B8)
-                                          : const Color(0xFF64748B)),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: InkWell(
-                          onTap: () => setState(() => _mobileTab = 1),
-                          borderRadius: BorderRadius.circular(8),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            decoration: BoxDecoration(
-                              color: _mobileTab == 1
-                                  ? primaryColor
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              'Cross-App History',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: _mobileTab == 1
-                                    ? Colors.white
-                                    : (isDark
-                                          ? const Color(0xFF94A3B8)
-                                          : const Color(0xFF64748B)),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               Expanded(
                 child: _mobileTab == 0
                     ? _buildCalculatorCard(
@@ -708,7 +632,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, bodyConstraints) {
-                    if (bodyConstraints.maxHeight >= 380) {
+                    if (bodyConstraints.maxHeight >= 540) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -896,121 +820,148 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               )
             else
               Expanded(
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: BouncingScrollPhysics(),
-                ),
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Builder(
-                  builder: (context) {
+                child: LayoutBuilder(
+                  builder: (context, viewportConstraints) {
+                    final isFullHeight = viewportConstraints.maxHeight >= 420;
                     final bool showBetaCalcAndSetBase =
                         (_subMode == CalculatorSubMode.standard &&
                             calcProvider.activeMode != CalcMode.currency &&
                             calcProvider.activeMode != CalcMode.compare) ||
                         _subMode == CalculatorSubMode.scientific;
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (showBetaCalcAndSetBase) ...[
-                          // ── Mobile Scrollable Header: # BETA CALC ──
-                          _buildHeader(context, calcProvider, isDark, primaryColor),
-                          Divider(
-                            height: 1,
-                            color: isDark
-                                ? const Color(0xFF334155)
-                                : const Color(0xFFE2E8F0),
+
+                    return SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: (viewportConstraints.maxHeight - 12).clamp(
+                            0.0,
+                            double.infinity,
                           ),
-                        ],
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10.0,
-                            vertical: 8.0,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                        // ── Mode-specific view routing ──
-                        if (calcProvider.activeMode == CalcMode.currency) ...[
-                          // ── Live Two-Sided Currency Converter ──
-                          const CurrencyConverterWidget(),
-                          const SizedBox(height: 8),
-                        ] else ...[
-                          if (showBetaCalcAndSetBase) ...[
-                            // ── SET BASE ──
-                            if (!calcProvider.hasBase) ...[
-                              _buildSetBase(
-                                context,
-                                calcProvider,
-                                isDark,
-                                primaryColor,
-                                onSurface,
-                              ),
-                              const SizedBox(height: 8),
-                            ],
-
-                            // ── Tape Entries ──
-                            if (calcProvider.tapeEntries.isNotEmpty) ...[
-                              _buildTapeList(
-                                context,
-                                calcProvider,
-                                isDark,
-                                primaryColor,
-                              ),
-                              const SizedBox(height: 8),
-                            ],
-
-                            // ── CONTINUE section ──
-                            if (calcProvider.hasBase)
-                              _buildContinueSection(
-                                context,
-                                calcProvider,
-                                isDark,
-                                onSurface,
-                              ),
-
-                            const SizedBox(height: 8),
-
-                            // ── Mode Tabs ──
-                            _buildModeTabs(
-                              context,
-                              calcProvider,
-                              isDark,
-                              primaryColor,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: isFullHeight
+                              ? MainAxisAlignment.spaceBetween
+                              : MainAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (showBetaCalcAndSetBase) ...[
+                                  // ── Mobile Scrollable Header: # BETA CALC ──
+                                  _buildHeader(
+                                    context,
+                                    calcProvider,
+                                    isDark,
+                                    primaryColor,
+                                  ),
+                                  Divider(
+                                    height: 1,
+                                    color: isDark
+                                        ? const Color(0xFF334155)
+                                        : const Color(0xFFE2E8F0),
+                                  ),
+                                ],
+                                if (calcProvider.activeMode ==
+                                    CalcMode.currency) ...[
+                                  const Padding(
+                                    padding: EdgeInsets.fromLTRB(10, 8, 10, 8),
+                                    child: CurrencyConverterWidget(),
+                                  ),
+                                ] else if (showBetaCalcAndSetBase) ...[
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      10,
+                                      8,
+                                      10,
+                                      0,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        if (!calcProvider.hasBase) ...[
+                                          _buildSetBase(
+                                            context,
+                                            calcProvider,
+                                            isDark,
+                                            primaryColor,
+                                            onSurface,
+                                            expandedMobileDisplay: isFullHeight,
+                                          ),
+                                          const SizedBox(height: 8),
+                                        ],
+                                        if (calcProvider
+                                            .tapeEntries.isNotEmpty) ...[
+                                          _buildTapeList(
+                                            context,
+                                            calcProvider,
+                                            isDark,
+                                            primaryColor,
+                                          ),
+                                          const SizedBox(height: 8),
+                                        ],
+                                        if (calcProvider.hasBase)
+                                          _buildContinueSection(
+                                            context,
+                                            calcProvider,
+                                            isDark,
+                                            onSurface,
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
-
-                            const SizedBox(height: 6),
+                            if (calcProvider.activeMode != CalcMode.currency)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  10,
+                                  8,
+                                  10,
+                                  4,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (showBetaCalcAndSetBase) ...[
+                                      _buildModeTabs(
+                                        context,
+                                        calcProvider,
+                                        isDark,
+                                        primaryColor,
+                                      ),
+                                      const SizedBox(height: 6),
+                                    ],
+                                    _buildModeContent(
+                                      context,
+                                      calcProvider,
+                                      isDark,
+                                      primaryColor,
+                                    ),
+                                    const SizedBox(height: 5),
+                                    _buildNumberPad(
+                                      context,
+                                      calcProvider,
+                                      isDark,
+                                      primaryColor,
+                                      onSurface,
+                                    ),
+                                  ],
+                                ),
+                              ),
                           ],
-
-                      // ── Mode-specific content ──
-                      _buildModeContent(
-                        context,
-                        calcProvider,
-                        isDark,
-                        primaryColor,
+                        ),
                       ),
-
-                      const SizedBox(height: 5),
-
-                      // ── Number Pad ──
-                      _buildNumberPad(
-                        context,
-                        calcProvider,
-                        isDark,
-                        primaryColor,
-                        onSurface,
-                      ),
-
-                      const SizedBox(height: 4),
-                    ],
-                        ],
-                      ),
-                    ),
-                  ],
-                );
+                    );
                   },
                 ),
               ),
-            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 2, 10, 6),
               child: _buildTotalBar(
@@ -1217,7 +1168,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     final isMobile = MediaQuery.of(context).size.width < 880;
     return Container(
       constraints: expandedMobileDisplay
-          ? const BoxConstraints(minHeight: 112)
+          ? const BoxConstraints(minHeight: 148)
           : null,
       padding: EdgeInsets.symmetric(
         horizontal: isMobile ? 14 : 16,

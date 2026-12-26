@@ -704,8 +704,9 @@ class BitToolCalculatorNotifier extends StateNotifier<CalculatorSessionsState> {
         createdAt: DateTime.now(),
       );
     } catch (e) {
-      if (kDebugMode)
+      if (kDebugMode) {
         debugPrint('[BitToolCalculatorNotifier] saveSession API error: $e');
+      }
       created = CalculatorSession(
         id: 'local_calc_${DateTime.now().millisecondsSinceEpoch}',
         title: title,

@@ -172,6 +172,155 @@ class AuthRepository {
     );
   }
 
+  // ── Forgot / Reset Password ───────────────────────────────────────────────
+
+  static Future<ForgotPasswordOptions> getForgotPasswordOptions(
+    String identifier,
+  ) async {
+    final clean = identifier.trim().toLowerCase();
+    final encoded = Uri.encodeQueryComponent(clean);
+    final res = await ApiClient.get(
+      '/api/auth/forgot-password/options?identifier=$encoded&email=$encoded',
+      auth: false,
+    );
+    final root = res is Map<String, dynamic> ? res : <String, dynamic>{};
+    if (root['success'] == false) {
+      throw ApiException(
+        statusCode: 404,
+        message: root['message']?.toString() ?? 'Account not found.',
+      );
+    }
+    final data = (root['data'] is Map<String, dynamic>)
+        ? root['data'] as Map<String, dynamic>
+        : root;
+
+    String? maskedEmail =
+        (data['recoveryEmail'] ?? data['maskedEmail'] ?? data['email'])
+            ?.toString()
+            .trim();
+    String? maskedPhone = (data['phoneNumber'] ??
+            data['maskedPhone'] ??
+            data['phone'] ??
+            data['mobile'])
+        ?.toString()
+        .trim();
+
+    if (data['options'] is List) {
+      for (final opt in data['options'] as List) {
+        if (opt is Map) {
+          final type = (opt['method'] ?? opt['type'] ?? '').toString().toLowerCase();
+          final target = (opt['maskedValue'] ?? opt['value'] ?? opt['target'] ?? '')
+              .toString()
+              .trim();
+          if (type == 'email' && target.isNotEmpty) maskedEmail = target;
+          if ((type == 'phone' || type == 'sms' || type == 'mobile') &&
+              target.isNotEmpty) {
+            maskedPhone = target;
+          }
+        }
+      }
+    }
+
+    return ForgotPasswordOptions(
+      identifier: data['identifier']?.toString().trim().isNotEmpty == true
+          ? data['identifier'].toString().trim()
+          : clean,
+      maskedEmail: (maskedEmail != null && maskedEmail.isNotEmpty)
+          ? maskedEmail
+          : null,
+      maskedPhone: (maskedPhone != null && maskedPhone.isNotEmpty)
+          ? maskedPhone
+          : null,
+    );
+  }
+
+  static Future<String> sendForgotPasswordOtp({
+    required String identifier,
+    required String method,
+  }) async {
+    final res = await ApiClient.post(
+      '/api/auth/forgot-password/send-otp',
+      body: {
+        'identifier': identifier.trim().toLowerCase(),
+        'method': method,
+      },
+      auth: false,
+      allowMockFallback: false,
+    );
+    if (res is Map && res['success'] == false) {
+      throw ApiException(
+        statusCode: 400,
+        message: res['message']?.toString() ?? 'Failed to send verification code.',
+      );
+    }
+    final msg = res is Map ? res['message']?.toString().trim() : null;
+    return (msg != null && msg.isNotEmpty) ? msg : 'OTP sent successfully';
+  }
+
+  static Future<String?> verifyForgotPasswordOtp({
+    required String identifier,
+    required String method,
+    required String otp,
+  }) async {
+    final res = await ApiClient.post(
+      '/api/auth/forgot-password/verify-otp',
+      body: {
+        'identifier': identifier.trim().toLowerCase(),
+        'email': identifier.trim().toLowerCase(),
+        'method': method,
+        'otp': otp.trim(),
+        'code': otp.trim(),
+      },
+      auth: false,
+      allowMockFallback: false,
+    );
+    if (res is Map && res['success'] == false) {
+      throw ApiException(
+        statusCode: 400,
+        message: res['message']?.toString() ?? 'Invalid or expired verification code.',
+      );
+    }
+    final root = res is Map<String, dynamic> ? res : <String, dynamic>{};
+    final data = (root['data'] is Map<String, dynamic>)
+        ? root['data'] as Map<String, dynamic>
+        : root;
+    final token = (data['resetToken'] ?? data['token'])?.toString().trim();
+    return (token != null && token.isNotEmpty) ? token : null;
+  }
+
+  static Future<void> resetPassword({
+    required String identifier,
+    required String method,
+    required String otp,
+    required String newPassword,
+    String? resetToken,
+  }) async {
+    final body = <String, dynamic>{
+      'identifier': identifier.trim().toLowerCase(),
+      'email': identifier.trim().toLowerCase(),
+      'method': method,
+      'otp': otp.trim(),
+      'code': otp.trim(),
+      'newPassword': newPassword,
+      'password': newPassword,
+    };
+    if (resetToken != null && resetToken.isNotEmpty) {
+      body['resetToken'] = resetToken;
+    }
+    final res = await ApiClient.post(
+      '/api/auth/reset-password',
+      body: body,
+      auth: false,
+      allowMockFallback: false,
+    );
+    if (res is Map && res['success'] == false) {
+      throw ApiException(
+        statusCode: 400,
+        message: res['message']?.toString() ?? 'Failed to reset password.',
+      );
+    }
+  }
+
   // ── Registration — Step 1 ─────────────────────────────────────────────────
 
   /// Registers a new account and returns the tempToken for Step 2 (email creation).
@@ -543,4 +692,16 @@ class AuthRepository {
     );
     return Map<String, dynamic>.from(res);
   }
+}
+
+class ForgotPasswordOptions {
+  final String identifier;
+  final String? maskedEmail;
+  final String? maskedPhone;
+
+  const ForgotPasswordOptions({
+    required this.identifier,
+    this.maskedEmail,
+    this.maskedPhone,
+  });
 }

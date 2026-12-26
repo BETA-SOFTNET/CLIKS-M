@@ -105,7 +105,10 @@ class _SetupTargetWalletDialogState extends State<SetupTargetWalletDialog> {
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: isMobile ? double.infinity : 480,
-          maxHeight: MediaQuery.of(context).size.height * 0.82,
+          maxHeight: (MediaQuery.of(context).size.height -
+                  MediaQuery.viewInsetsOf(context).bottom -
+                  48)
+              .clamp(280.0, MediaQuery.of(context).size.height * 0.82),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

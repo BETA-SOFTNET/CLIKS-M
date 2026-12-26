@@ -417,27 +417,29 @@ class _CalculatorDialogState
   // ========================================
 
   Widget _header() {
+    final isMobile = MediaQuery.sizeOf(context).width < 760;
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 22,
-        vertical: 19,
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 14 : 22,
+        vertical: isMobile ? 12 : 19,
       ),
       child: Row(
         children: [
           Container(
-            width: 46,
-            height: 46,
+            width: isMobile ? 36 : 46,
+            height: isMobile ? 36 : 46,
             decoration: BoxDecoration(
               color: const Color(0xFFDCF2E4),
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(isMobile ? 9 : 11),
             ),
             child: Icon(
               widget.definition.icon,
               color: _green,
+              size: isMobile ? 18 : 24,
             ),
           ),
 
-          const SizedBox(width: 14),
+          SizedBox(width: isMobile ? 10 : 14),
 
           Expanded(
             child: Column(
@@ -445,18 +447,20 @@ class _CalculatorDialogState
               children: [
                 Text(
                   widget.definition.title,
-                  style: const TextStyle(
-                    fontSize: 20,
+                  style: TextStyle(
+                    fontSize: isMobile ? 16.5 : 20,
                     fontWeight: FontWeight.bold,
                     color: _darkGreen,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
                   widget.definition.description,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF64748B),
+                  maxLines: isMobile ? 2 : null,
+                  overflow: isMobile ? TextOverflow.ellipsis : null,
+                  style: TextStyle(
+                    fontSize: isMobile ? 11 : 12,
+                    color: const Color(0xFF64748B),
                   ),
                 ),
               ],
