@@ -1365,7 +1365,7 @@ class _IncomeVsExpenseChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final maxY = _computeMaxY();
     final chartHeight = isCompact ? 220.0 : 270.0;
-    const yAxisWidth = 54.0;
+    const yAxisWidth = 72.0;
     const bottomAxisHeight = 26.0;
     final plotHeight = chartHeight - bottomAxisHeight;
 
@@ -1398,13 +1398,19 @@ class _IncomeVsExpenseChart extends StatelessWidget {
                         children: [
                           SizedBox(
                             width: yAxisWidth - 8,
-                            child: Text(
-                              formatBooksInr((maxY / 5) * i),
-                              textAlign: TextAlign.right,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: Color(0xFF64748B),
-                                fontFeatures: [FontFeature.tabularFigures()],
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                formatBooksInr((maxY / 5) * i),
+                                maxLines: 1,
+                                softWrap: false,
+                                textAlign: TextAlign.right,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: Color(0xFF64748B),
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
                               ),
                             ),
                           ),

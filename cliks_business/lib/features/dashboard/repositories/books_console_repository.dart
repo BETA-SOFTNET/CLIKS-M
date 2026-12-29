@@ -398,8 +398,8 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       }
     }
 
-    // 3. Aggregate /transactions records that are not already represented in
-    //    /income or /expenses.
+    // 3. Fallback to /transactions only when dedicated /income or /expenses
+    //    lists are empty, to avoid double-counting mirrored ledger entries.
     final seenTxIds = <String>{};
     for (final tx in transactions) {
       final txId = strVal(tx['id']);
@@ -416,6 +416,8 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       }
 
       final isIncome = type == 'income' || type == 'inflow' || type == 'credit';
+      if (isIncome && incomes.isNotEmpty) continue;
+      if (!isIncome && expenses.isNotEmpty) continue;
       final refIncomeId = strVal(tx['income_id'] ?? tx['incomeId']);
       final refExpenseId = strVal(tx['expense_id'] ?? tx['expenseId']);
       final refId = strVal(
