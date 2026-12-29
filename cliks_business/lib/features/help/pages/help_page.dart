@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../../../widgets/bento/bento.dart';
+import '../../billing/providers/income_api_provider.dart';
+import '../../navigation/shell_layout.dart';
+import '../providers/support_tickets_provider.dart';
 
 class HelpPage extends ConsumerStatefulWidget {
   const HelpPage({super.key});
@@ -19,7 +24,20 @@ class _HelpPageState extends ConsumerState<HelpPage> {
   String _selectedPriority = 'Medium - Performance/Glitch';
   final Set<int> _expandedFaqs = {};
 
-  final List<Map<String, dynamic>> _tickets = [];
+  String _mapPriorityCode(String label) {
+    final lower = label.toLowerCase();
+    if (lower.startsWith('low')) return 'LOW';
+    if (lower.startsWith('high')) return 'HIGH';
+    if (lower.startsWith('critical')) return 'CRITICAL';
+    return 'MEDIUM';
+  }
+
+  String _formatTicketDate(DateTime? dt) {
+    if (dt == null) return 'Today';
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    return '$m/$d/${dt.year}';
+  }
 
   final List<Map<String, String>> _faqs = [
     {
@@ -57,9 +75,10 @@ class _HelpPageState extends ConsumerState<HelpPage> {
     super.dispose();
   }
 
-  void _lodgeTicket() {
+  Future<void> _lodgeTicket() async {
     final subject = _subjectController.text.trim();
     final explanation = _explanationController.text.trim();
+    final accountKey = ref.read(incomeAccountKeyProvider);
 
     if (subject.isEmpty) {
       AppSnackbar.show(
@@ -70,51 +89,73 @@ class _HelpPageState extends ConsumerState<HelpPage> {
       return;
     }
 
-    setState(() {
-      _tickets.insert(0, {
-        'id': '#TKT-${1000 + _tickets.length}',
-        'subject': subject,
-        'priority': _selectedPriority,
-        'explanation': explanation,
-        'date': 'Today',
-      });
+    if (accountKey == null || accountKey.trim().isEmpty) {
+      AppSnackbar.show(
+        context,
+        'Please sign in and select an active account to lodge a ticket.',
+        type: SnackType.warning,
+      );
+      return;
+    }
+
+    try {
+      final created = await ref
+          .read(supportTicketsProvider(accountKey).notifier)
+          .createTicket(
+            subject: subject,
+            description: explanation.isEmpty ? subject : explanation,
+            priority: _mapPriorityCode(_selectedPriority),
+          );
+      if (!mounted) return;
       _subjectController.clear();
       _explanationController.clear();
-    });
-
-    AppSnackbar.show(
-      context,
-      'Support ticket lodged successfully! Ticket ${_tickets.first['id']} has been created.',
-      type: SnackType.success,
-    );
+      AppSnackbar.show(
+        context,
+        'Support ticket created successfully (#${created.id}).',
+        type: SnackType.success,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final msg = e is ApiException
+          ? e.message
+          : 'Unable to create support ticket. Please try again.';
+      AppSnackbar.show(context, msg, type: SnackType.error);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
+    final accountKey = ref.watch(incomeAccountKeyProvider);
+    final ticketsState = accountKey != null
+        ? ref.watch(supportTicketsProvider(accountKey))
+        : const SupportTicketsState();
+    final tickets = ticketsState.tickets;
 
     return Scaffold(
       primary: false,
       backgroundColor: isMacOS ? const Color(0xFFF8F9FB) : Colors.white,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final isMobile = constraints.maxWidth < 900;
-            final paddingVal = isMobile ? 16.0 : (isMacOS ? 24.0 : 32.0);
-            final sectionGap = isMobile ? 16.0 : 24.0;
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isMobile = constraints.maxWidth < 900;
+          final paddingVal = isMobile ? 16.0 : (isMacOS ? 24.0 : 32.0);
+          final sectionGap = isMobile ? 16.0 : 24.0;
+          final bottomPadding =
+              (isMobile ? 28.0 : paddingVal) +
+              mobileFloatingNavBarClearance(context);
 
-            return ScrollConfiguration(
-              behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-              child: SingleChildScrollView(
-                controller: _scrollController,
-                primary: false,
-                physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  paddingVal,
-                  paddingVal,
-                  paddingVal,
-                  isMobile ? 28.0 : paddingVal,
-                ),
+          return ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              primary: false,
+              physics: const ClampingScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                paddingVal,
+                paddingVal,
+                paddingVal,
+                bottomPadding,
+              ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -131,7 +172,7 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                         chips: [
                           MacOsBentoHeroChip(
                             label: 'Open Support Tickets',
-                            value: '${_tickets.length} Active',
+                            value: '${tickets.length} Active',
                             icon: LucideIcons.ticket,
                             accentColor: const Color(0xFF166534),
                           ),
@@ -199,9 +240,16 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                     if (isMobile)
                       Column(
                         children: [
-                          _buildTicketForm(isMobile: true),
+                          _buildTicketForm(
+                            isMobile: true,
+                            isSubmitting: ticketsState.isSubmitting,
+                          ),
                           SizedBox(height: sectionGap),
-                          _buildSupportLogCard(isMobile: true),
+                          _buildSupportLogCard(
+                            isMobile: true,
+                            accountKey: accountKey,
+                            ticketsState: ticketsState,
+                          ),
                           SizedBox(height: sectionGap),
                           _buildFaqCard(isMobile: true),
                           SizedBox(height: sectionGap),
@@ -216,9 +264,16 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                           Expanded(
                             child: Column(
                               children: [
-                                _buildTicketForm(isMobile: false),
+                                _buildTicketForm(
+                                  isMobile: false,
+                                  isSubmitting: ticketsState.isSubmitting,
+                                ),
                                 const SizedBox(height: 24),
-                                _buildSupportLogCard(isMobile: false),
+                                _buildSupportLogCard(
+                                  isMobile: false,
+                                  accountKey: accountKey,
+                                  ticketsState: ticketsState,
+                                ),
                               ],
                             ),
                           ),
@@ -241,11 +296,13 @@ class _HelpPageState extends ConsumerState<HelpPage> {
             );
           },
         ),
-      ),
     );
   }
 
-  Widget _buildTicketForm({required bool isMobile}) {
+  Widget _buildTicketForm({
+    required bool isMobile,
+    required bool isSubmitting,
+  }) {
     return Container(
       padding: EdgeInsets.all(isMobile ? 16 : 24),
       decoration: BoxDecoration(
@@ -442,11 +499,20 @@ class _HelpPageState extends ConsumerState<HelpPage> {
             width: double.infinity,
             height: 46,
             child: ElevatedButton.icon(
-              onPressed: _lodgeTicket,
-              icon: const Icon(LucideIcons.send, size: 16),
-              label: const Text(
-                'Lodge Support Ticket',
-                style: TextStyle(
+              onPressed: isSubmitting ? null : _lodgeTicket,
+              icon: isSubmitting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(LucideIcons.send, size: 16),
+              label: Text(
+                isSubmitting ? 'Lodging Ticket...' : 'Lodge Support Ticket',
+                style: const TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
@@ -467,7 +533,12 @@ class _HelpPageState extends ConsumerState<HelpPage> {
     );
   }
 
-  Widget _buildSupportLogCard({required bool isMobile}) {
+  Widget _buildSupportLogCard({
+    required bool isMobile,
+    required String? accountKey,
+    required SupportTicketsState ticketsState,
+  }) {
+    final tickets = ticketsState.tickets;
     return Container(
       padding: EdgeInsets.all(isMobile ? 16 : 24),
       decoration: BoxDecoration(
@@ -521,7 +592,7 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  '${_tickets.length} logged',
+                  '${tickets.length} logged',
                   style: const TextStyle(
                     color: Color(0xFF475569),
                     fontSize: 11,
@@ -531,8 +602,44 @@ class _HelpPageState extends ConsumerState<HelpPage> {
               ),
             ],
           ),
-          SizedBox(height: isMobile ? 20 : 32),
-          if (_tickets.isEmpty)
+          SizedBox(height: isMobile ? 20 : 24),
+          if (ticketsState.isLoading && tickets.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(
+                child: CircularProgressIndicator(color: Color(0xFF047857)),
+              ),
+            )
+          else if (ticketsState.errorMessage != null && tickets.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      ticketsState.errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFFDC2626),
+                      ),
+                    ),
+                    if (accountKey != null) ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => ref
+                            .read(supportTicketsProvider(accountKey).notifier)
+                            .refresh(),
+                        icon: const Icon(LucideIcons.refreshCw, size: 14),
+                        label: const Text('Retry'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            )
+          else if (tickets.isEmpty)
             Padding(
               padding: EdgeInsets.symmetric(vertical: isMobile ? 14 : 20),
               child: const Center(
@@ -548,130 +655,189 @@ class _HelpPageState extends ConsumerState<HelpPage> {
             )
           else
             Column(
-              children: _tickets.map((t) {
+              children: tickets.map((t) {
+                final isResolved =
+                    t.status == 'RESOLVED' || t.status == 'CLOSED';
+                final isInProgress = t.status == 'IN_PROGRESS';
+                final statusBg = isResolved
+                    ? const Color(0xFFECFDF5)
+                    : (isInProgress
+                          ? const Color(0xFFEFF6FF)
+                          : const Color(0xFFFFF7ED));
+                final statusFg = isResolved
+                    ? const Color(0xFF047857)
+                    : (isInProgress
+                          ? const Color(0xFF2563EB)
+                          : const Color(0xFFD97706));
+                final statusLabel = t.status == 'OPEN'
+                    ? 'OPEN TICKET'
+                    : t.status.replaceAll('_', ' ');
+                final specialistLabel = t.agentId != null
+                    ? 'Agent #${t.agentId}'
+                    : 'Awaiting claim';
+
                 return Container(
                   margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: const Color(0xFFE5E7EB)),
                   ),
-                  child: isMobile
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFDCF2E4),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    t['id'] ?? '#TKT',
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF166534),
-                                    ),
+                                Text(
+                                  t.subject,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF111827),
                                   ),
                                 ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFEFF6FF),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: const Text(
-                                    'Under Review',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF2563EB),
-                                    ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Logged on ${_formatTicketDate(t.createdAt)}',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: Color(0xFF64748B),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              t['subject'] ?? '',
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF1E293B),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: statusBg,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: statusFg.withValues(alpha: 0.25),
                               ),
                             ),
-                            const SizedBox(height: 3),
-                            Text(
-                              '${t['priority']} • ${t['date']}',
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  isResolved
+                                      ? LucideIcons.circleCheck
+                                      : LucideIcons.clock,
+                                  size: 11,
+                                  color: statusFg,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  statusLabel,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: statusFg,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (t.description.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          t.description,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFF334155),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              text: 'Priority: ',
                               style: const TextStyle(
                                 fontSize: 11.5,
                                 color: Color(0xFF64748B),
                               ),
+                              children: [
+                                TextSpan(
+                                  text: t.priority,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF111827),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        )
-                      : Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFDCF2E4),
-                                borderRadius: BorderRadius.circular(4),
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                LucideIcons.user,
+                                size: 12,
+                                color: Color(0xFF64748B),
                               ),
-                              child: Text(
-                                t['id'] ?? '#TKT',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF166534),
+                              const SizedBox(width: 4),
+                              Text.rich(
+                                TextSpan(
+                                  text: 'Specialist: ',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: specialistLabel,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: t.agentId != null
+                                            ? const Color(0xFF047857)
+                                            : const Color(0xFFD97706),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      if (t.resolutionNotes != null || t.adminNote != null) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Text(
+                            t.resolutionNotes ?? t.adminNote!,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF334155),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    t['subject'] ?? '',
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF1E293B),
-                                    ),
-                                  ),
-                                  Text(
-                                    '${t['priority']} • ${t['date']}',
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      color: Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEFF6FF),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: const Text(
-                                'Under Review',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF2563EB),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
+                      ],
+                    ],
+                  ),
                 );
               }).toList(),
             ),
@@ -873,7 +1039,23 @@ class _HelpPageState extends ConsumerState<HelpPage> {
               _buildCoordinateTile(
                 icon: LucideIcons.globe,
                 label: 'OFFICIAL PORTAL',
-                value: 'beta-softnet.com',
+                value: 'https://beta-softnet.com/',
+                trailingIcon: LucideIcons.externalLink,
+                onTap: () async {
+                  final uri = Uri.parse('https://beta-softnet.com/');
+                  if (!await launchUrl(
+                    uri,
+                    mode: LaunchMode.externalApplication,
+                  )) {
+                    if (mounted) {
+                      AppSnackbar.show(
+                        context,
+                        'Could not open https://beta-softnet.com/',
+                        type: SnackType.error,
+                      );
+                    }
+                  }
+                },
               ),
             ],
           ),
@@ -886,18 +1068,21 @@ class _HelpPageState extends ConsumerState<HelpPage> {
     required IconData icon,
     required String label,
     required String value,
+    IconData trailingIcon = LucideIcons.copy,
+    VoidCallback? onTap,
   }) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () {
-          Clipboard.setData(ClipboardData(text: value));
-          AppSnackbar.show(
-            context,
-            'Copied $value to clipboard',
-            type: SnackType.success,
-          );
-        },
+        onTap: onTap ??
+            () {
+              Clipboard.setData(ClipboardData(text: value));
+              AppSnackbar.show(
+                context,
+                'Copied $value to clipboard',
+                type: SnackType.success,
+              );
+            },
         borderRadius: BorderRadius.circular(12),
         child: Container(
           width: double.infinity,
@@ -942,8 +1127,8 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(
-                LucideIcons.copy,
+              Icon(
+                trailingIcon,
                 color: Colors.white54,
                 size: 15,
               ),

@@ -11,6 +11,7 @@ import '../../../data/expense_provider.dart';
 import '../../../widgets/app_inline_dropdown.dart';
 import '../../../widgets/modals/add_transaction_modal.dart';
 import '../../dashboard/analytics/dashboard_analytics_aggregator.dart';
+import '../../dashboard/viewmodels/books_console_view_model.dart';
 import '../models/income_models.dart';
 import '../providers/income_api_provider.dart';
 
@@ -37,6 +38,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   final List<_ScheduledExpenseItem> _fixedExpenses = [];
   final List<_ScheduledExpenseItem> _additionalExpenses = [];
   final List<_SpendWiseProductItem> _spendWiseProducts = [];
+  String? _loadedScheduledAccountKey;
 
   static const List<String> _defaultCategories = [
     'All categories',
@@ -61,22 +63,20 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(_loadScheduledExpenses);
+    Future.microtask(() {
+      final key = (ref.read(incomeAccountKeyProvider) ?? '').trim().toLowerCase();
+      if (key.isNotEmpty) {
+        _loadScheduledExpenses(key);
+      }
+    });
   }
 
-  String _scheduledExpensesStorageKey() {
-    final accountKey = (ref.read(incomeAccountKeyProvider) ?? 'default')
-        .trim()
-        .toLowerCase();
-    return 'cliks_scheduled_expenses_$accountKey';
-  }
-
-  Future<void> _loadScheduledExpenses() async {
+  Future<void> _loadScheduledExpenses(String accountKey) async {
+    final cleanKey = accountKey.trim().toLowerCase();
+    if (cleanKey.isEmpty || _loadedScheduledAccountKey == cleanKey) return;
+    _loadedScheduledAccountKey = cleanKey;
     try {
-      final accountKey = (ref.read(incomeAccountKeyProvider) ?? 'default')
-          .trim()
-          .toLowerCase();
-      final raw = await TokenService.getScheduledExpensesJson(accountKey);
+      final raw = await TokenService.getScheduledExpensesJson(cleanKey);
       if (raw == null || raw.isEmpty) return;
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return;
@@ -123,6 +123,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
       final accountKey = (ref.read(incomeAccountKeyProvider) ?? 'default')
           .trim()
           .toLowerCase();
+      _loadedScheduledAccountKey = accountKey;
       Map<String, dynamic> toMap(_ScheduledExpenseItem e) => {
             'id': e.id,
             'name': e.name,
@@ -164,7 +165,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     setState(() => _deletingIds.add(expense.id));
     try {
       await ref.read(expenseRepositoryProvider).delete(expense.id);
-      if (mounted) ref.invalidate(expenseEntriesProvider);
+      if (mounted) {
+        ref.invalidate(expenseEntriesProvider);
+        ref.read(booksConsoleViewModelProvider.notifier).refresh();
+      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -216,6 +220,12 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final activeAccountKey =
+        (ref.watch(incomeAccountKeyProvider) ?? '').trim().toLowerCase();
+    if (activeAccountKey.isNotEmpty &&
+        _loadedScheduledAccountKey != activeAccountKey) {
+      Future.microtask(() => _loadScheduledExpenses(activeAccountKey));
+    }
     final expenses = ref.watch(expenseEntriesProvider);
     final expenseList = expenses.valueOrNull ?? const <ExpenseRecord>[];
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -1322,21 +1332,107 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     );
   }
 
+  List<_ScheduledExpenseItem> _mergedScheduledExpenses({
+    required List<ExpenseRecord> apiExpenses,
+    required bool isFixed,
+  }) {
+    final local = isFixed ? _fixedExpenses : _additionalExpenses;
+    final byId = <String, _ScheduledExpenseItem>{
+      for (final item in local) item.id: item,
+    };
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    for (final exp in apiExpenses) {
+      final recType = (exp.recurringType ?? '').trim().toLowerCase();
+      final scheduleLower = (exp.schedule ?? '').trim().toLowerCase();
+      final notesLower = (exp.notes ?? '').trim().toLowerCase();
+      final titleLower = (exp.title ?? '').trim().toLowerCase();
+      final refLower = (exp.transactionReference ?? '').trim().toLowerCase();
+      const fixedSchedules = {
+        'daily',
+        'weekly',
+        'monthly',
+        'quarterly',
+        'yearly',
+      };
+      final matchesFixed = exp.isRecurring ||
+          (recType.isNotEmpty && recType != 'additional') ||
+          fixedSchedules.contains(scheduleLower) ||
+          notesLower.startsWith('[fixed]') ||
+          titleLower.startsWith('[fixed]') ||
+          refLower.startsWith('[fixed]');
+      final matchesAdditional = !matchesFixed &&
+          (recType == 'additional' ||
+              recType == 'one-time' ||
+              scheduleLower == 'one-time' ||
+              scheduleLower == 'additional' ||
+              notesLower.startsWith('[add]') ||
+              titleLower.startsWith('[add]') ||
+              refLower.startsWith('[add]'));
+      if (isFixed ? !matchesFixed : !matchesAdditional) continue;
+
+      final dt = exp.date ?? DateTime.now();
+      final dateLabel =
+          '${dt.day.toString().padLeft(2, '0')} ${months[dt.month - 1]} ${dt.year}';
+      final rawName =
+          exp.title ?? exp.payeeName ?? exp.description ?? exp.notes ?? exp.category;
+      final cleanName = rawName
+          .replaceFirst(RegExp(r'^\[(Fixed|Add)\]\s*', caseSensitive: false), '')
+          .trim();
+      final rawSchedule =
+          (exp.schedule ?? exp.recurringType ?? (isFixed ? 'Monthly' : 'One-time'))
+              .trim();
+      final formattedSchedule = rawSchedule.isEmpty
+          ? (isFixed ? 'Monthly' : 'One-time')
+          : '${rawSchedule[0].toUpperCase()}${rawSchedule.substring(1).toLowerCase()}';
+      byId[exp.id] = _ScheduledExpenseItem(
+        id: exp.id,
+        name: cleanName.isNotEmpty ? cleanName : 'Expense',
+        description: exp.description ?? '',
+        dateLabel: dateLabel,
+        timeLabel: exp.time ?? '00:00',
+        schedule: formattedSchedule,
+        amount: exp.amount ?? 0,
+      );
+    }
+    return byId.values.toList(growable: false);
+  }
+
   Widget _buildActiveTabContent({
     required BuildContext context,
     required List<ExpenseRecord> filteredList,
     required double screenWidth,
   }) {
+    final allApiExpenses =
+        ref.watch(expenseEntriesProvider).valueOrNull ?? const <ExpenseRecord>[];
     switch (_activeTab) {
       case 1:
         return _buildScheduledExpenseTable(
-          items: _fixedExpenses,
+          items: _mergedScheduledExpenses(
+            apiExpenses: allApiExpenses,
+            isFixed: true,
+          ),
           isFixed: true,
           screenWidth: screenWidth,
         );
       case 2:
         return _buildScheduledExpenseTable(
-          items: _additionalExpenses,
+          items: _mergedScheduledExpenses(
+            apiExpenses: allApiExpenses,
+            isFixed: false,
+          ),
           isFixed: false,
           screenWidth: screenWidth,
         );
@@ -1480,7 +1576,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                   ),
                   const SizedBox(width: 8),
                   InkWell(
-                    onTap: () {
+                    onTap: () async {
                       setState(() {
                         if (isFixed) {
                           _fixedExpenses.removeWhere((e) => e.id == item.id);
@@ -1489,7 +1585,21 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                               .removeWhere((e) => e.id == item.id);
                         }
                       });
-                      _persistScheduledExpenses();
+                      await _persistScheduledExpenses();
+                      if (int.tryParse(item.id) != null ||
+                          item.id.startsWith('tx:')) {
+                        try {
+                          await ref
+                              .read(expenseRepositoryProvider)
+                              .delete(item.id);
+                          if (mounted) {
+                            ref.invalidate(expenseEntriesProvider);
+                            ref
+                                .read(booksConsoleViewModelProvider.notifier)
+                                .refresh();
+                          }
+                        } catch (_) {}
+                      }
                     },
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
@@ -1806,7 +1916,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                             MaterialTapTargetSize.shrinkWrap,
                                       ),
                                       visualDensity: VisualDensity.compact,
-                                      onPressed: () {
+                                      onPressed: () async {
                                         setState(() {
                                           if (isFixed) {
                                             _fixedExpenses.removeWhere(
@@ -1818,7 +1928,26 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                             );
                                           }
                                         });
-                                        _persistScheduledExpenses();
+                                        await _persistScheduledExpenses();
+                                        if (int.tryParse(item.id) != null ||
+                          item.id.startsWith('tx:')) {
+                                          try {
+                                            await ref
+                                                .read(expenseRepositoryProvider)
+                                                .delete(item.id);
+                                            if (mounted) {
+                                              ref.invalidate(
+                                                expenseEntriesProvider,
+                                              );
+                                              ref
+                                                  .read(
+                                                    booksConsoleViewModelProvider
+                                                        .notifier,
+                                                  )
+                                                  .refresh();
+                                            }
+                                          } catch (_) {}
+                                        }
                                       },
                                       icon: const Icon(
                                         LucideIcons.trash2,
@@ -2048,9 +2177,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     final dateLabel = date == null
         ? '-'
         : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-    final timeLabel = date == null
-        ? '00:00'
-        : '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    final timeLabel = (item.time != null && item.time!.trim().isNotEmpty)
+        ? item.time!.trim()
+        : (date == null
+              ? '00:00'
+              : '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}');
 
     _showExpenseDetailPreviewDialog(
       title: title,
@@ -2752,17 +2883,63 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                             await _persistScheduledExpenses();
                             if (ctx.mounted) Navigator.pop(ctx);
                             try {
-                              await ref.read(expenseRepositoryProvider).save(
-                                    category: category,
-                                    amount: amt,
-                                    date: selectedDate,
-                                    paymentMode: 'Bank Transfer',
-                                    notes: desc.isEmpty ? name : '$name — $desc',
-                                  );
+                              final saved =
+                                  await ref.read(expenseRepositoryProvider).save(
+                                        id: existing != null &&
+                                                (int.tryParse(existing.id) !=
+                                                        null ||
+                                                    existing.id
+                                                        .startsWith('tx:'))
+                                            ? existing.id
+                                            : null,
+                                        category: category,
+                                        amount: amt,
+                                        date: selectedDate,
+                                        paymentMode: 'Bank Transfer',
+                                        notes: isFixed
+                                            ? '[Fixed] $name'
+                                            : '[Add] $name',
+                                        description: desc.isEmpty ? name : desc,
+                                        payeeName: name,
+                                        subcategory: name,
+                                        accountId: selectedWallet == noWalletValue
+                                            ? null
+                                            : selectedWallet,
+                                        isRecurring: isFixed,
+                                        recurringType:
+                                            isFixed ? schedule : 'additional',
+                                        time: timeLabel,
+                                        expenseStatus: 'paid',
+                                      );
+                              if (saved != null && mounted) {
+                                setState(() {
+                                  final list = isFixed
+                                      ? _fixedExpenses
+                                      : _additionalExpenses;
+                                  list.removeWhere((e) => e.id == item.id);
+                                });
+                                await _persistScheduledExpenses();
+                              }
                               if (mounted) {
                                 ref.invalidate(expenseEntriesProvider);
+                                ref
+                                    .read(booksConsoleViewModelProvider.notifier)
+                                    .refresh();
                               }
-                            } catch (_) {}
+                            } catch (e) {
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      expenseErrorMessage(
+                                        e,
+                                        'Saved locally; could not sync expense to server.',
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+                            }
                           },
                           child: const Text(
                             'Save',

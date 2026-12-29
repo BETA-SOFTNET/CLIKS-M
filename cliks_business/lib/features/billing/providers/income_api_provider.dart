@@ -2,11 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
-import '../../../core/network/token_service.dart';
 import '../../../data/account_provider.dart';
 import '../../auth/notifiers/auth_notifier.dart';
+import '../../dashboard/viewmodels/books_console_view_model.dart';
 import '../models/income_models.dart';
 import '../repositories/income_repository.dart';
+import 'books_reports_provider.dart';
 
 final incomeRepositoryProvider = Provider<IncomeRepository>((ref) {
   return const IncomeRepository();
@@ -39,6 +40,16 @@ final incomeAccountsProvider =
     ) async {
       final repo = ref.watch(incomeRepositoryProvider);
       return repo.listAccounts(accountKey: accountKey);
+    });
+
+/// Goal wallets from `GET /goal-wallets`, scoped per user.
+final incomeGoalWalletsProvider =
+    FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((
+      ref,
+      accountKey,
+    ) async {
+      final repo = ref.watch(incomeRepositoryProvider);
+      return repo.listGoalWallets(accountKey: accountKey);
     });
 
 @immutable
@@ -96,14 +107,16 @@ class IncomeState {
 class IncomeNotifier extends StateNotifier<IncomeState> {
   final IncomeRepository _repository;
   final String _accountKey;
-  final Map<String, String> _memoryTypeOverrides = <String, String>{};
+  final VoidCallback? _onMutated;
   int _generation = 0;
 
   IncomeNotifier({
     required this._repository,
     required String accountKey,
     String? initialFinancialAccountId,
+    VoidCallback? onMutated,
   }) : _accountKey = accountKey,
+       _onMutated = onMutated,
        super(
          IncomeState(
            accountKey: accountKey,
@@ -133,27 +146,6 @@ class IncomeNotifier extends StateNotifier<IncomeState> {
     await refresh(clearBeforeLoad: true);
   }
 
-  Future<List<IncomeApiEntry>> _applyLocalTypeOverrides(
-    List<IncomeApiEntry> entries,
-  ) async {
-    final stored = await TokenService.getIncomeTypesMap(_accountKey);
-    final overrides = <String, String>{...stored, ..._memoryTypeOverrides};
-    if (overrides.isEmpty) return entries;
-    return entries.map((entry) {
-      if (entry.incomeType == 'fixed' || entry.incomeType == 'additional') {
-        return entry;
-      }
-      final savedType = overrides[entry.id];
-      if (savedType == 'fixed' || savedType == 'additional') {
-        return entry.copyWith(
-          incomeType: savedType,
-          isRecurring: savedType == 'fixed',
-        );
-      }
-      return entry;
-    }).toList(growable: false);
-  }
-
   Future<void> refresh({bool clearBeforeLoad = false}) async {
     final gen = ++_generation;
     final targetFinancialId = state.selectedFinancialAccountId;
@@ -165,7 +157,6 @@ class IncomeNotifier extends StateNotifier<IncomeState> {
 
     try {
       final fetched = await _repository.listIncome(accountKey: _accountKey);
-      final resolved = await _applyLocalTypeOverrides(fetched);
       if (!mounted ||
           gen != _generation ||
           state.selectedFinancialAccountId != targetFinancialId) {
@@ -173,7 +164,7 @@ class IncomeNotifier extends StateNotifier<IncomeState> {
       }
       state = state.copyWith(
         isLoading: false,
-        allEntries: resolved,
+        allEntries: fetched,
         clearError: true,
       );
     } catch (e) {
@@ -193,7 +184,6 @@ class IncomeNotifier extends StateNotifier<IncomeState> {
     if (state.isMutating) return;
     final targetFinancialId = state.selectedFinancialAccountId;
     final gen = ++_generation;
-    final existingIds = state.allEntries.map((e) => e.id).toSet();
     state = state.copyWith(isMutating: true, clearError: true);
 
     try {
@@ -206,45 +196,11 @@ class IncomeNotifier extends StateNotifier<IncomeState> {
           state.selectedFinancialAccountId != targetFinancialId) {
         return;
       }
-      final refreshed = await _repository.listIncome(accountKey: _accountKey);
-      final requestedType = payload.incomeType?.trim().toLowerCase();
-      if (requestedType == 'fixed' || requestedType == 'additional') {
-        String? targetId = created?.id;
-        if (targetId == null || targetId.isEmpty) {
-          final added = refreshed.where((e) => !existingIds.contains(e.id));
-          final matched = added.where(
-            (e) =>
-                e.source.trim().toLowerCase() ==
-                    payload.source.trim().toLowerCase() &&
-                (e.amount - payload.amount).abs() < 0.01,
-          );
-          if (matched.isNotEmpty) {
-            targetId = matched.first.id;
-          } else if (added.isNotEmpty) {
-            targetId = added.first.id;
-          }
-        }
-        if (targetId != null && targetId.isNotEmpty) {
-          _memoryTypeOverrides[targetId] = requestedType!;
-          await TokenService.setIncomeTypeOverride(
-            _accountKey,
-            targetId,
-            requestedType,
-          );
-        }
-      }
-      var resolved = await _applyLocalTypeOverrides(refreshed);
+      var refreshed = await _repository.listIncome(accountKey: _accountKey);
       if (created != null &&
           created.id.isNotEmpty &&
-          !resolved.any((e) => e.id == created.id)) {
-        final patchedCreated = (requestedType == 'fixed' ||
-                requestedType == 'additional')
-            ? created.copyWith(
-                incomeType: requestedType,
-                isRecurring: requestedType == 'fixed',
-              )
-            : created;
-        resolved = <IncomeApiEntry>[patchedCreated, ...resolved];
+          !refreshed.any((e) => e.id == created.id)) {
+        refreshed = <IncomeApiEntry>[created, ...refreshed];
       }
       if (!mounted ||
           gen != _generation ||
@@ -253,9 +209,10 @@ class IncomeNotifier extends StateNotifier<IncomeState> {
       }
       state = state.copyWith(
         isMutating: false,
-        allEntries: resolved,
+        allEntries: refreshed,
         clearError: true,
       );
+      _onMutated?.call();
     } catch (e) {
       if (!mounted ||
           gen != _generation ||
@@ -279,21 +236,12 @@ class IncomeNotifier extends StateNotifier<IncomeState> {
         id: id,
         payload: payload,
       );
-      final requestedType = payload.incomeType?.trim().toLowerCase();
-      if (requestedType == 'fixed' || requestedType == 'additional') {
-        await TokenService.setIncomeTypeOverride(
-          _accountKey,
-          id,
-          requestedType!,
-        );
-      }
       if (!mounted ||
           gen != _generation ||
           state.selectedFinancialAccountId != targetFinancialId) {
         return;
       }
       final refreshed = await _repository.listIncome(accountKey: _accountKey);
-      final resolved = await _applyLocalTypeOverrides(refreshed);
       if (!mounted ||
           gen != _generation ||
           state.selectedFinancialAccountId != targetFinancialId) {
@@ -301,9 +249,10 @@ class IncomeNotifier extends StateNotifier<IncomeState> {
       }
       state = state.copyWith(
         isMutating: false,
-        allEntries: resolved,
+        allEntries: refreshed,
         clearError: true,
       );
+      _onMutated?.call();
     } catch (e) {
       if (!mounted ||
           gen != _generation ||
@@ -323,14 +272,12 @@ class IncomeNotifier extends StateNotifier<IncomeState> {
 
     try {
       await _repository.deleteIncome(accountKey: _accountKey, id: id);
-      await TokenService.removeIncomeTypeOverride(_accountKey, id);
       if (!mounted ||
           gen != _generation ||
           state.selectedFinancialAccountId != targetFinancialId) {
         return;
       }
       final refreshed = await _repository.listIncome(accountKey: _accountKey);
-      final resolved = await _applyLocalTypeOverrides(refreshed);
       if (!mounted ||
           gen != _generation ||
           state.selectedFinancialAccountId != targetFinancialId) {
@@ -338,9 +285,10 @@ class IncomeNotifier extends StateNotifier<IncomeState> {
       }
       state = state.copyWith(
         isMutating: false,
-        allEntries: resolved,
+        allEntries: refreshed,
         clearError: true,
       );
+      _onMutated?.call();
     } catch (e) {
       if (!mounted ||
           gen != _generation ||
@@ -369,5 +317,11 @@ final incomeNotifierProvider = StateNotifierProvider.autoDispose
         repository: repo,
         accountKey: accountKey,
         initialFinancialAccountId: initialAccountId,
+        onMutated: () {
+          ref.invalidate(booksReportsProvider);
+          ref.invalidate(booksConsoleViewModelProvider);
+          ref.invalidate(incomeAccountsProvider(accountKey));
+          ref.invalidate(incomeGoalWalletsProvider(accountKey));
+        },
       );
     });

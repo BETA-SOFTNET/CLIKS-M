@@ -23,7 +23,7 @@ const List<DashboardShortcutItem> defaultDashboardShortcuts = [
     icon: LucideIcons.landmark,
     iconColor: Color(0xFF0F766E),
     iconBackground: Color(0xFFCCFBF1),
-    route: AppRoute.debtPayoff,
+    route: AppRoute.accounting,
   ),
   DashboardShortcutItem(
     id: 'purchases',
@@ -31,7 +31,7 @@ const List<DashboardShortcutItem> defaultDashboardShortcuts = [
     icon: LucideIcons.shoppingCart,
     iconColor: Color(0xFFD97706),
     iconBackground: Color(0xFFFEF3C7),
-    route: AppRoute.purchase,
+    route: AppRoute.purchaseDetails,
   ),
   DashboardShortcutItem(
     id: 'income',
@@ -63,7 +63,7 @@ const List<DashboardShortcutItem> defaultDashboardShortcuts = [
     icon: LucideIcons.award,
     iconColor: Color(0xFFD97706),
     iconBackground: Color(0xFFFEF3C7),
-    route: AppRoute.rewards,
+    route: AppRoute.purchaseDetails,
   ),
   DashboardShortcutItem(
     id: 'people',
@@ -218,6 +218,7 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
       ref.watch(booksConsoleRepositoryProvider);
 
   String _currentAccountKey = '';
+  int _generation = 0;
 
   @override
   BooksConsoleState build() {
@@ -401,6 +402,7 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
   Future<void> refresh() => _reloadData();
 
   Future<void> _reloadData() async {
+    final gen = ++_generation;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final fetched = await _repository.fetchDashboardData(
@@ -409,8 +411,10 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
         customFromDate: state.customFromDate,
         customToDate: state.customToDate,
       );
+      if (gen != _generation) return;
       state = state.copyWith(isLoading: false, data: fetched);
     } catch (e) {
+      if (gen != _generation) return;
       state = state.copyWith(
         isLoading: false,
         errorMessage: 'Unable to load dashboard data. Please try again.',

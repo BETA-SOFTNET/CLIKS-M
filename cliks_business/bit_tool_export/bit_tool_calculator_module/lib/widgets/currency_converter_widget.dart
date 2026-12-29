@@ -773,18 +773,23 @@ class _CurrencyConverterWidgetState extends State<CurrencyConverterWidget> {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   'Formatted:',
                   style: TextStyle(fontSize: 10, color: subColor),
                 ),
-                Text(
-                  formattedEquivalent,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: textColor,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    formattedEquivalent,
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: textColor,
+                    ),
                   ),
                 ),
               ],

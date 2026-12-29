@@ -246,16 +246,15 @@ class _BusinessOnboardingScreenState
   // ── File Pickers ────────────────────────────────────────────────────────────
   Future<void> _pickOwnerAvatar() async {
     try {
-      final result = await FilePicker.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.image,
-        allowMultiple: false,
-        withData: true,
       );
-      if (result != null && result.files.isNotEmpty) {
-        final file = result.files.single;
+      if (file != null) {
+        final bytes = await file.readAsBytes();
+        if (!mounted) return;
         setState(() {
           _ownerAvatarFilename = file.name;
-          _ownerAvatarBytes = file.bytes;
+          _ownerAvatarBytes = bytes;
           _ownerAvatarPath = file.path;
         });
       }
@@ -266,16 +265,15 @@ class _BusinessOnboardingScreenState
 
   Future<void> _pickCompanyLogo() async {
     try {
-      final result = await FilePicker.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.image,
-        allowMultiple: false,
-        withData: true,
       );
-      if (result != null && result.files.isNotEmpty) {
-        final file = result.files.single;
+      if (file != null) {
+        final bytes = await file.readAsBytes();
+        if (!mounted) return;
         setState(() {
           _companyLogoFilename = file.name;
-          _companyLogoBytes = file.bytes;
+          _companyLogoBytes = bytes;
           _companyLogoPath = file.path;
         });
       }

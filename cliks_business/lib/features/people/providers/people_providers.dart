@@ -631,7 +631,8 @@ class PeopleMutationController {
   Future<void> saveMemberNote({
     required int groupId,
     required int memberId,
-    required String note,
+    required double amount,
+    String notes = '',
   }) async {
     final ctx = _requireActiveContext();
     final repo = _ref.read(peopleRepositoryProvider);
@@ -639,7 +640,8 @@ class PeopleMutationController {
       await repo.saveMemberNote(
         groupId: groupId,
         memberId: memberId,
-        note: note,
+        amount: amount,
+        notes: notes,
       );
       if (_ref.read(transactionAccountContextProvider).userAccountKey ==
           ctx.userAccountKey) {

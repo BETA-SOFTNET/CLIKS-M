@@ -84,6 +84,7 @@ class PaymentsRepository {
           date.day,
         ).toIso8601String().split('T').first,
         'category': category.trim(),
+        'payment_mode': paymentMode.trim(),
         'payment_method': paymentMode.trim().toLowerCase(),
         if (notes.trim().isNotEmpty) 'notes': notes.trim(),
       },

@@ -29,7 +29,11 @@ class GroupLedgerView extends ConsumerStatefulWidget {
   final VoidCallback onRecordEntry;
   final Future<void> Function(FinancialGroupMember member) onRemoveMember;
   final Future<void> Function(FinancialGroupTransaction tx) onDeleteTransaction;
-  final Future<void> Function(FinancialGroupMember member, String note)
+  final Future<void> Function(
+    FinancialGroupMember member,
+    double amount,
+    String notes,
+  )
   onSavePrivateNote;
   final Future<void> Function(FinancialGroupMember member)? onDeletePrivateNote;
 
@@ -917,9 +921,13 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
               icon: const Icon(LucideIcons.userPlus, size: 14),
               label: const Text('Invite Partner'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF17633D),
+                backgroundColor: const Color(0xFF14532D),
                 foregroundColor: Colors.white,
                 elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -940,9 +948,13 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
             children: detail.members.asMap().entries.map((entry) {
               final idx = entry.key;
               final m = entry.value;
-              final isAdmin = idx == 0;
+              final roleUpper = (m.role ?? '').trim().toUpperCase();
+              final isAdmin = roleUpper == 'ADMIN' || (roleUpper.isEmpty && idx == 0);
+              final statusLower = (m.status ?? '').trim().toLowerCase();
+              final isPendingInvite =
+                  statusLower == 'pending' || statusLower == 'invited';
               return Container(
-                width: widget.isMobile ? double.infinity : 270,
+                width: widget.isMobile ? double.infinity : 285,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -966,7 +978,9 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                           ),
                         ),
                         _miniPill(
-                          isAdmin ? 'ADMIN' : (m.role ?? 'MEMBER').toUpperCase(),
+                          roleUpper.isNotEmpty
+                              ? roleUpper
+                              : (isAdmin ? 'ADMIN' : 'MEMBER'),
                           bg: const Color(0xFFF1F5F9),
                           fg: const Color(0xFF334155),
                         ),
@@ -996,79 +1010,120 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                       ),
                     ],
                     const SizedBox(height: 12),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF0FDF4),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFBBF7D0)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                    Builder(
+                      builder: (context) {
+                        final hasNote =
+                            m.privateNoteAmount != null ||
+                            (m.privateNoteText ?? '').isNotEmpty ||
+                            (m.note ?? '').isNotEmpty;
+                        final noteMemo = m.privateNoteText ?? m.note ?? '';
+                        return Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF0FDF4),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFBBF7D0)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(
-                                LucideIcons.lock,
-                                size: 12,
-                                color: Color(0xFF17633D),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    LucideIcons.lock,
+                                    size: 12,
+                                    color: Color(0xFF17633D),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Expanded(
+                                    child: Text(
+                                      'My Private Note (Only for me)',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFF14532D),
+                                      ),
+                                    ),
+                                  ),
+                                  InkWell(
+                                    onTap: () => _openNoteDialog(m),
+                                    child: Text(
+                                      hasNote ? 'Edit' : '+ Note to Give',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFF17633D),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 6),
-                              const Expanded(
-                                child: Text(
-                                  'My Private Note (Only for me)',
-                                  style: TextStyle(
-                                    fontSize: 11,
+                              const SizedBox(height: 6),
+                              if (m.privateNoteAmount != null) ...[
+                                Text(
+                                  'I will give: ₹${_formatPrivateAmount(m.privateNoteAmount!)}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF14532D),
+                                    color: Color(0xFF0F172A),
                                   ),
                                 ),
-                              ),
-                              InkWell(
-                                onTap: () => _openNoteDialog(m),
-                                child: const Text(
-                                  '+ Note to Give',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
+                                if (noteMemo.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '"$noteMemo"',
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontStyle: FontStyle.italic,
+                                      color: Color(0xFF15803D),
+                                    ),
+                                  ),
+                                ],
+                              ] else
+                                Text(
+                                  noteMemo.isNotEmpty
+                                      ? noteMemo
+                                      : 'No private commitment set yet',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
                                     color: Color(0xFF17633D),
                                   ),
                                 ),
-                              ),
                             ],
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            (m.note ?? '').isNotEmpty
-                                ? m.note!
-                                : 'No private commitment set yet',
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: Color(0xFF17633D),
-                            ),
-                          ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
+                    const SizedBox(height: 12),
+                    const Divider(height: 1, color: Color(0xFFF1F5F9)),
                     const SizedBox(height: 10),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Row(
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              LucideIcons.check,
+                              isPendingInvite
+                                  ? LucideIcons.clock
+                                  : LucideIcons.check,
                               size: 13,
-                              color: Color(0xFF17633D),
+                              color: isPendingInvite
+                                  ? const Color(0xFFB45309)
+                                  : const Color(0xFF17633D),
                             ),
-                            SizedBox(width: 5),
+                            const SizedBox(width: 5),
                             Text(
-                              'Active Member',
+                              isPendingInvite
+                                  ? 'Pending Invite'
+                                  : 'Active Member',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF17633D),
+                                color: isPendingInvite
+                                    ? const Color(0xFFB45309)
+                                    : const Color(0xFF17633D),
                               ),
                             ),
                           ],
@@ -1076,10 +1131,20 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                         if (!isAdmin)
                           InkWell(
                             onTap: () => widget.onRemoveMember(m),
-                            child: const Icon(
-                              LucideIcons.userMinus,
-                              size: 15,
-                              color: Color(0xFFDC2626),
+                            borderRadius: BorderRadius.circular(6),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                'Remove',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFFEF4444),
+                                ),
+                              ),
                             ),
                           ),
                       ],
@@ -1093,51 +1158,35 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
     );
   }
 
+  String _formatPrivateAmount(double amount) {
+    final isWhole = amount == amount.roundToDouble();
+    final fixed = isWhole ? amount.toInt().toString() : amount.toStringAsFixed(2);
+    final parts = fixed.split('.');
+    final intPart = parts[0];
+    if (intPart.length <= 3) return fixed;
+    final last3 = intPart.substring(intPart.length - 3);
+    final rest = intPart.substring(0, intPart.length - 3);
+    final formattedRest = rest.replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{2})+$)'),
+      (m) => '${m[1]},',
+    );
+    return parts.length > 1 ? '$formattedRest,$last3.${parts[1]}' : '$formattedRest,$last3';
+  }
+
   Future<void> _openNoteDialog(FinancialGroupMember m) async {
-    final hasExistingNote = (m.note ?? '').trim().isNotEmpty;
-    final ctrl = TextEditingController(text: m.note ?? '');
-    const deleteSentinel = '__DELETE_NOTE__';
-    final saved = await showDialog<String>(
+    final result = await showDialog<({bool delete, double amount, String notes})>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Private Note • ${m.name}'),
-        content: TextField(
-          controller: ctrl,
-          maxLines: 2,
-          decoration: const InputDecoration(
-            hintText: 'e.g. Owes ₹500',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          if (hasExistingNote && widget.onDeletePrivateNote != null)
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(deleteSentinel),
-              style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFFDC2626),
-              ),
-              child: const Text('Delete Note'),
-            ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF17633D),
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Save Note'),
-          ),
-        ],
+      barrierDismissible: false,
+      builder: (_) => _PrivateMemberNoteDialog(
+        member: m,
+        canDelete: widget.onDeletePrivateNote != null,
       ),
     );
-    ctrl.dispose();
-    if (saved == deleteSentinel || (saved != null && saved.isEmpty && hasExistingNote)) {
+    if (!mounted || result == null) return;
+    if (result.delete) {
       await widget.onDeletePrivateNote?.call(m);
-    } else if (saved != null && saved.isNotEmpty) {
-      await widget.onSavePrivateNote(m, saved);
+    } else {
+      await widget.onSavePrivateNote(m, result.amount, result.notes);
     }
   }
 
@@ -1860,6 +1909,398 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: Color(0xFF17633D), width: 1.3),
+      ),
+    );
+  }
+}
+
+class _PrivateMemberNoteDialog extends StatefulWidget {
+  final FinancialGroupMember member;
+  final bool canDelete;
+
+  const _PrivateMemberNoteDialog({
+    required this.member,
+    required this.canDelete,
+  });
+
+  @override
+  State<_PrivateMemberNoteDialog> createState() =>
+      _PrivateMemberNoteDialogState();
+}
+
+class _PrivateMemberNoteDialogState extends State<_PrivateMemberNoteDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _amountCtrl;
+  late final TextEditingController _memoCtrl;
+
+  bool get _hasExistingNote =>
+      widget.member.privateNoteAmount != null ||
+      (widget.member.privateNoteText ?? widget.member.note ?? '')
+          .trim()
+          .isNotEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    final amt = widget.member.privateNoteAmount;
+    final initialAmount = amt != null
+        ? (amt == amt.roundToDouble()
+              ? amt.toInt().toString()
+              : amt.toStringAsFixed(2))
+        : '';
+    final initialMemo =
+        (widget.member.privateNoteText ?? widget.member.note ?? '').trim();
+    _amountCtrl = TextEditingController(text: initialAmount);
+    _memoCtrl = TextEditingController(text: initialMemo);
+  }
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    _memoCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.member;
+    return Dialog(
+      backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFECFDF5),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        LucideIcons.lock,
+                        size: 16,
+                        color: Color(0xFF15803D),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Private Member Note',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          SizedBox(height: 1),
+                          Text(
+                            'Only visible to you',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF15803D),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () => Navigator.of(context).pop(),
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFF1F5F9),
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          LucideIcons.x,
+                          size: 15,
+                          color: Color(0xFF475569),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'TARGET MEMBER',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF64748B),
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        m.name,
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      if ((m.bnxmail ?? '').trim().isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          m.bnxmail!.trim(),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text.rich(
+                  TextSpan(
+                    text: 'How much money will you give? ',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF334155),
+                    ),
+                    children: [
+                      TextSpan(
+                        text: '*',
+                        style: TextStyle(color: Color(0xFFEF4444)),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _amountCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF0F172A),
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'e.g. 5000',
+                    hintStyle: const TextStyle(
+                      fontSize: 13.5,
+                      color: Color(0xFF94A3B8),
+                    ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(
+                        color: Color(0xFF14532D),
+                        width: 1.4,
+                      ),
+                    ),
+                  ),
+                  validator: (v) {
+                    final parsed = double.tryParse((v ?? '').trim());
+                    if (parsed == null || parsed <= 0) {
+                      return 'Enter a valid amount';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Private Memo / Reason (Optional)',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF334155),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _memoCtrl,
+                  maxLines: 3,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    color: Color(0xFF0F172A),
+                  ),
+                  decoration: InputDecoration(
+                    hintText:
+                        'e.g. For raw materials share, to be settled next Tuesday...',
+                    hintStyle: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF94A3B8),
+                    ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.all(14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(
+                        color: Color(0xFF14532D),
+                        width: 1.4,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFECFDF5),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFBBF7D0)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        LucideIcons.lock,
+                        size: 14,
+                        color: Color(0xFF15803D),
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'This note and amount will NEVER be visible to any other group member or admin.',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF14532D),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    if (_hasExistingNote && widget.canDelete) ...[
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop((
+                          delete: true,
+                          amount: 0.0,
+                          notes: '__DELETE_NOTE__',
+                        )),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFFDC2626),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                        ),
+                        child: const Text(
+                          'Delete',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF0F172A),
+                          side: const BorderSide(color: Color(0xFFE2E8F0)),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: const Text(
+                          'Cancel',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          if (!(_formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final amt = double.parse(_amountCtrl.text.trim());
+                          final memo = _memoCtrl.text.trim();
+                          Navigator.of(context).pop((
+                            delete: false,
+                            amount: amt,
+                            notes: memo,
+                          ));
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF14532D),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: const Text(
+                          'Save Private Note',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

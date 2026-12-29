@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:clicks_business_frontend/features/dashboard/dashboard_page.dart';
 import 'package:clicks_business_frontend/features/dashboard/models/books_console_models.dart';
 import 'package:clicks_business_frontend/features/dashboard/repositories/books_console_repository.dart';
@@ -5,6 +7,8 @@ import 'package:clicks_business_frontend/features/dashboard/viewmodels/books_con
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 class _FakeBooksConsoleRepository implements BooksConsoleRepository {
   const _FakeBooksConsoleRepository();
@@ -38,6 +42,8 @@ class _FakeBooksConsoleRepository implements BooksConsoleRepository {
   Future<BooksConsoleDashboardData> fetchDashboardData({
     required BooksConsoleTimeframe timeframe,
     required int year,
+    DateTime? customFromDate,
+    DateTime? customToDate,
   }) async {
     final hasTx = timeframe == BooksConsoleTimeframe.allTime;
     return BooksConsoleDashboardData(
@@ -175,5 +181,133 @@ void main() {
       expect(updated.data.hasTransactionsForYear, isTrue);
       expect(updated.data.kpis.totalIncome, greaterThan(0));
     });
+
+    test(
+      'ApiBooksConsoleRepository aggregates /income, /expenses, and /transactions without dropping or double-counting',
+      () async {
+        final mockClient = MockClient((request) async {
+          final path = request.url.path;
+          final page = request.url.queryParameters['page'] ?? '1';
+          if (path.endsWith('/income')) {
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': [
+                  {
+                    'id': 1,
+                    'source': 'Consulting',
+                    'amount': 985565,
+                    'date': '2026-06-15',
+                    'account_id': null,
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          if (path.endsWith('/expenses')) {
+            if (page == '1') {
+              return http.Response(
+                jsonEncode({
+                  'success': true,
+                  'pagination': {'currentPage': 1, 'totalPages': 2},
+                  'data': [
+                    {
+                      'id': 1,
+                      'payee_name': 'Office Rent',
+                      'amount': 1000000,
+                      'date': '15-05-2026',
+                      'account_id': null,
+                    },
+                  ],
+                }),
+                200,
+              );
+            }
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'pagination': {'currentPage': 2, 'totalPages': 2},
+                'data': [
+                  {
+                    'id': 2,
+                    'payee_name': 'Vendor Bill',
+                    'amount': 429332,
+                    'date': '2027-01-10',
+                    'account_id': null,
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          if (path.endsWith('/transactions')) {
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': [
+                  // Overlapping income (should NOT double count)
+                  {
+                    'id': 10,
+                    'type': 'income',
+                    'income_id': 1,
+                    'amount': 985565,
+                    'date': '2026-06-15',
+                  },
+                  // Unique income in /transactions (should be included)
+                  {
+                    'id': 11,
+                    'type': 'inflow',
+                    'amount': 820000,
+                    'date': '2026-08-01',
+                  },
+                  // Unique expense in /transactions (should be included)
+                  {
+                    'id': 12,
+                    'type': 'expense',
+                    'amount': 81555,
+                    'date': '2026-07-01',
+                  },
+                  // Transfer (should NOT count as expense)
+                  {
+                    'id': 13,
+                    'type': 'transfer',
+                    'amount': 50000,
+                    'date': '2026-07-02',
+                  },
+                  // Outside FY 2026-27 (should be excluded)
+                  {
+                    'id': 14,
+                    'type': 'income',
+                    'amount': 99999,
+                    'date': '2026-03-20',
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+        });
+
+        final repo = ApiBooksConsoleRepository(
+          accountKey: 'user@bnxmail.com',
+          httpClient: mockClient,
+          tokenReader: () async => 'test-token',
+          baseUrlOverride: 'https://example.test/api/v1',
+        );
+
+        final data = await repo.fetchDashboardData(
+          timeframe: BooksConsoleTimeframe.fy2026_27,
+          year: 2026,
+        );
+
+        expect(data.kpis.totalIncome, 1805565);
+        expect(data.kpis.totalExpenses, 1510887);
+        expect(data.kpis.netBalance, 294678);
+        // Jan 2027 expense (month index 0) is included in FY 2026-27 monthlySeries
+        expect(data.monthlySeries[0].expense, 429332);
+      },
+    );
   });
 }

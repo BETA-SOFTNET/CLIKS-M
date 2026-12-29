@@ -134,6 +134,11 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
         if (ref.read(macosAccountMenuVisibleProvider)) {
           ref.read(macosAccountMenuVisibleProvider.notifier).state = false;
         }
+        if ((prev?.currentRoute != next.currentRoute ||
+                prev?.currentModule != next.currentModule) &&
+            ref.read(bitToolCalculatorMainViewProvider)) {
+          ref.read(bitToolCalculatorMainViewProvider.notifier).state = false;
+        }
       }
     });
 
@@ -651,7 +656,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
               ],
             ],
           ),
-          bottomNavigationBar: (!isDesktop && !isOverlay && !isSplitCalculator)
+          bottomNavigationBar: (!isDesktop && !isOverlay && !isSplitOnly)
               ? _buildStylishBottomBar(context, ref, navigation)
               : null,
           drawer: (isDesktop || navigation.currentModule == AppModule.profile)
@@ -870,8 +875,16 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
           Expanded(
             child: SafeArea(
               top: false,
-              child: BitToolCalculatorModule(
-                tokenProvider: () => TokenService.getAccessToken(),
+              bottom: !isFullScreen,
+              child: Padding(
+                padding: EdgeInsets.only(
+                  bottom: isFullScreen
+                      ? mobileFloatingNavBarClearance(context)
+                      : 0.0,
+                ),
+                child: BitToolCalculatorModule(
+                  tokenProvider: () => TokenService.getAccessToken(),
+                ),
               ),
             ),
           ),
@@ -1222,6 +1235,15 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
   }
 
   void _switchToModule(WidgetRef ref, AppModule module) {
+    if (ref.read(bitToolCalculatorMainViewProvider)) {
+      ref.read(bitToolCalculatorMainViewProvider.notifier).state = false;
+    }
+    if (_userExplicitlyChoseSplit) {
+      setState(() {
+        _userExplicitlyChoseSplit = false;
+        _splitCalculatorHeight = null;
+      });
+    }
     if (module == AppModule.books) {
       ref
           .read(navigationProvider.notifier)

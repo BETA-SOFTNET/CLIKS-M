@@ -13237,13 +13237,11 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
 
   Future<void> _pickPhaseDocument(BuildContext dialogCtx, String phase) async {
     try {
-      final result = await FilePicker.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'docx', 'xlsx'],
-        withData: true,
       );
-      if (result == null || result.files.isEmpty) return;
-      final file = result.files.first;
+      if (file == null) return;
       final now = DateTime.now();
       final ts =
           '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}, ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
@@ -13255,16 +13253,17 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
       final clientName = _selectedWorkpaperClient?['name'] ?? 'Client';
 
       final finProState = ref.read(finProProvider);
-      if (file.bytes != null &&
-          file.bytes!.isNotEmpty &&
-          finProState.bundle.requests.isNotEmpty) {
+      if (finProState.bundle.requests.isNotEmpty) {
         try {
-          await ref.read(finProRepositoryProvider).uploadRequestedDocument(
-                accountKey: finProState.accountKey,
-                requestId: finProState.bundle.requests.first.id,
-                fileName: file.name,
-                bytes: file.bytes!,
-              );
+          final fileBytes = await file.readAsBytes();
+          if (fileBytes.isNotEmpty) {
+            await ref.read(finProRepositoryProvider).uploadRequestedDocument(
+                  accountKey: finProState.accountKey,
+                  requestId: finProState.bundle.requests.first.id,
+                  fileName: file.name,
+                  bytes: fileBytes,
+                );
+          }
         } catch (_) {}
       }
 

@@ -2997,12 +2997,12 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
 
   Future<void> _pickAttachment() async {
     try {
-      final result = await FilePicker.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp', 'pdf'],
       );
-      if (result != null && result.files.isNotEmpty && mounted) {
-        setState(() => _attachmentName = result.files.first.name);
+      if (file != null && mounted) {
+        setState(() => _attachmentName = file.name);
       }
     } catch (_) {}
   }

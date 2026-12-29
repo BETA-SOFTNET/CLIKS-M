@@ -229,7 +229,7 @@ class RecordedPayment {
         fieldName: 'amount',
       ),
       category: json['category']?.toString(),
-      paymentMode: (json['payment_mode'] ?? json['payment_method'])?.toString(),
+      paymentMode: _extractPaymentMode(json),
       date: DateTime.tryParse(
         (json['date'] ?? json['created_at'] ?? '').toString(),
       ),
@@ -482,10 +482,28 @@ class PaymentLedgerRecord {
             (overdue ? null : row['amount']),
         'paid_amount',
       ),
-      mode: row['payment_mode']?.toString(),
+      mode: _extractPaymentMode(row),
       reconciliationStatus: row['reconciliation_status']?.toString(),
     );
   }
+}
+
+String? _extractPaymentMode(Map<String, dynamic> json) {
+  for (final key in const [
+    'payment_mode',
+    'payment_method',
+    'paymentMode',
+    'paymentMethod',
+    'mode',
+    'method',
+    'payment_type',
+  ]) {
+    final raw = json[key]?.toString().trim();
+    if (raw != null && raw.isNotEmpty && raw.toLowerCase() != 'null') {
+      return raw;
+    }
+  }
+  return null;
 }
 
 /// Verified bank/cash register card model when a backend register contract is

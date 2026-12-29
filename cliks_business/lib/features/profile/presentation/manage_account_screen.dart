@@ -87,11 +87,6 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
       icon: Icons.people_outline_rounded,
       selectedIcon: Icons.people_outline_rounded,
     ),
-    _TabItem(
-      title: 'B2Auth',
-      icon: Icons.verified_user_outlined,
-      selectedIcon: Icons.verified_user_outlined,
-    ),
   ];
 
   @override
@@ -1153,16 +1148,13 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
   // ═══════════════════════════════════════════════════════════════════════════
   Future<void> _pickAndUploadPhoto() async {
     try {
-      final result = await FilePicker.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.image,
-        allowMultiple: false,
-        withData: true,
       );
 
-      if (result != null && result.files.isNotEmpty) {
+      if (file != null) {
         setState(() => _isLoading = true);
-        final file = result.files.first;
-        Uint8List? fileBytes = file.bytes;
+        Uint8List? fileBytes = await file.readAsBytes();
         final filePath = file.path;
 
         if (fileBytes == null && filePath != null) {
@@ -1991,8 +1983,6 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
         return _buildPaymentAndSubscriptionTab(account, isDark, isMobile);
       case 3:
         return _buildTeamAndSubIdsTab(account, isDark, isMobile);
-      case 4:
-        return _buildB2AuthTab(account, isDark, isMobile);
       default:
         return _buildHomeTab(account, isDark, isMobile);
     }
@@ -3093,7 +3083,11 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
                                                 .settings
                                                 ?.twoFactorEnabled ??
                                             false;
-                                        return Row(
+                                        return Wrap(
+                                          spacing: 8,
+                                          runSpacing: 4,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
                                           children: [
                                             Text(
                                               '2-Step Verification',
@@ -3105,7 +3099,6 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
                                                     : const Color(0xFF202124),
                                               ),
                                             ),
-                                            const SizedBox(width: 8),
                                             Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
@@ -4924,403 +4917,286 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
   // DIALOGS & ACTION HANDLERS (Safe frontend data updates)
   // ═══════════════════════════════════════════════════════════════════════════
   void _editFullName(AccountModel account) {
-    final controller = TextEditingController(text: account.name);
-    showDialog(
+    final parts = account.name.trim().split(RegExp(r'\s+'));
+    final initialFirst = parts.isNotEmpty ? parts.first : '';
+    final initialLast = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+    showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Update Full Name'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'Full Name',
-            border: OutlineInputBorder(),
-          ),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final newName = controller.text.trim();
-              if (newName.isNotEmpty) {
-                Navigator.pop(ctx);
-                final parts = newName.split(' ');
-                final first = parts.first;
-                final last = parts.length > 1 ? parts.sublist(1).join(' ') : '';
-                await UserRepository.updateProfile({
-                  'firstName': first,
-                  'lastName': last,
-                  'name': newName,
-                  'fullName': newName,
-                }, email: account.email);
-                await ref
-                    .read(accountsProvider.notifier)
-                    .updateAccountFields(account.id, name: newName);
-              }
-            },
-            child: const Text('Save'),
-          ),
+      builder: (_) => _PersonalInfoEditDialog(
+        title: 'Name',
+        subtitle:
+            'Changes to your name will be reflected across your BNX Account.',
+        fields: [
+          (label: 'First name', initialValue: initialFirst, required: true),
+          (label: 'Last name', initialValue: initialLast, required: false),
         ],
+        onSave: (values) async {
+          final first = values[0].trim();
+          final last = values[1].trim();
+          final newName = last.isEmpty ? first : '$first $last';
+          await UserRepository.updateProfile({
+            'firstName': first,
+            'lastName': last,
+            'name': newName,
+            'fullName': newName,
+          }, email: account.email);
+          await ref
+              .read(accountsProvider.notifier)
+              .updateAccountFields(account.id, name: newName);
+        },
       ),
     );
   }
 
   void _editNickname([AccountModel? account]) {
     final targetEmail = account?.email ?? ref.read(activeAccountProvider).email;
-    final controller = TextEditingController(
-      text: _nickname == 'Not set' ? '' : _nickname,
-    );
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Update Nickname'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'Nickname',
-            border: OutlineInputBorder(),
-          ),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final val = controller.text.trim();
-              setState(() {
-                _nickname = val.isEmpty ? 'Not set' : val;
-              });
-              Navigator.pop(ctx);
-              await UserRepository.updateProfile({
-                'nickname': val,
-              }, email: targetEmail);
-            },
-            child: const Text('Save'),
+      builder: (_) => _PersonalInfoEditDialog(
+        title: 'Nickname',
+        subtitle:
+            'Your nickname can be seen by people when you communicate with them.',
+        fields: [
+          (
+            label: 'Nickname',
+            initialValue: _nickname == 'Not set' ? '' : _nickname,
+            required: false,
           ),
         ],
+        onSave: (values) async {
+          final val = values[0].trim();
+          if (mounted) {
+            setState(() {
+              _nickname = val.isEmpty ? 'Not set' : val;
+            });
+          }
+          await UserRepository.updateProfile({
+            'nickname': val,
+          }, email: targetEmail);
+        },
       ),
     );
   }
 
   void _editDisplayName([AccountModel? account]) {
     final targetEmail = account?.email ?? ref.read(activeAccountProvider).email;
-    final controller = TextEditingController(
-      text: _displayName == 'Not set' ? '' : _displayName,
-    );
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Update Display Name'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'Display Name',
-            border: OutlineInputBorder(),
-          ),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final val = controller.text.trim();
-              setState(() {
-                _displayName = val.isEmpty ? 'Not set' : val;
-              });
-              Navigator.pop(ctx);
-              await UserRepository.updateProfile({
-                'displayName': val,
-              }, email: targetEmail);
-            },
-            child: const Text('Save'),
+      builder: (_) => _PersonalInfoEditDialog(
+        title: 'Display Name',
+        subtitle:
+            'Choose how you want your name to appear in profiles and emails.',
+        fields: [
+          (
+            label: 'Display Name',
+            initialValue: _displayName == 'Not set' ? '' : _displayName,
+            required: false,
           ),
         ],
+        onSave: (values) async {
+          final val = values[0].trim();
+          if (mounted) {
+            setState(() {
+              _displayName = val.isEmpty ? 'Not set' : val;
+            });
+          }
+          await UserRepository.updateProfile({
+            'displayName': val,
+          }, email: targetEmail);
+        },
       ),
     );
   }
 
-  void _selectBirthday(AccountModel account) async {
+  void _selectBirthday(AccountModel account) {
     final initialDate = account.dob ?? DateTime(2000, 1, 1);
-    final picked = await showDatePicker(
+    showDialog<void>(
       context: context,
-      initialDate: initialDate,
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
+      builder: (_) => _BirthdayEditDialog(
+        initialDate: initialDate,
+        onSave: (picked) async {
+          await UserRepository.updateProfile({
+            'dob': picked.toIso8601String(),
+            'birthday': picked.toIso8601String(),
+          }, email: account.email);
+          await ref
+              .read(accountsProvider.notifier)
+              .updateAccountFields(account.id, dob: picked);
+        },
+      ),
     );
-    if (picked != null) {
-      await UserRepository.updateProfile({
-        'dob': picked.toIso8601String(),
-        'birthday': picked.toIso8601String(),
-      }, email: account.email);
-      await ref
-          .read(accountsProvider.notifier)
-          .updateAccountFields(account.id, dob: picked);
-    }
   }
 
   void _selectGender([AccountModel? account]) {
     final targetEmail = account?.email ?? ref.read(activeAccountProvider).email;
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('Select Gender'),
-        children: [
-          SimpleDialogOption(
-            onPressed: () async {
-              setState(() => _gender = 'Female');
-              Navigator.pop(ctx);
-              await UserRepository.updateProfile({
-                'gender': 'Female',
-              }, email: targetEmail);
-            },
-            child: const Text('Female'),
-          ),
-          SimpleDialogOption(
-            onPressed: () async {
-              setState(() => _gender = 'Male');
-              Navigator.pop(ctx);
-              await UserRepository.updateProfile({
-                'gender': 'Male',
-              }, email: targetEmail);
-            },
-            child: const Text('Male'),
-          ),
-          SimpleDialogOption(
-            onPressed: () async {
-              setState(() => _gender = 'Non-binary');
-              Navigator.pop(ctx);
-              await UserRepository.updateProfile({
-                'gender': 'Non-binary',
-              }, email: targetEmail);
-            },
-            child: const Text('Non-binary'),
-          ),
-          SimpleDialogOption(
-            onPressed: () async {
-              setState(() => _gender = 'Rather not say');
-              Navigator.pop(ctx);
-              await UserRepository.updateProfile({
-                'gender': 'Rather not say',
-              }, email: targetEmail);
-            },
-            child: const Text('Rather not say'),
-          ),
-        ],
+      builder: (_) => _GenderEditDialog(
+        initialGender: _gender,
+        onSave: (val) async {
+          if (mounted) setState(() => _gender = val);
+          await UserRepository.updateProfile({
+            'gender': val,
+          }, email: targetEmail);
+        },
       ),
     );
   }
 
   void _editRecoveryEmail(AccountModel account) {
-    final controller = TextEditingController(text: account.recoveryEmail ?? '');
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Update Recovery Email'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'Recovery Email',
-            border: OutlineInputBorder(),
-          ),
-          keyboardType: TextInputType.emailAddress,
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final newEmail = controller.text.trim();
-              Navigator.pop(ctx);
-              await UserRepository.updateProfile({
-                'recoveryEmail': newEmail,
-              }, email: account.email);
-              await ref
-                  .read(accountsProvider.notifier)
-                  .updateAccountFields(account.id, recoveryEmail: newEmail);
-            },
-            child: const Text('Save'),
+      builder: (_) => _PersonalInfoEditDialog(
+        title: 'Recovery Email',
+        subtitle:
+            "An email address where BNX can contact you if there's unusual activity in your account or if you get locked out.",
+        fields: [
+          (
+            label: 'Recovery Email',
+            initialValue: account.recoveryEmail ?? '',
+            required: false,
           ),
         ],
+        onSave: (values) async {
+          final newEmail = values[0].trim();
+          await UserRepository.updateProfile({
+            'recoveryEmail': newEmail,
+          }, email: account.email);
+          await ref
+              .read(accountsProvider.notifier)
+              .updateAccountFields(account.id, recoveryEmail: newEmail);
+        },
       ),
     );
   }
 
   void _editPhone(AccountModel account) {
-    final controller = TextEditingController(text: account.phone ?? '');
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Update Phone Number'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'Phone Number',
-            border: OutlineInputBorder(),
-          ),
-          keyboardType: TextInputType.phone,
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final newPhone = controller.text.trim();
-              Navigator.pop(ctx);
-              await UserRepository.updateProfile({
-                'phoneNumber': newPhone,
-                'phone': newPhone,
-              }, email: account.email);
-              await ref
-                  .read(accountsProvider.notifier)
-                  .updateAccountFields(account.id, phone: newPhone);
-            },
-            child: const Text('Save'),
+      builder: (_) => _PersonalInfoEditDialog(
+        title: 'Phone Number',
+        subtitle:
+            'Your phone number is used for account recovery and two-step verification security codes.',
+        fields: [
+          (
+            label: 'Phone Number',
+            initialValue: account.phone ?? '',
+            required: false,
           ),
         ],
+        onSave: (values) async {
+          final newPhone = values[0].trim();
+          await UserRepository.updateProfile({
+            'phoneNumber': newPhone,
+            'phone': newPhone,
+          }, email: account.email);
+          await ref
+              .read(accountsProvider.notifier)
+              .updateAccountFields(account.id, phone: newPhone);
+        },
       ),
     );
   }
 
   void _editAddress(bool isHome, [AccountModel? account]) {
     final targetEmail = account?.email ?? ref.read(activeAccountProvider).email;
-    final controller = TextEditingController(
-      text: isHome
-          ? (_homeAddress == 'None added' ? '' : _homeAddress)
-          : (_workAddress == 'None added' ? '' : _workAddress),
-    );
-    showDialog(
+    final label = isHome ? 'Home Address' : 'Work Address';
+    final subtitle = isHome
+        ? 'Your residential address details.'
+        : 'Your workplace address details.';
+    showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isHome ? 'Update Home Address' : 'Update Work Address'),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            labelText: isHome ? 'Home Address' : 'Work Address',
-            border: const OutlineInputBorder(),
-          ),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final val = controller.text.trim();
-              setState(() {
-                if (isHome) {
-                  _homeAddress = val.isEmpty ? 'None added' : val;
-                } else {
-                  _workAddress = val.isEmpty ? 'None added' : val;
-                }
-              });
-              Navigator.pop(ctx);
-              await UserRepository.updateProfile({
-                isHome ? 'homeAddress' : 'workAddress': val,
-              }, email: targetEmail);
-            },
-            child: const Text('Save'),
+      builder: (_) => _PersonalInfoEditDialog(
+        title: label,
+        subtitle: subtitle,
+        maxLines: 3,
+        fields: [
+          (
+            label: label,
+            initialValue: isHome
+                ? (_homeAddress == 'None added' ? '' : _homeAddress)
+                : (_workAddress == 'None added' ? '' : _workAddress),
+            required: false,
           ),
         ],
+        onSave: (values) async {
+          final val = values[0].trim();
+          if (mounted) {
+            setState(() {
+              if (isHome) {
+                _homeAddress = val.isEmpty ? 'None added' : val;
+              } else {
+                _workAddress = val.isEmpty ? 'None added' : val;
+              }
+            });
+          }
+          await UserRepository.updateProfile({
+            isHome ? 'homeAddress' : 'workAddress': val,
+          }, email: targetEmail);
+        },
       ),
     );
   }
 
   void _editOccupation([AccountModel? account]) {
     final targetEmail = account?.email ?? ref.read(activeAccountProvider).email;
-    final controller = TextEditingController(
-      text: _occupation == 'None added' ? '' : _occupation,
-    );
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Update Occupation'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'Occupation',
-            border: OutlineInputBorder(),
-          ),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final val = controller.text.trim();
-              setState(() {
-                _occupation = val.isEmpty ? 'None added' : val;
-              });
-              Navigator.pop(ctx);
-              await UserRepository.updateProfile({
-                'occupation': val,
-              }, email: targetEmail);
-            },
-            child: const Text('Save'),
+      builder: (_) => _PersonalInfoEditDialog(
+        title: 'Occupation',
+        subtitle: 'Your current role, job title, or profession.',
+        fields: [
+          (
+            label: 'Occupation',
+            initialValue: _occupation == 'None added' ? '' : _occupation,
+            required: false,
           ),
         ],
+        onSave: (values) async {
+          final val = values[0].trim();
+          if (mounted) {
+            setState(() {
+              _occupation = val.isEmpty ? 'None added' : val;
+            });
+          }
+          await UserRepository.updateProfile({
+            'occupation': val,
+          }, email: targetEmail);
+        },
       ),
     );
   }
 
   void _editBio([AccountModel? account]) {
     final targetEmail = account?.email ?? ref.read(activeAccountProvider).email;
-    final controller = TextEditingController(
-      text: _bio == 'Write a brief description about yourself' ? '' : _bio,
-    );
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Update Bio'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'Bio',
-            border: OutlineInputBorder(),
-          ),
-          maxLines: 3,
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final val = controller.text.trim();
-              setState(() {
-                _bio = val.isEmpty
-                    ? 'Write a brief description about yourself'
-                    : val;
-              });
-              Navigator.pop(ctx);
-              await UserRepository.updateProfile({
-                'bio': val,
-              }, email: targetEmail);
-            },
-            child: const Text('Save'),
+      builder: (_) => _PersonalInfoEditDialog(
+        title: 'Bio',
+        subtitle: 'Write a short introduction or description about yourself.',
+        maxLines: 3,
+        hintText: 'Tell us about yourself...',
+        fields: [
+          (
+            label: 'Bio',
+            initialValue:
+                _bio == 'Write a brief description about yourself' ? '' : _bio,
+            required: false,
           ),
         ],
+        onSave: (values) async {
+          final val = values[0].trim();
+          if (mounted) {
+            setState(() {
+              _bio = val.isEmpty
+                  ? 'Write a brief description about yourself'
+                  : val;
+            });
+          }
+          await UserRepository.updateProfile({
+            'bio': val,
+          }, email: targetEmail);
+        },
       ),
     );
   }
@@ -6512,4 +6388,763 @@ class _CategoryData {
     required this.subItems,
     this.isExpanded = true,
   });
+}
+
+class _PersonalInfoEditDialog extends StatefulWidget {
+  final String title;
+  final String subtitle;
+  final int maxLines;
+  final String? hintText;
+  final List<({String label, String initialValue, bool required})> fields;
+  final Future<void> Function(List<String> values) onSave;
+
+  const _PersonalInfoEditDialog({
+    required this.title,
+    required this.subtitle,
+    this.maxLines = 1,
+    this.hintText,
+    required this.fields,
+    required this.onSave,
+  });
+
+  @override
+  State<_PersonalInfoEditDialog> createState() =>
+      _PersonalInfoEditDialogState();
+}
+
+class _PersonalInfoEditDialogState extends State<_PersonalInfoEditDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final List<TextEditingController> _controllers;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controllers = widget.fields
+        .map((f) => TextEditingController(text: f.initialValue))
+        .toList();
+  }
+
+  @override
+  void dispose() {
+    for (final c in _controllers) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _handleSave() async {
+    if (_isSaving) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _isSaving = true);
+    try {
+      await widget.onSave(_controllers.map((c) => c.text).toList());
+      if (mounted) Navigator.of(context).pop();
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final borderColor =
+        isDark ? const Color(0xFF334155) : const Color(0xFFDADCE0);
+    final titleColor = isDark ? Colors.white : const Color(0xFF202124);
+    final subtitleColor =
+        isDark ? Colors.white70 : const Color(0xFF5F6368);
+
+    return Dialog(
+      backgroundColor: bg,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: borderColor),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                InkWell(
+                  onTap: _isSaving ? null : () => Navigator.of(context).pop(),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.arrow_back_rounded,
+                          size: 18,
+                          color: Color(0xFF1A73E8),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          'Personal info',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: subtitleColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  widget.title,
+                  style: TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w500,
+                    color: titleColor,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  widget.subtitle,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: subtitleColor,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                for (var i = 0; i < widget.fields.length; i++) ...[
+                  Text(
+                    widget.fields[i].label,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: subtitleColor,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _controllers[i],
+                    enabled: !_isSaving,
+                    autofocus: i == 0,
+                    maxLines: widget.maxLines,
+                    style: TextStyle(fontSize: 14, color: titleColor),
+                    decoration: InputDecoration(
+                      hintText: widget.hintText,
+                      hintStyle: TextStyle(fontSize: 13, color: subtitleColor),
+                      filled: true,
+                      fillColor:
+                          isDark ? const Color(0xFF0F172A) : Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(color: borderColor),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(color: borderColor),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(
+                          color: Color(0xFF1A73E8),
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                    validator: widget.fields[i].required
+                        ? (v) => (v == null || v.trim().isEmpty)
+                              ? '${widget.fields[i].label} is required'
+                              : null
+                        : null,
+                  ),
+                  if (i < widget.fields.length - 1) const SizedBox(height: 14),
+                ],
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    OutlinedButton(
+                      onPressed:
+                          _isSaving ? null : () => Navigator.of(context).pop(),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF1A73E8),
+                        side: BorderSide(color: borderColor),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 11,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text(
+                        'Cancel',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    ElevatedButton(
+                      onPressed: _isSaving ? null : _handleSave,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1A73E8),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 11,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: _isSaving
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Save',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BirthdayEditDialog extends StatefulWidget {
+  final DateTime initialDate;
+  final Future<void> Function(DateTime picked) onSave;
+
+  const _BirthdayEditDialog({
+    required this.initialDate,
+    required this.onSave,
+  });
+
+  @override
+  State<_BirthdayEditDialog> createState() => _BirthdayEditDialogState();
+}
+
+class _BirthdayEditDialogState extends State<_BirthdayEditDialog> {
+  late DateTime _selectedDate;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDate = widget.initialDate;
+  }
+
+  Future<void> _pickDate() async {
+    if (_isSaving) return;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  Future<void> _handleSave() async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+    try {
+      await widget.onSave(_selectedDate);
+      if (mounted) Navigator.of(context).pop();
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final borderColor =
+        isDark ? const Color(0xFF334155) : const Color(0xFFDADCE0);
+    final titleColor = isDark ? Colors.white : const Color(0xFF202124);
+    final subtitleColor = isDark ? Colors.white70 : const Color(0xFF5F6368);
+    final dd = _selectedDate.day.toString().padLeft(2, '0');
+    final mm = _selectedDate.month.toString().padLeft(2, '0');
+    final yyyy = _selectedDate.year.toString();
+
+    return Dialog(
+      backgroundColor: bg,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: borderColor),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              InkWell(
+                onTap: _isSaving ? null : () => Navigator.of(context).pop(),
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.arrow_back_rounded,
+                        size: 18,
+                        color: Color(0xFF1A73E8),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Personal info',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: subtitleColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Birthday',
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w500,
+                  color: titleColor,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Your birthday will not be shared with other users unless you select otherwise.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: subtitleColor,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Birthday',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: subtitleColor,
+                ),
+              ),
+              const SizedBox(height: 6),
+              InkWell(
+                onTap: _pickDate,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF0F172A) : Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '$dd - $mm - $yyyy',
+                        style: TextStyle(fontSize: 14, color: titleColor),
+                      ),
+                      Icon(
+                        Icons.calendar_today_outlined,
+                        size: 18,
+                        color: subtitleColor,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  OutlinedButton(
+                    onPressed:
+                        _isSaving ? null : () => Navigator.of(context).pop(),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF1A73E8),
+                      side: BorderSide(color: borderColor),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 11,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  ElevatedButton(
+                    onPressed: _isSaving ? null : _handleSave,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF1A73E8),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 11,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: _isSaving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Save',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GenderEditDialog extends StatefulWidget {
+  final String initialGender;
+  final Future<void> Function(String gender) onSave;
+
+  const _GenderEditDialog({
+    required this.initialGender,
+    required this.onSave,
+  });
+
+  @override
+  State<_GenderEditDialog> createState() => _GenderEditDialogState();
+}
+
+class _GenderEditDialogState extends State<_GenderEditDialog> {
+  static const List<String> _options = [
+    'Rather not say',
+    'Male',
+    'Female',
+    'Non-binary',
+    'Custom',
+  ];
+
+  late String _selected;
+  late final TextEditingController _customCtrl;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialGender.trim();
+    if (_options.contains(initial)) {
+      _selected = initial;
+      _customCtrl = TextEditingController();
+    } else if (initial.isNotEmpty) {
+      _selected = 'Custom';
+      _customCtrl = TextEditingController(text: initial);
+    } else {
+      _selected = 'Rather not say';
+      _customCtrl = TextEditingController();
+    }
+  }
+
+  @override
+  void dispose() {
+    _customCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleSave() async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+    try {
+      final value = _selected == 'Custom' && _customCtrl.text.trim().isNotEmpty
+          ? _customCtrl.text.trim()
+          : _selected;
+      await widget.onSave(value);
+      if (mounted) Navigator.of(context).pop();
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final borderColor =
+        isDark ? const Color(0xFF334155) : const Color(0xFFDADCE0);
+    final titleColor = isDark ? Colors.white : const Color(0xFF202124);
+    final subtitleColor = isDark ? Colors.white70 : const Color(0xFF5F6368);
+
+    return Dialog(
+      backgroundColor: bg,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: borderColor),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              InkWell(
+                onTap: _isSaving ? null : () => Navigator.of(context).pop(),
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.arrow_back_rounded,
+                        size: 18,
+                        color: Color(0xFF1A73E8),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Personal info',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: subtitleColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Gender',
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w500,
+                  color: titleColor,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Select your gender identity details below.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: subtitleColor,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Gender',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: subtitleColor,
+                ),
+              ),
+              const SizedBox(height: 6),
+              DropdownButtonFormField<String>(
+                value: _selected,
+                isExpanded: true,
+                dropdownColor: bg,
+                style: TextStyle(fontSize: 14, color: titleColor),
+                icon: Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: subtitleColor,
+                ),
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: isDark ? const Color(0xFF0F172A) : Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(color: borderColor),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(color: borderColor),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: const BorderSide(
+                      color: Color(0xFF1A73E8),
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+                items: _options
+                    .map(
+                      (opt) => DropdownMenuItem<String>(
+                        value: opt,
+                        child: Text(opt),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _isSaving
+                    ? null
+                    : (val) {
+                        if (val != null) setState(() => _selected = val);
+                      },
+              ),
+              if (_selected == 'Custom') ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _customCtrl,
+                  enabled: !_isSaving,
+                  style: TextStyle(fontSize: 14, color: titleColor),
+                  decoration: InputDecoration(
+                    hintText: 'Specify gender',
+                    hintStyle: TextStyle(fontSize: 13, color: subtitleColor),
+                    filled: true,
+                    fillColor: isDark ? const Color(0xFF0F172A) : Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: borderColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: borderColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(
+                        color: Color(0xFF1A73E8),
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  OutlinedButton(
+                    onPressed:
+                        _isSaving ? null : () => Navigator.of(context).pop(),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF1A73E8),
+                      side: BorderSide(color: borderColor),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 11,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  ElevatedButton(
+                    onPressed: _isSaving ? null : _handleSave,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF1A73E8),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 11,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: _isSaving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Save',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

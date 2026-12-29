@@ -121,15 +121,14 @@ class _CustomerViewSettingsPageState
 
   Future<void> _pickImageForSelectedProduct() async {
     try {
-      final result = await FilePicker.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.image,
-        allowMultiple: false,
         dialogTitle: 'Select Product Image for Customer Kiosk',
       );
 
-      if (result != null && result.files.single.path != null) {
+      if (file != null && file.path != null) {
         setState(() {
-          _pickedImagePath = result.files.single.path;
+          _pickedImagePath = file.path;
         });
       }
     } catch (e) {

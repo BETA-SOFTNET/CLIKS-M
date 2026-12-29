@@ -4467,16 +4467,17 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                       ),
                   successMessage: 'Group transaction deleted.',
                 ),
-                onSavePrivateNote: (m, note) => _runBusyAction(
+                onSavePrivateNote: (m, amount, notes) => _runBusyAction(
                   'note_${m.id}',
                   () => ref
                       .read(peopleMutationProvider)
                       .saveMemberNote(
                         groupId: detail.id,
                         memberId: m.id,
-                        note: note,
+                        amount: amount,
+                        notes: notes,
                       ),
-                  successMessage: 'Private note saved.',
+                  successMessage: 'Private note saved (only visible to you).',
                 ),
                 onDeletePrivateNote: (m) => _runBusyAction(
                   'del_note_${m.id}',

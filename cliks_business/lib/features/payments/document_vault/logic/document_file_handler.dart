@@ -141,26 +141,37 @@ class DocumentFileHandler {
   Future<List<PickedVaultFileInput>?> _pickWithFilePicker({
     required bool allowMultiple,
   }) async {
-    final result = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: allowedExtensions,
-      allowMultiple: allowMultiple,
-      withData: true,
-    );
+    final List<PlatformFile> files;
+    if (allowMultiple) {
+      files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: allowedExtensions,
+      );
+    } else {
+      final single = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: allowedExtensions,
+      );
+      files = single != null ? [single] : const [];
+    }
 
-    if (result == null || result.files.isEmpty) {
+    if (files.isEmpty) {
       return null;
     }
 
-    return result.files.map((pf) {
-      return PickedVaultFileInput(
-        fileName: pf.name,
-        sizeBytes: pf.size,
-        bytes: pf.bytes,
-        explicitExtension: pf.extension,
-        mimeType: detectMimeType(pf.extension ?? extractExtension(pf.name)),
-      );
-    }).toList();
+    return Future.wait(
+      files.map((pf) async {
+        final bytes = await pf.readAsBytes();
+        final length = pf.lengthSync() ?? await pf.length() ?? bytes.length;
+        return PickedVaultFileInput(
+          fileName: pf.name,
+          sizeBytes: length,
+          bytes: bytes,
+          explicitExtension: pf.extension,
+          mimeType: detectMimeType(pf.extension ?? extractExtension(pf.name)),
+        );
+      }),
+    );
   }
 
   /// Validates a picked file against name, extension, MIME type, non-empty size, and size cap.

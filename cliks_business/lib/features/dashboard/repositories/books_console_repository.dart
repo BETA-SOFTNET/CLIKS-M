@@ -140,6 +140,61 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
     return const <Map<String, dynamic>>[];
   }
 
+  DateTime? _parseDate(dynamic raw) {
+    if (raw == null) return null;
+    final s = raw.toString().trim();
+    if (s.isEmpty) return null;
+    final iso = DateTime.tryParse(s);
+    if (iso != null) return iso;
+    final dmy = RegExp(r'^(\d{2})[-/](\d{2})[-/](\d{4})$').firstMatch(s);
+    if (dmy != null) {
+      final d = int.tryParse(dmy.group(1)!);
+      final m = int.tryParse(dmy.group(2)!);
+      final y = int.tryParse(dmy.group(3)!);
+      if (d != null && m != null && y != null) {
+        return DateTime(y, m, d);
+      }
+    }
+    return null;
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchPaginatedList(String path) async {
+    final firstRes = await _safeGet(path);
+    final items = List<Map<String, dynamic>>.from(_extractList(firstRes));
+    if (firstRes == null) return items;
+
+    int? totalPages;
+    int currentPage = 1;
+    final meta = firstRes['pagination'] ?? firstRes['meta'] ?? firstRes['data'];
+    if (meta is Map) {
+      totalPages = int.tryParse(
+        (meta['totalPages'] ?? meta['total_pages'] ?? meta['last_page'] ?? '')
+            .toString(),
+      );
+      currentPage =
+          int.tryParse(
+            (meta['currentPage'] ?? meta['current_page'] ?? meta['page'] ?? '1')
+                .toString(),
+          ) ??
+          1;
+    }
+    totalPages ??= int.tryParse(
+      (firstRes['totalPages'] ?? firstRes['total_pages'] ?? '').toString(),
+    );
+
+    if (totalPages != null && totalPages > currentPage) {
+      final maxPages = totalPages.clamp(1, 50);
+      for (var page = currentPage + 1; page <= maxPages; page++) {
+        final sep = path.contains('?') ? '&' : '?';
+        final nextRes = await _safeGet('$path${sep}page=$page');
+        final nextItems = _extractList(nextRes);
+        if (nextItems.isEmpty) break;
+        items.addAll(nextItems);
+      }
+    }
+    return items;
+  }
+
   double _numVal(dynamic raw) {
     if (raw == null) return 0.0;
     if (raw is num) return raw.isFinite ? raw.toDouble() : 0.0;
@@ -194,28 +249,28 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
 
     // /home/books-dashboard returns 404 on the backend; aggregate from live
     // endpoints.
-    final results = await Future.wait([
-      _safeGet('/transactions'), // 0
-      _safeGet('/goal-wallets'), // 1
-      _safeGet('/investments'), // 2
-      _safeGet('/people'), // 3
-      _safeGet('/expenses'), // 4
-      _safeGet('/income'), // 5
-      _safeGet('/accounts'), // 6
-      _safeGet('/budgets'), // 7
-      _safeGet('/planned-payments'), // 8
+    final listResults = await Future.wait([
+      _fetchPaginatedList('/transactions'), // 0
+      _fetchPaginatedList('/goal-wallets'), // 1
+      _fetchPaginatedList('/investments'), // 2
+      _fetchPaginatedList('/people'), // 3
+      _fetchPaginatedList('/expenses'), // 4
+      _fetchPaginatedList('/income'), // 5
+      _fetchPaginatedList('/accounts'), // 6
+      _fetchPaginatedList('/budgets'), // 7
+      _fetchPaginatedList('/planned-payments'), // 8
     ]);
 
     final Map<String, dynamic>? summaryRes = null;
-    final transactions = _extractList(results[0]);
-    final wallets = _extractList(results[1]);
-    final investments = _extractList(results[2]);
-    final people = _extractList(results[3]);
-    final expenses = _extractList(results[4]);
-    final incomes = _extractList(results[5]);
-    final accounts = _extractList(results[6]);
-    final budgets = _extractList(results[7]);
-    final plannedPayments = _extractList(results[8]);
+    final transactions = listResults[0];
+    final wallets = listResults[1];
+    final investments = listResults[2];
+    final people = listResults[3];
+    final expenses = listResults[4];
+    final incomes = listResults[5];
+    final accounts = listResults[6];
+    final budgets = listResults[7];
+    final plannedPayments = listResults[8];
     const renewals = <Map<String, dynamic>>[];
 
     final monthlyIncome = List<double>.filled(12, 0.0);
@@ -238,12 +293,162 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       return 'unclassified';
     }
 
+    bool matchesMonthlySeries(DateTime? dt) {
+      if (dt == null) return false;
+      if (timeframe == BooksConsoleTimeframe.allTime) {
+        return dt.year == year;
+      }
+      return _matchesTimeframe(dt, timeframe, customFromDate, customToDate);
+    }
+
+    final seenIncomeIds = <String>{};
+    final seenExpenseIds = <String>{};
+    final linkedTxIds = <String>{};
+
+    // 1. Aggregate dedicated /income records.
+    for (final inc in incomes) {
+      final incId = strVal(inc['id']);
+      if (incId.isNotEmpty && !seenIncomeIds.add(incId)) continue;
+      final linkedTxId = strVal(inc['transaction_id'] ?? inc['transactionId']);
+      if (linkedTxId.isNotEmpty) linkedTxIds.add(linkedTxId);
+
+      final rawAmt = _numVal(inc['amount']);
+      final amt = rawAmt > 0 ? rawAmt : _numVal(inc['income_amount']);
+      if (amt <= 0) continue;
+      final rawDate = inc['income_date'] ?? inc['date'] ?? inc['created_at'];
+      final dt = _parseDate(rawDate);
+      if (_matchesTimeframe(dt, timeframe, customFromDate, customToDate)) {
+        txIncomeTotal += amt;
+      }
+      records.add(
+        DashboardTransactionItem(
+          id: incId.isNotEmpty ? 'inc:$incId' : '',
+          title: strVal(
+            inc['description'] ?? inc['source'] ?? inc['title'] ?? inc['notes'],
+            'Income',
+          ),
+          category: strVal(
+            inc['category_name'] ?? inc['category'],
+            'Sales & Revenue',
+          ),
+          accountOrMethod: strVal(
+            inc['account_name'] ?? inc['payment_mode'] ?? inc['payment_method'],
+            'Bank/Cash',
+          ),
+          amount: amt,
+          isIncome: true,
+          date: dt,
+        ),
+      );
+      if (matchesMonthlySeries(dt)) {
+        hasTxForYear = true;
+        final idx = dt!.month - 1;
+        if (idx >= 0 && idx < 12) {
+          monthlyIncome[idx] += amt;
+        }
+      }
+    }
+
+    // 2. Aggregate dedicated /expenses records.
+    for (final exp in expenses) {
+      final expId = strVal(exp['id']);
+      if (expId.isNotEmpty && !seenExpenseIds.add(expId)) continue;
+      final linkedTxId = strVal(exp['transaction_id'] ?? exp['transactionId']);
+      if (linkedTxId.isNotEmpty) linkedTxIds.add(linkedTxId);
+
+      final rawAmt = _numVal(exp['amount']);
+      final amt = rawAmt > 0 ? rawAmt : _numVal(exp['expense_amount']);
+      if (amt < 0) continue;
+      final rawDate = exp['expense_date'] ?? exp['date'] ?? exp['created_at'];
+      final dt = _parseDate(rawDate);
+      records.add(
+        DashboardTransactionItem(
+          id: expId.isNotEmpty ? 'exp:$expId' : '',
+          title: strVal(
+            exp['description'] ??
+                exp['payee_name'] ??
+                exp['title'] ??
+                exp['notes'],
+            'Expense',
+          ),
+          category: strVal(exp['category_name'] ?? exp['category'], 'General'),
+          accountOrMethod: strVal(
+            exp['account_name'] ?? exp['payment_mode'] ?? exp['payment_method'],
+            'Bank/Cash',
+          ),
+          amount: amt,
+          isIncome: false,
+          date: dt,
+          nature: normalizeNature(
+            exp['nature'] ?? exp['spending_nature'] ?? exp['classification'],
+          ),
+        ),
+      );
+      if (amt > 0) {
+        if (_matchesTimeframe(dt, timeframe, customFromDate, customToDate)) {
+          txExpenseTotal += amt;
+        }
+        if (matchesMonthlySeries(dt)) {
+          hasTxForYear = true;
+          final idx = dt!.month - 1;
+          if (idx >= 0 && idx < 12) {
+            monthlyExpense[idx] += amt;
+          }
+        }
+      }
+    }
+
+    // 3. Aggregate /transactions records that are not already represented in
+    //    /income or /expenses.
+    final seenTxIds = <String>{};
     for (final tx in transactions) {
+      final txId = strVal(tx['id']);
+      if (txId.isNotEmpty) {
+        if (!seenTxIds.add(txId)) continue;
+        if (linkedTxIds.contains(txId)) continue;
+      }
+
       final type = (tx['type'] ?? '').toString().trim().toLowerCase();
-      final amount = _numVal(tx['amount']);
-      final rawDate = tx['date'] ?? tx['created_at'];
-      final dt = DateTime.tryParse(rawDate?.toString().trim() ?? '');
-      final isIncome = type == 'income' || type == 'inflow';
+      if (type == 'transfer' ||
+          type == 'internal_transfer' ||
+          type == 'wallet_transfer') {
+        continue;
+      }
+
+      final isIncome = type == 'income' || type == 'inflow' || type == 'credit';
+      final refIncomeId = strVal(tx['income_id'] ?? tx['incomeId']);
+      final refExpenseId = strVal(tx['expense_id'] ?? tx['expenseId']);
+      final refId = strVal(
+        tx['reference_id'] ?? tx['ref_id'] ?? tx['source_id'],
+      );
+      final sourceTable = strVal(tx['source_table']).toLowerCase();
+
+      if (isIncome) {
+        if (refIncomeId.isNotEmpty && seenIncomeIds.contains(refIncomeId)) {
+          continue;
+        }
+        if (refId.isNotEmpty &&
+            (sourceTable.isEmpty || sourceTable.contains('income')) &&
+            seenIncomeIds.contains(refId)) {
+          continue;
+        }
+      } else {
+        if (refExpenseId.isNotEmpty && seenExpenseIds.contains(refExpenseId)) {
+          continue;
+        }
+        if (refId.isNotEmpty &&
+            (sourceTable.isEmpty || sourceTable.contains('expense')) &&
+            seenExpenseIds.contains(refId)) {
+          continue;
+        }
+      }
+
+      final rawAmt = _numVal(tx['amount']);
+      final amount = rawAmt > 0 ? rawAmt : _numVal(tx['transaction_amount']);
+      if (amount <= 0) continue;
+
+      final rawDate = tx['date'] ?? tx['transaction_date'] ?? tx['created_at'];
+      final dt = _parseDate(rawDate);
       final inTimeframe = _matchesTimeframe(
         dt,
         timeframe,
@@ -252,159 +457,63 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       );
 
       if (isIncome) {
-        if (incomes.isEmpty) {
-          if (inTimeframe) txIncomeTotal += amount;
-          records.add(
-            DashboardTransactionItem(
-              id: strVal(tx['id']),
-              title: strVal(
-                tx['description'] ?? tx['title'] ?? tx['notes'],
-                'Income',
-              ),
-              category: strVal(tx['category_name'] ?? tx['category'], 'Income'),
-              accountOrMethod: strVal(
-                tx['account_name'] ?? tx['payment_method'],
-                'Bank/Cash',
-              ),
-              amount: amount,
-              isIncome: true,
-              date: dt,
-            ),
-          );
-        }
-      } else {
-        if (inTimeframe) txExpenseTotal += amount;
-        if (expenses.isEmpty) {
-          records.add(
-            DashboardTransactionItem(
-              id: strVal(tx['id']),
-              title: strVal(
-                tx['description'] ?? tx['title'] ?? tx['notes'],
-                'Expense',
-              ),
-              category: strVal(
-                tx['category_name'] ?? tx['category'],
-                'General',
-              ),
-              accountOrMethod: strVal(
-                tx['account_name'] ?? tx['payment_method'],
-                'Bank/Cash',
-              ),
-              amount: amount,
-              isIncome: false,
-              date: dt,
-              nature: normalizeNature(
-                tx['nature'] ?? tx['spending_nature'] ?? tx['classification'],
-              ),
-            ),
-          );
-        }
-      }
-
-      if (dt != null && dt.year == year) {
-        hasTxForYear = true;
-        final idx = dt.month - 1;
-        if (idx >= 0 && idx < 12) {
-          if (isIncome) {
-            if (incomes.isEmpty) {
-              monthlyIncome[idx] += amount;
-            }
-          } else {
-            monthlyExpense[idx] += amount;
-          }
-        }
-      }
-    }
-
-    if (incomes.isNotEmpty) {
-      for (final inc in incomes) {
-        final rawAmt = _numVal(inc['amount']);
-        final amt = rawAmt > 0 ? rawAmt : _numVal(inc['income_amount']);
-        if (amt <= 0) continue;
-        final rawDate =
-            inc['income_date'] ?? inc['date'] ?? inc['created_at'];
-        final dt = DateTime.tryParse(rawDate?.toString().trim() ?? '');
-        if (_matchesTimeframe(dt, timeframe, customFromDate, customToDate)) {
-          txIncomeTotal += amt;
-        }
+        if (inTimeframe) txIncomeTotal += amount;
         records.add(
           DashboardTransactionItem(
-            id: strVal(inc['id']),
+            id: txId.isNotEmpty ? 'tx:$txId' : '',
             title: strVal(
-              inc['description'] ??
-                  inc['source'] ??
-                  inc['title'] ??
-                  inc['notes'],
+              tx['description'] ?? tx['title'] ?? tx['notes'],
               'Income',
             ),
-            category: strVal(
-              inc['category_name'] ?? inc['category'],
-              'Sales & Revenue',
-            ),
+            category: strVal(tx['category_name'] ?? tx['category'], 'Income'),
             accountOrMethod: strVal(
-              inc['account_name'] ?? inc['payment_method'],
+              tx['account_name'] ??
+                  tx['payment_mode'] ??
+                  tx['payment_method'],
               'Bank/Cash',
             ),
-            amount: amt,
+            amount: amount,
             isIncome: true,
             date: dt,
           ),
         );
-        if (dt != null && dt.year == year) {
-          hasTxForYear = true;
-          final idx = dt.month - 1;
-          if (idx >= 0 && idx < 12) {
-            monthlyIncome[idx] += amt;
-          }
-        }
-      }
-    }
-
-    if (expenses.isNotEmpty) {
-      final shouldAccumulateTotals = txExpenseTotal == 0;
-      for (final exp in expenses) {
-        final rawAmt = _numVal(exp['amount']);
-        final amt = rawAmt > 0 ? rawAmt : _numVal(exp['expense_amount']);
-        if (amt < 0) continue;
-        final rawDate =
-            exp['expense_date'] ?? exp['date'] ?? exp['created_at'];
-        final dt = DateTime.tryParse(rawDate?.toString().trim() ?? '');
+      } else {
+        if (inTimeframe) txExpenseTotal += amount;
         records.add(
           DashboardTransactionItem(
-            id: strVal(exp['id']),
+            id: txId.isNotEmpty ? 'tx:$txId' : '',
             title: strVal(
-              exp['description'] ??
-                  exp['payee_name'] ??
-                  exp['title'] ??
-                  exp['notes'],
+              tx['description'] ?? tx['title'] ?? tx['notes'],
               'Expense',
             ),
             category: strVal(
-              exp['category_name'] ?? exp['category'],
+              tx['category_name'] ?? tx['category'],
               'General',
             ),
             accountOrMethod: strVal(
-              exp['account_name'] ?? exp['payment_method'],
+              tx['account_name'] ??
+                  tx['payment_mode'] ??
+                  tx['payment_method'],
               'Bank/Cash',
             ),
-            amount: amt,
+            amount: amount,
             isIncome: false,
             date: dt,
             nature: normalizeNature(
-              exp['nature'] ?? exp['spending_nature'] ?? exp['classification'],
+              tx['nature'] ?? tx['spending_nature'] ?? tx['classification'],
             ),
           ),
         );
-        if (shouldAccumulateTotals && amt > 0) {
-          if (_matchesTimeframe(dt, timeframe, customFromDate, customToDate)) {
-            txExpenseTotal += amt;
-          }
-          if (dt != null && dt.year == year) {
-            hasTxForYear = true;
-            final idx = dt.month - 1;
-            if (idx >= 0 && idx < 12) {
-              monthlyExpense[idx] += amt;
-            }
+      }
+
+      if (matchesMonthlySeries(dt)) {
+        hasTxForYear = true;
+        final idx = dt!.month - 1;
+        if (idx >= 0 && idx < 12) {
+          if (isIncome) {
+            monthlyIncome[idx] += amount;
+          } else {
+            monthlyExpense[idx] += amount;
           }
         }
       }

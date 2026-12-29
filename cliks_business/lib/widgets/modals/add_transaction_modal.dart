@@ -6,6 +6,7 @@ import '../app_inline_dropdown.dart';
 import '../../data/account_provider.dart';
 import '../../data/expense_provider.dart';
 import '../../data/income_provider.dart';
+import '../../features/dashboard/viewmodels/books_console_view_model.dart';
 import '../../features/payments/models/transaction_models.dart';
 import '../../features/payments/providers/transaction_providers.dart';
 
@@ -104,7 +105,13 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
     _selectedCategory = _defaultCategory;
     if (expense != null) {
       _editingRepository = ref.read(expenseRepositoryProvider);
-      _titleController.text = expense.notes ?? '';
+      _titleController.text =
+          expense.title ??
+          expense.description ??
+          expense.payeeName ??
+          expense.notes ??
+          '';
+      _notesController.text = expense.transactionReference ?? '';
       _amountController.text = expense.amount?.toString() ?? '';
       _selectedDate = expense.date ?? _selectedDate;
       if (expense.category.isNotEmpty) {
@@ -289,10 +296,16 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
         category: category,
         date: _selectedDate,
         paymentMode: _selectedPaymentMode,
-        notes: title.isNotEmpty ? title : notes,
+        notes: notes.isNotEmpty ? notes : title,
+        description: title.isNotEmpty ? title : notes,
+        payeeName: title.isNotEmpty ? title : null,
+        subcategory: title.isNotEmpty ? title : null,
+        transactionReference: notes.isNotEmpty ? notes : null,
+        expenseStatus: 'paid',
       );
       if (!mounted) return;
       ref.invalidate(expenseEntriesProvider);
+      ref.read(booksConsoleViewModelProvider.notifier).refresh();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(

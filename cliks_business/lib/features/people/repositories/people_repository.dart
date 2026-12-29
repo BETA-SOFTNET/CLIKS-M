@@ -702,12 +702,16 @@ class PeopleRepository {
   Future<void> saveMemberNote({
     required int groupId,
     required int memberId,
-    required String note,
+    required double amount,
+    String notes = '',
   }) async {
     await _request(
       method: 'POST',
-      path: '/people/groups/$groupId/members/$memberId/note',
-      body: <String, dynamic>{'note': note.trim()},
+      path: '/people/groups/$groupId/members/$memberId/private-note',
+      body: <String, dynamic>{
+        'amount': amount == amount.roundToDouble() ? amount.toInt() : amount,
+        'notes': notes.trim(),
+      },
     );
   }
 
@@ -717,7 +721,7 @@ class PeopleRepository {
   }) async {
     await _request(
       method: 'DELETE',
-      path: '/people/groups/$groupId/members/$memberId/note',
+      path: '/people/groups/$groupId/members/$memberId/private-note',
     );
   }
 }

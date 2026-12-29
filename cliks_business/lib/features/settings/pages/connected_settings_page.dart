@@ -65,16 +65,13 @@ class _ConnectedSettingsPageState extends ConsumerState<ConnectedSettingsPage> {
   Future<void> _uploadProfileImage() async {
     if (_isUploadingPhoto) return;
     try {
-      final result = await FilePicker.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.image,
-        allowMultiple: false,
-        withData: true,
       );
-      if (result == null || result.files.isEmpty) return;
+      if (file == null) return;
 
       setState(() => _isUploadingPhoto = true);
-      final file = result.files.first;
-      Uint8List? fileBytes = file.bytes;
+      Uint8List? fileBytes = await file.readAsBytes();
       final filePath = file.path;
 
       if (fileBytes == null && filePath != null && !kIsWeb) {

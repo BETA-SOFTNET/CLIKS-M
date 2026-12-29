@@ -709,9 +709,9 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
             : const Icon(LucideIcons.refreshCw, size: 15),
         label: Text(isSyncing ? 'Syncing...' : 'Sync Data'),
         style: OutlinedButton.styleFrom(
-          foregroundColor: const Color(0xFF14532D),
+          foregroundColor: const Color(0xFF1E293B),
           backgroundColor: Colors.white,
-          side: const BorderSide(color: Color(0xFFD1FAE5)),
+          side: const BorderSide(color: Color(0xFFD1D5DB)),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           shape: RoundedRectangleBorder(
@@ -839,7 +839,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'Active Store Integrations',
+                  'Store Integrations',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -853,16 +853,36 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
+                  color: integrationsList.isEmpty
+                      ? const Color(0xFFF1F5F9)
+                      : const Color(0xFFDCFCE7),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: Text(
-                  '${integrationsList.length} Active Stores',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF166534),
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: integrationsList.isEmpty
+                            ? const Color(0xFF94A3B8)
+                            : const Color(0xFF16A34A),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${integrationsList.length} Active',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: integrationsList.isEmpty
+                            ? const Color(0xFF475569)
+                            : const Color(0xFF166534),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -880,15 +900,28 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: const Color(0xFFF4F6F8),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
-              child: const Center(
-                child: Text(
-                  'No active store connection requests yet.',
-                  style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                ),
+              child: const Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    LucideIcons.store,
+                    size: 26,
+                    color: Color(0xFF94A3B8),
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    'No stores linked yet. Tap Link Store to connect.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF475569),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             )
           else
@@ -1019,7 +1052,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'Overall Loyalty Points Wallet',
+                  'Loyalty Points',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -1041,67 +1074,111 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
+                color: const Color(0xFFEBF7F0),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFBBF7D0)),
+                border: Border.all(color: const Color(0xFFD1FAE5)),
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'TOTAL AVAILABLE POINTS',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF15803D),
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            wallet == null
-                                ? '0 pts'
-                                : '${_formatCommaInt(wallet.totalPoints)} pts',
-                            style: const TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F3F2B),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'AVAILABLE BALANCE',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF15803D),
+                                letterSpacing: 0.4,
+                              ),
                             ),
-                          ),
+                            const SizedBox(height: 6),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                wallet == null
+                                    ? '0 pts'
+                                    : '${_formatCommaInt(wallet.totalPoints)} pts',
+                                style: const TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF0F3F2B),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              wallet == null
+                                  ? '≈ ₹0 Cashback Value'
+                                  : '≈ ₹${_formatCommaDouble(wallet.valueInr)} Cashback Value',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF16A34A),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          wallet == null
-                              ? '≈ ₹0 Cashback Value'
-                              : '≈ ₹${_formatCommaDouble(wallet.valueInr)} Cashback Value',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF16A34A),
-                          ),
+                      ),
+                      const SizedBox(width: 12),
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDDF3E6),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                      ],
-                    ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          LucideIcons.wallet,
+                          size: 20,
+                          color: Color(0xFF15803D),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDCFCE7),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      LucideIcons.wallet,
-                      size: 20,
-                      color: Color(0xFF15803D),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: InkWell(
+                      onTap: () => _showPointsRulesDialog(wallet),
+                      borderRadius: BorderRadius.circular(8),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              LucideIcons.info,
+                              size: 13,
+                              color: Color(0xFF15803D),
+                            ),
+                            SizedBox(width: 5),
+                            Text(
+                              'How it works',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF15803D),
+                              ),
+                            ),
+                            SizedBox(width: 4),
+                            Icon(
+                              LucideIcons.arrowRight,
+                              size: 13,
+                              color: Color(0xFF15803D),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ],

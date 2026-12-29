@@ -183,10 +183,33 @@ class AuthRepository {
   ) async {
     final clean = identifier.trim().toLowerCase();
     final encoded = Uri.encodeQueryComponent(clean);
-    final res = await ApiClient.get(
-      '/api/auth/forgot-password/options?identifier=$encoded&email=$encoded',
-      auth: false,
-    );
+    dynamic res;
+    try {
+      res = await ApiClient.get(
+        '/api/auth/forgot-password/options?identifier=$encoded',
+        auth: false,
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode != 400 && e.statusCode != 404 && e.statusCode != 405) {
+        rethrow;
+      }
+      if (e.statusCode == 405) {
+        res = await ApiClient.post(
+          '/api/auth/forgot-password/options',
+          body: {'identifier': clean, 'email': clean},
+          auth: false,
+          allowMockFallback: false,
+        );
+      } else if (clean.contains('@')) {
+        final userEncoded = Uri.encodeQueryComponent(clean.split('@').first);
+        res = await ApiClient.get(
+          '/api/auth/forgot-password/options?identifier=$userEncoded',
+          auth: false,
+        );
+      } else {
+        rethrow;
+      }
+    }
     final root = res is Map<String, dynamic> ? res : <String, dynamic>{};
     if (root['success'] == false) {
       throw ApiException(

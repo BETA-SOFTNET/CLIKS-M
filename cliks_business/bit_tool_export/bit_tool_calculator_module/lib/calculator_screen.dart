@@ -632,7 +632,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, bodyConstraints) {
-                    if (bodyConstraints.maxHeight >= 540) {
+                    if (bodyConstraints.maxHeight >= 420) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -650,12 +650,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                           ),
                           Expanded(
                             child: Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                10,
-                                6,
-                                10,
-                                4,
-                              ),
+                              padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
                               child: !calcProvider.hasBase
                                   ? SingleChildScrollView(
                                       physics:
@@ -668,43 +663,35 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                                         isDark,
                                         primaryColor,
                                         onSurface,
-                                        expandedMobileDisplay: true,
                                       ),
                                     )
-                                  : Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Expanded(
-                                          child: calcProvider
-                                                  .tapeEntries.isNotEmpty
-                                              ? _buildTapeList(
-                                                  context,
-                                                  calcProvider,
-                                                  isDark,
-                                                  primaryColor,
-                                                  maxHeight: null,
-                                                )
-                                              : const SizedBox.shrink(),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        _buildContinueSection(
-                                          context,
-                                          calcProvider,
-                                          isDark,
-                                          onSurface,
-                                          compact: true,
-                                        ),
-                                      ],
-                                    ),
+                                  : (calcProvider.tapeEntries.isNotEmpty
+                                        ? _buildTapeList(
+                                            context,
+                                            calcProvider,
+                                            isDark,
+                                            primaryColor,
+                                            maxHeight: null,
+                                          )
+                                        : const SizedBox.shrink()),
                             ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+                            padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                if (calcProvider.hasBase) ...[
+                                  _buildContinueSection(
+                                    context,
+                                    calcProvider,
+                                    isDark,
+                                    onSurface,
+                                    compact: true,
+                                  ),
+                                  const SizedBox(height: 6),
+                                ],
                                 _buildModeTabs(
                                   context,
                                   calcProvider,

@@ -435,6 +435,8 @@ class FinancialGroupMember {
   final String? role;
   final String? status;
   final String? note;
+  final double? privateNoteAmount;
+  final String? privateNoteText;
   final int? balancePaise;
 
   const FinancialGroupMember({
@@ -445,6 +447,8 @@ class FinancialGroupMember {
     this.role,
     this.status,
     this.note,
+    this.privateNoteAmount,
+    this.privateNoteText,
     this.balancePaise,
   });
 
@@ -454,6 +458,35 @@ class FinancialGroupMember {
     final idRaw = json['id'] ?? json['member_id'] ?? userMap?['id'];
     final nameRaw =
         json['name'] ?? userMap?['name'] ?? json['bnxmail'] ?? 'Member';
+
+    final rawPrivateNote =
+        json['private_note'] ?? json['privateNote'] ?? json['note'];
+    final privateNoteMap = rawPrivateNote is Map
+        ? (rawPrivateNote is Map<String, dynamic>
+              ? rawPrivateNote
+              : Map<String, dynamic>.from(rawPrivateNote))
+        : null;
+    final rawAmt = privateNoteMap?['amount'] ?? json['private_note_amount'];
+    var parsedNoteAmt = rawAmt != null
+        ? double.tryParse(rawAmt.toString().trim())
+        : null;
+    var parsedNoteText = _parseNullableString(
+      privateNoteMap?['notes'] ??
+          privateNoteMap?['note'] ??
+          json['private_note_notes'] ??
+          (rawPrivateNote is String ? rawPrivateNote : null),
+    );
+    if (parsedNoteAmt == null && parsedNoteText != null) {
+      final m = RegExp(r'^₹\s*([0-9,.]+)(?:\s*[•\-]\s*(.*))?$')
+          .firstMatch(parsedNoteText);
+      if (m != null) {
+        parsedNoteAmt = double.tryParse(
+          (m.group(1) ?? '').replaceAll(',', '').trim(),
+        );
+        final memo = (m.group(2) ?? '').trim();
+        parsedNoteText = memo.isEmpty ? null : memo;
+      }
+    }
 
     return FinancialGroupMember(
       id: _parseRequiredInt(idRaw, fieldName: 'id'),
@@ -467,7 +500,9 @@ class FinancialGroupMember {
       status: _parseNullableString(
         json['status'] ?? json['invite_status'] ?? json['membership_status'],
       ),
-      note: _parseNullableString(json['note']),
+      note: parsedNoteText,
+      privateNoteAmount: parsedNoteAmt,
+      privateNoteText: parsedNoteText,
       balancePaise: MoneyAmount.parseJsonNullablePaise(
         json['balance'] ?? json['net_balance'],
         fieldName: 'balance',

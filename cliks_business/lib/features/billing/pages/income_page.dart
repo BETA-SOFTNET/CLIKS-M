@@ -35,12 +35,26 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     'All categories',
     'Sales & Revenue',
     'Client Retainer',
+    'Business',
     'Freelance',
     'Investment Return',
+    'Investment',
     'Consulting',
     'Salary',
+    'Rent Income',
+    'Dividends',
+    'Gift',
+    'Bonus',
     'Other Income',
+    'Other',
   ];
+
+  String _formatScheduleLabel(String? raw) {
+    final trimmed = raw?.trim() ?? '';
+    if (trimmed.isEmpty) return 'Monthly';
+    final lower = trimmed.toLowerCase();
+    return '${lower[0].toUpperCase()}${lower.substring(1)}';
+  }
 
   static const List<String> _dateFilters = [
     'All dates',
@@ -55,6 +69,16 @@ class _IncomePageState extends ConsumerState<IncomePage> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _selectTab(_IncomeTab tab) {
+    setState(() => _selectedTab = tab);
+    if (tab == _IncomeTab.fixed || tab == _IncomeTab.additional) {
+      final accountKey = ref.read(incomeAccountKeyProvider);
+      if (accountKey != null && accountKey.trim().isNotEmpty) {
+        ref.invalidate(incomeGoalWalletsProvider(accountKey));
+      }
+    }
   }
 
   String _tabKey(_IncomeTab tab) {
@@ -179,12 +203,6 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     required List<IncomeAccountOption> accounts,
     required String? selectedFinancialAccountId,
   }) {
-    final accountName = accounts
-            .where((a) => a.id == item.accountId)
-            .map((a) => a.name)
-            .firstOrNull ??
-        (item.accountId != null ? 'Account #${item.accountId}' : '-');
-
     showDialog(
       context: context,
       builder: (dialogContext) => Dialog(
@@ -220,7 +238,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            item.source,
+                            item.displaySource,
                             style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w700,
@@ -254,9 +272,18 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                   valueColor: const Color(0xFF16A34A),
                   isBold: true,
                 ),
-                _detailRow('Account', accountName),
                 _detailRow('Date', _formatDate(item.date)),
-                _detailRow('Time', _formatTime(item.date)),
+                if (item.isRecurring ||
+                    item.incomeType == 'fixed' ||
+                    item.displaySchedule != null)
+                  _detailRow(
+                    'Schedule',
+                    _formatScheduleLabel(item.displaySchedule),
+                  )
+                else
+                  _detailRow('Time', item.time ?? _formatTime(item.date)),
+                _detailRow('Category', item.category),
+                _detailRow('Payment Mode', item.paymentMode),
                 _detailRow(
                   'Notes',
                   (item.notes != null && item.notes!.trim().isNotEmpty)
@@ -362,7 +389,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
         content: Text(
-          'Are you sure you want to delete "${item.source}" (₹${_formatCurrency(item.amount)})?',
+          'Are you sure you want to delete "${item.displaySource}" (₹${_formatCurrency(item.amount)})?',
           style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569)),
         ),
         actions: [
@@ -393,7 +420,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
           .read(incomeNotifierProvider(accountKey).notifier)
           .deleteIncome(item.id);
       if (mounted) {
-        _showFeedback('${item.source} deleted.');
+        _showFeedback('${item.displaySource} deleted.');
       }
     } catch (e) {
       if (mounted) {
@@ -462,8 +489,28 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     }
 
     final incomeState = ref.watch(incomeNotifierProvider(accountKey));
+    final goalWalletsAsync =
+        (_selectedTab == _IncomeTab.fixed ||
+                _selectedTab == _IncomeTab.additional)
+            ? ref.watch(incomeGoalWalletsProvider(accountKey))
+            : null;
     final accountsAsync = ref.watch(incomeAccountsProvider(accountKey));
-    final accounts = accountsAsync.valueOrNull ?? const <IncomeAccountOption>[];
+    final baseAccounts =
+        accountsAsync.valueOrNull ?? const <IncomeAccountOption>[];
+    final goalWallets = goalWalletsAsync?.valueOrNull ?? const <Map<String, dynamic>>[];
+    final accounts = <IncomeAccountOption>[
+      ...baseAccounts,
+      for (final w in goalWallets)
+        if ((w['id'] ?? '').toString().trim().isNotEmpty &&
+            !baseAccounts.any((a) => a.id == w['id'].toString().trim()))
+          IncomeAccountOption(
+            id: w['id'].toString().trim(),
+            name: (w['name'] ?? w['title'] ?? 'Wallet').toString().trim(),
+            balance: double.tryParse(
+              (w['current_amount'] ?? w['balance'] ?? '').toString(),
+            ),
+          ),
+    ];
     final selectedFinancialAccountId = ref.watch(
       selectedIncomeFinancialAccountProvider(accountKey),
     );
@@ -479,6 +526,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
               ? (item.incomeType == 'fixed' || item.isRecurring)
               : item.incomeType == 'additional';
       final matchesQuery = query.isEmpty ||
+          item.displaySource.toLowerCase().contains(query) ||
           item.source.toLowerCase().contains(query) ||
           item.category.toLowerCase().contains(query) ||
           (item.notes ?? '').toLowerCase().contains(query);
@@ -492,7 +540,9 @@ class _IncomePageState extends ConsumerState<IncomePage> {
       int cmp;
       switch (_sortColumn) {
         case _SortColumn.name:
-          cmp = a.source.toLowerCase().compareTo(b.source.toLowerCase());
+          cmp = a.displaySource.toLowerCase().compareTo(
+            b.displaySource.toLowerCase(),
+          );
           break;
         case _SortColumn.date:
           cmp = a.date.compareTo(b.date);
@@ -504,14 +554,21 @@ class _IncomePageState extends ConsumerState<IncomePage> {
       return _sortAscending ? cmp : -cmp;
     });
 
+    final summaryBaseList = scopedList.where((item) {
+      final matchesCategory = _selectedCategory == 'All categories' ||
+          item.category == _selectedCategory;
+      final matchesDate = _matchesDateFilter(item.date, _selectedDateFilter);
+      return matchesCategory && matchesDate;
+    }).toList(growable: false);
+
     final totalIncome =
-        scopedList.fold<double>(0.0, (sum, item) => sum + item.amount);
-    final recurringRevenue = scopedList
+        summaryBaseList.fold<double>(0.0, (sum, item) => sum + item.amount);
+    final recurringRevenue = summaryBaseList
         .where((item) => item.isRecurring || item.incomeType == 'fixed')
         .fold<double>(0.0, (sum, item) => sum + item.amount);
-    final activeSourcesCount = scopedList.length;
+    final activeSourcesCount = summaryBaseList.length;
     final uniqueCategoriesCount =
-        scopedList.map((item) => item.category).toSet().length;
+        summaryBaseList.map((item) => item.category).toSet().length;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAF9),
@@ -1027,7 +1084,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     const textPrimary = Color(0xFF111827);
     final isSelected = _selectedTab == tab;
     return InkWell(
-      onTap: () => setState(() => _selectedTab = tab),
+      onTap: () => _selectTab(tab),
       borderRadius: BorderRadius.circular(20),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -1168,7 +1225,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item.source,
+                        item.displaySource,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -1204,7 +1261,9 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      isFixed ? 'Fixed' : 'Additional',
+                      isFixed
+                          ? 'Fixed • ${_formatScheduleLabel(item.displaySchedule)}'
+                          : 'Additional',
                       style: const TextStyle(
                         fontSize: 9.5,
                         color: textMuted,
@@ -1687,7 +1746,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
           children: _IncomeTab.values.map((tab) {
             final isSelected = tab == _selectedTab;
             return GestureDetector(
-              onTap: () => setState(() => _selectedTab = tab),
+              onTap: () => _selectTab(tab),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 padding:
@@ -1774,11 +1833,11 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                   flex: 2,
                   child: _sortableHeader('DATE', _SortColumn.date),
                 ),
-                const Expanded(
+                Expanded(
                   flex: 1,
                   child: Text(
-                    'TIME',
-                    style: TextStyle(
+                    _selectedTab == _IncomeTab.fixed ? 'SCHEDULE' : 'TIME',
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF64748B),
@@ -1911,7 +1970,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                       Expanded(
                         flex: 2,
                         child: Text(
-                          item.source,
+                          item.displaySource,
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
@@ -1944,11 +2003,14 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                       Expanded(
                         flex: 1,
                         child: Text(
-                          _formatTime(item.date),
+                          _selectedTab == _IncomeTab.fixed
+                              ? _formatScheduleLabel(item.displaySchedule)
+                              : (item.time ?? _formatTime(item.date)),
                           style: const TextStyle(
                             fontSize: 13,
                             color: Color(0xFF475569),
                           ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       Expanded(
@@ -2241,7 +2303,7 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
   void initState() {
     super.initState();
     final e = widget.initialEntry;
-    _sourceController = TextEditingController(text: e?.source ?? '');
+    _sourceController = TextEditingController(text: e?.displaySource ?? '');
     _amountController = TextEditingController(
       text: e != null
           ? (e.amount == e.amount.roundToDouble()
@@ -2251,6 +2313,7 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
     );
     _notesController = TextEditingController(text: e?.notes ?? '');
     _selectedDate = e?.date ?? DateTime.now();
+    _selectedTime = _parseInitialTime(e?.time);
     _selectedAccountId = _isSpecialMode
         ? (e?.accountId ?? _noWalletValue)
         : (e?.accountId ?? widget.initialAccountId);
@@ -2259,8 +2322,12 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
         : _activeCategoryOptions.first;
     _selectedPaymentMode = (e != null && e.paymentMode.trim().isNotEmpty)
         ? e.paymentMode.trim()
-        : _paymentModeOptions.first;
-    _selectedSchedule = _scheduleOptions.first;
+        : (_isSpecialMode ? 'Bank Transfer' : _paymentModeOptions.first);
+    final rawSched = e?.displaySchedule?.trim().toLowerCase() ?? '';
+    _selectedSchedule = _scheduleOptions.firstWhere(
+      (opt) => opt.toLowerCase() == rawSched,
+      orElse: () => _scheduleOptions.first,
+    );
   }
 
   @override
@@ -2269,6 +2336,18 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
     _amountController.dispose();
     _notesController.dispose();
     super.dispose();
+  }
+
+  static TimeOfDay? _parseInitialTime(String? rawTime) {
+    if (rawTime == null) return null;
+    final parts = rawTime.trim().split(':');
+    if (parts.length < 2) return null;
+    final h = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) {
+      return null;
+    }
+    return TimeOfDay(hour: h, minute: m);
   }
 
   Future<void> _pickDate() async {
@@ -2320,7 +2399,7 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
       accountId: effectiveAccountId,
       notes: _notesController.text.trim(),
       category: _selectedCategory,
-      paymentMode: _isSpecialMode ? null : _selectedPaymentMode,
+      paymentMode: _selectedPaymentMode,
       incomeType: _isFixedMode
           ? 'fixed'
           : (_isAdditionalMode ? 'additional' : null),
