@@ -410,8 +410,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
     Widget maybeAnim(Widget w, Widget Function(Widget) fn) => isMacOS ? w : fn(w);
 
-    if (isMobile && !isMacOS) {
-      return _buildMobileAccountMenu(context);
+    if (!isMacOS) {
+      return _buildMobileAccountMenu(context, isMobile: isMobile);
     }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -787,7 +787,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     );
   }
 
-  Widget _buildMobileAccountMenu(BuildContext context) {
+  Widget _buildMobileAccountMenu(BuildContext context, {bool isMobile = true}) {
+    final bottomPadding = MediaQuery.sizeOf(context).width < 1100 ? 110.0 : 32.0;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: AppColors.primaryGreen,
@@ -799,11 +800,19 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         body: SingleChildScrollView(
           child: Column(
             children: [
-              _buildProfileHeader(true),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 110),
-                child: Column(
-                  children: [
+              _buildProfileHeader(isMobile),
+              Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: isMobile ? double.infinity : 600),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      isMobile ? 16 : 24,
+                      isMobile ? 18 : 24,
+                      isMobile ? 16 : 24,
+                      bottomPadding,
+                    ),
+                    child: Column(
+                      children: [
                     _buildMobileMenuCard(
                       icon: LucideIcons.userCog,
                       iconBg: const Color(0xFFEEF2FF),
@@ -861,16 +870,18 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                         successMessage: 'Signed out of all accounts.',
                       ),
                     ),
-                    const SizedBox(height: 22),
-                    const Text(
-                      'CLIKS v2.4.0 • Enterprise Core',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.secondaryText,
-                        fontWeight: FontWeight.w500,
-                      ),
+                        const SizedBox(height: 22),
+                        const Text(
+                          'CLIKS v2.4.0 • Enterprise Core',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.secondaryText,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ],

@@ -266,11 +266,11 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!isMobile) ...[
+            if ((!isMobile || screenWidth >= 600) && selectedGroup == null) ...[
               _buildTopHeader(
                 isMobile,
                 hasAccount: true,
-                showCreateButton: selectedGroup == null,
+                showCreateButton: true,
               ),
               const SizedBox(height: 18),
             ],

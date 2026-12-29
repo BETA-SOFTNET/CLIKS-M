@@ -150,8 +150,8 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isMobile = constraints.maxWidth < 800;
-          final hPad = isMobile ? 16.0 : 24.0;
-          final availableWidth = constraints.maxWidth - (hPad * 2);
+          final isCompactMobile = constraints.maxWidth < 560;
+          final hPad = isCompactMobile ? 16.0 : 24.0;
 
           if (!accountCtx.isAccountSelected) {
             return SingleChildScrollView(
@@ -186,18 +186,28 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (!isMobile) ...[
-                  _buildPlannerHeader(isMobile, hasAccount: true),
-                  const SizedBox(height: 14),
+                if (isCompactMobile) ...[
+                  _buildPlannerEngineBanner(
+                    isMobile: true,
+                    state: paymentsState,
+                    goalsCount: goalsState.items.length,
+                  ),
+                  const SizedBox(height: 12),
+                  _buildTopTabToggle(isMobile: true),
+                  const SizedBox(height: 12),
+                ] else ...[
+                  _buildPlannerHeader(false, hasAccount: true),
+                  const SizedBox(height: 16),
+                  _buildTopTabToggle(isMobile: isMobile),
+                  const SizedBox(height: 16),
+                  if (_activeTab == 0) ...[
+                    _buildDesktopKpiRow(
+                      state: paymentsState,
+                      isNarrow: isMobile,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                 ],
-                _buildPlannerEngineBanner(
-                  isMobile: isMobile,
-                  state: paymentsState,
-                  goalsCount: goalsState.items.length,
-                ),
-                SizedBox(height: isMobile ? 12 : 16),
-                _buildTopTabToggle(isMobile: isMobile),
-                SizedBox(height: isMobile ? 12 : 16),
                 if (_activeTab == 0) ...[
                   Container(
                     width: double.infinity,
@@ -392,6 +402,157 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildDesktopKpiRow({
+    required PlannerListState<PlannedPaymentRecord> state,
+    required bool isNarrow,
+  }) {
+    final isLoading = state.status == PlannerDataStatus.loading;
+    final hasError = state.status == PlannerDataStatus.error;
+    final items = state.items;
+
+    final totalScheduled = items.length;
+    final sendPaise = items
+        .where((s) => !s.isReceive && !s.isCompleted)
+        .fold<int>(0, (sum, s) => sum + s.amountPaise);
+    final receivePaise = items
+        .where((s) => s.isReceive && !s.isCompleted)
+        .fold<int>(0, (sum, s) => sum + s.amountPaise);
+    final pendingTasks = items.where((s) => !s.isCompleted).length;
+
+    Widget card({
+      required String label,
+      required String value,
+      required IconData icon,
+      required Color iconBg,
+      required Color iconColor,
+    }) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE5ECE7)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF64748B),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      value,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, size: 18, color: iconColor),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final c1 = card(
+      label: 'TOTAL SCHEDULED',
+      value: isLoading ? '...' : hasError ? '-' : '$totalScheduled',
+      icon: LucideIcons.calendar,
+      iconBg: const Color(0xFFDCFCE7),
+      iconColor: const Color(0xFF16A34A),
+    );
+    final c2 = card(
+      label: 'TOTAL SENDED',
+      value: isLoading
+          ? '...'
+          : hasError
+          ? '-'
+          : MoneyAmount.formatRupees(sendPaise, withSpace: false),
+      icon: LucideIcons.arrowUpRight,
+      iconBg: const Color(0xFFFEE2E2),
+      iconColor: const Color(0xFFDC2626),
+    );
+    final c3 = card(
+      label: 'TOTAL RECEIVED',
+      value: isLoading
+          ? '...'
+          : hasError
+          ? '-'
+          : MoneyAmount.formatRupees(receivePaise, withSpace: false),
+      icon: LucideIcons.arrowDownLeft,
+      iconBg: const Color(0xFFDCFCE7),
+      iconColor: const Color(0xFF16A34A),
+    );
+    final c4 = card(
+      label: 'PENDING TASK',
+      value: isLoading ? '...' : hasError ? '-' : '$pendingTasks',
+      icon: LucideIcons.clock,
+      iconBg: const Color(0xFFFEF3C7),
+      iconColor: const Color(0xFFD97706),
+    );
+
+    if (isNarrow) {
+      return Column(
+        children: [
+          Row(
+            children: [
+              Expanded(child: c1),
+              const SizedBox(width: 12),
+              Expanded(child: c2),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: c3),
+              const SizedBox(width: 12),
+              Expanded(child: c4),
+            ],
+          ),
+        ],
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(child: c1),
+        const SizedBox(width: 14),
+        Expanded(child: c2),
+        const SizedBox(width: 14),
+        Expanded(child: c3),
+        const SizedBox(width: 14),
+        Expanded(child: c4),
+      ],
     );
   }
 

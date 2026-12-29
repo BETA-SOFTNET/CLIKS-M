@@ -242,8 +242,10 @@ class AccountsNotifier extends StateNotifier<List<AccountModel>> {
       ref.read(appUiProvider.notifier).loadUserSettings(cleanId);
     }
 
-    // 4. Non-blocking background call to update primary mailbox on backend
-    UserRepository.setPrimaryMailbox(id).catchError((_) {});
+    // 4. Non-blocking background call to update primary mailbox on backend (only when id is a numeric emailId)
+    if (int.tryParse(id.trim()) != null) {
+      UserRepository.setPrimaryMailbox(id).catchError((_) {});
+    }
   }
 
   /// Signs out of a single specific account.

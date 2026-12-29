@@ -331,17 +331,17 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildPaymentsEngineBanner(
-          isMobile: isMobile,
-          inflowStr: inflowStr,
-          outflowStr: outflowStr,
-          availableBalanceStr: availableBalanceStr,
-          netCashBalanceStr: netCashBalanceStr,
-        ),
-        SizedBox(height: isMobile ? 12 : 18),
-        if (isMobile)
-          SizedBox(width: double.infinity, child: addButton)
-        else
+        if (isMobile) ...[
+          _buildPaymentsEngineBanner(
+            isMobile: true,
+            inflowStr: inflowStr,
+            outflowStr: outflowStr,
+            availableBalanceStr: availableBalanceStr,
+            netCashBalanceStr: netCashBalanceStr,
+          ),
+          const SizedBox(height: 12),
+          SizedBox(width: double.infinity, child: addButton),
+        ] else ...[
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -353,7 +353,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(
-                  LucideIcons.receipt,
+                  LucideIcons.creditCard,
                   color: Colors.white,
                   size: 22,
                 ),
@@ -387,6 +387,51 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
               addButton,
             ],
           ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: _buildHeroChip(
+                  'TOTAL INFLOW (INCOME)',
+                  inflowStr,
+                  LucideIcons.arrowDownLeft,
+                  const Color(0xFFDCFCE7),
+                  const Color(0xFF16A34A),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: _buildHeroChip(
+                  'TOTAL OUTFLOW (EXPENSE)',
+                  outflowStr,
+                  LucideIcons.arrowUpRight,
+                  const Color(0xFFFEE2E2),
+                  const Color(0xFFDC2626),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: _buildHeroChip(
+                  'AVAILABLE BALANCES',
+                  availableBalanceStr,
+                  LucideIcons.wallet,
+                  const Color(0xFFDBEAFE),
+                  const Color(0xFF2563EB),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: _buildHeroChip(
+                  'NET CASH BALANCE',
+                  netCashBalanceStr,
+                  LucideIcons.circleCheck,
+                  const Color(0xFFCCFBF1),
+                  const Color(0xFF0D9488),
+                ),
+              ),
+            ],
+          ),
+        ],
         if (!accountContext.isAccountSelected) ...[
           const SizedBox(height: 12),
           Container(

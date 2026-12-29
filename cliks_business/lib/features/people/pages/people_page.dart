@@ -307,15 +307,22 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildPeopleEngineBanner(
-              isMobile: isMobile,
-              summary: summary,
-              contactsCount: contactsState.items.length,
-              groupsCount: groupsState.items.length,
-            ),
-            if (!isMobile) ...[
-              const SizedBox(height: 16),
+            if (isMobile)
+              _buildPeopleEngineBanner(
+                isMobile: true,
+                summary: summary,
+                contactsCount: contactsState.items.length,
+                groupsCount: groupsState.items.length,
+              )
+            else ...[
               _buildHeader(isMobile: false, hasAccount: true),
+              const SizedBox(height: 18),
+              _buildKpiCards(
+                isMobile: false,
+                summary: summary,
+                contactsState: contactsState,
+                transactionsState: transactionsState,
+              ),
             ],
             if (_mergeIncomingAndGroupInvites(
               requestsState.items,
@@ -333,6 +340,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
               _buildTabAndFilterBar(
                 isMobile: isMobile,
                 contactsCount: contactsState.items.length,
+                groupsCount: groupsState.items.length,
                 pendingRequestsCount: allRequests.length,
               ),
               if (_searchExpanded) ...[
@@ -670,10 +678,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
           overflow: TextOverflow.ellipsis,
         ),
         style: OutlinedButton.styleFrom(
-          backgroundColor: _softGreenBg,
-          foregroundColor: _primaryGreen,
-          side: const BorderSide(color: _softGreenBorder),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+          backgroundColor: Colors.white,
+          foregroundColor: const Color(0xFF0F172A),
+          side: const BorderSide(color: Color(0xFFE2E8F0)),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
@@ -1591,11 +1599,17 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
   Widget _buildTabAndFilterBar({
     required bool isMobile,
     required int contactsCount,
+    int groupsCount = 0,
     required int pendingRequestsCount,
   }) {
     final tabs = [
       (label: 'Contacts', icon: LucideIcons.users),
-      (label: 'Financial Groups', icon: LucideIcons.folderKanban),
+      (
+        label: groupsCount > 0
+            ? 'Financial Groups ($groupsCount)'
+            : 'Financial Groups',
+        icon: LucideIcons.folderKanban,
+      ),
       (
         label: pendingRequestsCount > 0
             ? 'Requests ($pendingRequestsCount)'
@@ -1607,10 +1621,11 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     ];
 
     final tabStrip = Container(
-      padding: isMobile ? EdgeInsets.zero : const EdgeInsets.all(5),
+      padding: isMobile ? EdgeInsets.zero : const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: isMobile ? Colors.transparent : _tabBarBg,
         borderRadius: BorderRadius.circular(12),
+        border: isMobile ? null : Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,

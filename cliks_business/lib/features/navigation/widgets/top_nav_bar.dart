@@ -11,24 +11,46 @@ import 'macos_right_utility_rail.dart';
 import 'macos_account_menu_card.dart';
 import '../../../data/account_provider.dart';
 
-final topNotificationsProvider =
-    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-      final isLoggedIn = ref.watch(authProvider.select((s) => s.isLoggedIn));
-      final email = ref.watch(
-        activeAccountProvider.select((a) => a.email.trim().toLowerCase()),
+bool _isNotificationRead(Map<String, dynamic> n) {
+  return n['isRead'] == true || n['is_read'] == true || n['read'] == true;
+}
+
+class TopNotificationsNotifier
+    extends StateNotifier<AsyncValue<List<Map<String, dynamic>>>> {
+  TopNotificationsNotifier(this._isLoggedIn, this._email)
+      : super(const AsyncValue.loading()) {
+    load();
+  }
+
+  final bool _isLoggedIn;
+  final String _email;
+
+  Future<void> load() async {
+    if (!_isLoggedIn || _email.isEmpty) {
+      if (mounted) state = const AsyncValue.data(<Map<String, dynamic>>[]);
+      return;
+    }
+    try {
+      final res = await ApiClient.requestCliksJson(
+        method: 'GET',
+        path: '/notifications',
+        accountKey: _email,
       );
-      if (!isLoggedIn || email.isEmpty) {
-        return const <Map<String, dynamic>>[];
-      }
-      try {
-        final res = await ApiClient.requestCliksJson(
-          method: 'GET',
-          path: '/notifications',
-          accountKey: email,
-        );
-        final raw = res['data'];
-        if (raw is List) {
-          return raw
+      final raw = res['data'];
+      List<Map<String, dynamic>> items = const <Map<String, dynamic>>[];
+      if (raw is List) {
+        items = raw
+            .whereType<Map>()
+            .map(
+              (m) => m is Map<String, dynamic>
+                  ? m
+                  : Map<String, dynamic>.from(m),
+            )
+            .toList(growable: false);
+      } else if (raw is Map) {
+        final nested = raw['notifications'] ?? raw['items'] ?? raw['data'];
+        if (nested is List) {
+          items = nested
               .whereType<Map>()
               .map(
                 (m) => m is Map<String, dynamic>
@@ -37,22 +59,108 @@ final topNotificationsProvider =
               )
               .toList(growable: false);
         }
-        if (raw is Map) {
-          final nested = raw['notifications'] ?? raw['items'] ?? raw['data'];
-          if (nested is List) {
-            return nested
-                .whereType<Map>()
-                .map(
-                  (m) => m is Map<String, dynamic>
-                      ? m
-                      : Map<String, dynamic>.from(m),
-                )
-                .toList(growable: false);
-          }
+      }
+      if (mounted) state = AsyncValue.data(items);
+    } catch (_) {
+      if (mounted) {
+        state = AsyncValue.data(
+          state.valueOrNull ?? const <Map<String, dynamic>>[],
+        );
+      }
+    }
+  }
+
+  Future<bool> markRead(dynamic id) async {
+    final targetId = id?.toString().trim() ?? '';
+    if (targetId.isEmpty || !_isLoggedIn || _email.isEmpty) return false;
+
+    final previous = state.valueOrNull ?? const <Map<String, dynamic>>[];
+    final optimistic = previous.map((n) {
+      if (n['id']?.toString().trim() == targetId) {
+        return <String, dynamic>{
+          ...n,
+          'isRead': true,
+          'is_read': true,
+          'read': true,
+        };
+      }
+      return n;
+    }).toList(growable: false);
+    state = AsyncValue.data(optimistic);
+
+    try {
+      final res = await ApiClient.requestCliksJson(
+        method: 'PUT',
+        path: '/notifications/$targetId/read',
+        accountKey: _email,
+      );
+      if (res['success'] == true || res['data'] != null) {
+        final data = res['data'];
+        if (data is Map) {
+          final updatedIsRead = data['isRead'] ?? data['is_read'] ?? true;
+          final current = state.valueOrNull ?? optimistic;
+          state = AsyncValue.data(
+            current.map((n) {
+              if (n['id']?.toString().trim() == targetId) {
+                return <String, dynamic>{
+                  ...n,
+                  'isRead': updatedIsRead == true,
+                  'is_read': updatedIsRead == true,
+                  'read': updatedIsRead == true,
+                };
+              }
+              return n;
+            }).toList(growable: false),
+          );
         }
-      } catch (_) {}
-      return const <Map<String, dynamic>>[];
-    });
+        return true;
+      }
+    } catch (_) {}
+
+    if (mounted) state = AsyncValue.data(previous);
+    return false;
+  }
+
+  Future<bool> markAllRead() async {
+    if (!_isLoggedIn || _email.isEmpty) return false;
+
+    final previous = state.valueOrNull ?? const <Map<String, dynamic>>[];
+    final optimistic = previous
+        .map(
+          (n) => <String, dynamic>{
+            ...n,
+            'isRead': true,
+            'is_read': true,
+            'read': true,
+          },
+        )
+        .toList(growable: false);
+    state = AsyncValue.data(optimistic);
+
+    try {
+      final res = await ApiClient.requestCliksJson(
+        method: 'PUT',
+        path: '/notifications/read-all',
+        accountKey: _email,
+      );
+      if (res['success'] == true || res['data'] != null) {
+        return true;
+      }
+    } catch (_) {}
+
+    if (mounted) state = AsyncValue.data(previous);
+    return false;
+  }
+}
+
+final topNotificationsProvider = StateNotifierProvider.autoDispose<
+    TopNotificationsNotifier, AsyncValue<List<Map<String, dynamic>>>>((ref) {
+  final isLoggedIn = ref.watch(authProvider.select((s) => s.isLoggedIn));
+  final email = ref.watch(
+    activeAccountProvider.select((a) => a.email.trim().toLowerCase()),
+  );
+  return TopNotificationsNotifier(isLoggedIn, email);
+});
 
 class TopNavBar extends ConsumerStatefulWidget {
   const TopNavBar({super.key, this.onGlobalSearch});
@@ -448,9 +556,9 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                         final notifications =
                             ref.watch(topNotificationsProvider).valueOrNull ??
                             const <Map<String, dynamic>>[];
-                        final hasUnread = notifications.any(
-                          (n) => n['is_read'] != true && n['read'] != true,
-                        );
+                        final unreadCount = notifications
+                            .where((n) => !_isNotificationRead(n))
+                            .length;
                         return Tooltip(
                           message: 'Notifications',
                           child: InkWell(
@@ -461,7 +569,8 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                             borderRadius: BorderRadius.circular(10),
                             child: _compactActionSurface(
                               icon: LucideIcons.bell,
-                              badge: hasUnread,
+                              badge: unreadCount > 0,
+                              badgeCount: unreadCount,
                               veryNarrow: veryNarrow,
                             ),
                           ),
@@ -661,8 +770,10 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
   Widget _compactActionSurface({
     IconData? icon,
     bool badge = false,
+    int badgeCount = 0,
     required bool veryNarrow,
   }) {
+    final showCount = badgeCount > 0;
     return Container(
       width: veryNarrow ? 32 : 36,
       height: 36,
@@ -677,7 +788,30 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
         clipBehavior: Clip.none,
         children: [
           if (icon != null) Icon(icon, color: Colors.white, size: 19),
-          if (badge)
+          if (showCount)
+            Positioned(
+              right: -6,
+              top: -5,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEF4444),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  badgeCount > 99 ? '99+' : '$badgeCount',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    height: 1.1,
+                  ),
+                ),
+              ),
+            )
+          else if (badge)
             const Positioned(
               right: -3,
               top: -3,
@@ -1138,16 +1272,52 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                       final notifications =
                           ref.watch(topNotificationsProvider).valueOrNull ??
                           const <Map<String, dynamic>>[];
-                      return PopupMenuButton<String>(
-                        offset: const Offset(0, 46),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        itemBuilder: (context) =>
-                            _buildNotificationMenuItems(notifications),
-                        child: _buildMacOSCircleButton(
-                          icon: LucideIcons.bell,
-                          tooltip: 'Notifications',
+                      final unreadCount = notifications
+                          .where((n) => !_isNotificationRead(n))
+                          .length;
+                      return _buildMacOSCircleButton(
+                        icon: LucideIcons.bell,
+                        tooltip: 'Notifications',
+                        onTap: () => _showDesktopNotificationsDialog(context),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          clipBehavior: Clip.none,
+                          children: [
+                            const Icon(
+                              LucideIcons.bell,
+                              color: Colors.white,
+                              size: 18,
+                            ),
+                            if (unreadCount > 0)
+                              Positioned(
+                                right: -4,
+                                top: -4,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 1,
+                                  ),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 16,
+                                    minHeight: 16,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEF4444),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    unreadCount > 99 ? '99+' : '$unreadCount',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       );
                     },
@@ -1397,13 +1567,48 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
     return '${local.day.toString().padLeft(2, '0')} ${months[local.month - 1]}';
   }
 
+  void _showDesktopNotificationsDialog(BuildContext context) {
+    ref.read(topNotificationsProvider.notifier).load();
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Notifications',
+      barrierColor: Colors.black12,
+      transitionDuration: const Duration(milliseconds: 160),
+      pageBuilder: (ctx, _, _) {
+        return SafeArea(
+          child: Align(
+            alignment: Alignment.topRight,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 64, right: 24, left: 16),
+              child: Material(
+                color: Colors.white,
+                elevation: 12,
+                shadowColor: Colors.black.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(16),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: 460,
+                    maxHeight: MediaQuery.sizeOf(ctx).height * 0.72,
+                  ),
+                  child: _NotificationsPanelContent(
+                    formatDate: _formatNotifShortDate,
+                    showFilterPills: false,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   void _showMobileNotificationsSheet(
     BuildContext context,
     List<Map<String, dynamic>> notifications,
   ) {
-    String selectedFilter = 'All'; // 'All', 'Payments', 'Ledger'
-    bool markedAllRead = false;
-
+    ref.read(topNotificationsProvider.notifier).load();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1411,290 +1616,34 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) {
-          final filtered = notifications.where((n) {
-            if (selectedFilter == 'All') return true;
-            final text =
-                '${n['title'] ?? ''} ${n['type'] ?? ''} ${n['category'] ?? ''} ${n['message'] ?? ''}'
-                    .toLowerCase();
-            if (selectedFilter == 'Payments') {
-              return text.contains('payment') ||
-                  text.contains('bill') ||
-                  text.contains('due');
-            }
-            if (selectedFilter == 'Ledger') {
-              return text.contains('ledger') ||
-                  text.contains('repayment') ||
-                  text.contains('lent') ||
-                  text.contains('borrowed');
-            }
-            return true;
-          }).toList();
-
-          Widget filterPill(String label) {
-            final active = selectedFilter == label;
-            return InkWell(
-              onTap: () => setSheetState(() => selectedFilter = label),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: active
-                      ? const Color(0xFF14532D)
-                      : const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: active ? Colors.white : const Color(0xFF334155),
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.78,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 10),
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE2E8F0),
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
-            );
-          }
-
-          return SafeArea(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(ctx).height * 0.78,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE2E8F0),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Notifications',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            setSheetState(() => markedAllRead = true);
-                          },
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: const Text(
-                            'Mark all read',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF334155),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        filterPill('All'),
-                        const SizedBox(width: 8),
-                        filterPill('Payments'),
-                        const SizedBox(width: 8),
-                        filterPill('Ledger'),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    const Divider(height: 1, color: Color(0xFFE5E7EB)),
-                    if (filtered.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 32),
-                        child: Column(
-                          children: [
-                            Icon(
-                              LucideIcons.bellOff,
-                              size: 22,
-                              color: Color(0xFF94A3B8),
-                            ),
-                            SizedBox(height: 8),
-                            Text(
-                              'No notifications yet.',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: Color(0xFF64748B),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      Flexible(
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: filtered.length,
-                          separatorBuilder: (_, _) => const Divider(
-                            height: 1,
-                            color: Color(0xFFF1F5F9),
-                          ),
-                          itemBuilder: (_, index) {
-                            final n = filtered[index];
-                            final title =
-                                (n['title'] ?? n['type'] ?? 'Notification')
-                                    .toString()
-                                    .trim();
-                            final subtitle =
-                                (n['message'] ??
-                                        n['body'] ??
-                                        n['description'] ??
-                                        '')
-                                    .toString()
-                                    .trim();
-                            final rawTime =
-                                (n['created_at'] ?? n['time'] ?? '')
-                                    .toString()
-                                    .trim();
-                            final shortDate = _formatNotifShortDate(rawTime);
-                            final isUnread = !markedAllRead &&
-                                n['is_read'] != true &&
-                                n['read'] != true;
-
-                            final lower =
-                                '$title $subtitle'.toLowerCase();
-                            final isLedger = lower.contains('ledger') ||
-                                lower.contains('lent') ||
-                                lower.contains('borrowed');
-                            final isAlert = lower.contains('repayment') ||
-                                lower.contains('alert');
-
-                            final iconBg = isAlert
-                                ? const Color(0xFFFEF3C7)
-                                : isLedger
-                                    ? const Color(0xFFDBEAFE)
-                                    : const Color(0xFFDCFCE7);
-                            final iconColor = isAlert
-                                ? const Color(0xFFD97706)
-                                : isLedger
-                                    ? const Color(0xFF2563EB)
-                                    : const Color(0xFF16A34A);
-                            final iconData = isAlert
-                                ? LucideIcons.alarmClock
-                                : isLedger
-                                    ? LucideIcons.handshake
-                                    : LucideIcons.calendarCheck;
-
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 11),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    width: 34,
-                                    height: 34,
-                                    decoration: BoxDecoration(
-                                      color: iconBg,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      iconData,
-                                      size: 16,
-                                      color: iconColor,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 11),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          title.isEmpty
-                                              ? 'Notification'
-                                              : title,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: Color(0xFF0F172A),
-                                          ),
-                                        ),
-                                        if (subtitle.isNotEmpty) ...[
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            subtitle,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 11,
-                                              color: Color(0xFF64748B),
-                                              height: 1.35,
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      if (shortDate.isNotEmpty)
-                                        Text(
-                                          shortDate,
-                                          style: const TextStyle(
-                                            fontSize: 10.5,
-                                            color: Color(0xFF94A3B8),
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      if (isUnread) ...[
-                                        const SizedBox(height: 6),
-                                        Container(
-                                          width: 7,
-                                          height: 7,
-                                          decoration: const BoxDecoration(
-                                            color: Color(0xFF16A34A),
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                  ],
+              Flexible(
+                child: _NotificationsPanelContent(
+                  formatDate: _formatNotifShortDate,
+                  showFilterPills: true,
                 ),
               ),
-            ),
-          );
-        },
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -2417,6 +2366,348 @@ class _PointsChip extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _NotificationsPanelContent extends ConsumerStatefulWidget {
+  const _NotificationsPanelContent({
+    required this.formatDate,
+    this.showFilterPills = false,
+  });
+
+  final String Function(String raw) formatDate;
+  final bool showFilterPills;
+
+  @override
+  ConsumerState<_NotificationsPanelContent> createState() =>
+      _NotificationsPanelContentState();
+}
+
+class _NotificationsPanelContentState
+    extends ConsumerState<_NotificationsPanelContent> {
+  String _selectedFilter = 'All';
+
+  String _formatDateTime(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    final parsed = DateTime.tryParse(trimmed)?.toLocal();
+    if (parsed == null) return widget.formatDate(trimmed);
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final month = months[parsed.month - 1];
+    final day = parsed.day;
+    final hour12 = parsed.hour % 12 == 0 ? 12 : parsed.hour % 12;
+    final minute = parsed.minute.toString().padLeft(2, '0');
+    final amPm = parsed.hour >= 12 ? 'PM' : 'AM';
+    final hourStr = hour12.toString().padLeft(2, '0');
+    return '$month $day · $hourStr:$minute $amPm';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final asyncNotifs = ref.watch(topNotificationsProvider);
+    final notifications = asyncNotifs.valueOrNull ?? const <Map<String, dynamic>>[];
+    final unreadCount =
+        notifications.where((n) => !_isNotificationRead(n)).length;
+
+    final filtered = notifications.where((n) {
+      if (!widget.showFilterPills || _selectedFilter == 'All') return true;
+      final text =
+          '${n['title'] ?? ''} ${n['type'] ?? ''} ${n['category'] ?? ''} ${n['message'] ?? ''}'
+              .toLowerCase();
+      if (_selectedFilter == 'Payments') {
+        return text.contains('payment') ||
+            text.contains('bill') ||
+            text.contains('due');
+      }
+      if (_selectedFilter == 'Ledger') {
+        return text.contains('ledger') ||
+            text.contains('repayment') ||
+            text.contains('lent') ||
+            text.contains('borrowed');
+      }
+      return true;
+    }).toList();
+
+    Widget filterPill(String label) {
+      final active = _selectedFilter == label;
+      return InkWell(
+        onTap: () => setState(() => _selectedFilter = label),
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: active ? const Color(0xFF14532D) : const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: active ? Colors.white : const Color(0xFF334155),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Notifications',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+              ),
+              if (unreadCount > 0) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '$unreadCount unread',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF2563EB),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              InkWell(
+                onTap: unreadCount > 0
+                    ? () => ref
+                        .read(topNotificationsProvider.notifier)
+                        .markAllRead()
+                    : null,
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: unreadCount > 0
+                          ? const Color(0xFFCBD5E1)
+                          : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  child: Text(
+                    'Mark all as read',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: unreadCount > 0
+                          ? const Color(0xFF2563EB)
+                          : const Color(0xFF94A3B8),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (widget.showFilterPills) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                filterPill('All'),
+                const SizedBox(width: 8),
+                filterPill('Payments'),
+                const SizedBox(width: 8),
+                filterPill('Ledger'),
+              ],
+            ),
+          ],
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: Color(0xFFE5E7EB)),
+          const SizedBox(height: 10),
+          if (asyncNotifs.isLoading && notifications.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 32),
+              child: Center(
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            )
+          else if (filtered.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 32),
+              child: Column(
+                children: [
+                  Icon(
+                    LucideIcons.bellOff,
+                    size: 22,
+                    color: Color(0xFF94A3B8),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'No notifications yet.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF64748B),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                itemCount: filtered.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (_, index) {
+                  final n = filtered[index];
+                  final notifId = n['id'];
+                  final title =
+                      (n['title'] ?? n['type'] ?? '').toString().trim();
+                  final message =
+                      (n['message'] ?? n['body'] ?? n['description'] ?? '')
+                          .toString()
+                          .trim();
+                  final displayText = message.isNotEmpty
+                      ? message
+                      : (title.isNotEmpty ? title : 'Notification');
+                  final rawTime =
+                      (n['created_at'] ?? n['createdAt'] ?? n['time'] ?? '')
+                          .toString()
+                          .trim();
+                  final timeStr = _formatDateTime(rawTime);
+                  final isRead = _isNotificationRead(n);
+
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isRead
+                            ? const Color(0xFFE2E8F0)
+                            : const Color(0xFF93C5FD),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          displayText,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF0F172A),
+                            height: 1.35,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              timeStr,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: Color(0xFF64748B),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            if (isRead)
+                              const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    LucideIcons.check,
+                                    size: 13,
+                                    color: Color(0xFF94A3B8),
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Read',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF94A3B8),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else
+                              InkWell(
+                                onTap: notifId == null
+                                    ? null
+                                    : () => ref
+                                        .read(
+                                          topNotificationsProvider.notifier,
+                                        )
+                                        .markRead(notifId),
+                                borderRadius: BorderRadius.circular(6),
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 2,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        LucideIcons.check,
+                                        size: 13,
+                                        color: Color(0xFF2563EB),
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Mark as read',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF2563EB),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
       ),
     );
   }

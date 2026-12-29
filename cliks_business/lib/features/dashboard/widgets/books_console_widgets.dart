@@ -160,76 +160,90 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isCompact = constraints.maxWidth < 860;
-        const titleBlock = Text(
-          'Books Console',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF064E3B),
-            letterSpacing: -0.3,
-            height: 1.2,
-          ),
+        final isCompact = constraints.maxWidth < 960;
+        const titleBlock = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Books Console',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF064E3B),
+                letterSpacing: -0.3,
+                height: 1.2,
+              ),
+            ),
+            SizedBox(height: 4),
+            Text(
+              'Monitor your personal finance & operational intelligence suite.',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: Color(0xFF64748B),
+                height: 1.35,
+              ),
+            ),
+          ],
         );
 
-        final timeframeDropdown = PopupMenuButton<BooksConsoleTimeframe>(
-          initialValue: selectedTimeframe,
-          onSelected: onSelectTimeframe,
-          color: const Color(0xFFF6F7F5),
-          offset: const Offset(0, 40),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+        final timeframePills = Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.92),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xFFD5E3DA)),
           ),
-          itemBuilder: (context) => [
-            for (final tf in BooksConsoleTimeframe.values)
-              PopupMenuItem<BooksConsoleTimeframe>(
-                value: tf,
-                height: 44,
-                child: Text(
-                  tf.label,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: tf == selectedTimeframe
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                    color: const Color(0xFF0F172A),
-                  ),
-                ),
-              ),
-          ],
-          child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: const Color(0xFFD5E3DA)),
-            ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (selectedTimeframe == BooksConsoleTimeframe.calendar) ...[
-                  const Icon(
-                    LucideIcons.calendar,
-                    size: 14,
-                    color: Color(0xFF14532D),
+                for (final tf in BooksConsoleTimeframe.values)
+                  InkWell(
+                    onTap: () => onSelectTimeframe(tf),
+                    borderRadius: BorderRadius.circular(20),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tf == selectedTimeframe
+                            ? const Color(0xFF17633D)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (tf == BooksConsoleTimeframe.calendar) ...[
+                            Icon(
+                              LucideIcons.calendar,
+                              size: 13,
+                              color: tf == selectedTimeframe
+                                  ? Colors.white
+                                  : const Color(0xFF334155),
+                            ),
+                            const SizedBox(width: 5),
+                          ],
+                          Text(
+                            tf.label,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: tf == selectedTimeframe
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: tf == selectedTimeframe
+                                  ? Colors.white
+                                  : const Color(0xFF334155),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 6),
-                ],
-                Text(
-                  _timeframeLabel,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF0F172A),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Icon(
-                  LucideIcons.chevronDown,
-                  size: 14,
-                  color: Color(0xFF475569),
-                ),
               ],
             ),
           ),
@@ -402,40 +416,57 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
             return Container(
               width: double.infinity,
               padding: EdgeInsets.symmetric(
-                horizontal: isCompact ? 16 : 22,
-                vertical: isCompact ? 14 : 16,
+                horizontal: isCompact ? 18 : 24,
+                vertical: isCompact ? 16 : 20,
               ),
               decoration: BoxDecoration(
                 color: const Color(0xFFEEF7F2),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
               ),
-              child: isCompact
-                  ? Column(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (isCompact) ...[
+                    titleBlock,
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        timeframePills,
+                        customiseButton,
+                      ],
+                    ),
+                  ] else
+                    Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        titleBlock,
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          crossAxisAlignment: WrapCrossAlignment.center,
+                        const Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(top: 2),
+                            child: titleBlock,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            timeframeDropdown,
+                            timeframePills,
+                            const SizedBox(height: 10),
                             customiseButton,
                           ],
                         ),
                       ],
-                    )
-                  : Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        const Expanded(child: titleBlock),
-                        const SizedBox(width: 16),
-                        timeframeDropdown,
-                        const SizedBox(width: 10),
-                        customiseButton,
-                      ],
                     ),
+                  if (selectedTimeframe == BooksConsoleTimeframe.calendar)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: _buildDateRangeBar(context),
+                    ),
+                ],
+              ),
             );
           },
         );

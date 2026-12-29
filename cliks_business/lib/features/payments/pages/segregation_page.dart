@@ -626,11 +626,6 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildSegregationEngineBanner(
-                  isMobile: isMobile,
-                  state: walletsState,
-                ),
-                SizedBox(height: isMobile ? 12 : 16),
                 _buildPageHeader(isMobile, hasAccount: true),
                 if (_searchOpen) ...[
                   const SizedBox(height: 12),
@@ -664,7 +659,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                     ),
                   ),
                 ],
-                SizedBox(height: isMobile ? 12 : 18),
+                SizedBox(height: isMobile ? 14 : 20),
+                _buildSummaryGrid(availableWidth, walletsState),
+                SizedBox(height: isMobile ? 14 : 20),
                 _buildFilterBar(walletsState.wallets),
                 const SizedBox(height: 16),
                 if (walletsState.status == SegregationDataStatus.loading)
@@ -773,30 +770,21 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
       ),
     );
     if (isMobile) {
-      return Row(
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: button),
-          const SizedBox(width: 8),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE5ECE7)),
-            ),
-            child: IconButton(
-              tooltip: _searchOpen ? 'Close wallet search' : 'Search wallets',
-              onPressed: () => setState(() {
-                _searchOpen = !_searchOpen;
-                if (!_searchOpen) _searchQuery = '';
-              }),
-              visualDensity: VisualDensity.compact,
-              icon: Icon(
-                _searchOpen ? LucideIcons.x : LucideIcons.search,
-                color: const Color(0xFF64748B),
-                size: 16,
-              ),
+          heading,
+          const SizedBox(height: 4),
+          const Text(
+            'Create target-based wallets to isolate and secure funds for specific business needs.',
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.4,
+              color: Color(0xFF64748B),
             ),
           ),
+          const SizedBox(height: 12),
+          SizedBox(width: double.infinity, child: button),
         ],
       );
     }
@@ -1067,9 +1055,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         const Color(0xFFFEF3C7),
       ),
     ];
-    final columns = availableWidth >= 1000
+    final columns = availableWidth >= 900
         ? 4
-        : availableWidth >= 520
+        : availableWidth >= 340
         ? 2
         : 1;
     final width = (availableWidth - (columns - 1) * 14) / columns;

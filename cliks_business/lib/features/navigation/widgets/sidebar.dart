@@ -589,6 +589,7 @@ class Sidebar extends ConsumerWidget {
                                 context: context,
                                 builder: (_) => const AddTransactionModal(
                                   initialType: TransactionType.income,
+                                  showTypeTabs: false,
                                 ),
                               );
                             },
@@ -636,6 +637,7 @@ class Sidebar extends ConsumerWidget {
                                 context: context,
                                 builder: (_) => const AddTransactionModal(
                                   initialType: TransactionType.expense,
+                                  showTypeTabs: false,
                                 ),
                               );
                             },
