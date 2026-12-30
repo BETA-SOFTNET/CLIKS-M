@@ -12,9 +12,10 @@ class NotificationsApiService {
   final BitToolApiConfig _config;
 
   NotificationsApiService({
-    required this._client,
-    this._config = const BitToolApiConfig(),
-  });
+    required BitToolApiClient client,
+    BitToolApiConfig config = const BitToolApiConfig(),
+  })  : _client = client,
+        _config = config;
 
   /// Retrieves notifications for the currently authenticated user via GET /notifications.
   Future<List<NotificationModel>> getNotifications() async {

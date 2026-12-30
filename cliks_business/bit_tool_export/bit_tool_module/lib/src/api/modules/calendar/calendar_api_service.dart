@@ -160,6 +160,7 @@ class CalendarApiService {
       return _extractList(raw)
           .whereType<Map<String, dynamic>>()
           .map(CalendarReminder.fromJson)
+          .where((r) => r.deletedAt == null)
           .toList();
     } catch (e) {
       if (kDebugMode) debugPrint('[CalendarAPI] getReminders error: $e');
@@ -173,14 +174,33 @@ class CalendarApiService {
     required String date,
     required String time,
     String? description,
+    String repeatType = 'none',
+    String? notificationEmail,
+    String? notificationType,
+    String? applicationName,
+    String? categoryId,
   }) async {
     final uri = _config.calendarReminderCreateUri;
+    final trimmedEmail = notificationEmail?.trim() ?? '';
+    final effectiveNotificationType =
+        (notificationType != null && notificationType.trim().isNotEmpty)
+            ? notificationType.trim()
+            : (trimmedEmail.isNotEmpty ? 'email' : null);
+
     final payload = <String, dynamic>{
       'title': title.trim(),
       'date': date.trim(),
       'time': time.trim(),
+      'repeatType': repeatType.trim().isNotEmpty ? repeatType.trim() : 'none',
       if (description != null && description.trim().isNotEmpty)
         'description': description.trim(),
+      if (trimmedEmail.isNotEmpty) 'notificationEmail': trimmedEmail,
+      if (effectiveNotificationType != null)
+        'notificationType': effectiveNotificationType,
+      if (applicationName != null && applicationName.trim().isNotEmpty)
+        'applicationName': applicationName.trim(),
+      if (categoryId != null && categoryId.trim().isNotEmpty)
+        'categoryId': categoryId.trim(),
     };
 
     try {
@@ -200,6 +220,10 @@ class CalendarApiService {
     String? date,
     String? time,
     String? description,
+    String? repeatType,
+    String? notificationEmail,
+    String? notificationType,
+    String? categoryId,
   }) async {
     final uri = _config.calendarReminderUpdateUri(id);
     final payload = <String, dynamic>{
@@ -207,6 +231,13 @@ class CalendarApiService {
       if (date != null) 'date': date.trim(),
       if (time != null) 'time': time.trim(),
       if (description != null) 'description': description.trim(),
+      if (repeatType != null) 'repeatType': repeatType.trim(),
+      if (notificationEmail != null)
+        'notificationEmail': notificationEmail.trim(),
+      if (notificationType != null)
+        'notificationType': notificationType.trim(),
+      if (categoryId != null && categoryId.trim().isNotEmpty)
+        'categoryId': categoryId.trim(),
     };
 
     try {
@@ -254,6 +285,7 @@ class CalendarApiService {
       return _extractList(raw)
           .whereType<Map<String, dynamic>>()
           .map(CalendarDateNote.fromJson)
+          .where((n) => n.deletedAt == null)
           .toList();
     } catch (e) {
       if (kDebugMode) debugPrint('[CalendarAPI] getDateNotes error: $e');
@@ -266,12 +298,18 @@ class CalendarApiService {
     required String title,
     required String date,
     required String content,
+    String? applicationName,
+    String? categoryId,
   }) async {
     final uri = _config.calendarNoteCreateUri;
-    final payload = {
+    final payload = <String, dynamic>{
       'title': title.trim(),
       'date': date.trim(),
       'content': content.trim(),
+      if (applicationName != null && applicationName.trim().isNotEmpty)
+        'applicationName': applicationName.trim(),
+      if (categoryId != null && categoryId.trim().isNotEmpty)
+        'categoryId': categoryId.trim(),
     };
 
     try {
@@ -289,11 +327,16 @@ class CalendarApiService {
     String id, {
     String? title,
     String? content,
+    String? date,
+    String? categoryId,
   }) async {
     final uri = _config.calendarNoteUpdateUri(id);
     final payload = <String, dynamic>{
       if (title != null) 'title': title.trim(),
       if (content != null) 'content': content.trim(),
+      if (date != null) 'date': date.trim(),
+      if (categoryId != null && categoryId.trim().isNotEmpty)
+        'categoryId': categoryId.trim(),
     };
 
     try {
@@ -319,6 +362,30 @@ class CalendarApiService {
   }
 
   // --- Search API ---
+
+  /// Fetches all events, notes, and reminders for a month via
+  /// GET /search?startDate=...&endDate=...&allApps=true.
+  Future<CalendarSearchResult> getMonthCalendarData({
+    required int year,
+    required int month,
+    bool allApps = true,
+  }) async {
+    final startLocal = DateTime(year, month, 1, 0, 0, 0);
+    final endLocal = DateTime(year, month + 1, 0, 23, 59, 59, 999);
+    final uri = _config.calendarRangeSearchUri(
+      startDate: startLocal,
+      endDate: endLocal,
+      allApps: allApps,
+    );
+    try {
+      final dynamic raw = await _client.get(uri);
+      final data = _extractMap(raw);
+      return CalendarSearchResult.fromJson(data);
+    } catch (e) {
+      if (kDebugMode) debugPrint('[CalendarAPI] getMonthCalendarData error: $e');
+      rethrow;
+    }
+  }
 
   /// Performs a global calendar search via GET /search?query={search_term}.
   Future<CalendarSearchResult> searchCalendar(String query) async {

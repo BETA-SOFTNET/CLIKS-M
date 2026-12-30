@@ -66,7 +66,7 @@ class BitToolApiConfig {
 
   // --- Notes URIs ---
   Uri notesGetUri({bool allApps = true}) =>
-      _buildUri(notesBaseUrl, '', allApps ? {'allApps': 'true'} : null);
+      _buildUri(notesBaseUrl, '/', allApps ? {'allApps': 'true'} : null);
 
   Uri noteGetByIdUri(String id) =>
       _buildUri(notesBaseUrl, '/$id');
@@ -131,6 +131,17 @@ class BitToolApiConfig {
 
   Uri calendarSearchUri(String query) =>
       _buildUri(calendarBaseUrl, '/search', {'query': query});
+
+  Uri calendarRangeSearchUri({
+    required DateTime startDate,
+    required DateTime endDate,
+    bool allApps = true,
+  }) =>
+      _buildUri(calendarBaseUrl, '/search', {
+        'startDate': startDate.toUtc().toIso8601String(),
+        'endDate': endDate.toUtc().toIso8601String(),
+        'allApps': allApps.toString(),
+      });
 
   // --- Calculator URIs ---
   Uri get calculatorHistoryUri =>

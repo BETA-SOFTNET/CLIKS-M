@@ -19,11 +19,11 @@ class NoteModel {
   const NoteModel({
     required this.id,
     this.userEmail,
-    this.applicationName = 'Bit Tool',
+    this.applicationName = 'Cliks',
     this.title = '',
     this.content = '',
     this.isPinned = false,
-    this.color = '#A7F3D0',
+    this.color = '#ffffff',
     this.isArchived = false,
     this.createdAt,
     this.updatedAt,
@@ -50,11 +50,11 @@ class NoteModel {
     final appName = json['applicationName']?.toString() ??
         json['appName']?.toString() ??
         json['category']?.toString() ??
-        'Bit Tool';
+        'Cliks';
     final title = json['title']?.toString() ?? '';
     final content = json['content']?.toString() ?? json['body']?.toString() ?? '';
     final isPinned = json['isPinned'] == true || json['pinned'] == true;
-    final color = json['color']?.toString() ?? '#A7F3D0';
+    final color = json['color']?.toString() ?? '#ffffff';
     final isArchived = json['isArchived'] == true || json['archived'] == true;
 
     final items = json['items'] is List ? (json['items'] as List) : const [];

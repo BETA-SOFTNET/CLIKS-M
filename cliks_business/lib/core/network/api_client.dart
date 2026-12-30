@@ -676,7 +676,7 @@ class ApiClient {
         final response = await sendOnce(headers);
         if (kDebugMode) {
           debugPrint(
-            '[CLIKS API] ${method.toUpperCase()} $uri -> ${response.statusCode}',
+            '[CLIKS API] ${method.toUpperCase()} $uri -> ${response.statusCode}\n${response.body}',
           );
         }
         return response;
@@ -852,7 +852,9 @@ class ApiClient {
     http.Response r;
     try {
       r = await http.get(uri, headers: headers).timeout(_timeout);
-      print('[API RESPONSE] GET $uri | Status: ${r.statusCode}');
+      if (kDebugMode) {
+        debugPrint('[API RESPONSE] GET $uri | Status: ${r.statusCode}\n${r.body}');
+      }
     } on SocketException catch (_) {
       return await _getMockResponse(path, queryParams);
     } on TimeoutException catch (_) {
@@ -909,7 +911,7 @@ class ApiClient {
           .post(uri, headers: headers, body: encodedBody)
           .timeout(_timeout);
       if (kDebugMode) {
-        debugPrint('[API RESPONSE] POST ${uri.path} | Status: ${r.statusCode}');
+        debugPrint('[API RESPONSE] POST ${uri.path} | Status: ${r.statusCode}\n${r.body}');
       }
     } on SocketException {
       if (!allowMockFallback) {
@@ -981,7 +983,9 @@ class ApiClient {
       r = await http
           .put(uri, headers: headers, body: encodedBody)
           .timeout(_timeout);
-      print('[API RESPONSE] PUT $uri | Status: ${r.statusCode}');
+      if (kDebugMode) {
+        debugPrint('[API RESPONSE] PUT $uri | Status: ${r.statusCode}\n${r.body}');
+      }
     } on SocketException catch (_) {
       return _putMockResponse(path, body);
     } on TimeoutException catch (_) {
@@ -1037,7 +1041,9 @@ class ApiClient {
       r = await http
           .patch(uri, headers: headers, body: encodedBody)
           .timeout(_timeout);
-      print('[API RESPONSE] PATCH $uri | Status: ${r.statusCode}');
+      if (kDebugMode) {
+        debugPrint('[API RESPONSE] PATCH $uri | Status: ${r.statusCode}\n${r.body}');
+      }
     } on SocketException catch (_) {
       return _patchMockResponse(path, body);
     } on TimeoutException catch (_) {
@@ -1089,7 +1095,9 @@ class ApiClient {
     http.Response r;
     try {
       r = await http.delete(uri, headers: headers).timeout(_timeout);
-      print('[API RESPONSE] DELETE $uri | Status: ${r.statusCode}');
+      if (kDebugMode) {
+        debugPrint('[API RESPONSE] DELETE $uri | Status: ${r.statusCode}\n${r.body}');
+      }
     } on SocketException catch (_) {
       return _deleteMockResponse(path);
     } on TimeoutException catch (_) {

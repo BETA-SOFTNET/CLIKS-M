@@ -427,14 +427,13 @@ class ContactsApiService {
 
   Future<List<BitToolContact>> getAll({int offset = 0, int limit = 100}) async {
     try {
-      final res = await _client.get(
-        '$_base/get-all?offset=$offset&limit=$limit',
-      );
-      final parsed = _asList(
+      final url = offset == 0 && limit == 100
+          ? '$_base/get-all'
+          : '$_base/get-all?offset=$offset&limit=$limit';
+      final res = await _client.get(url);
+      return _asList(
         res,
       ).whereType<Map<String, dynamic>>().map(BitToolContact.fromJson).toList();
-      if (parsed.isNotEmpty || offset > 0) return parsed;
-      return await getPaginated(page: 1, limit: limit);
     } on BitToolValidationException {
       if (offset == 0) return await getPaginated(page: 1, limit: limit);
       rethrow;
@@ -491,6 +490,7 @@ class ContactsApiService {
         // Legacy / People-sync compatibility keys per specification
         'name': full,
         'phonenumber': phone.trim(),
+        'applicationName': 'Cliks',
         if (externalId != null && externalId.trim().isNotEmpty)
           'externalId': externalId.trim(),
       },
@@ -518,7 +518,7 @@ class NotesApiService {
   const NotesApiService(this._client);
 
   Future<List<BitToolNote>> getNotes() async {
-    final res = await _client.get('$_base?allApps=true');
+    final res = await _client.get('$_base/?allApps=true');
     return _asList(
       res,
     ).whereType<Map<String, dynamic>>().map(BitToolNote.fromJson).toList();

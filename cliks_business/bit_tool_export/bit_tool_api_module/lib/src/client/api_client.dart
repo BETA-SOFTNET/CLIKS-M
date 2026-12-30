@@ -21,10 +21,13 @@ class BitToolApiClient {
 
   BitToolApiClient({
     http.Client? client,
-    this._tokenProvider,
-    this._staticToken,
-    this._timeout = const Duration(seconds: 15),
-  }) : _client = client ?? http.Client();
+    BitToolTokenProvider? tokenProvider,
+    String? staticToken,
+    Duration timeout = const Duration(seconds: 15),
+  })  : _client = client ?? http.Client(),
+        _tokenProvider = tokenProvider,
+        _staticToken = staticToken,
+        _timeout = timeout;
 
   /// Resolves the current authentication token from static token or provider callback.
   Future<String?> _resolveToken({String? overrideToken}) async {

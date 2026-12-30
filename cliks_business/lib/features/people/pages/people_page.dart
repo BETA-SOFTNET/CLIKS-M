@@ -2663,11 +2663,21 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
               spacing: 14,
               runSpacing: 14,
               children: filtered.map((group) {
-                final contributed = group.totalPoolPaise ?? 0;
-                final expensesTotal = group.transactions.fold<int>(
-                  0,
-                  (sum, t) => sum + t.amountPaise,
-                );
+                final contributed =
+                    group.totalContributedPaise ?? group.totalPoolPaise ?? 0;
+                final expensesTotal = group.totalExpensesPaise ??
+                    group.transactions.fold<int>(
+                      0,
+                      (sum, t) => sum + t.amountPaise,
+                    );
+                final activeCount =
+                    group.memberCount ?? group.effectiveMemberCount;
+                final pendingCount = group.pendingMemberCount ?? 0;
+                final rawType = (group.groupType ?? '').trim();
+                final typeLabel =
+                    rawType.isEmpty || rawType.toLowerCase() == 'syndicate'
+                        ? 'BUSINESS SYNDICATE'
+                        : rawType.toUpperCase();
                 return Container(
                   width: isMobile ? double.infinity : 310,
                   padding: const EdgeInsets.all(18),
@@ -2691,32 +2701,53 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                               color: const Color(0xFFEFF6FF),
                               borderRadius: BorderRadius.circular(7),
                             ),
-                            child: const Text(
-                              'BUSINESS SYNDICATE',
-                              style: TextStyle(
+                            child: Text(
+                              typeLabel,
+                              style: const TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
                                 color: Color(0xFF2563EB),
                               ),
                             ),
                           ),
-                          Row(
-                            children: [
-                              const Icon(
-                                LucideIcons.users,
-                                size: 13,
-                                color: Color(0xFF64748B),
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                '${group.effectiveMemberCount} active',
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF475569),
+                          Flexible(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  LucideIcons.users,
+                                  size: 13,
+                                  color: Color(0xFF64748B),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: '$activeCount active',
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: Color(0xFF475569),
+                                          ),
+                                        ),
+                                        if (pendingCount > 0)
+                                          TextSpan(
+                                            text: ' ($pendingCount pending)',
+                                            style: const TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFFD97706),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -2852,7 +2883,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                               () => ref
                                   .read(peopleMutationProvider)
                                   .deleteGroup(group.id),
-                              successMessage: 'Group deleted.',
+                              successMessage: 'Financial group deleted',
                             ),
                             borderRadius: BorderRadius.circular(10),
                             child: Container(
@@ -3590,7 +3621,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         final isLent = tx.isOutflowOrLent;
         final isBorrowed = !isLent;
         final amountText =
-            '${isLent ? '-' : '+'}${MoneyAmount.formatRupees(tx.amountPaise, withSpace: false)}';
+            '${isLent ? '+' : '-'}${MoneyAmount.formatRupees(tx.amountPaise, withSpace: false)}';
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
           child: Row(

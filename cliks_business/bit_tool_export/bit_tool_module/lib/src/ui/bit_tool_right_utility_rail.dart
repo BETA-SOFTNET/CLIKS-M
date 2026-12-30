@@ -33,7 +33,11 @@ class _BitToolRightUtilityRailState extends ConsumerState<BitToolRightUtilityRai
   final TextEditingController _calTitleCtrl = TextEditingController();
   final TextEditingController _calDescCtrl = TextEditingController();
   final TextEditingController _calReminderTitleCtrl = TextEditingController();
-  final TextEditingController _calReminderTimeCtrl = TextEditingController(text: '10:00 AM');
+  final TextEditingController _calReminderDescCtrl = TextEditingController();
+  final TextEditingController _calReminderTimeCtrl = TextEditingController(text: '10:00');
+  final TextEditingController _calReminderEmailCtrl = TextEditingController();
+  TimeOfDay _calReminderTime = const TimeOfDay(hour: 10, minute: 0);
+  String _calReminderRepeatType = 'none';
   TimeOfDay _calStartTime = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay _calEndTime = const TimeOfDay(hour: 10, minute: 0);
   bool _calHasStartTime = false;
@@ -84,7 +88,9 @@ class _BitToolRightUtilityRailState extends ConsumerState<BitToolRightUtilityRai
     _calTitleCtrl.dispose();
     _calDescCtrl.dispose();
     _calReminderTitleCtrl.dispose();
+    _calReminderDescCtrl.dispose();
     _calReminderTimeCtrl.dispose();
+    _calReminderEmailCtrl.dispose();
     _contactNameCtrl.dispose();
     _contactEmailCtrl.dispose();
     _contactPhoneCtrl.dispose();
@@ -1070,13 +1076,182 @@ class _BitToolRightUtilityRailState extends ConsumerState<BitToolRightUtilityRai
                                     color: r.isCompleted ? const Color(0xFF9CA3AF) : const Color(0xFF1F2937),
                                   ),
                                 ),
-                                if (r.time.isNotEmpty)
+                                if (r.description.trim().isNotEmpty) ...[
+                                  const SizedBox(height: 2),
                                   Text(
-                                    r.time,
-                                    style: const TextStyle(fontSize: 10, color: Color(0xFF6B7280)),
+                                    r.description.trim(),
+                                    style: const TextStyle(fontSize: 11, color: Color(0xFF4B5563)),
                                   ),
+                                ],
+                                const SizedBox(height: 2),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 2,
+                                  children: [
+                                    if (r.time.isNotEmpty)
+                                      Text(
+                                        r.time,
+                                        style: const TextStyle(fontSize: 10, color: Color(0xFF6B7280)),
+                                      ),
+                                    if (r.repeatType.isNotEmpty && r.repeatType != 'none')
+                                      Text(
+                                        '• ${r.repeatType}',
+                                        style: const TextStyle(fontSize: 10, color: Color(0xFF92400E)),
+                                      ),
+                                    if (r.notificationEmail != null && r.notificationEmail!.trim().isNotEmpty)
+                                      Text(
+                                        '• ${r.notificationEmail!.trim()}',
+                                        style: const TextStyle(fontSize: 10, color: Color(0xFF2563EB)),
+                                      ),
+                                  ],
+                                ),
                               ],
                             ),
+                          ),
+                          IconButton(
+                            icon: const Icon(LucideIcons.trash2, size: 13, color: Color(0xFFDC2626)),
+                            tooltip: 'Delete reminder',
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                            onPressed: () async {
+                              final ok = await ref
+                                  .read(bitToolCalendarProvider.notifier)
+                                  .deleteReminder(r.id);
+                              if (!mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(ok ? 'Reminder deleted' : 'Failed to delete reminder'),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+
+                const SizedBox(height: 14),
+
+                // Date-Linked Notes
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Notes',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1F2937)),
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(LucideIcons.plus, size: 12),
+                      label: const Text('Add', style: TextStyle(fontSize: 11)),
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFF2563EB),
+                        padding: EdgeInsets.zero,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: () => _showAddNewCalendarDialog(initialTab: 1),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+
+                if (calendarState.dateNotes.isEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEFCE8).withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFEF08A)),
+                    ),
+                    child: const Text(
+                      'No notes for selected day.',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF854D0E)),
+                    ),
+                  )
+                else
+                  ...calendarState.dateNotes.map((note) {
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEFCE8),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFFEF08A)),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 26,
+                            height: 26,
+                            margin: const EdgeInsets.only(top: 1),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEF08A),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Icon(
+                              LucideIcons.stickyNote,
+                              size: 14,
+                              color: Color(0xFFB45309),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  note.title.trim().isNotEmpty ? note.title.trim() : 'Untitled Note',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF1F2937),
+                                  ),
+                                ),
+                                if (note.content.trim().isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    note.content.trim(),
+                                    style: const TextStyle(fontSize: 11, color: Color(0xFF4B5563)),
+                                  ),
+                                ],
+                                const SizedBox(height: 3),
+                                const Row(
+                                  children: [
+                                    Icon(LucideIcons.clock, size: 10, color: Color(0xFF6B7280)),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'All day',
+                                      style: TextStyle(fontSize: 10, color: Color(0xFF6B7280)),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(LucideIcons.pencil, size: 13, color: Color(0xFF6B7280)),
+                            tooltip: 'Edit note',
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                            onPressed: () => _showEditCalendarNoteDialog(note),
+                          ),
+                          IconButton(
+                            icon: const Icon(LucideIcons.trash2, size: 13, color: Color(0xFFDC2626)),
+                            tooltip: 'Delete note',
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                            onPressed: () async {
+                              final ok = await ref
+                                  .read(bitToolCalendarProvider.notifier)
+                                  .deleteDateNote(note.id);
+                              if (!mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(ok ? 'Note deleted' : 'Failed to delete note'),
+                                ),
+                              );
+                            },
                           ),
                         ],
                       ),
@@ -1146,11 +1321,82 @@ class _BitToolRightUtilityRailState extends ConsumerState<BitToolRightUtilityRai
       _calTitleCtrl.clear();
       _calDescCtrl.clear();
       _calReminderTitleCtrl.clear();
-      _calReminderTimeCtrl.text = '10:00 AM';
+      _calReminderDescCtrl.clear();
+      _calReminderEmailCtrl.clear();
+      final now = TimeOfDay.now();
+      _calReminderTime = now;
+      _calReminderTimeCtrl.text =
+          '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+      _calReminderRepeatType = 'none';
       _calHasStartTime = false;
       _calHasEndTime = false;
       _inPanelOverlay = 'add_calendar';
     });
+  }
+
+  Future<void> _showEditCalendarNoteDialog(CalendarDateNote note) async {
+    final titleCtrl = TextEditingController(text: note.title);
+    final contentCtrl = TextEditingController(text: note.content);
+    bool isSaving = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setDialogState) => AlertDialog(
+          title: const Text('Edit Calendar Note', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Title', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 12),
+              const Text('Content', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              TextField(
+                controller: contentCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSaving ? null : () => Navigator.of(dialogCtx).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final t = titleCtrl.text.trim();
+                      final c = contentCtrl.text.trim();
+                      if (t.isEmpty && c.isEmpty) return;
+                      setDialogState(() => isSaving = true);
+                      final ok = await ref
+                          .read(bitToolCalendarProvider.notifier)
+                          .updateDateNote(
+                            id: note.id,
+                            title: t.isNotEmpty ? t : 'Quick Note',
+                            content: c,
+                          );
+                      if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(ok ? 'Note updated' : 'Failed to update note')),
+                        );
+                      }
+                    },
+              child: Text(isSaving ? 'Saving...' : 'Save'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildAddSegmentTab({
@@ -1221,94 +1467,116 @@ class _BitToolRightUtilityRailState extends ConsumerState<BitToolRightUtilityRai
 
         const Divider(height: 1, color: Color(0xFFF3F4F6)),
 
-        // Subheader: "Global Contacts" + "+ Add Contact" blue pill button (Matching Image 4)
+        // Subheader: Icon + "Global Contacts" / "Cross-app directory" + close icon
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Expanded(
-                child: Text(
-                  'Global Contacts',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF111827),
-                  ),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEEF2FF),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  LucideIcons.user,
+                  size: 18,
+                  color: Color(0xFF4F46E5),
                 ),
               ),
-              const SizedBox(width: 8),
-              InkWell(
-                onTap: () => _showAddContactDialog(),
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF2563EB),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(LucideIcons.plus, size: 13, color: Colors.white),
-                      SizedBox(width: 4),
-                      Text(
-                        'Add Contact',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Global Contacts',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF111827),
                       ),
-                    ],
-                  ),
+                    ),
+                    SizedBox(height: 1),
+                    Text(
+                      'Cross-app directory',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF6B7280),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
 
-        // Search Bar (Matching Image 4)
+        // Search Bar + "+" button
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: TextField(
-            controller: _contactSearchController,
-            style: const TextStyle(fontSize: 12),
-            decoration: InputDecoration(
-              hintText: 'Search global contacts...',
-              hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF9CA3AF)),
-              prefixIcon: const Icon(LucideIcons.search, size: 15, color: Color(0xFF9CA3AF)),
-              isDense: true,
-              filled: true,
-              fillColor: const Color(0xFFF9FAFB),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _contactSearchController,
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: InputDecoration(
+                    hintText: 'Search by name, email, phone...',
+                    hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF9CA3AF)),
+                    prefixIcon: const Icon(LucideIcons.search, size: 15, color: Color(0xFF9CA3AF)),
+                    isDense: true,
+                    filled: true,
+                    fillColor: const Color(0xFFF9FAFB),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFF4F46E5), width: 1.2),
+                    ),
+                    suffixIcon: _contactSearchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(LucideIcons.x, size: 14),
+                            onPressed: () {
+                              _contactSearchController.clear();
+                              ref.read(bitToolContactsProvider.notifier).setSearchQuery('');
+                            },
+                          )
+                        : null,
+                  ),
+                  onChanged: (val) {
+                    ref.read(bitToolContactsProvider.notifier).setSearchQuery(val);
+                  },
+                ),
               ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: 'Add Contact',
+                child: InkWell(
+                  onTap: () => _showAddContactDialog(),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF4F46E5),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(LucideIcons.plus, size: 17, color: Colors.white),
+                  ),
+                ),
               ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.2),
-              ),
-              suffixIcon: _contactSearchController.text.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(LucideIcons.x, size: 14),
-                      onPressed: () {
-                        _contactSearchController.clear();
-                        ref.read(bitToolContactsProvider.notifier).setSearchQuery('');
-                      },
-                    )
-                  : null,
-            ),
-            onChanged: (val) {
-              ref.read(bitToolContactsProvider.notifier).setSearchQuery(val);
-            },
+            ],
           ),
         ),
 
@@ -1338,89 +1606,127 @@ class _BitToolRightUtilityRailState extends ConsumerState<BitToolRightUtilityRai
                       ),
                     )
                   : ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       itemCount: contactsState.filteredContacts.length,
-                      separatorBuilder: (context, index) => const Divider(height: 1, color: Color(0xFFF3F4F6)),
+                      separatorBuilder: (context, index) => const SizedBox(height: 10),
                       itemBuilder: (ctx, i) {
                         final c = contactsState.filteredContacts[i];
-                        final initial = c.initial.isNotEmpty ? c.initial : 'C';
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                        final appBadge = c.applicationName.trim().isNotEmpty
+                            ? c.applicationName.trim()
+                            : (c.company.trim().isNotEmpty ? c.company.trim() : 'Cliks');
+                        return Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFE5E7EB)),
+                          ),
                           child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              CircleAvatar(
-                                radius: 16,
-                                backgroundColor: const Color(0xFFDBEAFE),
-                                child: Text(
-                                  initial,
-                                  style: const TextStyle(
-                                    color: Color(0xFF2563EB),
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
                               Expanded(
-                                child: Column(
+                                flex: 4,
+                                child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      c.fullName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 12.5,
-                                        color: Color(0xFF111827),
+                                    Expanded(
+                                      child: Text(
+                                        c.fullName,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13,
+                                          color: Color(0xFF111827),
+                                        ),
                                       ),
                                     ),
-                                    const SizedBox(height: 2),
-                                    Row(
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFF3F4F6),
-                                            borderRadius: BorderRadius.circular(4),
-                                            border: Border.all(color: const Color(0xFFE5E7EB)),
-                                          ),
-                                          child: Text(
-                                            c.company.isNotEmpty ? c.company.toUpperCase() : 'CLIK BUSINESS',
-                                            style: const TextStyle(
-                                              fontSize: 8.5,
-                                              fontWeight: FontWeight.w800,
-                                              color: Color(0xFF4B5563),
-                                            ),
-                                          ),
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFDCFCE7),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Text(
+                                        appBadge,
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF15803D),
                                         ),
-                                        if (c.email.isNotEmpty) ...[
-                                          const SizedBox(width: 6),
-                                          Expanded(
-                                            child: Text(
-                                              c.email,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 10.5,
-                                                color: Color(0xFF6B7280),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ],
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
-                              if (c.email.isNotEmpty)
-                                IconButton(
-                                  icon: const Icon(LucideIcons.mail, size: 14, color: Color(0xFF9CA3AF)),
-                                  onPressed: () => _launchWebUrl('mailto:${c.email}'),
-                                  tooltip: c.email,
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                flex: 5,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (c.role.trim().isNotEmpty)
+                                      Row(
+                                        children: [
+                                          const Icon(LucideIcons.briefcase, size: 11, color: Color(0xFF6B7280)),
+                                          const SizedBox(width: 5),
+                                          Expanded(
+                                            child: Text(
+                                              c.role.trim(),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: Color(0xFF4B5563),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    if (c.email.trim().isNotEmpty) ...[
+                                      if (c.role.trim().isNotEmpty) const SizedBox(height: 3),
+                                      Row(
+                                        children: [
+                                          const Icon(LucideIcons.mail, size: 11, color: Color(0xFF6B7280)),
+                                          const SizedBox(width: 5),
+                                          Expanded(
+                                            child: Text(
+                                              c.email.trim(),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: Color(0xFF4B5563),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                    if (c.phone.trim().isNotEmpty) ...[
+                                      const SizedBox(height: 3),
+                                      Row(
+                                        children: [
+                                          const Icon(LucideIcons.phone, size: 11, color: Color(0xFF6B7280)),
+                                          const SizedBox(width: 5),
+                                          Expanded(
+                                            child: Text(
+                                              c.phone.trim(),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: Color(0xFF4B5563),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ],
                                 ),
+                              ),
                               IconButton(
                                 icon: const Icon(LucideIcons.trash2, size: 14, color: Color(0xFFEF4444)),
                                 onPressed: () {
@@ -1686,43 +1992,64 @@ class _BitToolRightUtilityRailState extends ConsumerState<BitToolRightUtilityRai
 
         const Divider(height: 1, color: Color(0xFFF3F4F6)),
 
-        // Subheader: "My Notes" + "+ New Note" blue pill button (Matching Image 5)
+        // Subheader: Icon + "Global Notes" / "Cross-app thoughts" + green "+" button
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
           child: Row(
             children: [
-              const Text(
-                'My Notes',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF111827),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF3C7),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  LucideIcons.stickyNote,
+                  size: 18,
+                  color: Color(0xFFD97706),
                 ),
               ),
-              const Spacer(),
-              InkWell(
-                onTap: () => _showAddNoteDialog(),
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF2563EB),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(LucideIcons.plus, size: 13, color: Colors.white),
-                      SizedBox(width: 4),
-                      Text(
-                        'New Note',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Global Notes',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF111827),
                       ),
-                    ],
+                    ),
+                    SizedBox(height: 1),
+                    Text(
+                      'Cross-app thoughts',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF6B7280),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: 'New Note',
+                child: InkWell(
+                  onTap: () => _showAddNoteDialog(),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF16A34A),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(LucideIcons.plus, size: 17, color: Colors.white),
                   ),
                 ),
               ),
@@ -1730,22 +2057,7 @@ class _BitToolRightUtilityRailState extends ConsumerState<BitToolRightUtilityRai
           ),
         ),
 
-        // Section Heading: ALL NOTES (Matching Image 5)
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'ALL NOTES',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
-                color: Color(0xFF9CA3AF),
-              ),
-            ),
-          ),
-        ),
+        const Divider(height: 1, color: Color(0xFFF3F4F6)),
 
         // Notes List (Pastel Cards Matching Image 5)
         Expanded(
@@ -1775,77 +2087,84 @@ class _BitToolRightUtilityRailState extends ConsumerState<BitToolRightUtilityRai
                       itemCount: notesState.notes.length,
                       itemBuilder: (ctx, i) {
                         final n = notesState.notes[i];
-                        final theme = pastelThemes[i % pastelThemes.length];
-                        final cardBg = n.color.isNotEmpty ? _parseColor(n.color, theme['bg']!) : theme['bg']!;
-                        final cardBorder = theme['border']!;
+                        final cardBg = n.color.isNotEmpty
+                            ? _parseColor(n.color, Colors.white)
+                            : Colors.white;
+                        final appBadge = n.applicationName.trim().isNotEmpty
+                            ? n.applicationName.trim()
+                            : 'Cliks';
 
                         return Container(
-                          margin: const EdgeInsets.only(bottom: 12),
+                          margin: const EdgeInsets.only(bottom: 10),
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: cardBg,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: cardBorder),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFE5E7EB)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Top Row: Title + Pin icon
+                              // Top Row: Title/Content + Green "Cliks" badge
                               Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      n.title.isNotEmpty ? n.title : 'Quick Note',
-                                      maxLines: 1,
+                                      n.title.trim().isNotEmpty
+                                          ? n.title.trim()
+                                          : n.content.trim(),
+                                      maxLines: n.title.trim().isNotEmpty ? 1 : 4,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
+                                      style: TextStyle(
+                                        fontWeight: n.title.trim().isNotEmpty
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
                                         fontSize: 13,
-                                        color: Color(0xFF1F2937),
+                                        color: const Color(0xFF1F2937),
                                       ),
                                     ),
                                   ),
-                                  Icon(
-                                    LucideIcons.pin,
-                                    size: 14,
-                                    color: n.isPinned ? const Color(0xFF2563EB) : const Color(0xFF9CA3AF),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFDCFCE7),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      appBadge,
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF15803D),
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 6),
-
-                              // Content Text
-                              Text(
-                                n.content,
-                                maxLines: 4,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF374151),
-                                  height: 1.4,
+                              if (n.title.trim().isNotEmpty && n.content.trim().isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  n.content,
+                                  maxLines: 4,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF374151),
+                                    height: 1.4,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 10),
+                              ],
+                              const SizedBox(height: 8),
 
-                              // Bottom Row: "BNX MAIL" badge on left, Edit & Trash on right
+                              // Bottom Row: Pin icon + Edit & Trash on right
                               Row(
                                 children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(color: const Color(0xFFE5E7EB)),
-                                    ),
-                                    child: const Text(
-                                      'BNX MAIL',
-                                      style: TextStyle(
-                                        fontSize: 8.5,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 0.3,
-                                        color: Color(0xFF2563EB),
-                                      ),
-                                    ),
+                                  Icon(
+                                    LucideIcons.pin,
+                                    size: 13,
+                                    color: n.isPinned ? const Color(0xFF16A34A) : const Color(0xFF9CA3AF),
                                   ),
                                   const Spacer(),
                                   InkWell(
@@ -1883,7 +2202,7 @@ class _BitToolRightUtilityRailState extends ConsumerState<BitToolRightUtilityRai
   void _openNoteModal({required bool isEdit, NoteModel? note}) {
     final titleCtrl = TextEditingController(text: note?.title ?? '');
     final contentCtrl = TextEditingController(text: note?.content ?? '');
-    String modalColor = (note?.color.isNotEmpty ?? false) ? note!.color : '#FED7D7';
+    String modalColor = (note?.color.isNotEmpty ?? false) ? note!.color : '#ffffff';
     bool modalPinned = note?.isPinned ?? false;
 
     showDialog(
@@ -1891,7 +2210,7 @@ class _BitToolRightUtilityRailState extends ConsumerState<BitToolRightUtilityRai
       barrierDismissible: true,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) {
-          final bgColor = _parseColor(modalColor, const Color(0xFFFED7D7));
+          final bgColor = _parseColor(modalColor, Colors.white);
           return Dialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             backgroundColor: bgColor,
@@ -2037,28 +2356,34 @@ class _BitToolRightUtilityRailState extends ConsumerState<BitToolRightUtilityRai
                           elevation: 0,
                         ),
                         onPressed: () {
-                          final text = contentCtrl.text.trim();
-                          if (text.isNotEmpty) {
-                            if (isEdit && note != null) {
-                              ref.read(bitToolNotesProvider.notifier).updateNote(
-                                    id: note.id,
-                                    title: titleCtrl.text.trim().isNotEmpty ? titleCtrl.text.trim() : 'Quick Note',
-                                    content: text,
-                                    color: modalColor,
-                                    isPinned: modalPinned,
-                                  );
-                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Note updated')));
-                            } else {
-                              ref.read(bitToolNotesProvider.notifier).createNote(
-                                    title: titleCtrl.text.trim().isNotEmpty ? titleCtrl.text.trim() : 'Quick Note',
-                                    content: text,
-                                    color: modalColor,
-                                    isPinned: modalPinned,
-                                  );
-                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Note saved to My Notes')));
-                            }
-                            Navigator.pop(ctx);
+                          final titleText = titleCtrl.text.trim();
+                          final contentText = contentCtrl.text.trim();
+                          if (titleText.isEmpty && contentText.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Please enter a title or note content')),
+                            );
+                            return;
                           }
+                          final effectiveTitle = titleText.isNotEmpty ? titleText : 'Quick Note';
+                          if (isEdit && note != null) {
+                            ref.read(bitToolNotesProvider.notifier).updateNote(
+                                  id: note.id,
+                                  title: effectiveTitle,
+                                  content: contentText,
+                                  color: modalColor,
+                                  isPinned: modalPinned,
+                                );
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Note updated')));
+                          } else {
+                            ref.read(bitToolNotesProvider.notifier).createNote(
+                                  title: effectiveTitle,
+                                  content: contentText,
+                                  color: modalColor,
+                                  isPinned: modalPinned,
+                                );
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Note saved to My Notes')));
+                          }
+                          Navigator.pop(ctx);
                         },
                         child: Text(isEdit ? 'Save Changes' : 'Save Note', style: const TextStyle(fontWeight: FontWeight.w700)),
                       ),
@@ -2347,15 +2672,37 @@ class _BitToolRightUtilityRailState extends ConsumerState<BitToolRightUtilityRai
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   elevation: 0,
                 ),
-                onPressed: () {
-                  if (_noteContentCtrl.text.trim().isNotEmpty) {
-                    ref.read(bitToolNotesProvider.notifier).createNote(
-                          title: _noteTitleCtrl.text.trim().isNotEmpty ? _noteTitleCtrl.text.trim() : 'Quick Note',
-                          content: _noteContentCtrl.text.trim(),
-                        );
+                onPressed: () async {
+                  final titleText = _noteTitleCtrl.text.trim();
+                  final contentText = _noteContentCtrl.text.trim();
+                  if (titleText.isEmpty && contentText.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Please enter a title or note content')),
+                    );
+                    return;
+                  }
+                  final sel = ref.read(bitToolCalendarProvider).selectedDate;
+                  final dateStr =
+                      '${sel.year}-${sel.month.toString().padLeft(2, '0')}-${sel.day.toString().padLeft(2, '0')}';
+                  final ok = await ref
+                      .read(bitToolCalendarProvider.notifier)
+                      .createDateNote(
+                        title: titleText.isNotEmpty ? titleText : 'Quick Note',
+                        date: dateStr,
+                        content: contentText,
+                      );
+                  if (!mounted) return;
+                  if (ok) {
+                    _noteTitleCtrl.clear();
+                    _noteContentCtrl.clear();
                     setState(() => _inPanelOverlay = null);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Note saved to My Notes')),
+                      const SnackBar(content: Text('Note saved to Calendar')),
+                    );
+                  } else {
+                    final err = ref.read(bitToolCalendarProvider).errorMessage;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(err ?? 'Failed to save calendar note')),
                     );
                   }
                 },
@@ -2375,12 +2722,107 @@ class _BitToolRightUtilityRailState extends ConsumerState<BitToolRightUtilityRai
               ),
             ),
             const SizedBox(height: 12),
-            const Text('Time', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF374151))),
+            const Text('Description', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF374151))),
             const SizedBox(height: 6),
             TextField(
-              controller: _calReminderTimeCtrl,
+              controller: _calReminderDescCtrl,
+              maxLines: 2,
+              minLines: 2,
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Time', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF374151))),
+                      const SizedBox(height: 6),
+                      InkWell(
+                        onTap: () async {
+                          final picked = await showTimePicker(
+                            context: context,
+                            initialTime: _calReminderTime,
+                          );
+                          if (picked != null) {
+                            setState(() {
+                              _calReminderTime = picked;
+                              _calReminderTimeCtrl.text =
+                                  '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+                            });
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              Text(
+                                _calReminderTimeCtrl.text,
+                                style: const TextStyle(fontSize: 12, color: Color(0xFF111827)),
+                              ),
+                              const Spacer(),
+                              const Icon(LucideIcons.clock, size: 13, color: Color(0xFF64748B)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Repeat', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF374151))),
+                      const SizedBox(height: 6),
+                      DropdownButtonFormField<String>(
+                        initialValue: _calReminderRepeatType,
+                        isDense: true,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                        ),
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF111827)),
+                        items: const [
+                          DropdownMenuItem(value: 'none', child: Text('None')),
+                          DropdownMenuItem(value: 'daily', child: Text('Daily')),
+                          DropdownMenuItem(value: 'weekly', child: Text('Weekly')),
+                          DropdownMenuItem(value: 'monthly', child: Text('Monthly')),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) {
+                            setState(() => _calReminderRepeatType = v);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Text('Notification Email (optional)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF374151))),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _calReminderEmailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              style: const TextStyle(fontSize: 13),
+              decoration: InputDecoration(
+                hintText: 'email@example.com',
+                hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF9CA3AF)),
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
@@ -2397,18 +2839,41 @@ class _BitToolRightUtilityRailState extends ConsumerState<BitToolRightUtilityRai
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   elevation: 0,
                 ),
-                onPressed: () {
-                  if (_calReminderTitleCtrl.text.trim().isNotEmpty) {
-                    final sel = ref.read(bitToolCalendarProvider).selectedDate;
-                    final dateStr = '${sel.year}-${sel.month.toString().padLeft(2, '0')}-${sel.day.toString().padLeft(2, '0')}';
-                    ref.read(bitToolCalendarProvider.notifier).createReminder(
-                          title: _calReminderTitleCtrl.text.trim(),
-                          date: dateStr,
-                          time: _calReminderTimeCtrl.text.trim(),
-                        );
+                onPressed: () async {
+                  final title = _calReminderTitleCtrl.text.trim();
+                  if (title.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Please enter a reminder title')),
+                    );
+                    return;
+                  }
+                  final sel = ref.read(bitToolCalendarProvider).selectedDate;
+                  final dateStr = '${sel.year}-${sel.month.toString().padLeft(2, '0')}-${sel.day.toString().padLeft(2, '0')}';
+                  final email = _calReminderEmailCtrl.text.trim();
+                  final ok = await ref
+                      .read(bitToolCalendarProvider.notifier)
+                      .createReminder(
+                        title: title,
+                        date: dateStr,
+                        time: _calReminderTimeCtrl.text.trim(),
+                        description: _calReminderDescCtrl.text.trim(),
+                        repeatType: _calReminderRepeatType,
+                        notificationEmail: email.isNotEmpty ? email : null,
+                        notificationType: email.isNotEmpty ? 'email' : null,
+                      );
+                  if (!mounted) return;
+                  if (ok) {
+                    _calReminderTitleCtrl.clear();
+                    _calReminderDescCtrl.clear();
+                    _calReminderEmailCtrl.clear();
                     setState(() => _inPanelOverlay = null);
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('Reminder added to Calendar')),
+                    );
+                  } else {
+                    final err = ref.read(bitToolCalendarProvider).errorMessage;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(err ?? 'Failed to add reminder')),
                     );
                   }
                 },

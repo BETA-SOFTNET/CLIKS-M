@@ -438,7 +438,7 @@ class PeopleMutationController {
     final ctx = _requireActiveContext();
     final repo = _ref.read(peopleRepositoryProvider);
     try {
-      await repo.deleteTransaction(transactionId);
+      await repo.deleteTransaction(transactionId, personId: personId);
       if (_ref.read(transactionAccountContextProvider).userAccountKey ==
           ctx.userAccountKey) {
         if (personId != null) {
@@ -530,7 +530,11 @@ class PeopleMutationController {
     final repo = _ref.read(peopleRepositoryProvider);
     try {
       await repo.deleteGroup(groupId);
-      _refreshIfSameContext(ctx.userAccountKey);
+      if (_ref.read(transactionAccountContextProvider).userAccountKey ==
+          ctx.userAccountKey) {
+        _ref.invalidate(financialGroupDetailProvider(groupId));
+        _refreshIfSameContext(ctx.userAccountKey);
+      }
     } on ApiException catch (e) {
       throw PeopleMutationException(e.message);
     }

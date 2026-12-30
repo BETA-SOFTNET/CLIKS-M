@@ -61,10 +61,12 @@ class NotesApiService {
     final payload = <String, dynamic>{
       'title': title,
       'content': content,
-      'color': color ?? '#A7F3D0',
+      'color': color ?? '#ffffff',
       'isPinned': isPinned,
-      if (applicationName != null && applicationName.trim().isNotEmpty)
-        'applicationName': applicationName.trim(),
+      'applicationName':
+          (applicationName != null && applicationName.trim().isNotEmpty)
+              ? applicationName.trim()
+              : 'Cliks',
     };
 
     try {

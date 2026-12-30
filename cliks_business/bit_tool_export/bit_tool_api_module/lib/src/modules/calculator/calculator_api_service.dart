@@ -12,9 +12,10 @@ class CalculatorApiService {
   final BitToolApiConfig _config;
 
   CalculatorApiService({
-    required this._client,
-    this._config = const BitToolApiConfig(),
-  });
+    required BitToolApiClient client,
+    BitToolApiConfig config = const BitToolApiConfig(),
+  })  : _client = client,
+        _config = config;
 
   // ==========================================
   // Standard Calculator History Endpoints
@@ -238,8 +239,8 @@ class CalculatorApiService {
     final uri = _config.calculatorCompareSessionItemsUri(sessionId);
     final payload = <String, dynamic>{
       'description': description.trim(),
-      'valueA': ?valueA,
-      'valueB': ?valueB,
+      if (valueA != null) 'valueA': valueA,
+      if (valueB != null) 'valueB': valueB,
       'qtyA': qtyA,
       'qtyB': qtyB,
       'discountA': discountA,
@@ -273,13 +274,13 @@ class CalculatorApiService {
     final uri = _config.calculatorCompareSessionItemUri(sessionId, itemId);
     final payload = <String, dynamic>{
       if (description != null) 'description': description.trim(),
-      'valueA': ?valueA,
-      'valueB': ?valueB,
-      'qtyA': ?qtyA,
-      'qtyB': ?qtyB,
-      'discountA': ?discountA,
-      'discountB': ?discountB,
-      'sequence': ?sequence,
+      if (valueA != null) 'valueA': valueA,
+      if (valueB != null) 'valueB': valueB,
+      if (qtyA != null) 'qtyA': qtyA,
+      if (qtyB != null) 'qtyB': qtyB,
+      if (discountA != null) 'discountA': discountA,
+      if (discountB != null) 'discountB': discountB,
+      if (sequence != null) 'sequence': sequence,
     };
 
     try {

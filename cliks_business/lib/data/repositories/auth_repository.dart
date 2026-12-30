@@ -4,6 +4,17 @@ import '../../core/network/token_service.dart';
 import '../../models/user_model.dart';
 import 'user_repository.dart';
 
+/// Thrown when `/api/auth/login` returns `status: "2FA_REQUIRED"` with a `tempToken`.
+class AuthTwoFactorRequiredException implements Exception {
+  final String tempToken;
+  final String email;
+
+  const AuthTwoFactorRequiredException({
+    required this.tempToken,
+    required this.email,
+  });
+}
+
 /// Handles all authentication API calls.
 /// Saves/clears tokens after successful login/logout.
 class AuthRepository {
@@ -11,6 +22,7 @@ class AuthRepository {
 
   /// Authenticates the user and persists tokens.
   /// Returns the [UserModel] on success.
+  /// Throws [AuthTwoFactorRequiredException] when 2FA verification is required.
   /// Throws [ApiException] on failure (e.g., Invalid credentials).
   static Future<UserModel> login(String email, String password) async {
     final cleanEmail = email.trim().toLowerCase();
@@ -39,11 +51,108 @@ class AuthRepository {
         ? (res['data'] as Map<String, dynamic>? ?? res)
         : <String, dynamic>{};
 
+    if (res is Map && res['success'] == false) {
+      throw ApiException(
+        statusCode: 401,
+        message: res['message']?.toString() ?? 'Login failed.',
+      );
+    }
+
+    if (data['status']?.toString() == '2FA_REQUIRED') {
+      final tempToken = data['tempToken']?.toString() ?? '';
+      if (tempToken.isEmpty) {
+        throw const ApiException(
+          statusCode: 401,
+          message: 'Two-factor authentication required, but no token was returned.',
+        );
+      }
+      throw AuthTwoFactorRequiredException(
+        tempToken: tempToken,
+        email: fullEmail,
+      );
+    }
+
+    return _finalizeLoginSession(data, fallbackEmail: fullEmail);
+  }
+
+  /// POST /api/auth/login/2fa
+  static Future<UserModel> verifyLogin2fa({
+    required String tempToken,
+    required String code,
+    required String fallbackEmail,
+  }) async {
+    final res = await ApiClient.post(
+      '/api/auth/login/2fa',
+      body: {
+        'tempToken': tempToken,
+        'code': code.trim(),
+      },
+      auth: false,
+      allowMockFallback: false,
+    );
+    if (res is Map && res['success'] == false) {
+      throw ApiException(
+        statusCode: 400,
+        message: res['message']?.toString() ?? 'Invalid 2FA code or recovery code',
+      );
+    }
+    final data = res is Map<String, dynamic>
+        ? (res['data'] as Map<String, dynamic>? ?? res)
+        : <String, dynamic>{};
+    return _finalizeLoginSession(data, fallbackEmail: fallbackEmail);
+  }
+
+  /// POST /api/auth/login/2fa/send-otp
+  static Future<void> send2faRecoveryOtp({required String tempToken}) async {
+    final res = await ApiClient.post(
+      '/api/auth/login/2fa/send-otp',
+      body: {'tempToken': tempToken},
+      auth: false,
+      allowMockFallback: false,
+    );
+    if (res is Map && res['success'] == false) {
+      throw ApiException(
+        statusCode: 400,
+        message: res['message']?.toString() ?? 'Failed to send recovery code.',
+      );
+    }
+  }
+
+  /// POST /api/auth/login/2fa/verify-otp
+  static Future<UserModel> verify2faRecoveryOtp({
+    required String tempToken,
+    required String otp,
+    required String fallbackEmail,
+  }) async {
+    final res = await ApiClient.post(
+      '/api/auth/login/2fa/verify-otp',
+      body: {
+        'tempToken': tempToken,
+        'otp': otp.trim(),
+      },
+      auth: false,
+      allowMockFallback: false,
+    );
+    if (res is Map && res['success'] == false) {
+      throw ApiException(
+        statusCode: 400,
+        message: res['message']?.toString() ?? 'Invalid recovery OTP.',
+      );
+    }
+    final data = res is Map<String, dynamic>
+        ? (res['data'] as Map<String, dynamic>? ?? res)
+        : <String, dynamic>{};
+    return _finalizeLoginSession(data, fallbackEmail: fallbackEmail);
+  }
+
+  static Future<UserModel> _finalizeLoginSession(
+    Map<String, dynamic> data, {
+    required String fallbackEmail,
+  }) async {
     final accessToken = data['accessToken']?.toString() ?? '';
     final refreshToken = data['refreshToken']?.toString() ?? '';
 
-    if (res is Map && res['success'] == false ||
-        !TokenService.isUsableSessionToken(accessToken)) {
+    if (!TokenService.isUsableSessionToken(accessToken)) {
       throw const ApiException(
         statusCode: 401,
         message: 'Login did not return a valid session token.',
@@ -54,6 +163,10 @@ class AuthRepository {
       refreshToken: refreshToken,
     );
 
+    final userOnly = fallbackEmail.contains('@')
+        ? fallbackEmail.split('@').first
+        : fallbackEmail;
+
     // Server returns user directly inside data, or nested inside data['user']
     final userJson = (data['user'] as Map<String, dynamic>?) ?? data;
     final user =
@@ -62,7 +175,7 @@ class AuthRepository {
         ? UserModel.fromJson(userJson)
         : UserModel(
             name: userOnly,
-            email: fullEmail,
+            email: fallbackEmail,
             accountType: userJson['accountType']?.toString() ?? 'BUSINESS',
           );
 

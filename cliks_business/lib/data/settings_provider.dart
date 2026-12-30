@@ -508,9 +508,15 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   }
 
   /// Disable 2FA: POST /api/users/2fa/disable
-  Future<({bool success, String? message})> disable2FA() async {
+  Future<({bool success, String? message})> disable2FA({
+    String? password,
+    String? code,
+  }) async {
     try {
-      final disabled = await SettingsRepository.disable2FA();
+      final disabled = await SettingsRepository.disable2FA(
+        password: password,
+        code: code,
+      );
       if (disabled) {
         final updated = state.settings?.copyWith(twoFactorEnabled: false);
         if (updated != null) {

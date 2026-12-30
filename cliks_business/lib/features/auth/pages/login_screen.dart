@@ -10,6 +10,7 @@ import '../../navigation/shell_layout.dart';
 import 'business_onboarding_screen.dart';
 import 'forgot_password_screen.dart';
 import 'register_account_type_screen.dart';
+import 'two_factor_login_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -73,6 +74,51 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     super.dispose();
   }
 
+  Future<void> _completePostLogin(String inputEmail) async {
+    final newEmail = inputEmail.trim().toLowerCase();
+    // Instantly set logged in state and reset navigation to Dashboard
+    await ref.read(authProvider.notifier).login();
+    ref.read(navigationProvider.notifier).resetToDashboard();
+
+    // Load mailboxes in parallel
+    ref.read(accountsProvider.notifier).loadMailboxes();
+
+    // CRITICAL: Onboarding applies ONLY to BUSINESS accounts, and ONLY ONCE!
+    // Once details have been entered for this specific business account, never enter again!
+    final profile = await UserRepository.getProfile(email: newEmail);
+    final effectiveEmail = (profile?.email.isNotEmpty == true)
+        ? profile!.email.trim().toLowerCase()
+        : newEmail;
+    final isBusiness =
+        (profile?.accountType?.toUpperCase() == 'BUSINESS');
+
+    if (isBusiness) {
+      final alreadyOnboarded =
+          await UserRepository.isBusinessAccountOnboarded(effectiveEmail) ||
+          await UserRepository.isBusinessAccountOnboarded(newEmail);
+
+      if (!alreadyOnboarded && mounted) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => BusinessOnboardingScreen(
+              initialData: {'email': effectiveEmail},
+            ),
+          ),
+          (route) => false,
+        );
+        return;
+      }
+    }
+
+    if (mounted) {
+      ref.read(navigationProvider.notifier).resetToDashboard();
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const ShellLayout()),
+        (route) => false,
+      );
+    }
+  }
+
   void _handleSignIn() async {
     final success = await _loginNotifier.signIn(
       _emailController.text.trim(),
@@ -80,47 +126,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     );
 
     if (success && mounted) {
-      final newEmail = _emailController.text.trim().toLowerCase();
-      // Instantly set logged in state and reset navigation to Dashboard
-      await ref.read(authProvider.notifier).login();
-      ref.read(navigationProvider.notifier).resetToDashboard();
-
-      // Load mailboxes in parallel
-      ref.read(accountsProvider.notifier).loadMailboxes();
-
-      // CRITICAL: Onboarding applies ONLY to BUSINESS accounts, and ONLY ONCE!
-      // Once details have been entered for this specific business account, never enter again!
-      final profile = await UserRepository.getProfile(email: newEmail);
-      final effectiveEmail = (profile?.email.isNotEmpty == true)
-          ? profile!.email.trim().toLowerCase()
-          : newEmail;
-      final isBusiness =
-          (profile?.accountType?.toUpperCase() == 'BUSINESS');
-
-      if (isBusiness) {
-        final alreadyOnboarded =
-            await UserRepository.isBusinessAccountOnboarded(effectiveEmail) ||
-            await UserRepository.isBusinessAccountOnboarded(newEmail);
-
-        if (!alreadyOnboarded && mounted) {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(
-              builder: (_) => BusinessOnboardingScreen(
-                initialData: {'email': effectiveEmail},
-              ),
-            ),
-            (route) => false,
-          );
-          return;
-        }
-      }
-
-      if (mounted) {
-        ref.read(navigationProvider.notifier).resetToDashboard();
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const ShellLayout()),
-          (route) => false,
-        );
+      await _completePostLogin(_emailController.text);
+    } else if (mounted && _loginNotifier.value.twoFactorTempToken != null) {
+      final tempToken = _loginNotifier.value.twoFactorTempToken!;
+      final twoFactorEmail =
+          _loginNotifier.value.twoFactorEmail ?? _emailController.text.trim();
+      final verified = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => TwoFactorLoginScreen(
+            tempToken: tempToken,
+            email: twoFactorEmail,
+          ),
+        ),
+      );
+      if (verified == true && mounted) {
+        await _completePostLogin(twoFactorEmail);
       }
     } else if (mounted && _loginNotifier.value.generalError != null) {
       ScaffoldMessenger.of(context).showSnackBar(

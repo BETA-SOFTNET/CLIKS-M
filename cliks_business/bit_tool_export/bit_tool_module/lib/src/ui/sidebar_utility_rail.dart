@@ -650,6 +650,22 @@ class _SidebarUtilityRailState extends ConsumerState<SidebarUtilityRail> {
       e.startTime.day == _selectedCalendarDate.day
     ).toList();
 
+    final dayNotes = calendarState.dateNotes.where((n) {
+      final parsed = n.localDate;
+      if (parsed == null) return true;
+      return parsed.year == _selectedCalendarDate.year &&
+          parsed.month == _selectedCalendarDate.month &&
+          parsed.day == _selectedCalendarDate.day;
+    }).toList();
+
+    final dayReminders = calendarState.reminders.where((r) {
+      final parsed = r.localDate;
+      if (parsed == null) return true;
+      return parsed.year == _selectedCalendarDate.year &&
+          parsed.month == _selectedCalendarDate.month &&
+          parsed.day == _selectedCalendarDate.day;
+    }).toList();
+
     String eventText = 'No business scheduled for today.';
     if (dayEvents.isNotEmpty) {
       final ev = dayEvents.first;
@@ -657,6 +673,13 @@ class _SidebarUtilityRailState extends ConsumerState<SidebarUtilityRail> {
       final mn = ev.startTime.minute.toString().padLeft(2, '0');
       final ampm = ev.startTime.hour >= 12 ? 'PM' : 'AM';
       eventText = '${ev.title} @ $hr:$mn $ampm';
+    } else if (dayReminders.isNotEmpty) {
+      final rem = dayReminders.first;
+      eventText = rem.time.isNotEmpty
+          ? 'Reminder: ${rem.title.trim()} @ ${rem.time}'
+          : 'Reminder: ${rem.title.trim()}';
+    } else if (dayNotes.isNotEmpty) {
+      eventText = 'Note: ${dayNotes.first.title.trim()}';
     }
 
     return Column(
@@ -741,7 +764,19 @@ class _SidebarUtilityRailState extends ConsumerState<SidebarUtilityRail> {
                     e.startTime.year == _selectedCalendarDate.year &&
                     e.startTime.month == _selectedCalendarDate.month &&
                     e.startTime.day == dayNumber
-                  );
+                  ) || calendarState.monthReminders.any((r) {
+                    final d = r.localDate;
+                    return d != null &&
+                        d.year == _selectedCalendarDate.year &&
+                        d.month == _selectedCalendarDate.month &&
+                        d.day == dayNumber;
+                  }) || calendarState.monthNotes.any((n) {
+                    final d = n.localDate;
+                    return d != null &&
+                        d.year == _selectedCalendarDate.year &&
+                        d.month == _selectedCalendarDate.month &&
+                        d.day == dayNumber;
+                  });
 
                   return GestureDetector(
                     onTap: () {
@@ -800,7 +835,7 @@ class _SidebarUtilityRailState extends ConsumerState<SidebarUtilityRail> {
                 width: 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: dayEvents.isNotEmpty
+                  color: (dayEvents.isNotEmpty || dayNotes.isNotEmpty || dayReminders.isNotEmpty)
                       ? Colors.amber
                       : Colors.grey.shade400,
                   shape: BoxShape.circle,
@@ -1235,10 +1270,13 @@ class _SidebarUtilityRailState extends ConsumerState<SidebarUtilityRail> {
                                         end: endDt,
                                       );
                                 } else if (activeTab == 1) {
+                                  final dateStr =
+                                      '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}';
                                   await ref
-                                      .read(bitToolNotesProvider.notifier)
-                                      .createNote(
+                                      .read(bitToolCalendarProvider.notifier)
+                                      .createDateNote(
                                         title: title,
+                                        date: dateStr,
                                         content: contentCtrl.text.trim(),
                                       );
                                 } else {
@@ -1247,6 +1285,7 @@ class _SidebarUtilityRailState extends ConsumerState<SidebarUtilityRail> {
                                       '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}';
                                   final timeStr =
                                       '${rt.hour.toString().padLeft(2, '0')}:${rt.minute.toString().padLeft(2, '0')}';
+                                  final email = emailCtrl.text.trim();
                                   await ref
                                       .read(bitToolCalendarProvider.notifier)
                                       .createReminder(
@@ -1254,6 +1293,10 @@ class _SidebarUtilityRailState extends ConsumerState<SidebarUtilityRail> {
                                         date: dateStr,
                                         time: timeStr,
                                         description: descCtrl.text.trim(),
+                                        notificationEmail:
+                                            email.isNotEmpty ? email : null,
+                                        notificationType:
+                                            email.isNotEmpty ? 'email' : null,
                                       );
                                 }
                                 if (dialogCtx.mounted) {

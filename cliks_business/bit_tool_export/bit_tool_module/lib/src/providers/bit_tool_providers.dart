@@ -198,6 +198,7 @@ class ContactsState {
     return contacts.where((c) {
       return c.fullName.toLowerCase().contains(q) ||
           c.email.toLowerCase().contains(q) ||
+          c.phone.toLowerCase().contains(q) ||
           c.role.toLowerCase().contains(q) ||
           c.company.toLowerCase().contains(q);
     }).toList();
@@ -362,17 +363,18 @@ class BitToolNotesNotifier extends StateNotifier<NotesState> {
       created = await module.notes.createNote(
         title: title,
         content: content,
-        color: color ?? '#FEF3C7',
+        color: color ?? '#ffffff',
         isPinned: isPinned,
-        applicationName: 'Cliks Business',
+        applicationName: 'Cliks',
       );
     } catch (e) {
       created = NoteModel(
         id: 'local_note_${DateTime.now().millisecondsSinceEpoch}',
         title: title,
         content: content,
-        color: color ?? '#FEF3C7',
+        color: color ?? '#ffffff',
         isPinned: isPinned,
+        applicationName: 'Cliks',
         createdAt: DateTime.now(),
       );
     }
@@ -448,6 +450,9 @@ class CalendarState {
   final DateTime selectedDate;
   final List<CalendarEvent> events;
   final List<CalendarReminder> reminders;
+  final List<CalendarDateNote> dateNotes;
+  final List<CalendarReminder> monthReminders;
+  final List<CalendarDateNote> monthNotes;
   final bool isLoading;
   final String? errorMessage;
 
@@ -455,6 +460,9 @@ class CalendarState {
     required this.selectedDate,
     this.events = const [],
     this.reminders = const [],
+    this.dateNotes = const [],
+    this.monthReminders = const [],
+    this.monthNotes = const [],
     this.isLoading = false,
     this.errorMessage,
   });
@@ -463,6 +471,9 @@ class CalendarState {
     DateTime? selectedDate,
     List<CalendarEvent>? events,
     List<CalendarReminder>? reminders,
+    List<CalendarDateNote>? dateNotes,
+    List<CalendarReminder>? monthReminders,
+    List<CalendarDateNote>? monthNotes,
     bool? isLoading,
     String? errorMessage,
   }) {
@@ -470,6 +481,9 @@ class CalendarState {
       selectedDate: selectedDate ?? this.selectedDate,
       events: events ?? this.events,
       reminders: reminders ?? this.reminders,
+      dateNotes: dateNotes ?? this.dateNotes,
+      monthReminders: monthReminders ?? this.monthReminders,
+      monthNotes: monthNotes ?? this.monthNotes,
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage,
     );
@@ -489,39 +503,114 @@ class BitToolCalendarNotifier extends StateNotifier<CalendarState> {
     loadForMonth(DateTime.now());
   }
 
+  static bool _isSameDay(DateTime? a, DateTime b) {
+    if (a == null) return false;
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  List<CalendarReminder> _filterRemindersForDate(
+    List<CalendarReminder> items,
+    DateTime date,
+  ) {
+    return items.where((r) => r.localDate == null || _isSameDay(r.localDate, date)).toList();
+  }
+
+  List<CalendarDateNote> _filterNotesForDate(
+    List<CalendarDateNote> items,
+    DateTime date,
+  ) {
+    return items.where((n) => n.localDate == null || _isSameDay(n.localDate, date)).toList();
+  }
+
   Future<void> loadForMonth(DateTime date) async {
     if (!mounted) return;
-    state = state.copyWith(selectedDate: date, events: const [], reminders: const [], isLoading: true, errorMessage: null);
+    state = state.copyWith(
+      selectedDate: date,
+      isLoading: true,
+      errorMessage: null,
+    );
+    final module = ref.read(bitToolApiModuleProvider);
+    final dateStr =
+        '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+    List<CalendarEvent> events = state.events;
+    List<CalendarReminder> monthReminders = const [];
+    List<CalendarDateNote> monthNotes = const [];
+    List<CalendarReminder> dayReminders = const [];
+    List<CalendarDateNote> dayNotes = const [];
+    String? err;
+
     try {
-      final module = ref.read(bitToolApiModuleProvider);
-      final events = await module.calendar.getMonthEvents(
+      final result = await module.calendar.getMonthCalendarData(
         year: date.year,
         month: date.month,
+        allApps: true,
       );
-      final dateStr =
-          '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-      final reminders = await module.calendar.getReminders(dateStr);
-
-      if (!mounted) return;
-      state = state.copyWith(
-        events: events,
-        reminders: reminders,
-        isLoading: false,
-      );
+      events = result.events;
+      monthReminders = result.reminders;
+      monthNotes = result.notes;
+      dayReminders = _filterRemindersForDate(monthReminders, date);
+      dayNotes = _filterNotesForDate(monthNotes, date);
     } catch (e) {
-      if (kDebugMode) debugPrint('[BitToolCalendarNotifier] Error: $e');
-      if (!mounted) return;
-      state = state.copyWith(
-        events: const [],
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      if (kDebugMode) {
+        debugPrint('[BitToolCalendarNotifier] search fallback triggered: $e');
+      }
+      await Future.wait([
+        module.calendar
+            .getMonthEvents(year: date.year, month: date.month)
+            .then((res) => events = res)
+            .catchError((Object e) {
+              if (kDebugMode) debugPrint('[BitToolCalendarNotifier] events error: $e');
+              err ??= e.toString();
+              return <CalendarEvent>[];
+            }),
+        module.calendar
+            .getReminders(dateStr)
+            .then((res) => dayReminders = res)
+            .catchError((Object e) {
+              if (kDebugMode) debugPrint('[BitToolCalendarNotifier] reminders error: $e');
+              err ??= e.toString();
+              return <CalendarReminder>[];
+            }),
+        module.calendar
+            .getDateNotes(dateStr)
+            .then((res) => dayNotes = res)
+            .catchError((Object e) {
+              if (kDebugMode) debugPrint('[BitToolCalendarNotifier] dateNotes error: $e');
+              err ??= e.toString();
+              return <CalendarDateNote>[];
+            }),
+      ]);
+      monthReminders = dayReminders;
+      monthNotes = dayNotes;
     }
+
+    if (!mounted) return;
+    state = state.copyWith(
+      events: events,
+      reminders: dayReminders,
+      dateNotes: dayNotes,
+      monthReminders: monthReminders,
+      monthNotes: monthNotes,
+      isLoading: false,
+      errorMessage: err,
+    );
   }
 
   void selectDate(DateTime date) {
     if (!mounted) return;
-    state = state.copyWith(selectedDate: date);
+    final sameMonth =
+        date.year == state.selectedDate.year &&
+        date.month == state.selectedDate.month;
+    if (sameMonth && !state.isLoading) {
+      state = state.copyWith(
+        selectedDate: date,
+        reminders: _filterRemindersForDate(state.monthReminders, date),
+        dateNotes: _filterNotesForDate(state.monthNotes, date),
+        errorMessage: null,
+      );
+      return;
+    }
     loadForMonth(date);
   }
 
@@ -563,53 +652,207 @@ class BitToolCalendarNotifier extends StateNotifier<CalendarState> {
     required String date,
     required String time,
     String? description,
+    String repeatType = 'none',
+    String? notificationEmail,
+    String? notificationType,
+    String? categoryId,
   }) async {
-    CalendarReminder created;
     try {
       final module = ref.read(bitToolApiModuleProvider);
-      created = await module.calendar.createReminder(
+      final created = await module.calendar.createReminder(
         title: title,
         date: date,
         time: time,
         description: description,
+        repeatType: repeatType,
+        notificationEmail: notificationEmail,
+        notificationType: notificationType,
+        applicationName: 'Cliks',
+        categoryId: categoryId,
       );
+      if (mounted) {
+        state = state.copyWith(
+          reminders: [created, ...state.reminders],
+          monthReminders: [created, ...state.monthReminders],
+          errorMessage: null,
+        );
+      }
+      return true;
     } catch (e) {
-      created = CalendarReminder(
-        id: 'local_rem_${DateTime.now().millisecondsSinceEpoch}',
+      if (kDebugMode) debugPrint('[BitToolCalendarNotifier] createReminder error: $e');
+      if (mounted) {
+        state = state.copyWith(errorMessage: e.toString());
+      }
+      return false;
+    }
+  }
+
+  Future<bool> updateReminder({
+    required String id,
+    String? title,
+    String? date,
+    String? time,
+    String? description,
+    String? repeatType,
+    String? notificationEmail,
+    String? notificationType,
+  }) async {
+    try {
+      final module = ref.read(bitToolApiModuleProvider);
+      final updated = await module.calendar.updateReminder(
+        id,
         title: title,
         date: date,
         time: time,
-        description: description ?? '',
+        description: description,
+        repeatType: repeatType,
+        notificationEmail: notificationEmail,
+        notificationType: notificationType,
       );
+      if (mounted) {
+        state = state.copyWith(
+          reminders:
+              state.reminders.map((r) => r.id == id ? updated : r).toList(),
+          monthReminders:
+              state.monthReminders.map((r) => r.id == id ? updated : r).toList(),
+          errorMessage: null,
+        );
+      }
+      return true;
+    } catch (e) {
+      if (kDebugMode) debugPrint('[BitToolCalendarNotifier] updateReminder error: $e');
+      if (mounted) {
+        state = state.copyWith(errorMessage: e.toString());
+      }
+      return false;
     }
-    if (mounted) {
-      state = state.copyWith(reminders: [created, ...state.reminders]);
+  }
+
+  Future<bool> deleteReminder(String id) async {
+    try {
+      final module = ref.read(bitToolApiModuleProvider);
+      await module.calendar.deleteReminder(id);
+      if (mounted) {
+        state = state.copyWith(
+          reminders: state.reminders.where((r) => r.id != id).toList(),
+          monthReminders: state.monthReminders.where((r) => r.id != id).toList(),
+          errorMessage: null,
+        );
+      }
+      return true;
+    } catch (e) {
+      if (kDebugMode) debugPrint('[BitToolCalendarNotifier] deleteReminder error: $e');
+      if (mounted) {
+        state = state.copyWith(errorMessage: e.toString());
+      }
+      return false;
     }
-    return true;
   }
 
   Future<bool> toggleReminderComplete(String id, bool current) async {
     try {
       final module = ref.read(bitToolApiModuleProvider);
-      await module.calendar.completeReminder(id);
-    } catch (_) {}
-    if (!mounted) return true;
-    state = state.copyWith(
-      reminders: state.reminders.map((r) {
-        if (r.id == id) {
-          return CalendarReminder(
-            id: r.id,
-            title: r.title,
-            date: r.date,
-            time: r.time,
-            description: r.description,
-            isCompleted: !current,
-          );
-        }
-        return r;
-      }).toList(),
-    );
-    return true;
+      final updated = await module.calendar.completeReminder(id);
+      if (!mounted) return true;
+      state = state.copyWith(
+        reminders: state.reminders.map((r) => r.id == id ? updated : r).toList(),
+        monthReminders:
+            state.monthReminders.map((r) => r.id == id ? updated : r).toList(),
+        errorMessage: null,
+      );
+      return true;
+    } catch (e) {
+      if (kDebugMode) debugPrint('[BitToolCalendarNotifier] toggleReminderComplete error: $e');
+      if (mounted) {
+        state = state.copyWith(errorMessage: e.toString());
+      }
+      return false;
+    }
+  }
+
+  Future<bool> createDateNote({
+    required String title,
+    required String date,
+    required String content,
+    String? categoryId,
+  }) async {
+    try {
+      final module = ref.read(bitToolApiModuleProvider);
+      final created = await module.calendar.createDateNote(
+        title: title,
+        date: date,
+        content: content,
+        applicationName: 'Cliks',
+        categoryId: categoryId,
+      );
+      if (mounted) {
+        state = state.copyWith(
+          dateNotes: [created, ...state.dateNotes],
+          monthNotes: [created, ...state.monthNotes],
+          errorMessage: null,
+        );
+      }
+      return true;
+    } catch (e) {
+      if (kDebugMode) debugPrint('[BitToolCalendarNotifier] createDateNote error: $e');
+      if (mounted) {
+        state = state.copyWith(errorMessage: e.toString());
+      }
+      return false;
+    }
+  }
+
+  Future<bool> updateDateNote({
+    required String id,
+    String? title,
+    String? content,
+    String? date,
+  }) async {
+    try {
+      final module = ref.read(bitToolApiModuleProvider);
+      final updated = await module.calendar.updateDateNote(
+        id,
+        title: title,
+        content: content,
+        date: date,
+      );
+      if (mounted) {
+        state = state.copyWith(
+          dateNotes: state.dateNotes.map((n) => n.id == id ? updated : n).toList(),
+          monthNotes:
+              state.monthNotes.map((n) => n.id == id ? updated : n).toList(),
+          errorMessage: null,
+        );
+      }
+      return true;
+    } catch (e) {
+      if (kDebugMode) debugPrint('[BitToolCalendarNotifier] updateDateNote error: $e');
+      if (mounted) {
+        state = state.copyWith(errorMessage: e.toString());
+      }
+      return false;
+    }
+  }
+
+  Future<bool> deleteDateNote(String id) async {
+    try {
+      final module = ref.read(bitToolApiModuleProvider);
+      await module.calendar.deleteDateNote(id);
+      if (mounted) {
+        state = state.copyWith(
+          dateNotes: state.dateNotes.where((n) => n.id != id).toList(),
+          monthNotes: state.monthNotes.where((n) => n.id != id).toList(),
+          errorMessage: null,
+        );
+      }
+      return true;
+    } catch (e) {
+      if (kDebugMode) debugPrint('[BitToolCalendarNotifier] deleteDateNote error: $e');
+      if (mounted) {
+        state = state.copyWith(errorMessage: e.toString());
+      }
+      return false;
+    }
   }
 }
 
@@ -680,7 +923,9 @@ class BitToolCalculatorNotifier extends StateNotifier<CalculatorSessionsState> {
       final module = ref.read(bitToolApiModuleProvider);
       final sessionResp = await module.calculator.createSession(
         title: title,
-        applicationName: 'Cliks Business',
+        mode: 'business',
+        currency: 'INR',
+        applicationName: 'Cliks',
       );
       // Persist tape items if present
       for (final it in items) {

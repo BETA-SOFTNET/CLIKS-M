@@ -96,16 +96,14 @@ class ContactModel {
       }
     }
 
+    final rawPhone = cleanString(json['phone']);
+    final rawPhoneNumber = cleanString(json['phoneNumber'] ?? json['phonenumber']);
     return ContactModel(
       id: cleanString(json['id'].toString().isNotEmpty ? json['id'] : json['_id']),
       firstName: first,
       lastName: last,
       email: cleanString(json['email']),
-      phone: cleanString(
-        json['phone'].toString().isNotEmpty
-            ? json['phone']
-            : (json['phoneNumber'] ?? json['phonenumber']),
-      ),
+      phone: rawPhone.isNotEmpty ? rawPhone : rawPhoneNumber,
       company: cleanString(json['company'] ?? json['organization']),
       notes: cleanString(json['notes']),
       role: cleanString(json['role'] ?? json['designation']),
@@ -115,7 +113,7 @@ class ContactModel {
         json['photoUrl'] ?? json['avatarUrl'] ?? json['profilePictureUrl'],
       ),
       applicationName: cleanString(
-        json['applicationName'] ?? json['appName'] ?? 'Bit Tool',
+        json['applicationName'] ?? json['appName'] ?? 'Cliks',
       ),
       isFavorite: json['isFavorite'] == true || json['favorite'] == true,
       isBlocked: json['isBlocked'] == true || json['blocked'] == true,

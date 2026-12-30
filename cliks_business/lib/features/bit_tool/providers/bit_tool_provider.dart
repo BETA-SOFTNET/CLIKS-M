@@ -361,6 +361,7 @@ class BitToolContactsState {
     return contacts.where((c) {
       return c.fullName.toLowerCase().contains(q) ||
           c.email.toLowerCase().contains(q) ||
+          c.phone.toLowerCase().contains(q) ||
           c.role.toLowerCase().contains(q) ||
           c.company.toLowerCase().contains(q);
     }).toList();

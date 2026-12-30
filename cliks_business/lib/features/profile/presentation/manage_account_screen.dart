@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../../../../core/navigation/navigation_provider.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../core/network/api_exception.dart';
@@ -395,54 +396,402 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
   /// Open 2FA Setup or Management Dialog (POST /api/users/2fa/setup, POST /api/users/2fa/disable)
   void _open2FAManagement(bool isDark, bool is2Fa) async {
     if (is2Fa) {
-      final confirm = await showDialog<bool>(
+      await showDialog<void>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: isDark ? const Color(0xFF24272B) : Colors.white,
-          title: const Text('Two-Factor Authentication'),
-          content: const Text(
-            'Two-factor authentication is currently enabled for your account. Would you like to disable it?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
-              child: const Text('Disable 2FA'),
-            ),
-          ],
-        ),
-      );
+        barrierDismissible: false,
+        builder: (ctx) {
+          var useCodeTab = false;
+          var isDisabling = false;
+          final inputController = TextEditingController();
+          String? errorText;
 
-      if (confirm == true) {
-        setState(() => _is2faLoading = true);
-        try {
-          final res = await ref.read(settingsProvider.notifier).disable2FA();
-          if (mounted) {
-            if (res.success) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Two-factor authentication disabled.'),
-                  behavior: SnackBarBehavior.floating,
+          return StatefulBuilder(
+            builder: (dialogCtx, setDialogState) {
+              final surfaceColor = isDark
+                  ? const Color(0xFF1E293B)
+                  : Colors.white;
+              final hasInput = inputController.text.trim().isNotEmpty;
+
+              Widget modeTab({
+                required String label,
+                required IconData icon,
+                required bool selected,
+                required VoidCallback onTap,
+              }) {
+                return Expanded(
+                  child: InkWell(
+                    onTap: onTap,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? const Color(0xFF3B5BDB)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            icon,
+                            size: 14,
+                            color: selected
+                                ? Colors.white
+                                : (isDark
+                                    ? Colors.white70
+                                    : const Color(0xFF64748B)),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: selected
+                                    ? Colors.white
+                                    : (isDark
+                                        ? Colors.white70
+                                        : const Color(0xFF475569)),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              return Dialog(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                backgroundColor: surfaceColor,
+                insetPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 24,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Padding(
+                    padding: const EdgeInsets.all(22),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? const Color(0xFF312E81)
+                                      : const Color(0xFFEEF2FF),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  Icons.verified_user_outlined,
+                                  color: Color(0xFF4F46E5),
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Disable 2-Step Verification',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: isDark
+                                            ? Colors.white
+                                            : const Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      'Confirm your identity to disable 2-Step Verification.',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        height: 1.35,
+                                        color: isDark
+                                            ? Colors.white60
+                                            : const Color(0xFF64748B),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.close_rounded,
+                                  size: 18,
+                                  color: Color(0xFF64748B),
+                                ),
+                                onPressed: () => Navigator.pop(ctx, false),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF0F172A)
+                                  : const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              children: [
+                                modeTab(
+                                  label: 'Account Password',
+                                  icon: Icons.lock_outline_rounded,
+                                  selected: !useCodeTab,
+                                  onTap: () {
+                                    setDialogState(() {
+                                      useCodeTab = false;
+                                      inputController.clear();
+                                      errorText = null;
+                                    });
+                                  },
+                                ),
+                                const SizedBox(width: 4),
+                                modeTab(
+                                  label: 'Verification Code',
+                                  icon: Icons.vpn_key_outlined,
+                                  selected: useCodeTab,
+                                  onTap: () {
+                                    setDialogState(() {
+                                      useCodeTab = true;
+                                      inputController.clear();
+                                      errorText = null;
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          Text(
+                            useCodeTab
+                                ? 'Authenticator or Recovery Code'
+                                : 'Account Password',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: inputController,
+                            obscureText: !useCodeTab,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF0F172A),
+                            ),
+                            decoration: InputDecoration(
+                              prefixIcon: Icon(
+                                useCodeTab
+                                    ? Icons.vpn_key_outlined
+                                    : Icons.lock_outline_rounded,
+                                size: 17,
+                                color: const Color(0xFF64748B),
+                              ),
+                              hintText: useCodeTab
+                                  ? 'Enter 6-digit code or recovery code'
+                                  : 'Enter your password',
+                              hintStyle: const TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF94A3B8),
+                              ),
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 13,
+                              ),
+                              filled: true,
+                              fillColor: isDark
+                                  ? const Color(0xFF0F172A)
+                                  : Colors.white,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFFE2E8F0),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? Colors.white12
+                                      : const Color(0xFFE2E8F0),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFF6366F1),
+                                  width: 1.4,
+                                ),
+                              ),
+                            ),
+                            onChanged: (_) => setDialogState(() => errorText = null),
+                          ),
+                          if (errorText != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              errorText!,
+                              style: const TextStyle(
+                                color: Colors.redAccent,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 20),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: SizedBox(
+                                  height: 42,
+                                  child: OutlinedButton(
+                                    onPressed: () => Navigator.pop(ctx, false),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: isDark
+                                          ? Colors.white
+                                          : const Color(0xFF0F172A),
+                                      side: BorderSide(
+                                        color: isDark
+                                            ? Colors.white24
+                                            : const Color(0xFFE2E8F0),
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'Cancel',
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: SizedBox(
+                                  height: 42,
+                                  child: ElevatedButton(
+                                    onPressed: isDisabling
+                                        ? null
+                                        : () async {
+                                            final inputVal =
+                                                inputController.text.trim();
+                                            if (inputVal.isEmpty) {
+                                              setDialogState(() {
+                                                errorText = useCodeTab
+                                                    ? 'Enter your 6-digit or recovery code'
+                                                    : 'Enter your account password';
+                                              });
+                                              return;
+                                            }
+                                            setDialogState(() {
+                                              isDisabling = true;
+                                              errorText = null;
+                                            });
+                                            final res = await ref
+                                                .read(settingsProvider.notifier)
+                                                .disable2FA(
+                                                  password:
+                                                      useCodeTab ? null : inputVal,
+                                                  code:
+                                                      useCodeTab ? inputVal : null,
+                                                );
+                                            if (res.success) {
+                                              if (ctx.mounted) {
+                                                Navigator.pop(ctx);
+                                              }
+                                              if (mounted) {
+                                                ScaffoldMessenger.of(context)
+                                                    .showSnackBar(
+                                                  const SnackBar(
+                                                    content: Text(
+                                                      'Two-factor authentication disabled.',
+                                                    ),
+                                                    behavior:
+                                                        SnackBarBehavior.floating,
+                                                  ),
+                                                );
+                                              }
+                                            } else {
+                                              setDialogState(() {
+                                                isDisabling = false;
+                                                errorText = res.message ??
+                                                    'Invalid password or verification code';
+                                              });
+                                            }
+                                          },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: hasInput
+                                          ? const Color(0xFFEF4444)
+                                          : const Color(0xFFFCA5A5),
+                                      foregroundColor: Colors.white,
+                                      disabledBackgroundColor:
+                                          const Color(0xFFFCA5A5),
+                                      disabledForegroundColor: Colors.white,
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    child: isDisabling
+                                        ? const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Text(
+                                            'Disable',
+                                            style: TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               );
-            } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(res.message ?? 'Failed to disable 2FA'),
-                  backgroundColor: Colors.redAccent,
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            }
-          }
-        } finally {
-          if (mounted) setState(() => _is2faLoading = false);
-        }
-      }
+            },
+          );
+        },
+      );
     } else {
       setState(() => _is2faLoading = true);
       try {
@@ -477,10 +826,31 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
   }
 
   void _show2FASetupDialog(bool isDark, TwoFactorSetupData data) {
-    final controllers = List.generate(6, (_) => TextEditingController());
-    final focusNodes = List.generate(6, (_) => FocusNode());
+    final codeController = TextEditingController();
+    final codeFocusNode = FocusNode();
     bool isVerifying = false;
     String? errorMessage;
+
+    final rawSecret = (data.secret ?? '').trim();
+    final formattedSecret = rawSecret.contains(' ')
+        ? rawSecret
+        : rawSecret.replaceAllMapped(
+            RegExp(r'.{1,4}'),
+            (m) => '${m.group(0)} ',
+          ).trim();
+    final qrPayload = (data.otpauthUrl != null && data.otpauthUrl!.trim().isNotEmpty)
+        ? data.otpauthUrl!.trim()
+        : (rawSecret.isNotEmpty
+            ? 'otpauth://totp/Cliks?secret=$rawSecret&issuer=Cliks'
+            : '');
+
+    Uint8List? qrImageBytes;
+    if (data.qrCode != null && data.qrCode!.trim().startsWith('data:image')) {
+      try {
+        final base64Part = data.qrCode!.split(',').last;
+        qrImageBytes = base64Decode(base64Part);
+      } catch (_) {}
+    }
 
     showDialog(
       context: context,
@@ -491,221 +861,345 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
             final surfaceColor = isDark
                 ? const Color(0xFF1E293B)
                 : Colors.white;
+            final codeText = codeController.text.trim();
+            final canVerify = codeText.length == 6 && !isVerifying;
+
             return Dialog(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(18),
               ),
               backgroundColor: surfaceColor,
               insetPadding: const EdgeInsets.symmetric(
-                horizontal: 20,
+                horizontal: 16,
                 vertical: 24,
               ),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
+                constraints: const BoxConstraints(maxWidth: 420),
                 child: Padding(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(22),
                   child: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Row(
                           children: [
                             const Icon(
-                              Icons.security_rounded,
-                              color: Color(0xFF1A73E8),
-                              size: 24,
+                              Icons.verified_user_outlined,
+                              color: Color(0xFF4F46E5),
+                              size: 20,
                             ),
-                            const SizedBox(width: 10),
-                            Text(
-                              'Set Up 2-Step Verification',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF202124),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Enable 2-Step Verification',
+                                style: TextStyle(
+                                  fontSize: 16.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark
+                                      ? Colors.white
+                                      : const Color(0xFF0F172A),
+                                ),
                               ),
                             ),
-                            const Spacer(),
                             IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 20),
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: Color(0xFF64748B),
+                              ),
                               onPressed: () => Navigator.pop(dialogCtx),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
                             ),
                           ],
                         ),
-                        const Divider(height: 24),
+                        const SizedBox(height: 14),
                         Text(
-                          'Add your BNX Mail account to an authenticator app (such as Google Authenticator or Authy) using the secret key below:',
+                          'Scan this QR code with your authenticator app (Google Authenticator, Microsoft Authenticator, Authy, etc.) or manually enter the key below.',
+                          textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 12,
+                            height: 1.45,
                             color: isDark
                                 ? Colors.white70
-                                : const Color(0xFF5F6368),
+                                : const Color(0xFF64748B),
                           ),
                         ),
-                        const SizedBox(height: 14),
-                        if (data.secret != null && data.secret!.isNotEmpty) ...[
+                        if (qrImageBytes != null || qrPayload.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Center(
+                            child: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(0xFFE2E8F0),
+                                ),
+                              ),
+                              child: qrImageBytes != null
+                                  ? Image.memory(
+                                      qrImageBytes,
+                                      width: 132,
+                                      height: 132,
+                                      fit: BoxFit.contain,
+                                    )
+                                  : QrImageView(
+                                      data: qrPayload,
+                                      version: QrVersions.auto,
+                                      size: 132,
+                                      backgroundColor: Colors.white,
+                                    ),
+                            ),
+                          ),
+                        ],
+                        if (rawSecret.isNotEmpty) ...[
+                          const SizedBox(height: 18),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'SECRET KEY (MANUAL ENTRY)',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.4,
+                                  color: isDark
+                                      ? Colors.white70
+                                      : const Color(0xFF475569),
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () {
+                                  Clipboard.setData(
+                                    ClipboardData(text: rawSecret),
+                                  );
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Secret key copied to clipboard',
+                                      ),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                },
+                                borderRadius: BorderRadius.circular(6),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? const Color(0xFF0F172A)
+                                        : const Color(0xFFF8FAFC),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: isDark
+                                          ? Colors.white12
+                                          : const Color(0xFFE2E8F0),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.copy_rounded,
+                                        size: 12,
+                                        color: isDark
+                                            ? Colors.white70
+                                            : const Color(0xFF475569),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Copy',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: isDark
+                                              ? Colors.white70
+                                              : const Color(0xFF475569),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
                           Container(
+                            width: double.infinity,
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
+                              horizontal: 12,
                               vertical: 10,
                             ),
                             decoration: BoxDecoration(
                               color: isDark
                                   ? const Color(0xFF0F172A)
-                                  : const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(10),
+                                  : const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                 color: isDark
                                     ? Colors.white12
-                                    : const Color(0xFFCBD5E1),
+                                    : const Color(0xFFE2E8F0),
                               ),
                             ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: SelectableText(
-                                    data.secret!,
-                                    style: const TextStyle(
-                                      fontFamily: 'monospace',
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 1.1,
-                                    ),
-                                  ),
+                            child: Center(
+                              child: SelectableText(
+                                formattedSecret,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'monospace',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1.0,
+                                  color: isDark
+                                      ? const Color(0xFFA5B4FC)
+                                      : const Color(0xFF4338CA),
                                 ),
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.copy_rounded,
-                                    size: 18,
-                                    color: Color(0xFF1A73E8),
-                                  ),
-                                  tooltip: 'Copy Key',
-                                  onPressed: () {
-                                    Clipboard.setData(
-                                      ClipboardData(text: data.secret!),
-                                    );
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Secret key copied to clipboard',
-                                        ),
-                                        behavior: SnackBarBehavior.floating,
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ],
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 18),
                         ],
+                        const SizedBox(height: 18),
                         Text(
-                          'Enter the 6-digit code from your authenticator app:',
+                          'Verification Code',
                           style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
                             color: isDark
-                                ? Colors.white70
-                                : const Color(0xFF202124),
+                                ? Colors.white
+                                : const Color(0xFF0F172A),
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        Center(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: List.generate(6, (i) {
-                                return Container(
-                                  width: 44,
-                                  height: 52,
-                                  margin: EdgeInsets.only(right: i < 5 ? 8 : 0),
-                                  decoration: BoxDecoration(
-                                    color: isDark
-                                        ? const Color(0xFF0F172A)
-                                        : const Color(0xFFF8FAFC),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: focusNodes[i].hasFocus
-                                          ? const Color(0xFF1A73E8)
-                                          : (isDark
-                                                ? Colors.white12
-                                                : const Color(0xFFE2E8F0)),
-                                      width: focusNodes[i].hasFocus ? 2.0 : 1.0,
-                                    ),
-                                  ),
-                                  child: Center(
-                                    child: TextField(
-                                      controller: controllers[i],
-                                      focusNode: focusNodes[i],
-                                      keyboardType: TextInputType.number,
-                                      textAlign: TextAlign.center,
-                                      maxLength: 1,
-                                      style: TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                        color: isDark
-                                            ? Colors.white
-                                            : const Color(0xFF202124),
-                                      ),
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.digitsOnly,
-                                      ],
-                                      decoration: const InputDecoration(
-                                        counterText: '',
-                                        border: InputBorder.none,
-                                        isDense: true,
-                                        contentPadding: EdgeInsets.zero,
-                                      ),
-                                      onChanged: (val) {
-                                        if (val.isNotEmpty && i < 5) {
-                                          focusNodes[i + 1].requestFocus();
-                                        } else if (val.isEmpty && i > 0) {
-                                          focusNodes[i - 1].requestFocus();
-                                        }
-                                        setDialogState(
-                                          () => errorMessage = null,
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                );
-                              }),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Enter the current 6-digit code shown in your app',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: isDark
+                                ? Colors.white60
+                                : const Color(0xFF64748B),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: codeController,
+                          focusNode: codeFocusNode,
+                          keyboardType: TextInputType.number,
+                          textAlign: TextAlign.center,
+                          maxLength: 6,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 6,
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF0F172A),
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          decoration: InputDecoration(
+                            counterText: '',
+                            hintText: '000000',
+                            hintStyle: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 6,
+                              color: Color(0xFF94A3B8),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            filled: true,
+                            fillColor: isDark
+                                ? const Color(0xFF0F172A)
+                                : Colors.white,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: const BorderSide(
+                                color: Color(0xFF6366F1),
+                                width: 1.3,
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: const BorderSide(
+                                color: Color(0xFF6366F1),
+                                width: 1.3,
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: const BorderSide(
+                                color: Color(0xFF4F46E5),
+                                width: 1.8,
+                              ),
                             ),
                           ),
+                          onChanged: (_) {
+                            setDialogState(() => errorMessage = null);
+                          },
                         ),
                         if (errorMessage != null) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 10),
                           Text(
                             errorMessage!,
                             style: const TextStyle(
                               color: Colors.redAccent,
-                              fontSize: 12.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
-                        const SizedBox(height: 24),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 44,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF1A73E8),
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                        const SizedBox(height: 20),
+                        Row(
+                          children: [
+                            TextButton(
+                              onPressed: isVerifying
+                                  ? null
+                                  : () => Navigator.pop(dialogCtx),
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFF4F46E5),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                              ),
+                              child: const Text(
+                                'Cancel',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                            onPressed: isVerifying
-                                ? null
-                                : () async {
-                                    final code = controllers
-                                        .map((c) => c.text)
-                                        .join();
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: SizedBox(
+                                height: 42,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: canVerify
+                                        ? const Color(0xFF4F46E5)
+                                        : const Color(0xFFCBD5E1),
+                                    foregroundColor: Colors.white,
+                                    disabledBackgroundColor:
+                                        const Color(0xFFCBD5E1),
+                                    disabledForegroundColor: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  onPressed: isVerifying
+                                      ? null
+                                      : () async {
+                                          final code = codeController.text.trim();
                                     if (code.length < 6) {
                                       setDialogState(() {
                                         errorMessage =
@@ -746,17 +1240,26 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
                                       });
                                     }
                                   },
-                            child: isVerifying
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Text('Verify & Enable'),
-                          ),
+                                  child: isVerifying
+                                      ? const SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : const Text(
+                                          'Verify & Enable',
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -3061,150 +3564,218 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
                             horizontal: 20,
                             vertical: 16,
                           ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.phone_android_rounded,
-                                size: 22,
-                                color: isDark
-                                    ? Colors.white70
-                                    : const Color(0xFF5F6368),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
+                          child: Builder(
+                            builder: (context) {
+                              final is2Fa =
+                                  ref
+                                      .watch(settingsProvider)
+                                      .settings
+                                      ?.twoFactorEnabled ??
+                                  false;
+                              final infoColumn = Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Builder(
-                                      builder: (context) {
-                                        final is2Fa =
-                                            ref
-                                                .watch(settingsProvider)
-                                                .settings
-                                                ?.twoFactorEnabled ??
-                                            false;
-                                        return Wrap(
-                                          spacing: 8,
-                                          runSpacing: 4,
-                                          crossAxisAlignment:
-                                              WrapCrossAlignment.center,
-                                          children: [
-                                            Text(
-                                              '2-Step Verification',
-                                              style: TextStyle(
-                                                fontSize: 14.5,
-                                                fontWeight: FontWeight.w500,
-                                                color: isDark
-                                                    ? Colors.white
-                                                    : const Color(0xFF202124),
-                                              ),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 4,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        Text(
+                                          '2-Step Verification',
+                                          style: TextStyle(
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w500,
+                                            color: isDark
+                                                ? Colors.white
+                                                : const Color(0xFF202124),
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: is2Fa
+                                                ? const Color(0xFFE6F4EA)
+                                                : (isDark
+                                                    ? const Color(0xFF3C4043)
+                                                    : const Color(0xFFF1F3F4)),
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                          ),
+                                          child: Text(
+                                            is2Fa ? 'On' : 'Off',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: is2Fa
+                                                  ? const Color(0xFF137333)
+                                                  : (isDark
+                                                      ? Colors.white70
+                                                      : const Color(0xFF5F6368)),
                                             ),
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 2,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: is2Fa
-                                                    ? const Color(0xFFE6F4EA)
-                                                    : (isDark
-                                                          ? const Color(
-                                                              0xFF3C4043,
-                                                            )
-                                                          : const Color(
-                                                              0xFFF1F3F4,
-                                                            )),
-                                                borderRadius:
-                                                    BorderRadius.circular(6),
-                                              ),
-                                              child: Text(
-                                                is2Fa ? 'On' : 'Off',
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: is2Fa
-                                                      ? const Color(0xFF137333)
-                                                      : (isDark
-                                                            ? Colors.white70
-                                                            : const Color(
-                                                                0xFF5F6368,
-                                                              )),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        );
-                                      },
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                     const SizedBox(height: 3),
-                                    Builder(
-                                      builder: (context) {
-                                        final is2Fa =
-                                            ref
-                                                .watch(settingsProvider)
-                                                .settings
-                                                ?.twoFactorEnabled ??
-                                            false;
-                                        return Text(
-                                          is2Fa
-                                              ? 'Your account is protected with 2-step verification.'
-                                              : 'Protect your account with an extra layer of security.',
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            color: isDark
-                                                ? Colors.white60
-                                                : const Color(0xFF5F6368),
-                                          ),
-                                        );
-                                      },
+                                    Text(
+                                      is2Fa
+                                          ? 'Your account is protected with 2-step verification.'
+                                          : 'Protect your account with an extra layer of security.',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: isDark
+                                            ? Colors.white60
+                                            : const Color(0xFF5F6368),
+                                      ),
                                     ),
                                   ],
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              if (_is2faLoading)
-                                const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              else
-                                Builder(
-                                  builder: (context) {
-                                    final is2Fa =
-                                        ref
-                                            .watch(settingsProvider)
-                                            .settings
-                                            ?.twoFactorEnabled ??
-                                        false;
-                                    return Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 6,
+                              );
+
+                              final actionPills = _is2faLoading
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
                                       ),
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(4),
-                                        border: Border.all(
-                                          color: isDark
-                                              ? const Color(0xFF5F6368)
-                                              : const Color(0xFFDADCE0),
+                                    )
+                                  : Wrap(
+                                      spacing: 10,
+                                      runSpacing: 8,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 7,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: is2Fa
+                                                ? const Color(0xFFECFDF5)
+                                                : const Color(0xFFFEF2F2),
+                                            borderRadius:
+                                                BorderRadius.circular(20),
+                                            border: Border.all(
+                                              color: is2Fa
+                                                  ? const Color(0xFFA7F3D0)
+                                                  : const Color(0xFFFECACA),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            is2Fa ? 'Enabled' : 'Disabled',
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: is2Fa
+                                                  ? const Color(0xFF059669)
+                                                  : const Color(0xFFDC2626),
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                      child: Text(
-                                        is2Fa ? 'Manage' : 'Set up',
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500,
-                                          color: Color(0xFF1A73E8),
+                                        InkWell(
+                                          onTap: () =>
+                                              _open2FAManagement(isDark, is2Fa),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                              vertical: 8,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              gradient: is2Fa
+                                                  ? null
+                                                  : const LinearGradient(
+                                                      colors: [
+                                                        Color(0xFF4F46E5),
+                                                        Color(0xFF3B82F6),
+                                                      ],
+                                                    ),
+                                              color: is2Fa
+                                                  ? const Color(0xFFEF4444)
+                                                  : null,
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  is2Fa
+                                                      ? Icons
+                                                          .remove_moderator_outlined
+                                                      : Icons
+                                                          .verified_user_outlined,
+                                                  size: 16,
+                                                  color: Colors.white,
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Text(
+                                                  is2Fa ? 'Disable' : 'Enable',
+                                                  style: const TextStyle(
+                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
                                         ),
-                                      ),
+                                      ],
                                     );
-                                  },
-                                ),
-                            ],
+
+                              if (isMobile) {
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Icon(
+                                          Icons.phone_android_rounded,
+                                          size: 22,
+                                          color: isDark
+                                              ? Colors.white70
+                                              : const Color(0xFF5F6368),
+                                        ),
+                                        const SizedBox(width: 16),
+                                        infoColumn,
+                                      ],
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Padding(
+                                      padding: const EdgeInsets.only(left: 38),
+                                      child: actionPills,
+                                    ),
+                                  ],
+                                );
+                              }
+
+                              return Row(
+                                children: [
+                                  Icon(
+                                    Icons.phone_android_rounded,
+                                    size: 22,
+                                    color: isDark
+                                        ? Colors.white70
+                                        : const Color(0xFF5F6368),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  infoColumn,
+                                  const SizedBox(width: 12),
+                                  actionPills,
+                                ],
+                              );
+                            },
                           ),
                         ),
                       ),

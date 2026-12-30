@@ -244,7 +244,7 @@ class _BitToolApiDirectoryViewState extends State<BitToolApiDirectoryView> {
                 : ListView.separated(
                     padding: const EdgeInsets.all(16),
                     itemCount: _filteredEndpoints.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final item = _filteredEndpoints[index];
                       final methodColor = _getMethodColor(item.method);

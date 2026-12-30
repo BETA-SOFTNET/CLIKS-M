@@ -8,6 +8,8 @@ class LoginState {
   final String? passwordError;
   final String? generalError;
   final bool staySignedIn;
+  final String? twoFactorTempToken;
+  final String? twoFactorEmail;
 
   LoginState({
     this.isLoading = false,
@@ -15,6 +17,8 @@ class LoginState {
     this.passwordError,
     this.generalError,
     this.staySignedIn = true,
+    this.twoFactorTempToken,
+    this.twoFactorEmail,
   });
 
   LoginState copyWith({
@@ -23,6 +27,8 @@ class LoginState {
     String? passwordError,
     String? generalError,
     bool? staySignedIn,
+    String? twoFactorTempToken,
+    String? twoFactorEmail,
   }) {
     return LoginState(
       isLoading: isLoading ?? this.isLoading,
@@ -30,6 +36,8 @@ class LoginState {
       passwordError: passwordError,
       generalError: generalError,
       staySignedIn: staySignedIn ?? this.staySignedIn,
+      twoFactorTempToken: twoFactorTempToken,
+      twoFactorEmail: twoFactorEmail,
     );
   }
 }
@@ -82,6 +90,13 @@ class LoginNotifier extends ValueNotifier<LoginState> {
       await AuthRepository.login(cleanInput, password);
       value = value.copyWith(isLoading: false);
       return true; // Success
+    } on AuthTwoFactorRequiredException catch (e) {
+      value = value.copyWith(
+        isLoading: false,
+        twoFactorTempToken: e.tempToken,
+        twoFactorEmail: e.email,
+      );
+      return false;
     } on ApiException catch (e) {
       value = value.copyWith(isLoading: false, generalError: e.message);
       return false;

@@ -124,7 +124,28 @@ class PeopleRepository {
   Future<List<PeopleContact>> listPeople() async {
     final json = await _request(method: 'GET', path: '/people');
     try {
-      return _parseListData(json, PeopleContact.fromJson, label: 'contacts');
+      final items = List<PeopleContact>.from(
+        _parseListData(json, PeopleContact.fromJson, label: 'contacts'),
+      );
+      final meta = json['meta'];
+      if (meta is Map) {
+        final totalPages = int.tryParse((meta['totalPages'] ?? '').toString()) ?? 1;
+        final currentPage = int.tryParse((meta['page'] ?? '1').toString()) ?? 1;
+        if (totalPages > currentPage) {
+          final maxPages = totalPages.clamp(1, 50);
+          for (var p = currentPage + 1; p <= maxPages; p++) {
+            final nextJson = await _request(method: 'GET', path: '/people?page=$p');
+            final nextItems = _parseListData(
+              nextJson,
+              PeopleContact.fromJson,
+              label: 'contacts',
+            );
+            if (nextItems.isEmpty) break;
+            items.addAll(nextItems);
+          }
+        }
+      }
+      return items;
     } on FormatException catch (e) {
       throw ApiException(statusCode: 0, message: e.message);
     }
@@ -381,11 +402,33 @@ class PeopleRepository {
         : '/people/$personId/transactions';
     final json = await _request(method: 'GET', path: path);
     try {
-      return _parseListData(
-        json,
-        PeopleTransactionRecord.fromJson,
-        label: 'people transactions',
+      final items = List<PeopleTransactionRecord>.from(
+        _parseListData(
+          json,
+          PeopleTransactionRecord.fromJson,
+          label: 'people transactions',
+        ),
       );
+      final meta = json['meta'];
+      if (meta is Map) {
+        final totalPages = int.tryParse((meta['totalPages'] ?? '').toString()) ?? 1;
+        final currentPage = int.tryParse((meta['page'] ?? '1').toString()) ?? 1;
+        if (totalPages > currentPage) {
+          final maxPages = totalPages.clamp(1, 50);
+          for (var p = currentPage + 1; p <= maxPages; p++) {
+            final sep = path.contains('?') ? '&' : '?';
+            final nextJson = await _request(method: 'GET', path: '$path${sep}page=$p');
+            final nextItems = _parseListData(
+              nextJson,
+              PeopleTransactionRecord.fromJson,
+              label: 'people transactions',
+            );
+            if (nextItems.isEmpty) break;
+            items.addAll(nextItems);
+          }
+        }
+      }
+      return items;
     } on FormatException catch (e) {
       throw ApiException(statusCode: 0, message: e.message);
     }
@@ -470,10 +513,13 @@ class PeopleRepository {
     );
   }
 
-  Future<void> deleteTransaction(int transactionId) async {
+  Future<void> deleteTransaction(int transactionId, {int? personId}) async {
+    final path = personId != null
+        ? '/people/$personId/transactions/$transactionId'
+        : '/people/transactions/$transactionId';
     await _request(
       method: 'DELETE',
-      path: '/people/transactions/$transactionId',
+      path: path,
     );
   }
 

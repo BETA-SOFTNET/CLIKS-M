@@ -295,10 +295,7 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
 
     bool matchesMonthlySeries(DateTime? dt) {
       if (dt == null) return false;
-      if (timeframe == BooksConsoleTimeframe.allTime) {
-        return dt.year == year;
-      }
-      return _matchesTimeframe(dt, timeframe, customFromDate, customToDate);
+      return dt.toLocal().year == year;
     }
 
     final seenIncomeIds = <String>{};

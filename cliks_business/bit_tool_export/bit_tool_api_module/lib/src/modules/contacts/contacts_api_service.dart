@@ -12,9 +12,10 @@ class ContactsApiService {
   final BitToolApiConfig _config;
 
   ContactsApiService({
-    required this._client,
-    this._config = const BitToolApiConfig(),
-  });
+    required BitToolApiClient client,
+    BitToolApiConfig config = const BitToolApiConfig(),
+  })  : _client = client,
+        _config = config;
 
   /// Retrieves paginated contacts via GET /get.
   Future<PaginatedContactsResult> getPaginatedContacts({

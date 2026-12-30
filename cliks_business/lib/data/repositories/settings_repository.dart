@@ -236,11 +236,16 @@ class SettingsRepository {
   }
 
   /// 3.3 Disable 2FA: POST /api/users/2fa/disable
-  static Future<bool> disable2FA() async {
+  static Future<bool> disable2FA({String? password, String? code}) async {
     print('[SETTINGS] POST /api/users/2fa/disable');
+    final body = <String, dynamic>{
+      if (password != null && password.trim().isNotEmpty)
+        'password': password,
+      if (code != null && code.trim().isNotEmpty) 'code': code.trim(),
+    };
     final res = await ApiClient.post(
       '/api/users/2fa/disable',
-      body: {},
+      body: body,
     );
     return res['success'] == true || res['error'] == null;
   }

@@ -12,9 +12,10 @@ class NotesApiService {
   final BitToolApiConfig _config;
 
   NotesApiService({
-    required this._client,
-    this._config = const BitToolApiConfig(),
-  });
+    required BitToolApiClient client,
+    BitToolApiConfig config = const BitToolApiConfig(),
+  })  : _client = client,
+        _config = config;
 
   /// Retrieves notes from the backend, supporting cross-app retrieval via [allApps].
   Future<List<NoteModel>> getNotes({bool allApps = true}) async {
@@ -93,11 +94,11 @@ class NotesApiService {
     final uri = _config.noteUpdateUri(cleanId);
 
     final payload = <String, dynamic>{
-      'title': ?title,
-      'content': ?content,
-      'color': ?color,
-      'isPinned': ?isPinned,
-      'isArchived': ?isArchived,
+      if (title != null) 'title': title,
+      if (content != null) 'content': content,
+      if (color != null) 'color': color,
+      if (isPinned != null) 'isPinned': isPinned,
+      if (isArchived != null) 'isArchived': isArchived,
       if (applicationName != null && applicationName.trim().isNotEmpty)
         'applicationName': applicationName.trim(),
     };

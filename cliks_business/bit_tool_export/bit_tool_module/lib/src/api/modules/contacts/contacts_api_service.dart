@@ -49,10 +49,12 @@ class ContactsApiService {
 
     try {
       while (true) {
-        final queryParams = <String, dynamic>{
-          'offset': offset,
-          'limit': pageSize,
-        };
+        final queryParams = offset == 0
+            ? null
+            : <String, dynamic>{
+                'offset': offset,
+                'limit': pageSize,
+              };
 
         final uri = _config.contactsGetAllUri(queryParams);
         final dynamic raw = await _client.get(uri);
@@ -134,16 +136,15 @@ class ContactsApiService {
     final fullName = ('$firstName $lastName').trim();
     final cleanEmail = (email ?? '').trim();
 
+    final cleanPhone = (phone ?? '').trim();
     final payload = <String, dynamic>{
-      'firstName': firstName.trim(),
-      'lastName': lastName.trim(),
+      'name': fullName,
       if (cleanEmail.isNotEmpty) 'email': cleanEmail,
-      if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+      if (cleanPhone.isNotEmpty) 'phonenumber': cleanPhone,
+      if (role != null && role.trim().isNotEmpty) 'role': role.trim(),
       if (company != null && company.trim().isNotEmpty) 'company': company.trim(),
       if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
-      if (role != null && role.trim().isNotEmpty) 'role': role.trim(),
-      'name': fullName,
-      'phonenumber': phone ?? '',
+      'applicationName': 'Cliks',
     };
 
     try {

@@ -26,12 +26,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Future<void> _pickAndUploadPhoto() async {
     try {
-      final result = await FilePicker.pickFiles(
+      final files = await FilePicker.pickFiles(
         type: FileType.image,
-        allowMultiple: false,
       );
-      if (result != null && result.files.single.path != null) {
-        final filePath = result.files.single.path!;
+      if (files.isNotEmpty && files.single.path != null) {
+        final filePath = files.single.path!;
         final file = File(filePath);
         if (await file.exists()) {
           final bytes = await file.readAsBytes();
@@ -47,7 +46,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             base64String,
             bytes: bytes,
             filePath: filePath,
-            filename: result.files.single.name,
+            filename: files.single.name,
           );
 
           if (mounted) {

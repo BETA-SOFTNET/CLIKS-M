@@ -140,10 +140,19 @@ class CalendarReminder {
   final String time;
   final String description;
   final bool isCompleted;
+  final String repeatType;
+  final String status;
+  final String? notificationEmail;
+  final String? notificationType;
+  final String? notificationId;
+  final DateTime? notificationScheduledAt;
+  final String? notificationStatus;
   final String? userEmail;
   final String applicationName;
+  final String? categoryId;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final DateTime? deletedAt;
 
   const CalendarReminder({
     required this.id,
@@ -152,13 +161,75 @@ class CalendarReminder {
     required this.time,
     this.description = '',
     this.isCompleted = false,
+    this.repeatType = 'none',
+    this.status = 'pending',
+    this.notificationEmail,
+    this.notificationType,
+    this.notificationId,
+    this.notificationScheduledAt,
+    this.notificationStatus,
     this.userEmail,
     this.applicationName = 'Bit Tool',
+    this.categoryId,
     this.createdAt,
     this.updatedAt,
+    this.deletedAt,
   });
 
+  /// Parses [date] into local [DateTime] when possible (handling UTC ISO strings).
+  DateTime? get localDate {
+    final parsed = _parseDateTime(date);
+    if (parsed == null) return null;
+    return parsed.isUtc ? parsed.toLocal() : parsed;
+  }
+
+  CalendarReminder copyWith({
+    String? id,
+    String? title,
+    String? date,
+    String? time,
+    String? description,
+    bool? isCompleted,
+    String? repeatType,
+    String? status,
+    String? notificationEmail,
+    String? notificationType,
+    String? notificationId,
+    DateTime? notificationScheduledAt,
+    String? notificationStatus,
+    String? userEmail,
+    String? applicationName,
+    String? categoryId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    DateTime? deletedAt,
+  }) {
+    return CalendarReminder(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      date: date ?? this.date,
+      time: time ?? this.time,
+      description: description ?? this.description,
+      isCompleted: isCompleted ?? this.isCompleted,
+      repeatType: repeatType ?? this.repeatType,
+      status: status ?? this.status,
+      notificationEmail: notificationEmail ?? this.notificationEmail,
+      notificationType: notificationType ?? this.notificationType,
+      notificationId: notificationId ?? this.notificationId,
+      notificationScheduledAt:
+          notificationScheduledAt ?? this.notificationScheduledAt,
+      notificationStatus: notificationStatus ?? this.notificationStatus,
+      userEmail: userEmail ?? this.userEmail,
+      applicationName: applicationName ?? this.applicationName,
+      categoryId: categoryId ?? this.categoryId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+    );
+  }
+
   factory CalendarReminder.fromJson(Map<String, dynamic> json) {
+    final rawStatus = json['status']?.toString() ?? 'pending';
     return CalendarReminder(
       id: (json['id'] ?? json['_id'] ?? '').toString(),
       title: json['title']?.toString() ?? '',
@@ -167,11 +238,20 @@ class CalendarReminder {
       description: json['description']?.toString() ?? '',
       isCompleted: json['isCompleted'] == true ||
           json['completed'] == true ||
-          json['status'] == 'completed',
+          rawStatus == 'completed',
+      repeatType: json['repeatType']?.toString() ?? 'none',
+      status: rawStatus,
+      notificationEmail: json['notificationEmail']?.toString(),
+      notificationType: json['notificationType']?.toString(),
+      notificationId: json['notificationId']?.toString(),
+      notificationScheduledAt: _parseDateTime(json['notificationScheduledAt']),
+      notificationStatus: json['notificationStatus']?.toString(),
       userEmail: json['userEmail']?.toString(),
       applicationName: json['applicationName']?.toString() ?? 'Bit Tool',
+      categoryId: json['categoryId']?.toString(),
       createdAt: _parseDateTime(json['createdAt']),
       updatedAt: _parseDateTime(json['updatedAt']),
+      deletedAt: _parseDateTime(json['deletedAt']),
     );
   }
 
@@ -182,10 +262,20 @@ class CalendarReminder {
     'time': time,
     'description': description,
     'isCompleted': isCompleted,
+    'repeatType': repeatType,
+    'status': status,
+    if (notificationEmail != null) 'notificationEmail': notificationEmail,
+    if (notificationType != null) 'notificationType': notificationType,
+    if (notificationId != null) 'notificationId': notificationId,
+    if (notificationScheduledAt != null)
+      'notificationScheduledAt': notificationScheduledAt!.toIso8601String(),
+    if (notificationStatus != null) 'notificationStatus': notificationStatus,
     if (userEmail != null) 'userEmail': userEmail,
     'applicationName': applicationName,
+    if (categoryId != null) 'categoryId': categoryId,
     if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
     if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
+    if (deletedAt != null) 'deletedAt': deletedAt!.toIso8601String(),
   };
 }
 
@@ -198,8 +288,10 @@ class CalendarDateNote {
   final String content;
   final String? userEmail;
   final String applicationName;
+  final String? categoryId;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final DateTime? deletedAt;
 
   const CalendarDateNote({
     required this.id,
@@ -208,9 +300,44 @@ class CalendarDateNote {
     required this.content,
     this.userEmail,
     this.applicationName = 'Bit Tool',
+    this.categoryId,
     this.createdAt,
     this.updatedAt,
+    this.deletedAt,
   });
+
+  /// Parses [date] into local [DateTime] when possible (handling UTC ISO strings).
+  DateTime? get localDate {
+    final parsed = _parseDateTime(date);
+    if (parsed == null) return null;
+    return parsed.isUtc ? parsed.toLocal() : parsed;
+  }
+
+  CalendarDateNote copyWith({
+    String? id,
+    String? title,
+    String? date,
+    String? content,
+    String? userEmail,
+    String? applicationName,
+    String? categoryId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    DateTime? deletedAt,
+  }) {
+    return CalendarDateNote(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      date: date ?? this.date,
+      content: content ?? this.content,
+      userEmail: userEmail ?? this.userEmail,
+      applicationName: applicationName ?? this.applicationName,
+      categoryId: categoryId ?? this.categoryId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+    );
+  }
 
   factory CalendarDateNote.fromJson(Map<String, dynamic> json) {
     return CalendarDateNote(
@@ -220,8 +347,10 @@ class CalendarDateNote {
       content: json['content']?.toString() ?? '',
       userEmail: json['userEmail']?.toString(),
       applicationName: json['applicationName']?.toString() ?? 'Bit Tool',
+      categoryId: json['categoryId']?.toString(),
       createdAt: _parseDateTime(json['createdAt']),
       updatedAt: _parseDateTime(json['updatedAt']),
+      deletedAt: _parseDateTime(json['deletedAt']),
     );
   }
 
@@ -232,8 +361,10 @@ class CalendarDateNote {
     'content': content,
     if (userEmail != null) 'userEmail': userEmail,
     'applicationName': applicationName,
+    if (categoryId != null) 'categoryId': categoryId,
     if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
     if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
+    if (deletedAt != null) 'deletedAt': deletedAt!.toIso8601String(),
   };
 }
 
@@ -263,8 +394,12 @@ class CalendarSearchResult {
 
     return CalendarSearchResult(
       events: parseList(json['events'], CalendarEvent.fromJson),
-      reminders: parseList(json['reminders'], CalendarReminder.fromJson),
-      notes: parseList(json['notes'] ?? json['dateNotes'], CalendarDateNote.fromJson),
+      reminders: parseList(json['reminders'], CalendarReminder.fromJson)
+          .where((r) => r.deletedAt == null)
+          .toList(),
+      notes: parseList(json['notes'] ?? json['dateNotes'], CalendarDateNote.fromJson)
+          .where((n) => n.deletedAt == null)
+          .toList(),
     );
   }
 }

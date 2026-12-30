@@ -235,6 +235,19 @@ class CalculatorProvider extends ChangeNotifier {
     return decoded;
   }
 
+  List<dynamic> _extractRowsList(dynamic data) {
+    if (data is List) return data;
+    if (data is Map) {
+      final list = data['rows'] ??
+          data['sessions'] ??
+          data['history'] ??
+          data['items'] ??
+          data['data'];
+      if (list is List) return list;
+    }
+    return const [];
+  }
+
   /// Fetches saved calculator history from GET /history.
   Future<void> fetchHistory({bool forceRefresh = false}) {
     if (!forceRefresh && _pendingHistoryFetch != null) {
@@ -259,15 +272,14 @@ class CalculatorProvider extends ChangeNotifier {
         debugPrint('[BIT-TOOL CALC] GET /history -> ${res.statusCode}');
         if (res.statusCode >= 200 && res.statusCode < 300) {
           final data = _decodeBody(res.body);
-          if (data is List) {
-            final parsed = data
-                .whereType<Map>()
-                .map((e) => CalculatorSession.fromJson(Map<String, dynamic>.from(e)))
-                .toList();
-            if (requestId != _activeHistoryRequestId) return;
-            _sessions = parsed;
-            _allSessions = List.from(parsed);
-          }
+          final rawList = _extractRowsList(data);
+          final parsed = rawList
+              .whereType<Map>()
+              .map((e) => CalculatorSession.fromJson(Map<String, dynamic>.from(e)))
+              .toList();
+          if (requestId != _activeHistoryRequestId) return;
+          _sessions = parsed;
+          _allSessions = List.from(parsed);
         }
       }
       if (requestId != _activeHistoryRequestId) return;
@@ -322,14 +334,17 @@ class CalculatorProvider extends ChangeNotifier {
 
     try {
       final now = DateTime.now();
+      final hour12 = now.hour % 12 == 0 ? 12 : now.hour % 12;
+      final amPm = now.hour >= 12 ? 'PM' : 'AM';
       final timeStr =
-          '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}';
+          '${hour12.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')} $amPm';
       final defaultTitle = 'Tape - $timeStr';
       final finalTitle = title?.trim().isNotEmpty == true ? title!.trim() : defaultTitle;
-      final finalAppName = applicationName ?? 'Bit tool';
+      final finalAppName = applicationName ?? 'Cliks';
       final modeStr = _activeMode == CalcMode.gst ? 'business' : 'standard';
       final currencyStr = _currencyType == CurrencyType.usd ? 'USD' : 'INR';
 
+      final savedItems = <CalculatorTapeItem>[];
       String sessionId = 'local_${now.microsecondsSinceEpoch}';
       final headers = await _authHeaders();
       if (headers != null) {
@@ -352,10 +367,14 @@ class CalculatorProvider extends ChangeNotifier {
               sessionId = data['id'].toString();
               for (int i = 0; i < _tapeEntries.length; i++) {
                 final entry = _tapeEntries[i];
-                final op = (entry.operator == '=' || entry.operator.isEmpty)
-                    ? '+'
-                    : entry.operator;
-                await http
+                var op = entry.operator.isEmpty ? '+' : entry.operator;
+                if (op == '×' || op == 'x') op = '*';
+                if (op == '÷') op = '/';
+                final rawLabel = (entry.label ?? entry.presetTag ?? '').trim();
+                final itemLabel = rawLabel.isNotEmpty
+                    ? rawLabel
+                    : (i == 0 && op == '=' ? 'Base Amount' : '');
+                final itemRes = await http
                     .post(
                       Uri.parse('$_baseUrl/sessions/$sessionId/items'),
                       headers: headers,
@@ -364,10 +383,29 @@ class CalculatorProvider extends ChangeNotifier {
                         'value': entry.value,
                         'operator': op,
                         'runningTotal': entry.runningTotal,
-                        'label': entry.label ?? entry.presetTag ?? '',
+                        'label': itemLabel,
                       }),
                     )
                     .timeout(const Duration(seconds: 15));
+                String itemId = '${sessionId}_$i';
+                if (itemRes.statusCode >= 200 && itemRes.statusCode < 300) {
+                  final itemData = _decodeBody(itemRes.body);
+                  if (itemData is Map && itemData['id'] != null) {
+                    itemId = itemData['id'].toString();
+                  }
+                }
+                savedItems.add(
+                  CalculatorTapeItem(
+                    id: itemId,
+                    sessionId: sessionId,
+                    sequence: i + 1,
+                    value: entry.value,
+                    operator: op,
+                    runningTotal: entry.runningTotal,
+                    label: itemLabel.isEmpty ? null : itemLabel,
+                    createdAt: now,
+                  ),
+                );
               }
             }
           }
@@ -376,21 +414,29 @@ class CalculatorProvider extends ChangeNotifier {
         }
       }
 
-      final savedItems = <CalculatorTapeItem>[];
-      for (int i = 0; i < _tapeEntries.length; i++) {
-        final entry = _tapeEntries[i];
-        final op = (entry.operator == '=' || entry.operator.isEmpty) ? '+' : entry.operator;
-        savedItems.add(
-          CalculatorTapeItem(
-            id: '${sessionId}_$i',
-            sessionId: sessionId,
-            sequence: i + 1,
-            value: entry.value,
-            operator: op,
-            runningTotal: entry.runningTotal,
-            label: entry.label ?? entry.presetTag ?? '',
-          ),
-        );
+      if (savedItems.isEmpty) {
+        for (int i = 0; i < _tapeEntries.length; i++) {
+          final entry = _tapeEntries[i];
+          var op = entry.operator.isEmpty ? '+' : entry.operator;
+          if (op == '×' || op == 'x') op = '*';
+          if (op == '÷') op = '/';
+          final rawLabel = (entry.label ?? entry.presetTag ?? '').trim();
+          final itemLabel = rawLabel.isNotEmpty
+              ? rawLabel
+              : (i == 0 && op == '=' ? 'Base Amount' : '');
+          savedItems.add(
+            CalculatorTapeItem(
+              id: '${sessionId}_$i',
+              sessionId: sessionId,
+              sequence: i + 1,
+              value: entry.value,
+              operator: op,
+              runningTotal: entry.runningTotal,
+              label: itemLabel.isEmpty ? null : itemLabel,
+              createdAt: now,
+            ),
+          );
+        }
       }
 
       final fullSession = CalculatorSession(
@@ -528,11 +574,12 @@ class CalculatorProvider extends ChangeNotifier {
         debugPrint('[BIT-TOOL CALC] GET /compare/history -> ${res.statusCode}');
         if (res.statusCode >= 200 && res.statusCode < 300) {
           final data = _decodeBody(res.body);
-          if (data is List && requestId == _activeCompareRequestId) {
+          final rawList = _extractRowsList(data);
+          if (requestId == _activeCompareRequestId) {
             _compareSessions
               ..clear()
               ..addAll(
-                data.whereType<Map>().map(
+                rawList.whereType<Map>().map(
                       (e) => CompareSession.fromJson(
                         Map<String, dynamic>.from(e),
                       ),

@@ -4,7 +4,7 @@
 > **Required Headers**:
 >
 > ```json
-> {
+> {![alt text](image.png)
 >   "Authorization": "Bearer <access_token>",
 >   "Content-Type": "application/json"
 > }

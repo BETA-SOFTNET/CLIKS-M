@@ -626,7 +626,15 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildPageHeader(isMobile, hasAccount: true),
+                if (isMobile) ...[
+                  _buildSegregationEngineBanner(
+                    isMobile: true,
+                    state: walletsState,
+                  ),
+                  const SizedBox(height: 12),
+                  _buildPageHeader(true, hasAccount: true),
+                ] else
+                  _buildPageHeader(false, hasAccount: true),
                 if (_searchOpen) ...[
                   const SizedBox(height: 12),
                   TextField(
@@ -659,9 +667,12 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                     ),
                   ),
                 ],
-                SizedBox(height: isMobile ? 14 : 20),
-                _buildSummaryGrid(availableWidth, walletsState),
-                SizedBox(height: isMobile ? 14 : 20),
+                if (!isMobile) ...[
+                  const SizedBox(height: 20),
+                  _buildSummaryGrid(availableWidth, walletsState),
+                  const SizedBox(height: 20),
+                ] else
+                  const SizedBox(height: 12),
                 _buildFilterBar(walletsState.wallets),
                 const SizedBox(height: 16),
                 if (walletsState.status == SegregationDataStatus.loading)
@@ -770,21 +781,30 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
       ),
     );
     if (isMobile) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      return Row(
         children: [
-          heading,
-          const SizedBox(height: 4),
-          const Text(
-            'Create target-based wallets to isolate and secure funds for specific business needs.',
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.4,
-              color: Color(0xFF64748B),
+          Expanded(child: button),
+          const SizedBox(width: 8),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE5ECE7)),
+            ),
+            child: IconButton(
+              tooltip: _searchOpen ? 'Close wallet search' : 'Search wallets',
+              onPressed: () => setState(() {
+                _searchOpen = !_searchOpen;
+                if (!_searchOpen) _searchQuery = '';
+              }),
+              visualDensity: VisualDensity.compact,
+              icon: Icon(
+                _searchOpen ? LucideIcons.x : LucideIcons.search,
+                color: const Color(0xFF64748B),
+                size: 16,
+              ),
             ),
           ),
-          const SizedBox(height: 12),
-          SizedBox(width: double.infinity, child: button),
         ],
       );
     }
@@ -805,11 +825,18 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
     final isLoading = state.status == SegregationDataStatus.loading;
     final hasError = state.status == SegregationDataStatus.error;
     final wallets = state.wallets;
-    final savedPaise = wallets.fold<int>(0, (s, w) => s + w.currentAmountPaise);
-    final targetPaise = wallets.fold<int>(0, (s, w) => s + w.targetAmountPaise);
+    final activeWallets = wallets.where((w) => !_isClaimed(w)).toList();
+    final savedPaise = activeWallets.fold<int>(
+      0,
+      (s, w) => s + w.currentAmountPaise,
+    );
+    final targetPaise = activeWallets.fold<int>(
+      0,
+      (s, w) => s + w.targetAmountPaise,
+    );
     final progress = targetPaise > 0
         ? ((savedPaise / targetPaise).clamp(0.0, 1.0) * 100).round()
-        : 100;
+        : 0;
 
     final tiles = [
       (
@@ -818,7 +845,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
             ? '...'
             : hasError
             ? '-'
-            : '${wallets.length} Wallets',
+            : '${activeWallets.length} Wallets',
         icon: LucideIcons.wallet,
       ),
       (
@@ -1003,8 +1030,15 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
     final isLoading = state.status == SegregationDataStatus.loading;
     final hasError = state.status == SegregationDataStatus.error;
     final wallets = state.wallets;
-    final savedPaise = wallets.fold<int>(0, (s, w) => s + w.currentAmountPaise);
-    final targetPaise = wallets.fold<int>(0, (s, w) => s + w.targetAmountPaise);
+    final activeWallets = wallets.where((w) => !_isClaimed(w)).toList();
+    final savedPaise = activeWallets.fold<int>(
+      0,
+      (s, w) => s + w.currentAmountPaise,
+    );
+    final targetPaise = activeWallets.fold<int>(
+      0,
+      (s, w) => s + w.targetAmountPaise,
+    );
     final progress = targetPaise > 0
         ? ((savedPaise / targetPaise).clamp(0.0, 1.0) * 100).round()
         : 0;
@@ -1016,7 +1050,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
             ? '...'
             : hasError
             ? '-'
-            : '${wallets.length}',
+            : '${activeWallets.length}',
         LucideIcons.target,
         const Color(0xFF17633D),
         const Color(0xFFE8F7EE),

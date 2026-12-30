@@ -8,7 +8,7 @@ class CurrencyRateService {
   final BitToolApiClient _client;
   final Map<String, CurrencyRate> _rateCache = {};
 
-  CurrencyRateService({required this._client});
+  CurrencyRateService({required BitToolApiClient client}) : _client = client;
 
   /// Guaranteed fallback currency list.
   static const List<CurrencyItem> defaultFallbackCurrencies = [
