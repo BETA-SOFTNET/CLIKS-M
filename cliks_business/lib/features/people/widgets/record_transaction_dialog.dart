@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../../payments/models/transaction_models.dart';
@@ -20,6 +21,9 @@ class RecordTransactionDialog extends ConsumerStatefulWidget {
 
 class _RecordTransactionDialogState
     extends ConsumerState<RecordTransactionDialog> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   final _amountController = TextEditingController();
   final _memoController = TextEditingController();
 
@@ -84,14 +88,20 @@ class _RecordTransactionDialogState
 
     final personId = _selectedPersonId;
     if (personId == null || !contacts.any((c) => c.id == personId)) {
-      personErr = 'Select a valid contact from your People directory';
+      personErr =
+          _l10n?.peopleErrSelectValidContact ??
+          'Select a valid contact from your People directory';
     }
 
     final paise = MoneyAmount.tryParseInputToPaise(_amountController.text);
     if (paise == null || paise <= 0) {
-      amountErr = 'Enter a valid amount greater than ₹0';
+      amountErr =
+          _l10n?.peopleErrAmountPositive ??
+          'Enter a valid amount greater than ₹0';
     } else if (paise > MoneyAmount.maxAllowedPaise) {
-      amountErr = 'Amount exceeds maximum allowed limit';
+      amountErr =
+          _l10n?.peopleErrAmountExceeds ??
+          'Amount exceeds maximum allowed limit';
     }
 
     setState(() {
@@ -131,7 +141,9 @@ class _RecordTransactionDialogState
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _submitError = 'Failed to log transaction. Please try again.';
+        _submitError =
+            _l10n?.peopleErrLogTxFailed ??
+            'Failed to log transaction. Please try again.';
       });
     }
   }
@@ -203,22 +215,23 @@ class _RecordTransactionDialogState
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Log P2P Transaction',
-                          style: TextStyle(
+                          _l10n?.peopleLogP2pTitle ?? 'Log P2P Transaction',
+                          style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF07543D),
                           ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
-                          'Record money lent or received with a People contact.',
-                          style: TextStyle(
+                          _l10n?.peopleLogP2pSubtitle ??
+                              'Record money lent or received with a People contact.',
+                          style: const TextStyle(
                             fontSize: 12,
                             color: Color(0xFF64748B),
                           ),
@@ -263,7 +276,9 @@ class _RecordTransactionDialogState
                         ),
                       ),
                     ],
-                    _buildLabel('Target Contact *'),
+                    _buildLabel(
+                      _l10n?.peopleTargetContactRequired ?? 'Target Contact *',
+                    ),
                     if (contactsState.status == PeopleDataStatus.loading)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 10),
@@ -273,22 +288,27 @@ class _RecordTransactionDialogState
                       )
                     else if (contactsState.status ==
                         PeopleDataStatus.noAccountSelected)
-                      _buildInfoBanner('Select an account to choose a contact.')
+                      _buildInfoBanner(
+                        _l10n?.peopleSelectAccountChooseContact ??
+                            'Select an account to choose a contact.',
+                      )
                     else if (contactsState.status == PeopleDataStatus.error)
                       _buildInfoBanner(
                         contactsState.errorMessage ??
+                            _l10n?.peopleUnableLoadContacts ??
                             'Unable to load contacts.',
                       )
                     else if (contacts.isEmpty)
                       _buildInfoBanner(
-                        'No contacts found. Add a People contact first.',
+                        _l10n?.peopleNoContactsFirst ??
+                            'No contacts found. Add a People contact first.',
                       )
                     else
                       DropdownButtonFormField<int>(
                         value: hasValidSelection ? _selectedPersonId : null,
-                        hint: const Text(
-                          'Select contact...',
-                          style: TextStyle(
+                        hint: Text(
+                          _l10n?.peopleSelectContactHint ?? 'Select contact...',
+                          style: const TextStyle(
                             fontSize: 13,
                             color: Color(0xFF94A3B8),
                           ),
@@ -349,12 +369,15 @@ class _RecordTransactionDialogState
                       ),
                     ],
                     const SizedBox(height: 16),
-                    _buildLabel('Transaction Direction *'),
+                    _buildLabel(
+                      _l10n?.peopleDirectionRequired ??
+                          'Transaction Direction *',
+                    ),
                     Row(
                       children: [
                         Expanded(
                           child: _buildDirectionChip(
-                            label: 'I Gave / Lent',
+                            label: _l10n?.peopleIGaveLent ?? 'I Gave / Lent',
                             selected: _entryType == 'gave',
                             activeColor: const Color(0xFF17633D),
                             onTap: _isSubmitting
@@ -365,7 +388,8 @@ class _RecordTransactionDialogState
                         const SizedBox(width: 10),
                         Expanded(
                           child: _buildDirectionChip(
-                            label: 'I Got / Received',
+                            label:
+                                _l10n?.peopleIGotReceived ?? 'I Got / Received',
                             selected: _entryType == 'got',
                             activeColor: const Color(0xFF0F766E),
                             onTap: _isSubmitting
@@ -383,7 +407,10 @@ class _RecordTransactionDialogState
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Amount (₹) *'),
+                              _buildLabel(
+                                _l10n?.incomeFieldAmountRequired ??
+                                    'Amount (₹) *',
+                              ),
                               TextField(
                                 controller: _amountController,
                                 enabled: !_isSubmitting,
@@ -447,7 +474,9 @@ class _RecordTransactionDialogState
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Date *'),
+                              _buildLabel(
+                                _l10n?.peopleDateRequired ?? 'Date *',
+                              ),
                               InkWell(
                                 onTap: _isSubmitting
                                     ? null
@@ -485,13 +514,17 @@ class _RecordTransactionDialogState
                       ],
                     ),
                     const SizedBox(height: 16),
-                    _buildLabel('Notes / Description'),
+                    _buildLabel(
+                      _l10n?.peopleNotesDescription ?? 'Notes / Description',
+                    ),
                     TextField(
                       controller: _memoController,
                       enabled: !_isSubmitting,
                       maxLines: 2,
                       decoration: InputDecoration(
-                        hintText: 'e.g. Lunch split or friendly loan',
+                        hintText:
+                            _l10n?.peopleHintLunchSplit ??
+                            'e.g. Lunch split or friendly loan',
                         hintStyle: const TextStyle(
                           fontSize: 13,
                           color: Color(0xFF94A3B8),
@@ -533,9 +566,10 @@ class _RecordTransactionDialogState
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text(
-                                'Save Transaction',
-                                style: TextStyle(
+                            : Text(
+                                _l10n?.peopleSaveTransaction ??
+                                    'Save Transaction',
+                                style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w700,
                                 ),

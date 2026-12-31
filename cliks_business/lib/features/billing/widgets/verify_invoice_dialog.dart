@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 
 class VerifyInvoiceDialog extends StatefulWidget {
@@ -27,6 +28,7 @@ class _VerifyInvoiceDialogState extends State<VerifyInvoiceDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
     final isMobile = screenWidth < 600;
@@ -72,19 +74,19 @@ class _VerifyInvoiceDialogState extends State<VerifyInvoiceDialog> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Verify Vendor Invoice against',
-                          style: TextStyle(
+                          l10n.finProVerifyInvoiceHeader,
+                          style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF0F2942),
                           ),
                         ),
-                        Text(
+                        const Text(
                           'GSTR-2B',
                           style: TextStyle(
                             fontSize: 14,
@@ -120,7 +122,7 @@ class _VerifyInvoiceDialogState extends State<VerifyInvoiceDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Vendor GSTIN', isRequired: true),
+                              _buildLabel(l10n.finProVendorGstin, isRequired: true),
                               _buildTextField(
                                 controller: _gstinController,
                                 hint: 'e.g. 27AAAAA1111A1Z1',
@@ -133,7 +135,7 @@ class _VerifyInvoiceDialogState extends State<VerifyInvoiceDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Vendor Name', isRequired: true),
+                              _buildLabel(l10n.finProVendorName, isRequired: true),
                               _buildTextField(
                                 controller: _nameController,
                                 hint: 'e.g. Acme Hardwares',
@@ -145,7 +147,7 @@ class _VerifyInvoiceDialogState extends State<VerifyInvoiceDialog> {
                     ),
                     const SizedBox(height: 16),
                     
-                    _buildLabel('Invoice Total Amount (INR)', isRequired: true),
+                    _buildLabel(l10n.finProInvoiceTotalInr, isRequired: true),
                     _buildTextField(
                       controller: _amountController,
                       hint: 'e.g. 15000',
@@ -159,7 +161,7 @@ class _VerifyInvoiceDialogState extends State<VerifyInvoiceDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('GST Rate %'),
+                              _buildLabel(l10n.finProGstRatePct),
                               _buildDropdown(
                                 value: _gstRate,
                                 items: ['5% GST', '12% GST', '18% GST', '28% GST'],
@@ -173,7 +175,7 @@ class _VerifyInvoiceDialogState extends State<VerifyInvoiceDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Match GSTR-2B'),
+                              _buildLabel(l10n.finProMatchGstr2b),
                               _buildDropdown(
                                 value: _matchStatus,
                                 items: ['MATCHED (Optimal)', 'PARTIAL (Check)', 'MISMATCH (Flag)'],
@@ -201,9 +203,9 @@ class _VerifyInvoiceDialogState extends State<VerifyInvoiceDialog> {
                           elevation: 0,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         ),
-                        child: const Text(
-                          'Settle Reconciliation Status',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                        child: Text(
+                          l10n.finProSettleReconciliationBtn,
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),

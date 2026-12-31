@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../widgets/app_ui_kit.dart';
 
 class FintechPage extends StatefulWidget {
@@ -144,6 +145,7 @@ class _FintechPageState extends State<FintechPage> {
   // CARD 1: FIN-PRO-Assigned Compliance Checklist
   // ═══════════════════════════════════════════════════════════════
   Widget _buildComplianceChecklistCard() {
+    final l10n = context.l10n;
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -162,19 +164,19 @@ class _FintechPageState extends State<FintechPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header Row
-          const Row(
+          Row(
             children: [
-              Icon(
+              const Icon(
                 LucideIcons.circleCheck,
                 color: Color(0xFF2563EB),
                 size: 20,
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '📋 FIN-PRO-Assigned Compliance Checklist',
+                  '📋 ${l10n.finProFintechChecklistTitle}',
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF0F172A),
@@ -184,9 +186,9 @@ class _FintechPageState extends State<FintechPage> {
             ],
           ),
           const SizedBox(height: 10),
-          const Text(
-            "These are the live compliance and audit actions assigned to your account by your connected FIN-PRO. Mark them as 'Completed' or 'In Progress' to sync status in real time.",
-            style: TextStyle(
+          Text(
+            l10n.finProFintechChecklistDesc,
+            style: const TextStyle(
               fontSize: 12,
               color: Color(0xFF64748B),
               height: 1.4,
@@ -223,10 +225,10 @@ class _FintechPageState extends State<FintechPage> {
                           ),
                         ),
                         children: [
-                          _buildSortableTableHeader('TASK DETAILS'),
-                          _buildSortableTableHeader('DUE DATE'),
-                          _buildSortableTableHeader('PRIORITY'),
-                          _buildSortableTableHeader('FILING STATUS / ACTION'),
+                          _buildSortableTableHeader(l10n.finProTaskDetailsUpper),
+                          _buildSortableTableHeader(l10n.finProDueDateUpper),
+                          _buildSortableTableHeader(l10n.finProPriorityUpper),
+                          _buildSortableTableHeader(l10n.finProFilingStatusActionUpper),
                         ],
                       ),
                       // Data Rows
@@ -378,18 +380,18 @@ class _FintechPageState extends State<FintechPage> {
                                           type: SnackType.success,
                                         );
                                       },
-                                      child: const Row(
+                                      child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(
+                                          const Icon(
                                             LucideIcons.circleCheck,
                                             size: 13,
                                             color: Color(0xFF16A34A),
                                           ),
-                                          SizedBox(width: 4),
+                                          const SizedBox(width: 4),
                                           Text(
-                                            'Uploaded',
-                                            style: TextStyle(
+                                            l10n.finProUploadedLabel,
+                                            style: const TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.bold,
                                               color: Color(0xFF16A34A),
@@ -446,6 +448,7 @@ class _FintechPageState extends State<FintechPage> {
   // CARD 2: Accountant Connection
   // ═══════════════════════════════════════════════════════════════
   Widget _buildAccountantConnectionCard() {
+    final l10n = context.l10n;
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -470,10 +473,10 @@ class _FintechPageState extends State<FintechPage> {
               const SizedBox(width: 8),
               const Text('🤝', style: TextStyle(fontSize: 16)),
               const SizedBox(width: 6),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Accountant\nConnection',
-                  style: TextStyle(
+                  l10n.finProAccountantConnection,
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF0F172A),
@@ -495,14 +498,14 @@ class _FintechPageState extends State<FintechPage> {
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: const Color(0xFFBBF7D0)),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(LucideIcons.check, size: 12, color: Color(0xFF16A34A)),
-                          SizedBox(width: 4),
+                          const Icon(LucideIcons.check, size: 12, color: Color(0xFF16A34A)),
+                          const SizedBox(width: 4),
                           Text(
-                            'Connected',
-                            style: TextStyle(
+                            l10n.finProConnectedBadge,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                               color: Color(0xFF16A34A),
@@ -575,11 +578,11 @@ class _FintechPageState extends State<FintechPage> {
                   child: const Icon(LucideIcons.user, color: Color(0xFF16A34A), size: 18),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'beta@beta-softnet.com',
                         style: TextStyle(
                           color: Color(0xFF166534),
@@ -587,10 +590,10 @@ class _FintechPageState extends State<FintechPage> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
-                        'Authorized Accountant Partner • Connected since 29/09/2026',
-                        style: TextStyle(
+                        l10n.finProAuthAccountantPartner('29/09/2026'),
+                        style: const TextStyle(
                           color: Color(0xFF64748B),
                           fontSize: 10.5,
                         ),
@@ -604,9 +607,9 @@ class _FintechPageState extends State<FintechPage> {
           const SizedBox(height: 18),
 
           // Security Clearance Subtitle
-          const Text(
-            'Security Clearance & Shared Privileges:',
-            style: TextStyle(
+          Text(
+            l10n.finProSecurityClearanceTitle,
+            style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
               color: Color(0xFF0F172A),
@@ -621,15 +624,15 @@ class _FintechPageState extends State<FintechPage> {
                 children: [
                   Expanded(
                     child: _buildPrivilegeTile(
-                      title: 'Check GST & Tax Records',
-                      subtitle: 'Validates input credit & filing status',
+                      title: l10n.finProPrivGstTitle,
+                      subtitle: l10n.finProPrivGstSub,
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: _buildPrivilegeTile(
-                      title: 'Analyze Invoices & Fraud Risks',
-                      subtitle: 'Flags suspicious payments & variance scores',
+                      title: l10n.finProPrivFraudTitle,
+                      subtitle: l10n.finProPrivFraudSub,
                     ),
                   ),
                 ],
@@ -639,15 +642,15 @@ class _FintechPageState extends State<FintechPage> {
                 children: [
                   Expanded(
                     child: _buildPrivilegeTile(
-                      title: 'Map International Accounts',
-                      subtitle: 'IFRS / US GAAP layout mapping',
+                      title: l10n.finProPrivIntlTitle,
+                      subtitle: l10n.finProPrivIntlSub,
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: _buildPrivilegeTile(
-                      title: 'Reconcile Bank Feed Transactions',
-                      subtitle: 'Matches inbound ledger payments',
+                      title: l10n.finProPrivBankTitle,
+                      subtitle: l10n.finProPrivBankSub,
                     ),
                   ),
                 ],
@@ -708,6 +711,7 @@ class _FintechPageState extends State<FintechPage> {
   // CARD 3: Government & Compliance Portal Credentials
   // ═══════════════════════════════════════════════════════════════
   Widget _buildPortalCredentialsCard() {
+    final l10n = context.l10n;
     final portals = ['GST Portal', 'Income Tax', 'TRACES', 'MCA Portal', 'EPFO / ESIC'];
 
     return Container(
@@ -728,14 +732,14 @@ class _FintechPageState extends State<FintechPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header Row
-          const Row(
+          Row(
             children: [
-              Text('🔐', style: TextStyle(fontSize: 16)),
-              SizedBox(width: 8),
+              const Text('🔐', style: TextStyle(fontSize: 16)),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Government & Compliance Portal Credentials (Private Sharing)',
-                  style: TextStyle(
+                  l10n.finProPortalCredsTitle,
+                  style: const TextStyle(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF0F172A),
@@ -745,9 +749,9 @@ class _FintechPageState extends State<FintechPage> {
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Only your connected Chartered Accountant / Auditor can access these credentials after you choose to share them.',
-            style: TextStyle(
+          Text(
+            l10n.finProPortalCredsDesc,
+            style: const TextStyle(
               fontSize: 12,
               color: Color(0xFF64748B),
               height: 1.4,
@@ -889,9 +893,9 @@ class _FintechPageState extends State<FintechPage> {
                         _showPassword = !_showPassword;
                       });
                     },
-                    child: const Text(
-                      'Show Password',
-                      style: TextStyle(
+                    child: Text(
+                      l10n.finProShowPassword,
+                      style: const TextStyle(
                         fontSize: 12,
                         color: Color(0xFF334155),
                         fontWeight: FontWeight.w500,
@@ -903,9 +907,9 @@ class _FintechPageState extends State<FintechPage> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'Status: ',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                  Text(
+                    l10n.finProStatusLabel,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                   ),
                   Icon(
                     LucideIcons.circle,
@@ -916,7 +920,7 @@ class _FintechPageState extends State<FintechPage> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    _sharedStatuses[_selectedPortal] == true ? 'Shared with CA' : 'Not Shared',
+                    _sharedStatuses[_selectedPortal] == true ? l10n.finProSharedWithCa : l10n.finProNotShared,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -954,7 +958,7 @@ class _FintechPageState extends State<FintechPage> {
                 ),
               ),
               child: Text(
-                'Save & Share $_selectedPortal with CA',
+                l10n.finProSaveSharePortal(_selectedPortal),
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
@@ -973,18 +977,18 @@ class _FintechPageState extends State<FintechPage> {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
-            child: const Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Text('ℹ', style: TextStyle(fontSize: 13)),
-                    SizedBox(width: 6),
+                    const Text('ℹ', style: TextStyle(fontSize: 13)),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Compliance & Tax Portals Supported',
+                        l10n.finProPortalsSupportedTitle,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF0F172A),
@@ -993,28 +997,28 @@ class _FintechPageState extends State<FintechPage> {
                     ),
                   ],
                 ),
-                SizedBox(height: 10),
-                _InfoBullet(
+                const SizedBox(height: 10),
+                const _InfoBullet(
                   title: 'Income Tax Portal:',
                   body: ' File income tax returns and view tax credits (Form 26AS/AIS).',
                 ),
-                SizedBox(height: 6),
-                _InfoBullet(
+                const SizedBox(height: 6),
+                const _InfoBullet(
                   title: 'TRACES Portal:',
                   body: ' Download official tax deduction (TDS) certificates.',
                 ),
-                SizedBox(height: 6),
-                _InfoBullet(
+                const SizedBox(height: 6),
+                const _InfoBullet(
                   title: 'MSFC / State GST Portals:',
                   body: ' Check state-level taxes or industrial loans if applicable.',
                 ),
-                SizedBox(height: 6),
-                _InfoBullet(
+                const SizedBox(height: 6),
+                const _InfoBullet(
                   title: 'MCA Portal:',
                   body: ' File company annual returns, ROC compliance & Director Identification (DIN).',
                 ),
-                SizedBox(height: 6),
-                _InfoBullet(
+                const SizedBox(height: 6),
+                const _InfoBullet(
                   title: 'EPFO / ESIC Portals:',
                   body: ' Employee Provident Fund & Social Security labor law compliance.',
                 ),
@@ -1030,6 +1034,7 @@ class _FintechPageState extends State<FintechPage> {
   // CARD 4: Professional Service Payment History
   // ═══════════════════════════════════════════════════════════════
   Widget _buildPaymentHistoryCard() {
+    final l10n = context.l10n;
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -1048,15 +1053,15 @@ class _FintechPageState extends State<FintechPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header
-          const Row(
+          Row(
             children: [
-              Text('💳', style: TextStyle(fontSize: 16)),
-              SizedBox(width: 8),
+              const Text('💳', style: TextStyle(fontSize: 16)),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Professional Service Payment History',
+                  l10n.finProPaymentHistoryTitle,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF0F172A),
@@ -1077,9 +1082,9 @@ class _FintechPageState extends State<FintechPage> {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
-            child: const Text(
-              'No payment history recorded yet.',
-              style: TextStyle(
+            child: Text(
+              l10n.finProNoPaymentHistory,
+              style: const TextStyle(
                 fontSize: 12.5,
                 color: Color(0xFF94A3B8),
                 fontStyle: FontStyle.italic,
@@ -1092,6 +1097,7 @@ class _FintechPageState extends State<FintechPage> {
   }
 
   void _showChatDialog() {
+    final l10n = context.l10n;
     showDialog(
       context: context,
       builder: (ctx) {
@@ -1108,15 +1114,15 @@ class _FintechPageState extends State<FintechPage> {
           content: TextField(
             controller: textCtrl,
             maxLines: 3,
-            decoration: const InputDecoration(
-              hintText: 'Type your message to your FIN-PRO partner...',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              hintText: l10n.finProChatHint,
+              border: const OutlineInputBorder(),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(l10n.finProCancel),
             ),
             ElevatedButton(
               onPressed: () {
@@ -1128,7 +1134,7 @@ class _FintechPageState extends State<FintechPage> {
                 );
               },
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF166534), foregroundColor: Colors.white),
-              child: const Text('Send'),
+              child: Text(l10n.finProSend),
             ),
           ],
         );

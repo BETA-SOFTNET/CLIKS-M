@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/navigation/navigation_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_ui_kit.dart';
@@ -27,6 +28,9 @@ class ScheduleReturnReminderPanel extends ConsumerStatefulWidget {
 
 class _ScheduleReturnReminderPanelState
     extends ConsumerState<ScheduleReturnReminderPanel> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   int? _selectedPersonId;
   final TextEditingController _noteController = TextEditingController();
   final TextEditingController _amountController = TextEditingController();
@@ -75,19 +79,25 @@ class _ScheduleReturnReminderPanelState
 
     final personId = _selectedPersonId;
     if (personId == null || !contacts.any((c) => c.id == personId)) {
-      personErr = 'Select a contact from your People directory';
+      personErr =
+          _l10n?.peopleErrSelectValidContact ??
+          'Select a contact from your People directory';
     }
 
     final paise = MoneyAmount.tryParseInputToPaise(_amountController.text);
     if (paise == null || paise <= 0) {
-      amountErr = 'Enter a valid amount greater than ₹0';
+      amountErr =
+          _l10n?.peopleErrAmountPositive ??
+          'Enter a valid amount greater than ₹0';
     } else if (paise > MoneyAmount.maxAllowedPaise) {
-      amountErr = 'Amount exceeds maximum allowed limit';
+      amountErr =
+          _l10n?.peopleErrAmountExceeds ??
+          'Amount exceeds maximum allowed limit';
     }
 
     final note = _noteController.text.trim();
     if (note.isEmpty) {
-      noteErr = 'Enter a reminder memo or note';
+      noteErr = _l10n?.peopleErrEnterMemo ?? 'Enter a reminder memo or note';
     }
 
     setState(() {
@@ -119,7 +129,8 @@ class _ScheduleReturnReminderPanelState
       if (!mounted) return;
       AppSnackbar.show(
         context,
-        'Repayment alert scheduled successfully.',
+        _l10n?.peopleReminderScheduled ??
+            'Repayment alert scheduled successfully.',
         type: SnackType.success,
       );
       _close();
@@ -133,7 +144,9 @@ class _ScheduleReturnReminderPanelState
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _submitError = 'Failed to schedule reminder. Please try again.';
+        _submitError =
+            _l10n?.peopleErrScheduleReminder ??
+            'Failed to schedule reminder. Please try again.';
       });
     }
   }
@@ -195,10 +208,11 @@ class _ScheduleReturnReminderPanelState
             padding: const EdgeInsets.fromLTRB(22, 18, 16, 10),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Schedule Return Reminder',
-                    style: TextStyle(
+                    _l10n?.peopleScheduleReturnReminder ??
+                        'Schedule Return Reminder',
+                    style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF07543D),
@@ -247,26 +261,34 @@ class _ScheduleReturnReminderPanelState
                       ),
                     ),
                   ],
-                  _buildLabel('Target Contact *'),
+                  _buildLabel(
+                    _l10n?.peopleTargetContactRequired ?? 'Target Contact *',
+                  ),
                   if (contactsState.status == PeopleDataStatus.loading)
                     const LinearProgressIndicator(color: Color(0xFF17633D))
                   else if (contactsState.status ==
                       PeopleDataStatus.noAccountSelected)
-                    _buildInfoBanner('Select an account to choose a contact.')
+                    _buildInfoBanner(
+                      _l10n?.peopleSelectAccountChooseContact ??
+                          'Select an account to choose a contact.',
+                    )
                   else if (contactsState.status == PeopleDataStatus.error)
                     _buildInfoBanner(
-                      contactsState.errorMessage ?? 'Unable to load contacts.',
+                      contactsState.errorMessage ??
+                          _l10n?.peopleUnableLoadContacts ??
+                          'Unable to load contacts.',
                     )
                   else if (contacts.isEmpty)
                     _buildInfoBanner(
-                      'No contacts found. Add a People contact first.',
+                      _l10n?.peopleNoContactsFirst ??
+                          'No contacts found. Add a People contact first.',
                     )
                   else
                     DropdownButtonFormField<int>(
                       value: hasValidSelection ? _selectedPersonId : null,
-                      hint: const Text(
-                        'Select contact...',
-                        style: TextStyle(
+                      hint: Text(
+                        _l10n?.peopleSelectContactHint ?? 'Select contact...',
+                        style: const TextStyle(
                           fontSize: 13,
                           color: Color(0xFF94A3B8),
                         ),
@@ -333,7 +355,10 @@ class _ScheduleReturnReminderPanelState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildLabel('Memo Label / Note *'),
+                            _buildLabel(
+                              _l10n?.peopleMemoLabelRequired ??
+                                  'Memo Label / Note *',
+                            ),
                             TextField(
                               controller: _noteController,
                               enabled: !_isSubmitting,
@@ -347,7 +372,9 @@ class _ScheduleReturnReminderPanelState
                                 color: AppColors.darkText,
                               ),
                               decoration: InputDecoration(
-                                hintText: 'e.g. Follow up on advance',
+                                hintText:
+                                    _l10n?.peopleHintFollowUpAdvance ??
+                                    'e.g. Follow up on advance',
                                 hintStyle: const TextStyle(
                                   color: Colors.grey,
                                   fontSize: 13,
@@ -386,7 +413,9 @@ class _ScheduleReturnReminderPanelState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildLabel('Claim Cap (₹) *'),
+                            _buildLabel(
+                              _l10n?.peopleClaimCapRequired ?? 'Claim Cap (₹) *',
+                            ),
                             TextField(
                               controller: _amountController,
                               enabled: !_isSubmitting,
@@ -448,7 +477,10 @@ class _ScheduleReturnReminderPanelState
                     ],
                   ),
                   const SizedBox(height: 16),
-                  _buildLabel('Maturity / Due Date *'),
+                  _buildLabel(
+                    _l10n?.peopleMaturityDueDateRequired ??
+                        'Maturity / Due Date *',
+                  ),
                   InkWell(
                     onTap: _isSubmitting
                         ? null
@@ -519,9 +551,9 @@ class _ScheduleReturnReminderPanelState
                                 color: Colors.white,
                               ),
                             )
-                          : const Text(
-                              'Dispatch Alert',
-                              style: TextStyle(
+                          : Text(
+                              _l10n?.peopleDispatchAlert ?? 'Dispatch Alert',
+                              style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
                               ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../models/calculators.dart';
 
 enum CalcFieldType { decimal, integer, choice, text }
@@ -124,7 +125,7 @@ class CalculatorValidationException implements Exception {
   String toString() => message;
 }
 
-String formatCalcValue(CalcValue item) {
+String formatCalcValue(CalcValue item, {AppLocalizations? l10n}) {
   if (item.displayText != null) return item.displayText!;
   final value = item.value;
   if (!value.isFinite) return '—';
@@ -136,7 +137,8 @@ String formatCalcValue(CalcValue item) {
     case CalcValueType.integer:
       return value.toStringAsFixed(0);
     case CalcValueType.months:
-      return '${value.toStringAsFixed(0)} months';
+      final count = value.toStringAsFixed(0);
+      return l10n?.falcMonthsUnit(count) ?? '$count months';
     case CalcValueType.decimal:
       return value.toStringAsFixed(2);
   }

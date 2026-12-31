@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/people_models.dart';
 import '../providers/people_providers.dart';
@@ -24,6 +25,32 @@ class EnrollContactDialog extends ConsumerStatefulWidget {
 }
 
 class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
+  String _localizedRole(String raw) {
+    final l = _l10n;
+    if (l == null) return raw;
+    switch (raw) {
+      case 'Friend':
+        return l.peopleRoleFriend;
+      case 'Family':
+        return l.peopleRoleFamily;
+      case 'Colleague':
+        return l.peopleRoleColleague;
+      case 'Business Partner':
+        return l.peopleRoleBusinessPartner;
+      case 'Client':
+        return l.peopleRoleClient;
+      case 'Vendor':
+        return l.peopleRoleVendor;
+      case 'Other':
+        return l.incomeCatOther;
+      default:
+        return raw;
+    }
+  }
+
   static const List<String> _roleOptions = <String>[
     'Friend',
     'Family',
@@ -91,30 +118,36 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
 
     final rawName = _nameController.text.trim();
     if (rawName.isEmpty) {
-      nameErr = 'Full identity name is required';
+      nameErr =
+          _l10n?.peopleErrNameRequired ?? 'Full identity name is required';
       isValid = false;
     } else if (rawName.length < 2) {
-      nameErr = 'Name must be at least 2 characters';
+      nameErr =
+          _l10n?.peopleErrNameMin ?? 'Name must be at least 2 characters';
       isValid = false;
     }
 
     final rawPhone = _phoneController.text.trim();
     final phoneDigits = rawPhone.replaceAll(RegExp(r'\D'), '');
     if (rawPhone.isEmpty) {
-      phoneErr = 'Mobile number is required';
+      phoneErr = _l10n?.peopleErrPhoneRequired ?? 'Mobile number is required';
       isValid = false;
     } else if (phoneDigits.length < 7 || phoneDigits.length > 15) {
-      phoneErr = 'Enter a valid phone number';
+      phoneErr = _l10n?.peopleErrPhoneInvalid ?? 'Enter a valid phone number';
       isValid = false;
     }
 
     final rawEmail = _bnxmailController.text.trim().toLowerCase();
     final emailRegex = RegExp(r'^[\w\.-]+@bnxmail\.com$');
     if (rawEmail.isEmpty) {
-      emailErr = 'E-mail (@bnxmail.com) address is required';
+      emailErr =
+          _l10n?.peopleErrEmailRequired ??
+          'E-mail (@bnxmail.com) address is required';
       isValid = false;
     } else if (!emailRegex.hasMatch(rawEmail)) {
-      emailErr = 'Only @bnxmail.com accepted (e.g. name@bnxmail.com)';
+      emailErr =
+          _l10n?.peopleErrEmailBnx ??
+          'Only @bnxmail.com accepted (e.g. name@bnxmail.com)';
       isValid = false;
     }
 
@@ -172,7 +205,9 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _submitError = 'Failed to save contact. Please try again.';
+        _submitError =
+            _l10n?.peopleErrSaveContact ??
+            'Failed to save contact. Please try again.';
       });
     }
   }
@@ -206,11 +241,14 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                     ),
                   ),
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
                   child: Text(
-                    'Select Network Role',
-                    style: TextStyle(
+                    _l10n?.peopleSelectNetworkRole ?? 'Select Network Role',
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF07543D),
@@ -240,7 +278,7 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                         children: [
                           Expanded(
                             child: Text(
-                              role,
+                              _localizedRole(role),
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: isSelected
@@ -344,8 +382,10 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                       children: [
                         Text(
                           _isEditing
-                              ? 'Update People Contact'
-                              : 'Enroll New Contact',
+                              ? (_l10n?.peopleUpdateContactTitle ??
+                                    'Update People Contact')
+                              : (_l10n?.peopleEnrollContactTitle ??
+                                    'Enroll New Contact'),
                           style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
@@ -353,9 +393,10 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        const Text(
-                          'Connect using their verified @bnxmail.com address.',
-                          style: TextStyle(
+                        Text(
+                          _l10n?.peopleEnrollSubtitle ??
+                              'Connect using their verified @bnxmail.com address.',
+                          style: const TextStyle(
                             fontSize: 12,
                             color: Color(0xFF64748B),
                           ),
@@ -403,10 +444,13 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                         ),
                       ),
                     ],
-                    _buildFieldLabel('Full Identity Name *'),
+                    _buildFieldLabel(
+                      _l10n?.peopleFullIdentityNameRequired ??
+                          'Full Identity Name *',
+                    ),
                     _buildTextField(
                       controller: _nameController,
-                      hint: 'e.g. Karthik',
+                      hint: _l10n?.peopleHintIdentityName ?? 'e.g. Karthik',
                       errorText: _nameError,
                       onChanged: (_) {
                         if (_nameError != null) {
@@ -422,7 +466,10 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildFieldLabel('Network Role *'),
+                              _buildFieldLabel(
+                                _l10n?.peopleNetworkRoleRequired ??
+                                    'Network Role *',
+                              ),
                               if (isMobile)
                                 InkWell(
                                   onTap: _isSubmitting
@@ -446,7 +493,7 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                                       children: [
                                         Expanded(
                                           child: Text(
-                                            _roleType,
+                                            _localizedRole(_roleType),
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
                                               fontSize: 13,
@@ -494,7 +541,7 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                                         (role) => DropdownMenuItem<String>(
                                           value: role,
                                           child: Text(
-                                            role,
+                                            _localizedRole(role),
                                             style: const TextStyle(
                                               fontSize: 13,
                                             ),
@@ -518,10 +565,14 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildFieldLabel('Company Label'),
+                              _buildFieldLabel(
+                                _l10n?.peopleCompanyLabel ?? 'Company Label',
+                              ),
                               _buildTextField(
                                 controller: _companyController,
-                                hint: 'e.g. Dunder Mifflin',
+                                hint:
+                                    _l10n?.peopleHintCompany ??
+                                    'e.g. Dunder Mifflin',
                               ),
                             ],
                           ),
@@ -529,7 +580,9 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                       ],
                     ),
                     const SizedBox(height: 14),
-                    _buildFieldLabel('Phone Contact *'),
+                    _buildFieldLabel(
+                      _l10n?.peoplePhoneContactRequired ?? 'Phone Contact *',
+                    ),
                     _buildTextField(
                       controller: _phoneController,
                       hint: '+91 ...',
@@ -546,7 +599,10 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                       },
                     ),
                     const SizedBox(height: 14),
-                    _buildFieldLabel('E-Mail Address (bnxmail) *'),
+                    _buildFieldLabel(
+                      _l10n?.peopleEmailBnxRequired ??
+                          'E-Mail Address (bnxmail) *',
+                    ),
                     _buildTextField(
                       controller: _bnxmailController,
                       hint: 'username@bnxmail.com',
@@ -559,18 +615,19 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                       },
                     ),
                     const SizedBox(height: 6),
-                    const Row(
+                    Row(
                       children: [
-                        Icon(
+                        const Icon(
                           LucideIcons.mail,
                           size: 13,
                           color: Color(0xFF64748B),
                         ),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Only @bnxmail.com accepted. Request will be sent for approval.',
-                            style: TextStyle(
+                            _l10n?.peopleOnlyBnxAcceptedNote ??
+                                'Only @bnxmail.com accepted. Request will be sent for approval.',
+                            style: const TextStyle(
                               fontSize: 11.5,
                               color: Color(0xFF64748B),
                             ),
@@ -606,8 +663,10 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                               )
                             : Text(
                                 _isEditing
-                                    ? 'Save Changes'
-                                    : 'Create Contact Node',
+                                    ? (_l10n?.actionSaveChanges ??
+                                          'Save Changes')
+                                    : (_l10n?.peopleCreateContactNode ??
+                                          'Create Contact Node'),
                                 style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w700,

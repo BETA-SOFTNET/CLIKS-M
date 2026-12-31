@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/localization/l10n_ext.dart';
 import '../../payments/models/transaction_models.dart';
 import '../models/people_models.dart';
 import '../providers/people_providers.dart';
@@ -20,6 +21,9 @@ class ContactDetailDialog extends ConsumerStatefulWidget {
 }
 
 class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   static const Color _primaryGreen = Color(0xFF17633D);
   static const Color _darkGreenText = Color(0xFF07543D);
 
@@ -167,7 +171,11 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
     final rawAmt = _txAmountCtrl.text.replaceAll(',', '').trim();
     final amountVal = double.tryParse(rawAmt);
     if (amountVal == null || amountVal <= 0) {
-      setState(() => _inlineError = 'Enter a valid amount greater than 0.');
+      setState(
+        () => _inlineError =
+            _l10n?.peopleErrAmountPositive ??
+            'Enter a valid amount greater than 0.',
+      );
       return;
     }
     final amountPaise = (amountVal * 100).round();
@@ -207,7 +215,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
         _rightMode = _RightPanelMode.alerts;
       });
       _showToast(
-        wasEditing ? 'Transaction updated.' : 'Transaction recorded.',
+        wasEditing
+            ? (_l10n?.peopleTxUpdated ?? 'Transaction updated.')
+            : (_l10n?.peopleTxRecorded ?? 'Transaction recorded.'),
       );
     } catch (e) {
       if (!mounted) return;
@@ -221,13 +231,20 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
   Future<void> _submitReminder() async {
     final purpose = _remPurposeCtrl.text.trim();
     if (purpose.isEmpty) {
-      setState(() => _inlineError = 'Enter purpose / details for the alarm.');
+      setState(
+        () => _inlineError =
+            _l10n?.peopleErrAlarmPurpose ??
+            'Enter purpose / details for the alarm.',
+      );
       return;
     }
     final rawAmt = _remAmountCtrl.text.replaceAll(',', '').trim();
     final amountVal = double.tryParse(rawAmt);
     if (amountVal == null || amountVal <= 0) {
-      setState(() => _inlineError = 'Enter a valid expected amount.');
+      setState(
+        () => _inlineError =
+            _l10n?.peopleErrExpectedAmount ?? 'Enter a valid expected amount.',
+      );
       return;
     }
     final amountPaise = (amountVal * 100).round();
@@ -263,7 +280,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
         _rightMode = _RightPanelMode.alerts;
       });
       _showToast(
-        wasEditing ? 'Maturity alarm updated.' : 'Maturity alarm enabled.',
+        wasEditing
+            ? (_l10n?.peopleAlarmUpdated ?? 'Maturity alarm updated.')
+            : (_l10n?.peopleAlarmEnabled ?? 'Maturity alarm enabled.'),
       );
     } catch (e) {
       if (!mounted) return;
@@ -283,7 +302,7 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
           );
       if (!mounted) return;
       setState(() => _busyItemKey = null);
-      _showToast('Transaction deleted.');
+      _showToast(_l10n?.peopleTransactionDeleted ?? 'Transaction deleted.');
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -299,7 +318,7 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
       await ref.read(peopleMutationProvider).deleteReminder(rem.id);
       if (!mounted) return;
       setState(() => _busyItemKey = null);
-      _showToast('Maturity alarm removed.');
+      _showToast(_l10n?.peopleAlarmRemoved ?? 'Maturity alarm removed.');
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -326,7 +345,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
 
     await Clipboard.setData(ClipboardData(text: summary.toString().trim()));
     if (!mounted) return;
-    _showToast('Ledger summary copied to clipboard.');
+    _showToast(
+      _l10n?.peopleLedgerSummaryCopied ?? 'Ledger summary copied to clipboard.',
+    );
   }
 
   void _showToast(String message) {
@@ -562,13 +583,13 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
         const SizedBox(width: 8),
         _headerIconButton(
           icon: LucideIcons.share2,
-          tooltip: 'Share summary',
+          tooltip: _l10n?.peopleShareSummaryTooltip ?? 'Share summary',
           onTap: () => _shareLedgerSummary(netPaise, txCount),
         ),
         const SizedBox(width: 8),
         _headerIconButton(
           icon: LucideIcons.x,
-          tooltip: 'Close',
+          tooltip: _l10n?.actionClose ?? 'Close',
           onTap: () => Navigator.of(context).pop(),
         ),
       ],
@@ -644,7 +665,8 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'CONSOLIDATED LEDGER STAND',
+                  _l10n?.peopleConsolidatedLedgerUpper ??
+                      'CONSOLIDATED LEDGER STAND',
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
@@ -699,10 +721,10 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'DIRECT LEDGER ACTIVITY',
-                style: TextStyle(
+                _l10n?.peopleDirectLedgerUpper ?? 'DIRECT LEDGER ACTIVITY',
+                style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF0F172A),
@@ -748,7 +770,7 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
             onChanged: (_) => setState(() {}),
             style: const TextStyle(fontSize: 12.5),
             decoration: InputDecoration(
-              hintText: 'Search entries...',
+              hintText: _l10n?.peopleSearchEntriesHint ?? 'Search entries...',
               isDense: true,
               prefixIcon: const Icon(LucideIcons.search, size: 14),
               contentPadding: const EdgeInsets.symmetric(
@@ -794,7 +816,7 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                 TextButton(
                   onPressed: () =>
                       ref.invalidate(personTransactionsProvider(contact.id)),
-                  child: const Text('Retry'),
+                  child: Text(_l10n?.actionRetry ?? 'Retry'),
                 ),
               ],
             ),
@@ -824,10 +846,11 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
-                child: const Center(
+                child: Center(
                   child: Text(
-                    'Zero financial assets logged.',
-                    style: TextStyle(
+                    _l10n?.peopleZeroFinancialAssets ??
+                        'Zero financial assets logged.',
+                    style: const TextStyle(
                       fontSize: 12.5,
                       fontStyle: FontStyle.italic,
                       color: Color(0xFF94A3B8),
@@ -866,7 +889,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                             Text(
                               (tx.notes ?? '').trim().isNotEmpty
                                   ? tx.notes!.trim()
-                                  : (isLent ? 'Lent' : 'Borrowed'),
+                                  : (isLent
+                                      ? (_l10n?.peopleLent ?? 'Lent')
+                                      : (_l10n?.peopleBorrowed ?? 'Borrowed')),
                               style: const TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
@@ -898,7 +923,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            isLent ? 'LENT' : 'BORROWED',
+                            isLent
+                                ? (_l10n?.peopleLentUpper ?? 'LENT')
+                                : (_l10n?.peopleBorrowedUpper ?? 'BORROWED'),
                             style: TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w800,
@@ -916,7 +943,7 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                         )
                       else ...[
                         IconButton(
-                          tooltip: 'Edit entry',
+                          tooltip: _l10n?.peopleEditEntryTooltip ?? 'Edit entry',
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
@@ -931,7 +958,8 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                           onPressed: () => _openEditTransactionForm(tx),
                         ),
                         IconButton(
-                          tooltip: 'Delete entry',
+                          tooltip:
+                              _l10n?.peopleDeleteEntryTooltip ?? 'Delete entry',
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
@@ -968,12 +996,12 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
             Expanded(
               child: Text(
-                'MATURITY DUE ALERTS',
-                style: TextStyle(
+                _l10n?.peopleMaturityDueAlertsUpper ?? 'MATURITY DUE ALERTS',
+                style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF0F172A),
@@ -981,7 +1009,7 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                 ),
               ),
             ),
-            Icon(LucideIcons.bell, size: 14, color: Color(0xFF94A3B8)),
+            const Icon(LucideIcons.bell, size: 14, color: Color(0xFF94A3B8)),
           ],
         ),
         const SizedBox(height: 10),
@@ -994,10 +1022,10 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
-            child: const Center(
+            child: Center(
               child: Text(
-                'All accounts cleared.',
-                style: TextStyle(
+                _l10n?.peopleAllAccountsCleared ?? 'All accounts cleared.',
+                style: const TextStyle(
                   fontSize: 12.5,
                   fontStyle: FontStyle.italic,
                   color: Color(0xFF94A3B8),
@@ -1036,7 +1064,8 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                             child: Text(
                               (rem.note ?? '').trim().isNotEmpty
                                   ? rem.note!.trim()
-                                  : 'Maturity Reminder',
+                                  : (_l10n?.peopleMaturityReminder ??
+                                      'Maturity Reminder'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -1073,7 +1102,10 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                           const SizedBox(width: 5),
                           Expanded(
                             child: Text(
-                              'Matures: ${_formatSlashDate(rem.dueDate)}',
+                              _l10n?.peopleMaturesDate(
+                                    _formatSlashDate(rem.dueDate),
+                                  ) ??
+                                  'Matures: ${_formatSlashDate(rem.dueDate)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -1091,7 +1123,8 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                             )
                           else ...[
                             IconButton(
-                              tooltip: 'Edit alarm',
+                              tooltip:
+                                  _l10n?.peopleEditAlarmTooltip ?? 'Edit alarm',
                               visualDensity: VisualDensity.compact,
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(
@@ -1106,7 +1139,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                               onPressed: () => _openEditReminderForm(rem),
                             ),
                             IconButton(
-                              tooltip: 'Delete alarm',
+                              tooltip:
+                                  _l10n?.peopleDeleteAlarmTooltip ??
+                                  'Delete alarm',
                               visualDensity: VisualDensity.compact,
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(
@@ -1148,7 +1183,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
             children: [
               Expanded(
                 child: Text(
-                  _editingTx != null ? 'EDIT ENTRY' : 'LOG NEW ENTRY',
+                  _editingTx != null
+                      ? (_l10n?.peopleEditEntryUpper ?? 'EDIT ENTRY')
+                      : (_l10n?.peopleLogNewEntryUpper ?? 'LOG NEW ENTRY'),
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -1171,9 +1208,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
             ],
           ),
           const SizedBox(height: 12),
-          const Text(
-            'DIRECTION',
-            style: TextStyle(
+          Text(
+            _l10n?.peopleDirectionUpper ?? 'DIRECTION',
+            style: const TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
               color: Color(0xFF64748B),
@@ -1184,19 +1221,19 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
             initialValue: _txDirection,
             isExpanded: true,
             decoration: _inputDecoration(),
-            items: const [
+            items: [
               DropdownMenuItem(
                 value: 'gave',
                 child: Text(
-                  'I Lent Money (+)',
-                  style: TextStyle(fontSize: 13),
+                  _l10n?.peopleILentMoney ?? 'I Lent Money (+)',
+                  style: const TextStyle(fontSize: 13),
                 ),
               ),
               DropdownMenuItem(
                 value: 'took',
                 child: Text(
-                  'I Borrowed Money (-)',
-                  style: TextStyle(fontSize: 13),
+                  _l10n?.peopleIBorrowedMoney ?? 'I Borrowed Money (-)',
+                  style: const TextStyle(fontSize: 13),
                 ),
               ),
             ],
@@ -1212,9 +1249,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'AMOUNT (₹)',
-                      style: TextStyle(
+                    Text(
+                      _l10n?.peopleAmountUpper ?? 'AMOUNT (₹)',
+                      style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF64748B),
@@ -1243,9 +1280,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'DATE',
-                      style: TextStyle(
+                    Text(
+                      _l10n?.peopleDateUpper ?? 'DATE',
+                      style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF64748B),
@@ -1292,9 +1329,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
             ],
           ),
           const SizedBox(height: 12),
-          const Text(
-            'MEMO / NARRATIVE',
-            style: TextStyle(
+          Text(
+            _l10n?.peopleMemoNarrativeUpper ?? 'MEMO / NARRATIVE',
+            style: const TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
               color: Color(0xFF64748B),
@@ -1304,7 +1341,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
           TextField(
             controller: _txMemoCtrl,
             style: const TextStyle(fontSize: 13),
-            decoration: _inputDecoration(hint: 'Registry note...'),
+            decoration: _inputDecoration(
+              hint: _l10n?.peopleHintRegistryNote ?? 'Registry note...',
+            ),
           ),
           const SizedBox(height: 14),
           SizedBox(
@@ -1330,7 +1369,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                       ),
                     )
                   : Text(
-                      _editingTx != null ? 'Update Entry' : 'Submit Entry',
+                      _editingTx != null
+                          ? (_l10n?.peopleUpdateEntry ?? 'Update Entry')
+                          : (_l10n?.peopleSubmitEntry ?? 'Submit Entry'),
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -1359,8 +1400,10 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
               Expanded(
                 child: Text(
                   _editingReminder != null
-                      ? 'EDIT MATURITY ALARM'
-                      : 'SET MATURITY ALARM',
+                      ? (_l10n?.peopleEditMaturityAlarmUpper ??
+                          'EDIT MATURITY ALARM')
+                      : (_l10n?.peopleSetMaturityAlarmUpper ??
+                          'SET MATURITY ALARM'),
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -1383,9 +1426,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
             ],
           ),
           const SizedBox(height: 12),
-          const Text(
-            'PURPOSE / DETAILS',
-            style: TextStyle(
+          Text(
+            _l10n?.peoplePurposeDetailsUpper ?? 'PURPOSE / DETAILS',
+            style: const TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
               color: Color(0xFF92400E),
@@ -1396,7 +1439,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
             controller: _remPurposeCtrl,
             style: const TextStyle(fontSize: 13),
             decoration: _inputDecoration(
-              hint: 'e.g. Handloan Repayment Date',
+              hint:
+                  _l10n?.peopleHintHandloanDate ??
+                  'e.g. Handloan Repayment Date',
               borderColor: const Color(0xFFFCD34D),
             ),
           ),
@@ -1408,9 +1453,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'EXPECTED (₹)',
-                      style: TextStyle(
+                    Text(
+                      _l10n?.peopleExpectedUpper ?? 'EXPECTED (₹)',
+                      style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF92400E),
@@ -1442,9 +1487,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'DUE MATURITY',
-                      style: TextStyle(
+                    Text(
+                      _l10n?.peopleDueMaturityUpper ?? 'DUE MATURITY',
+                      style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF92400E),
@@ -1508,8 +1553,8 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
                     )
                   : Text(
                       _editingReminder != null
-                          ? 'Update Alarm'
-                          : 'Enable Alarm',
+                          ? (_l10n?.peopleUpdateAlarm ?? 'Update Alarm')
+                          : (_l10n?.peopleEnableAlarm ?? 'Enable Alarm'),
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -1567,9 +1612,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
               borderRadius: BorderRadius.circular(10),
             ),
           ),
-          child: const Text(
-            'Cancel Entry',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          child: Text(
+            _l10n?.peopleCancelEntry ?? 'Cancel Entry',
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
           ),
         ),
       );
@@ -1591,9 +1636,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
               borderRadius: BorderRadius.circular(10),
             ),
           ),
-          child: const Text(
-            'Cancel Alarm',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          child: Text(
+            _l10n?.peopleCancelAlarm ?? 'Cancel Alarm',
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
           ),
         ),
       );
@@ -1607,9 +1652,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
         OutlinedButton.icon(
           onPressed: _openNewTransactionForm,
           icon: const Icon(LucideIcons.plus, size: 14),
-          label: const Text(
-            'Record Transaction',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          label: Text(
+            _l10n?.peopleRecordTransaction ?? 'Record Transaction',
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
           ),
           style: OutlinedButton.styleFrom(
             foregroundColor: const Color(0xFF1E293B),
@@ -1624,9 +1669,9 @@ class _ContactDetailDialogState extends ConsumerState<ContactDetailDialog> {
         ElevatedButton.icon(
           onPressed: _openNewReminderForm,
           icon: const Icon(LucideIcons.bell, size: 14),
-          label: const Text(
-            'Set Maturity Due',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          label: Text(
+            _l10n?.peopleSetMaturityDue ?? 'Set Maturity Due',
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
           ),
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFFFEF3C7),

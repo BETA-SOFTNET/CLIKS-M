@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+import '../../../core/localization/l10n_ext.dart';
+import '../../../core/theme/app_theme.dart';
 
 class BetaClubPage extends StatelessWidget {
   const BetaClubPage({super.key});
@@ -11,6 +13,7 @@ class BetaClubPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -63,8 +66,8 @@ class BetaClubPage extends StatelessWidget {
                             ),
 
                             // Top-left mint glow
-                            Positioned(
-                              left: -145,
+                            PositionedDirectional(
+                              start: -145,
                               top: -185,
                               width: 540,
                               height: 340,
@@ -87,8 +90,8 @@ class BetaClubPage extends StatelessWidget {
                             ),
 
                             // Bottom-right mint glow
-                            Positioned(
-                              right: -210,
+                            PositionedDirectional(
+                              end: -210,
                               bottom: -205,
                               width: 575,
                               height: 360,
@@ -132,7 +135,7 @@ class BetaClubPage extends StatelessWidget {
                                       filterQuality:
                                           FilterQuality.high,
                                       semanticLabel:
-                                          'Green rocket lifting off from clouds',
+                                          l10n.partnerLaunchRocketSemantic,
                                       errorBuilder: (
                                         context,
                                         error,
@@ -159,10 +162,12 @@ class BetaClubPage extends StatelessWidget {
 
                                   // Main heading
                                   Text(
-                                    'Partner Launch Desk (PLD)',
+                                    l10n.partnerLaunchTitle,
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontFamily: 'Inter',
+                                      fontFamilyFallback:
+                                          AppTheme.scriptFontFallback,
                                       fontSize: compact ? 25 : 37,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: -1.05,
@@ -185,52 +190,60 @@ class BetaClubPage extends StatelessWidget {
 
                                       const SizedBox(width: 12),
 
-                                      Container(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal:
-                                              compact ? 15 : 22,
-                                          vertical: compact ? 9 : 11,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: const Color(
-                                            0xFFFFF7D8,
+                                      Flexible(
+                                        child: Container(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal:
+                                                compact ? 15 : 22,
+                                            vertical: compact ? 9 : 11,
                                           ),
-                                          borderRadius:
-                                              BorderRadius.circular(
-                                            50,
-                                          ),
-                                          border: Border.all(
+                                          decoration: BoxDecoration(
                                             color: const Color(
-                                              0xFFF7D362,
+                                              0xFFFFF7D8,
                                             ),
-                                          ),
-                                        ),
-
-                                        child: Row(
-                                          mainAxisSize:
-                                              MainAxisSize.min,
-                                          children: [
-                                            const Icon(
-                                              Icons
-                                                  .calendar_month_outlined,
-                                              color: _amber,
-                                              size: 20,
+                                            borderRadius:
+                                                BorderRadius.circular(
+                                              50,
                                             ),
-
-                                            const SizedBox(width: 10),
-
-                                            Text(
-                                              'Coming Soon',
-                                              style: TextStyle(
-                                                fontFamily: 'Inter',
-                                                color: _amber,
-                                                fontSize:
-                                                    compact ? 15 : 19,
-                                                fontWeight:
-                                                    FontWeight.w700,
+                                            border: Border.all(
+                                              color: const Color(
+                                                0xFFF7D362,
                                               ),
                                             ),
-                                          ],
+                                          ),
+
+                                          child: Row(
+                                            mainAxisSize:
+                                                MainAxisSize.min,
+                                            children: [
+                                              const Icon(
+                                                Icons
+                                                    .calendar_month_outlined,
+                                                color: _amber,
+                                                size: 20,
+                                              ),
+
+                                              const SizedBox(width: 10),
+
+                                              Flexible(
+                                                child: Text(
+                                                  l10n.partnerLaunchComingSoon,
+                                                  textAlign: TextAlign.center,
+                                                  style: TextStyle(
+                                                    fontFamily: 'Inter',
+                                                    fontFamilyFallback:
+                                                        AppTheme
+                                                            .scriptFontFallback,
+                                                    color: _amber,
+                                                    fontSize:
+                                                        compact ? 15 : 19,
+                                                    fontWeight:
+                                                        FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
 
@@ -259,8 +272,8 @@ class BetaClubPage extends StatelessWidget {
                                     decoration: BoxDecoration(
                                       gradient:
                                           const LinearGradient(
-                                        begin: Alignment.centerLeft,
-                                        end: Alignment.centerRight,
+                                        begin: AlignmentDirectional.centerStart,
+                                        end: AlignmentDirectional.centerEnd,
                                         colors: [
                                           Color(0xFFF0FFF8),
                                           Color(0xFFDAFAE9),
@@ -286,10 +299,12 @@ class BetaClubPage extends StatelessWidget {
 
                                         Flexible(
                                           child: Text(
-                                            'Stay tuned! Something exciting is on the way.',
+                                            l10n.partnerLaunchStayTuned,
                                             textAlign: TextAlign.center,
                                             style: TextStyle(
                                               fontFamily: 'Inter',
+                                              fontFamilyFallback:
+                                                  AppTheme.scriptFontFallback,
                                               fontWeight:
                                                   FontWeight.w600,
                                               color: _brandGreen,

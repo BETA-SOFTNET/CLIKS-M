@@ -27,6 +27,34 @@ class PeoplePage extends ConsumerStatefulWidget {
 }
 
 class _PeoplePageState extends ConsumerState<PeoplePage> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
+  String _localizedFilterOption(String opt) {
+    final l = _l10n;
+    if (l == null) return opt;
+    return switch (opt) {
+      'All' => l.peopleAll,
+      'Default' => l.peopleDefault,
+      'Connected' => l.peopleConnected,
+      'Pending' => l.acctStatusPending,
+      'Declined' => l.peopleDeclined,
+      'Has Company' => l.peopleHasCompany,
+      'No Company' => l.peopleNoCompany,
+      'Has Phone' => l.peopleHasPhone,
+      'Has Email' => l.peopleHasEmail,
+      'Receivable' => l.acctToReceive,
+      'Payable' => l.acctToPay,
+      'Settled' => l.peopleSettled,
+      'Sent / Lent' => l.peopleSentLent,
+      'Received / Borrowed' => l.peopleReceivedBorrowed,
+      'Completed' => l.peopleCompleted,
+      'High → Low' => l.peopleSortHighLow,
+      'Low → High' => l.peopleSortLowHigh,
+      _ => opt,
+    };
+  }
+
   static const Color _primaryGreen = Color(0xFF17633D);
   static const Color _darkGreenText = Color(0xFF07543D);
   static const Color _softGreenBg = Color(0xFFF1FAF4);
@@ -87,7 +115,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     if (!accountCtx.isAccountSelected) {
       AppSnackbar.show(
         context,
-        'Select an account first.',
+        _l10n?.peopleSelectAccountFirst ?? 'Select an account first.',
         type: SnackType.warning,
       );
       return;
@@ -114,9 +142,12 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         context,
         existing == null
             ? (result.status?.toLowerCase() == 'pending'
-                ? 'Person created and invitation request sent'
-                : "Contact '${result.name}' added.")
-            : "Contact '${result.name}' updated.",
+                ? (_l10n?.peopleContactCreatedPending ??
+                    'Person created and invitation request sent')
+                : (_l10n?.peopleContactAdded(result.name) ??
+                    "Contact '${result.name}' added."))
+            : (_l10n?.peopleContactUpdated(result.name) ??
+                "Contact '${result.name}' updated."),
         type: SnackType.success,
       );
     }
@@ -127,7 +158,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     if (!accountCtx.isAccountSelected) {
       AppSnackbar.show(
         context,
-        'Select an account first.',
+        _l10n?.peopleSelectAccountFirst ?? 'Select an account first.',
         type: SnackType.warning,
       );
       return;
@@ -140,7 +171,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     if (created != null && mounted) {
       AppSnackbar.show(
         context,
-        'Transaction logged successfully.',
+        _l10n?.peopleTransactionLogged ?? 'Transaction logged successfully.',
         type: SnackType.success,
       );
     }
@@ -151,7 +182,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     if (!accountCtx.isAccountSelected) {
       AppSnackbar.show(
         context,
-        'Select an account first.',
+        _l10n?.peopleSelectAccountFirst ?? 'Select an account first.',
         type: SnackType.warning,
       );
       return;
@@ -168,7 +199,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     if (created != null && mounted) {
       AppSnackbar.show(
         context,
-        "Group '${created.name}' created.",
+        _l10n?.peopleGroupCreated(created.name) ??
+            "Group '${created.name}' created.",
         type: SnackType.success,
       );
     }
@@ -179,7 +211,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     if (!accountCtx.isAccountSelected) {
       AppSnackbar.show(
         context,
-        'Select an account first.',
+        _l10n?.peopleSelectAccountFirst ?? 'Select an account first.',
         type: SnackType.warning,
       );
       return;
@@ -214,7 +246,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       if (mounted) {
         AppSnackbar.show(
           context,
-          'Action failed. Please try again.',
+          _l10n?.peopleActionFailed ?? 'Action failed. Please try again.',
           type: SnackType.error,
         );
       }
@@ -383,24 +415,32 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
   }
 
   String _contactFilterLabel(int contactsCount) {
+    final l = _l10n;
     switch (_contactFilter) {
       case 'Receivable':
-        return 'To Receive';
+        return l?.acctToReceive ?? 'To Receive';
       case 'Payable':
-        return 'To Pay';
+        return l?.acctToPay ?? 'To Pay';
       case 'Settled':
-        return 'Settled';
+        return l?.peopleSettled ?? 'Settled';
       default:
-        return 'All Contacts ($contactsCount)';
+        return l?.peopleAllContactsCount(contactsCount) ??
+            'All Contacts ($contactsCount)';
     }
   }
 
   Future<void> _openContactFilterDialog(int contactsCount) async {
+    final l = _l10n;
     final options = [
-      (value: 'All', label: 'All Contacts ($contactsCount)'),
-      (value: 'Receivable', label: 'To Receive'),
-      (value: 'Payable', label: 'To Pay'),
-      (value: 'Settled', label: 'Settled'),
+      (
+        value: 'All',
+        label:
+            l?.peopleAllContactsCount(contactsCount) ??
+            'All Contacts ($contactsCount)',
+      ),
+      (value: 'Receivable', label: l?.acctToReceive ?? 'To Receive'),
+      (value: 'Payable', label: l?.acctToPay ?? 'To Pay'),
+      (value: 'Settled', label: l?.peopleSettled ?? 'Settled'),
     ];
     await showDialog<void>(
       context: context,
@@ -425,9 +465,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'Filter Contacts',
-                    style: TextStyle(
+                  Text(
+                    _l10n?.peopleFilterContacts ?? 'Filter Contacts',
+                    style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
                       color: Color(0xFF0F172A),
@@ -542,26 +582,26 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
             if (_activeTab == 4) ...[
               buildMiniAction(
                 icon: LucideIcons.bell,
-                label: 'Dispatch Alert',
+                label: _l10n?.peopleDispatchAlert ?? 'Dispatch Alert',
                 onTap: _openDispatchAlertDialog,
               ),
               const SizedBox(height: 10),
             ],
             buildMiniAction(
               icon: LucideIcons.search,
-              label: 'Search',
+              label: _l10n?.peopleSearch ?? 'Search',
               onTap: _openSearchDialog,
             ),
             const SizedBox(height: 10),
             buildMiniAction(
               icon: LucideIcons.arrowLeftRight,
-              label: 'Log Transaction',
+              label: _l10n?.peopleLogTransaction ?? 'Log Transaction',
               onTap: _openLogTransactionDialog,
             ),
             const SizedBox(height: 10),
             buildMiniAction(
               icon: LucideIcons.userPlus,
-              label: 'Add Contact',
+              label: _l10n?.peopleAddContact ?? 'Add Contact',
               onTap: _openAddContactDialog,
             ),
             const SizedBox(height: 12),
@@ -590,7 +630,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
   }) {
     final tiles = [
       (
-        label: 'To Receive',
+        label: _l10n?.acctToReceive ?? 'To Receive',
         value: MoneyAmount.formatRupees(
           summary.toReceivePaise,
           withSpace: false,
@@ -598,7 +638,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         icon: LucideIcons.trendingUp,
       ),
       (
-        label: 'To Pay',
+        label: _l10n?.acctToPay ?? 'To Pay',
         value: MoneyAmount.formatRupees(
           summary.toPayPaise,
           withSpace: false,
@@ -606,13 +646,13 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         icon: LucideIcons.trendingDown,
       ),
       (
-        label: 'Contacts',
-        value: '$contactsCount Active',
+        label: _l10n?.peopleContacts ?? 'Contacts',
+        value: '$contactsCount ${_l10n?.peopleActiveMember ?? 'Active'}',
         icon: LucideIcons.user,
       ),
       (
-        label: 'Groups',
-        value: '$groupsCount Groups',
+        label: _l10n?.peopleGroups ?? 'Groups',
+        value: '$groupsCount ${_l10n?.peopleGroups ?? 'Groups'}',
         icon: LucideIcons.wallet,
       ),
     ];
@@ -690,8 +730,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       child: OutlinedButton.icon(
         onPressed: hasAccount ? () => _openLogTransactionDialog() : null,
         icon: const Icon(LucideIcons.arrowLeftRight, size: 15),
-        label: const Text(
-          'Log Transaction',
+        label: Text(
+          _l10n?.peopleLogTransaction ?? 'Log Transaction',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -717,8 +757,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       child: ElevatedButton.icon(
         onPressed: hasAccount ? () => _openAddContactDialog() : null,
         icon: const Icon(LucideIcons.plus, size: 16),
-        label: const Text(
-          'Add People Contact',
+        label: Text(
+          _l10n?.peopleAddPeopleContact ?? 'Add People Contact',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -745,8 +785,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         child: OutlinedButton.icon(
           onPressed: hasAccount ? () => _openLogTransactionDialog() : null,
           icon: const Icon(LucideIcons.arrowLeftRight, size: 14),
-          label: const Text(
-            'Log Transaction',
+          label: Text(
+            _l10n?.peopleLogTransaction ?? 'Log Transaction',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -771,8 +811,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         child: ElevatedButton.icon(
           onPressed: hasAccount ? () => _openAddContactDialog() : null,
           icon: const Icon(LucideIcons.plus, size: 15),
-          label: const Text(
-            'Add Contact',
+          label: Text(
+            _l10n?.peopleAddContact ?? 'Add Contact',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -834,8 +874,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Track peer-to-peer relationships, log personal advances, track friendly loans, and set ledger alerts.',
-                style: TextStyle(
+                _l10n?.peopleSubtitle ??
+                    'Track peer-to-peer relationships, log personal advances, track friendly loans, and set ledger alerts.',
+                style: const TextStyle(
                   fontSize: 12.5,
                   color: Color(0xFF64748B),
                   height: 1.35,
@@ -875,20 +916,22 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       icon: LucideIcons.trendingUp,
       iconBg: const Color(0xFFE8F7EE),
       iconColor: _primaryGreen,
-      label: 'TO RECEIVE',
-      pillText: '${summary.collectedPercent}% Collected',
+      label: _l10n?.peopleToReceiveUpper ?? 'TO RECEIVE',
+      pillText:
+          _l10n?.peopleCollectedPercent(summary.collectedPercent) ??
+          '${summary.collectedPercent}% Collected',
       pillBg: const Color(0xFFDCFCE7),
       pillTextColor: const Color(0xFF166534),
       mainValue: isLoading
           ? '...'
           : hasError
-          ? 'Unavailable'
+          ? (_l10n?.peopleUnavailable ?? 'Unavailable')
           : MoneyAmount.formatRupees(summary.toReceivePaise, withSpace: false),
-      topRightLabel: 'Total',
+      topRightLabel: _l10n?.peopleTotalLabel ?? 'Total',
       topRightValue: isLoading || hasError
           ? '-'
           : MoneyAmount.formatRupees(summary.totalLentPaise, withSpace: false),
-      bottomRightLabel: 'Received',
+      bottomRightLabel: _l10n?.peopleReceivedLabel ?? 'Received',
       bottomRightValue:
           isLoading || transactionsState.status == PeopleDataStatus.error
           ? '-'
@@ -903,23 +946,23 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       icon: LucideIcons.trendingDown,
       iconBg: const Color(0xFFFEECEE),
       iconColor: const Color(0xFFEF4444),
-      label: 'TO PAY',
-      pillText: '${summary.settledPercent}% Settled',
+      label: _l10n?.peopleToPayUpper ?? 'TO PAY',
+      pillText: '${summary.settledPercent}% ${_l10n?.peopleSettled ?? 'Settled'}',
       pillBg: const Color(0xFFFEE2E2),
       pillTextColor: const Color(0xFFDC2626),
       mainValue: isLoading
           ? '...'
           : hasError
-          ? 'Unavailable'
+          ? (_l10n?.peopleUnavailable ?? 'Unavailable')
           : MoneyAmount.formatRupees(summary.toPayPaise, withSpace: false),
-      topRightLabel: 'Total',
+      topRightLabel: _l10n?.peopleTotalLabel ?? 'Total',
       topRightValue: isLoading || hasError
           ? '-'
           : MoneyAmount.formatRupees(
               summary.totalBorrowedPaise,
               withSpace: false,
             ),
-      bottomRightLabel: 'Paid',
+      bottomRightLabel: _l10n?.peoplePaidLabel ?? 'Paid',
       bottomRightValue:
           isLoading || transactionsState.status == PeopleDataStatus.error
           ? '-'
@@ -994,7 +1037,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Pending Invitations (${requests.length})',
+                      _l10n?.peoplePendingInvitationsCount(requests.length) ??
+                          'Pending Invitations (${requests.length})',
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
@@ -1027,7 +1071,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                   ),
                 ),
                 child: Text(
-                  'Review All (${requests.length})',
+                  _l10n?.peopleReviewAllCount(requests.length) ??
+                      'Review All (${requests.length})',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -1137,7 +1182,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Invited by ${req.senderName}',
+                                  _l10n?.peopleInvitedBy(req.senderName) ??
+                                      'Invited by ${req.senderName}',
                                   style: const TextStyle(
                                     fontSize: 12,
                                     color: Color(0xFF64748B),
@@ -1198,11 +1244,17 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                         isGroupInvite: req.isGroupInvite,
                                       ),
                                   successMessage: isGroup
-                                      ? 'Joined group.'
-                                      : 'Request accepted.',
+                                      ? (_l10n?.peopleJoinedGroup ??
+                                          'Joined group.')
+                                      : (_l10n?.peopleRequestAccepted ??
+                                          'Request accepted.'),
                                 ),
                                 icon: const Icon(LucideIcons.check, size: 14),
-                                label: Text(isGroup ? 'Join' : 'Accept'),
+                                label: Text(
+                                  isGroup
+                                      ? (_l10n?.peopleJoin ?? 'Join')
+                                      : (_l10n?.peopleAccept ?? 'Accept'),
+                                ),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: isGroup
                                       ? const Color(0xFF4F46E5)
@@ -1235,10 +1287,14 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                         groupId: req.groupId,
                                         isGroupInvite: req.isGroupInvite,
                                       ),
-                                  successMessage: 'Invitation declined.',
+                                  successMessage:
+                                      _l10n?.peopleInvitationDeclined ??
+                                      'Invitation declined.',
                                 ),
                                 icon: const Icon(LucideIcons.x, size: 14),
-                                label: const Text('Decline'),
+                                label: Text(
+                                  _l10n?.peopleDecline ?? 'Decline',
+                                ),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: const Color(0xFFDC2626),
                                   side: const BorderSide(
@@ -1271,11 +1327,17 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                       isGroupInvite: req.isGroupInvite,
                                     ),
                                 successMessage: isGroup
-                                    ? 'Joined group.'
-                                    : 'Request accepted.',
+                                    ? (_l10n?.peopleJoinedGroup ??
+                                        'Joined group.')
+                                    : (_l10n?.peopleRequestAccepted ??
+                                        'Request accepted.'),
                               ),
                               icon: const Icon(LucideIcons.check, size: 14),
-                              label: Text(isGroup ? 'Join' : 'Accept'),
+                              label: Text(
+                                isGroup
+                                    ? (_l10n?.peopleJoin ?? 'Join')
+                                    : (_l10n?.peopleAccept ?? 'Accept'),
+                              ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: isGroup
                                     ? const Color(0xFF4F46E5)
@@ -1307,10 +1369,12 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                       groupId: req.groupId,
                                       isGroupInvite: req.isGroupInvite,
                                     ),
-                                successMessage: 'Invitation declined.',
+                                successMessage:
+                                    _l10n?.peopleInvitationDeclined ??
+                                    'Invitation declined.',
                               ),
                               icon: const Icon(LucideIcons.x, size: 14),
-                              label: const Text('Decline'),
+                              label: Text(_l10n?.peopleDecline ?? 'Decline'),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: const Color(0xFFDC2626),
                                 side: const BorderSide(
@@ -1501,10 +1565,11 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                               ),
                             ),
                             const SizedBox(width: 10),
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                'Search People & Ledger',
-                                style: TextStyle(
+                                _l10n?.peopleSearchModalTitle ??
+                                    'Search People & Ledger',
+                                style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
                                   color: Color(0xFF0F172A),
@@ -1530,6 +1595,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                           onSubmitted: (_) => Navigator.of(dialogContext).pop(),
                           decoration: InputDecoration(
                             hintText:
+                                _l10n?.peopleSearchModalHint ??
                                 'Search contacts, groups, ledger memos...',
                             hintStyle: const TextStyle(
                               fontSize: 13,
@@ -1588,7 +1654,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                   setModalState(() {});
                                   setState(() => _searchQuery = '');
                                 },
-                                child: const Text('Clear'),
+                                child: Text(_l10n?.peopleClear ?? 'Clear'),
                               ),
                             const SizedBox(width: 8),
                             ElevatedButton(
@@ -1602,7 +1668,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                               ),
-                              child: const Text('Done'),
+                              child: Text(_l10n?.peopleDone ?? 'Done'),
                             ),
                           ],
                         ),
@@ -1624,22 +1690,29 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     int groupsCount = 0,
     required int pendingRequestsCount,
   }) {
+    final l = _l10n;
     final tabs = [
-      (label: 'Contacts', icon: LucideIcons.users),
+      (label: l?.peopleContacts ?? 'Contacts', icon: LucideIcons.users),
       (
         label: groupsCount > 0
-            ? 'Financial Groups ($groupsCount)'
-            : 'Financial Groups',
+            ? '${l?.peopleTabFinancialGroups ?? 'Financial Groups'} ($groupsCount)'
+            : (l?.peopleTabFinancialGroups ?? 'Financial Groups'),
         icon: LucideIcons.folderKanban,
       ),
       (
         label: pendingRequestsCount > 0
-            ? 'Requests ($pendingRequestsCount)'
-            : 'Requests',
+            ? '${l?.peopleTabRequests ?? 'Requests'} ($pendingRequestsCount)'
+            : (l?.peopleTabRequests ?? 'Requests'),
         icon: LucideIcons.userPlus,
       ),
-      (label: 'Global Ledger', icon: LucideIcons.arrowLeftRight),
-      (label: 'Repayment Alerts', icon: LucideIcons.bell),
+      (
+        label: l?.peopleTabGlobalLedger ?? 'Global Ledger',
+        icon: LucideIcons.arrowLeftRight,
+      ),
+      (
+        label: l?.peopleTabRepaymentAlerts ?? 'Repayment Alerts',
+        icon: LucideIcons.bell,
+      ),
     ];
 
     final tabStrip = Container(
@@ -1731,19 +1804,22 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 items: [
                   DropdownMenuItem(
                     value: 'All',
-                    child: Text('All Contacts ($contactsCount)'),
+                    child: Text(
+                      _l10n?.peopleAllContactsCount(contactsCount) ??
+                          'All Contacts ($contactsCount)',
+                    ),
                   ),
-                  const DropdownMenuItem(
+                  DropdownMenuItem(
                     value: 'Receivable',
-                    child: Text('To Receive'),
+                    child: Text(_l10n?.acctToReceive ?? 'To Receive'),
                   ),
-                  const DropdownMenuItem(
+                  DropdownMenuItem(
                     value: 'Payable',
-                    child: Text('To Pay'),
+                    child: Text(_l10n?.acctToPay ?? 'To Pay'),
                   ),
-                  const DropdownMenuItem(
+                  DropdownMenuItem(
                     value: 'Settled',
-                    child: Text('Settled'),
+                    child: Text(_l10n?.peopleSettled ?? 'Settled'),
                   ),
                 ],
                 onChanged: (val) {
@@ -1786,7 +1862,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
           OutlinedButton.icon(
             onPressed: () => _openDispatchAlertDialog(),
             icon: const Icon(LucideIcons.bell, size: 15),
-            label: const Text('Dispatch Alert'),
+            label: Text(_l10n?.peopleDispatchAlert ?? 'Dispatch Alert'),
             style: OutlinedButton.styleFrom(
               backgroundColor: _softGreenBg,
               foregroundColor: _primaryGreen,
@@ -1830,7 +1906,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       controller: _searchController,
       onChanged: (val) => setState(() => _searchQuery = val.trim()),
       decoration: InputDecoration(
-        hintText: 'Search contacts, groups, ledger memos, or alerts...',
+        hintText:
+            _l10n?.peopleSearchBarHint ??
+            'Search contacts, groups, ledger memos, or alerts...',
         hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
         prefixIcon: const Icon(
           LucideIcons.search,
@@ -2013,7 +2091,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     return _buildTableCard(
       columns: [
         _TableColumnSpec(
-          'PROFILE CONTACT',
+          _l10n?.peopleColProfileContact ?? 'PROFILE CONTACT',
           flex: 3,
           filterOptions: const [
             'All',
@@ -2038,7 +2116,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
           }),
         ),
         _TableColumnSpec(
-          'CLASSIFICATION',
+          _l10n?.peopleColClassification ?? 'CLASSIFICATION',
           flex: 2,
           filterOptions: ['All', ...classifications],
           selectedFilter: _classificationFilter,
@@ -2046,21 +2124,21 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
               setState(() => _classificationFilter = val),
         ),
         _TableColumnSpec(
-          'COMPANY / LINK',
+          _l10n?.peopleColCompanyLink ?? 'COMPANY / LINK',
           flex: 2,
           filterOptions: const ['All', 'Has Company', 'No Company'],
           selectedFilter: _companyFilter,
           onFilterSelected: (val) => setState(() => _companyFilter = val),
         ),
         _TableColumnSpec(
-          'PHONE / EMAIL',
+          _l10n?.peopleColPhoneEmail ?? 'PHONE / EMAIL',
           flex: 3,
           filterOptions: const ['All', 'Has Phone', 'Has Email'],
           selectedFilter: _phoneEmailFilter,
           onFilterSelected: (val) => setState(() => _phoneEmailFilter = val),
         ),
         _TableColumnSpec(
-          'NET EXPOSURE',
+          _l10n?.peopleColNetExposure ?? 'NET EXPOSURE',
           flex: 2,
           alignEnd: true,
           filterOptions: const [
@@ -2090,7 +2168,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       stateStatus: state.status,
       errorMessage: state.errorMessage,
       onRetry: () => ref.read(peopleContactsProvider.notifier).refresh(),
-      emptyMessage: 'No matching contacts found.',
+      emptyMessage:
+          _l10n?.peopleNoMatchingContacts ?? 'No matching contacts found.',
       isEmpty: filtered.isEmpty,
       rows: filtered.map((contact) {
         final bal = contact.netBalancePaise;
@@ -2104,15 +2183,15 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         } else if (bal > 0) {
           balColor = _primaryGreen;
           balText = '+${MoneyAmount.formatRupees(bal, withSpace: false)}';
-          balSubtitle = 'RECEIVABLE';
+          balSubtitle = _l10n?.peopleReceivableUpper ?? 'RECEIVABLE';
         } else if (bal < 0) {
           balColor = const Color(0xFFDC2626);
           balText = MoneyAmount.formatRupees(bal, withSpace: false);
-          balSubtitle = 'PAYABLE';
+          balSubtitle = _l10n?.peoplePayableUpper ?? 'PAYABLE';
         } else {
           balColor = _primaryGreen;
           balText = '₹0';
-          balSubtitle = 'RECEIVABLE';
+          balSubtitle = _l10n?.peopleReceivableUpper ?? 'RECEIVABLE';
         }
 
         const avatarPalettes = [
@@ -2329,7 +2408,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         ),
                       PopupMenuButton<String>(
                         padding: EdgeInsets.zero,
-                        tooltip: 'Contact actions',
+                        tooltip:
+                            _l10n?.peopleContactActionsTooltip ??
+                            'Contact actions',
                         color: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -2356,8 +2437,12 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                             AppSnackbar.show(
                               context,
                               currentlyPinned
-                                  ? '${contact.name} unpinned.'
-                                  : '${contact.name} pinned to top.',
+                                  ? (_l10n?.peopleContactUnpinned(
+                                          contact.name,
+                                        ) ??
+                                        '${contact.name} unpinned.')
+                                  : (_l10n?.peopleContactPinned(contact.name) ??
+                                        '${contact.name} pinned to top.'),
                               type: SnackType.info,
                             );
                           } else if (action == 'edit') {
@@ -2368,7 +2453,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                               () => ref
                                   .read(peopleMutationProvider)
                                   .deletePerson(contact.id),
-                              successMessage: 'Contact deleted.',
+                              successMessage:
+                                  _l10n?.peopleContactDeleted ??
+                                  'Contact deleted.',
                             );
                           }
                         },
@@ -2390,43 +2477,46 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                   const SizedBox(width: 10),
                                   Text(
                                     currentlyPinned
-                                        ? 'Unpin Contact'
-                                        : 'Pin Contact',
+                                        ? (_l10n?.peopleUnpinContact ??
+                                            'Unpin Contact')
+                                        : (_l10n?.peoplePinContact ??
+                                            'Pin Contact'),
                                     style: const TextStyle(fontSize: 13),
                                   ),
                                 ],
                               ),
                             ),
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'edit',
                               child: Row(
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     LucideIcons.pencil,
                                     size: 14,
                                     color: Color(0xFF475569),
                                   ),
-                                  SizedBox(width: 10),
+                                  const SizedBox(width: 10),
                                   Text(
-                                    'Edit Profile',
-                                    style: TextStyle(fontSize: 13),
+                                    _l10n?.peopleEditProfile ?? 'Edit Profile',
+                                    style: const TextStyle(fontSize: 13),
                                   ),
                                 ],
                               ),
                             ),
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'delete',
                               child: Row(
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     LucideIcons.trash2,
                                     size: 14,
                                     color: Color(0xFFDC2626),
                                   ),
-                                  SizedBox(width: 10),
+                                  const SizedBox(width: 10),
                                   Text(
-                                    'Delete Contact',
-                                    style: TextStyle(
+                                    _l10n?.peopleDeleteContact ??
+                                        'Delete Contact',
+                                    style: const TextStyle(
                                       fontSize: 13,
                                       color: Color(0xFFDC2626),
                                     ),
@@ -2478,10 +2568,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         ? LucideIcons.x
         : LucideIcons.clock;
     final String label = isConnected
-        ? 'Connected'
+        ? (_l10n?.peopleConnected ?? 'Connected')
         : isDeclined
-        ? 'Declined'
-        : 'Pending Request';
+        ? (_l10n?.peopleDeclined ?? 'Declined')
+        : (_l10n?.peoplePendingRequest ?? 'Pending Request');
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -2552,10 +2642,11 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                           color: _darkGreenText,
                         ),
                         const SizedBox(width: 8),
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Financial Groups & Syndicates',
-                            style: TextStyle(
+                            _l10n?.peopleFinancialGroupsTitle ??
+                                'Financial Groups & Syndicates',
+                            style: const TextStyle(
                               fontSize: 15.5,
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF0F172A),
@@ -2565,9 +2656,13 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Collaborative ledgers, joint business pools, and shared credit circles with verified @bnxmail.com partners.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    Text(
+                      _l10n?.peopleFinancialGroupsSubtitle ??
+                          'Collaborative ledgers, joint business pools, and shared credit circles with verified @bnxmail.com partners.',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF64748B),
+                      ),
                     ),
                   ],
                 ),
@@ -2575,7 +2670,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
               ElevatedButton.icon(
                 onPressed: _openCreateGroupDialog,
                 icon: const Icon(LucideIcons.plus, size: 15),
-                label: const Text('Create Group'),
+                label: Text(_l10n?.peopleCreateGroup ?? 'Create Group'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryGreen,
                   foregroundColor: Colors.white,
@@ -2605,7 +2700,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
             )
           else if (state.status == PeopleDataStatus.error)
             _buildInlineErrorState(
-              state.errorMessage ?? 'Unable to load financial groups.',
+              state.errorMessage ??
+                  _l10n?.peopleUnableLoadGroups ??
+                  'Unable to load financial groups.',
               onRetry: () => ref.read(peopleGroupsProvider.notifier).refresh(),
             )
           else if (filtered.isEmpty)
@@ -2634,21 +2731,22 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
-                    'No Financial Groups Yet',
-                    style: TextStyle(
+                  Text(
+                    _l10n?.peopleNoGroupsTitle ?? 'No Financial Groups Yet',
+                    style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
                       color: Color(0xFF0F172A),
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const SizedBox(
+                  SizedBox(
                     width: 380,
                     child: Text(
-                      'Create a joint syndicate, savings circle, or project outlay pool. Invite partners using their @bnxmail.com address.',
+                      _l10n?.peopleNoGroupsDesc ??
+                          'Create a joint syndicate, savings circle, or project outlay pool. Invite partners using their @bnxmail.com address.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 12.5,
                         color: Color(0xFF64748B),
                         height: 1.4,
@@ -2659,7 +2757,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                   ElevatedButton.icon(
                     onPressed: _openCreateGroupDialog,
                     icon: const Icon(LucideIcons.plus, size: 15),
-                    label: const Text('Create Your First Group'),
+                    label: Text(
+                      _l10n?.peopleCreateFirstGroup ??
+                          'Create Your First Group',
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _primaryGreen,
                       foregroundColor: Colors.white,
@@ -2698,10 +2799,14 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 final rawType = (group.groupType ?? '').trim();
                 final typeLabel = switch (rawType.toLowerCase()) {
                   '' || 'syndicate' || 'business_syndicate' =>
-                    'BUSINESS SYNDICATE',
-                  'savings_pool' => 'SAVINGS & CONTRIBUTION POOL',
-                  'project_expenses' => 'PROJECT EXPENSES',
-                  'lending_circle' => 'LENDING & CREDIT CIRCLE',
+                    _l10n?.peopleModelSyndicateUpper ?? 'BUSINESS SYNDICATE',
+                  'savings_pool' =>
+                    _l10n?.peopleModelSavingsUpper ??
+                    'SAVINGS & CONTRIBUTION POOL',
+                  'project_expenses' =>
+                    _l10n?.peopleModelProjectUpper ?? 'PROJECT EXPENSES',
+                  'lending_circle' =>
+                    _l10n?.peopleModelLendingUpper ?? 'LENDING & CREDIT CIRCLE',
                   _ => rawType.replaceAll('_', ' ').toUpperCase(),
                 };
                 return Container(
@@ -2751,7 +2856,11 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                     TextSpan(
                                       children: [
                                         TextSpan(
-                                          text: '$activeCount active',
+                                          text:
+                                              _l10n?.peopleActiveCount(
+                                                activeCount,
+                                              ) ??
+                                              '$activeCount active',
                                           style: const TextStyle(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.w600,
@@ -2760,7 +2869,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                         ),
                                         if (pendingCount > 0)
                                           TextSpan(
-                                            text: ' ($pendingCount pending)',
+                                            text:
+                                                ' ${_l10n?.peoplePendingCountParen(pendingCount) ?? '($pendingCount pending)'}',
                                             style: const TextStyle(
                                               fontSize: 11.5,
                                               fontWeight: FontWeight.w700,
@@ -2791,7 +2901,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                       Text(
                         (group.description ?? '').trim().isNotEmpty
                             ? group.description!
-                            : 'Collaborative financial group',
+                            : (_l10n?.peopleCollaborativeGroup ??
+                                'Collaborative financial group'),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -2812,9 +2923,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'CONTRIBUTED',
-                                    style: TextStyle(
+                                  Text(
+                                    _l10n?.peopleContributedUpper ??
+                                        'CONTRIBUTED',
+                                    style: const TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w700,
                                       color: Color(0xFF64748B),
@@ -2847,9 +2959,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'EXPENSES',
-                                    style: TextStyle(
+                                  Text(
+                                    _l10n?.acctExpensesUpper ?? 'EXPENSES',
+                                    style: const TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w700,
                                       color: Color(0xFF64748B),
@@ -2884,7 +2996,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                 LucideIcons.folderOpen,
                                 size: 15,
                               ),
-                              label: const Text('Open Ledger'),
+                              label: Text(
+                                _l10n?.peopleOpenLedger ?? 'Open Ledger',
+                              ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: _primaryGreen,
                                 foregroundColor: Colors.white,
@@ -2909,7 +3023,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                               () => ref
                                   .read(peopleMutationProvider)
                                   .deleteGroup(group.id),
-                              successMessage: 'Financial group deleted',
+                              successMessage:
+                                  _l10n?.peopleGroupDeleted ??
+                                  'Financial group deleted',
                             ),
                             borderRadius: BorderRadius.circular(10),
                             child: Container(
@@ -2974,22 +3090,27 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Incoming Requests & Invitations',
-                      style: TextStyle(
+                      _l10n?.peopleIncomingRequestsTitle ??
+                          'Incoming Requests & Invitations',
+                      style: const TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF0F172A),
                       ),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
-                      'Contact connections and financial group invitations sent to your @bnxmail.com address.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      _l10n?.peopleIncomingRequestsSubtitle ??
+                          'Contact connections and financial group invitations sent to your @bnxmail.com address.',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF64748B),
+                      ),
                     ),
                   ],
                 ),
@@ -3004,7 +3125,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  '$pendingCount Pending',
+                  '$pendingCount ${_l10n?.acctStatusPending ?? 'Pending'}',
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
@@ -3026,7 +3147,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(
-                    'Financial Group Invitations (${groupInvites.length})',
+                    _l10n?.peopleGroupInvitesCount(groupInvites.length) ??
+                        'Financial Group Invitations (${groupInvites.length})',
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 13,
@@ -3159,7 +3281,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              'Role: ${(req.role ?? 'MEMBER').toUpperCase()}',
+                              _l10n?.peopleRoleLabel(
+                                    (req.role ?? 'MEMBER').toUpperCase(),
+                                  ) ??
+                                  'Role: ${(req.role ?? 'MEMBER').toUpperCase()}',
                               style: const TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
@@ -3179,7 +3304,13 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                'Pool Goal: ${MoneyAmount.formatRupees(req.poolGoalPaise!, withSpace: false)}',
+                                _l10n?.peoplePoolGoal(
+                                      MoneyAmount.formatRupees(
+                                        req.poolGoalPaise!,
+                                        withSpace: false,
+                                      ),
+                                    ) ??
+                                    'Pool Goal: ${MoneyAmount.formatRupees(req.poolGoalPaise!, withSpace: false)}',
                                 style: const TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w700,
@@ -3206,10 +3337,14 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                             groupId: req.groupId,
                                             isGroupInvite: req.isGroupInvite,
                                           ),
-                                      successMessage: 'Joined group.',
+                                      successMessage:
+                                          _l10n?.peopleJoinedGroup ??
+                                          'Joined group.',
                                     ),
                               icon: const Icon(LucideIcons.check, size: 14),
-                              label: const Text('Join Group'),
+                              label: Text(
+                                _l10n?.peopleJoinGroup ?? 'Join Group',
+                              ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF4F46E5),
                                 foregroundColor: Colors.white,
@@ -3241,10 +3376,12 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                           groupId: req.groupId,
                                           isGroupInvite: req.isGroupInvite,
                                         ),
-                                    successMessage: 'Invitation declined.',
+                                    successMessage:
+                                        _l10n?.peopleInvitationDeclined ??
+                                        'Invitation declined.',
                                   ),
                             icon: const Icon(LucideIcons.x, size: 14),
-                            label: const Text('Decline'),
+                            label: Text(_l10n?.peopleDecline ?? 'Decline'),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: const Color(0xFFDC2626),
                               side: const BorderSide(color: Color(0xFFFECACA)),
@@ -3276,7 +3413,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  'Contact Connections (${contactRequests.length})',
+                  _l10n?.peopleContactConnectionsCount(
+                        contactRequests.length,
+                      ) ??
+                      'Contact Connections (${contactRequests.length})',
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 13,
@@ -3298,7 +3438,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
           else if (state.status == PeopleDataStatus.error &&
               allRequests.isEmpty)
             _buildInlineErrorState(
-              state.errorMessage ?? 'Unable to load incoming requests.',
+              state.errorMessage ??
+                  _l10n?.peopleUnableLoadRequests ??
+                  'Unable to load incoming requests.',
               onRetry: () =>
                   ref.read(peopleIncomingRequestsProvider.notifier).refresh(),
             )
@@ -3327,21 +3469,23 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
-                    'No Pending Contact Requests',
-                    style: TextStyle(
+                  Text(
+                    _l10n?.peopleNoPendingRequests ??
+                        'No Pending Contact Requests',
+                    style: const TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w800,
                       color: Color(0xFF0F172A),
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const SizedBox(
+                  SizedBox(
                     width: 430,
                     child: Text(
-                      'When someone adds your @bnxmail.com address to their directory, you can accept or decline their connection request here.',
+                      _l10n?.peopleNoPendingRequestsDesc ??
+                          'When someone adds your @bnxmail.com address to their directory, you can accept or decline their connection request here.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 12,
                         color: Color(0xFF64748B),
                         height: 1.4,
@@ -3433,13 +3577,17 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                                   isGroupInvite:
                                                       req.isGroupInvite,
                                                 ),
-                                            successMessage: 'Request accepted.',
+                                            successMessage:
+                                                _l10n?.peopleRequestAccepted ??
+                                                'Request accepted.',
                                           ),
                                     icon: const Icon(
                                       LucideIcons.check,
                                       size: 14,
                                     ),
-                                    label: const Text('Accept'),
+                                    label: Text(
+                                      _l10n?.peopleAccept ?? 'Accept',
+                                    ),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: const Color(0xFF16A34A),
                                       foregroundColor: Colors.white,
@@ -3469,10 +3617,14 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                                   isGroupInvite:
                                                       req.isGroupInvite,
                                                 ),
-                                            successMessage: 'Request declined.',
+                                            successMessage:
+                                                _l10n?.peopleRequestDeclined ??
+                                                'Request declined.',
                                           ),
                                     icon: const Icon(LucideIcons.x, size: 14),
-                                    label: const Text('Decline'),
+                                    label: Text(
+                                      _l10n?.peopleDecline ?? 'Decline',
+                                    ),
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: const Color(0xFFDC2626),
                                       side: const BorderSide(
@@ -3545,7 +3697,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                             groupId: req.groupId,
                                             isGroupInvite: req.isGroupInvite,
                                           ),
-                                      successMessage: 'Request declined.',
+                                      successMessage:
+                                          _l10n?.peopleRequestDeclined ??
+                                          'Request declined.',
                                     ),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: const Color(0xFFDC2626),
@@ -3553,7 +3707,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                   color: Color(0xFFFECACA),
                                 ),
                               ),
-                              child: const Text('Decline'),
+                              child: Text(_l10n?.peopleDecline ?? 'Decline'),
                             ),
                             const SizedBox(width: 8),
                             ElevatedButton(
@@ -3569,14 +3723,16 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                             groupId: req.groupId,
                                             isGroupInvite: req.isGroupInvite,
                                           ),
-                                      successMessage: 'Request accepted.',
+                                      successMessage:
+                                          _l10n?.peopleRequestAccepted ??
+                                          'Request accepted.',
                                     ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: _primaryGreen,
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                               ),
-                              child: const Text('Accept'),
+                              child: Text(_l10n?.peopleAccept ?? 'Accept'),
                             ),
                           ],
                         ),
@@ -3615,22 +3771,30 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
 
     return _buildTableCard(
       columns: [
-        const _TableColumnSpec('EXECUTION DATE', flex: 2, showFilter: false),
-        const _TableColumnSpec('NETWORK CONTACT', flex: 2, showFilter: false),
-        const _TableColumnSpec(
-          'ACTIVITY DESCRIPTION',
+        _TableColumnSpec(
+          _l10n?.peopleColExecutionDate ?? 'EXECUTION DATE',
+          flex: 2,
+          showFilter: false,
+        ),
+        _TableColumnSpec(
+          _l10n?.peopleColNetworkContact ?? 'NETWORK CONTACT',
+          flex: 2,
+          showFilter: false,
+        ),
+        _TableColumnSpec(
+          _l10n?.peopleColActivityDesc ?? 'ACTIVITY DESCRIPTION',
           flex: 3,
           showFilter: false,
         ),
         _TableColumnSpec(
-          'CLASSIFICATION',
+          _l10n?.peopleColClassification ?? 'CLASSIFICATION',
           flex: 2,
           filterOptions: const ['All', 'Sent / Lent', 'Received / Borrowed'],
           selectedFilter: _ledgerFilter,
           onFilterSelected: (val) => setState(() => _ledgerFilter = val),
         ),
         _TableColumnSpec(
-          'LEDGER FLOW',
+          _l10n?.peopleColLedgerFlow ?? 'LEDGER FLOW',
           flex: 2,
           alignEnd: true,
           filterOptions: const ['Default', 'High → Low', 'Low → High'],
@@ -3641,7 +3805,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       stateStatus: state.status,
       errorMessage: state.errorMessage,
       onRetry: () => ref.read(peopleTransactionsProvider.notifier).refresh(),
-      emptyMessage: 'No logged P2P activities found.',
+      emptyMessage:
+          _l10n?.peopleNoP2pActivities ?? 'No logged P2P activities found.',
       isEmpty: filtered.isEmpty,
       rows: filtered.map((tx) {
         final isLent = tx.isOutflowOrLent;
@@ -3737,7 +3902,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                     ),
                     const SizedBox(width: 6),
                     IconButton(
-                      tooltip: 'Delete transaction',
+                      tooltip:
+                          _l10n?.peopleDeleteTransactionTooltip ??
+                          'Delete transaction',
                       icon: const Icon(
                         LucideIcons.trash2,
                         size: 14,
@@ -3751,7 +3918,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                               transactionId: tx.id,
                               personId: tx.personId,
                             ),
-                        successMessage: 'Transaction deleted.',
+                        successMessage:
+                            _l10n?.peopleTransactionDeleted ??
+                            'Transaction deleted.',
                       ),
                     ),
                       ],
@@ -3792,14 +3961,22 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       minTableWidth: 520.0,
       columns: [
         _TableColumnSpec(
-          'DUE DATE',
+          _l10n?.peopleColDueDate ?? 'DUE DATE',
           flex: 2,
           filterOptions: const ['All', 'Pending', 'Completed'],
           selectedFilter: _reminderFilter,
           onFilterSelected: (val) => setState(() => _reminderFilter = val),
         ),
-        const _TableColumnSpec('CONTACT', flex: 2, showFilter: false),
-        const _TableColumnSpec('MEMO', flex: 2, showFilter: false),
+        _TableColumnSpec(
+          _l10n?.peopleColContact ?? 'CONTACT',
+          flex: 2,
+          showFilter: false,
+        ),
+        _TableColumnSpec(
+          _l10n?.peopleColMemo ?? 'MEMO',
+          flex: 2,
+          showFilter: false,
+        ),
         _TableColumnSpec(
           'AMOUNT',
           flex: 2,
@@ -3813,7 +3990,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       stateStatus: state.status,
       errorMessage: state.errorMessage,
       onRetry: () => ref.read(peopleRemindersProvider.notifier).refresh(),
-      emptyMessage: 'Zero pending alerts scheduled.',
+      emptyMessage:
+          _l10n?.peopleZeroPendingAlerts ?? 'Zero pending alerts scheduled.',
       isEmpty: filtered.isEmpty,
       rows: filtered.map((rem) {
         final capText = rem.amountPaise == null
@@ -3911,16 +4089,17 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                             reminderId: rem.id,
                             status: 'sent',
                           ),
-                          successMessage: 'Repayment alert sent.',
+                          successMessage:
+                              _l10n?.peopleAlertSent ?? 'Repayment alert sent.',
                         ),
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
                             horizontal: 10,
                             vertical: 5,
                           ),
                           child: Text(
-                            'Send',
-                            style: TextStyle(
+                            _l10n?.peopleSend ?? 'Send',
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF059669),
@@ -3931,7 +4110,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                     ),
                     const SizedBox(width: 4),
                     IconButton(
-                      tooltip: 'Delete reminder',
+                      tooltip:
+                          _l10n?.peopleDeleteReminderTooltip ??
+                          'Delete reminder',
                       visualDensity: VisualDensity.compact,
                       constraints: const BoxConstraints(
                         minWidth: 28,
@@ -3951,14 +4132,15 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         () => ref
                             .read(peopleMutationProvider)
                             .deleteReminder(rem.id),
-                        successMessage: 'Reminder removed.',
+                        successMessage:
+                            _l10n?.peopleReminderRemoved ?? 'Reminder removed.',
                       ),
                     ),
                     const SizedBox(width: 2),
                     IconButton(
                       tooltip: rem.isCompleted
-                          ? 'Mark pending'
-                          : 'Mark completed',
+                          ? (_l10n?.peopleMarkPending ?? 'Mark pending')
+                          : (_l10n?.peopleMarkCompleted ?? 'Mark completed'),
                       visualDensity: VisualDensity.compact,
                       constraints: const BoxConstraints(
                         minWidth: 28,
@@ -3982,8 +4164,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                           status: rem.isCompleted ? 'pending' : 'completed',
                         ),
                         successMessage: rem.isCompleted
-                            ? 'Alert marked pending.'
-                            : 'Alert marked completed.',
+                            ? (_l10n?.peopleAlertMarkedPending ??
+                                'Alert marked pending.')
+                            : (_l10n?.peopleAlertMarkedCompleted ??
+                                'Alert marked completed.'),
                       ),
                     ),
                       ],
@@ -4079,7 +4263,11 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                 if (col.filterOptions.isNotEmpty &&
                                     col.onFilterSelected != null)
                                   PopupMenuButton<String>(
-                                    tooltip: 'Filter ${col.title}',
+                                    tooltip:
+                                        _l10n?.peopleFilterColumnTooltip(
+                                          col.title,
+                                        ) ??
+                                        'Filter ${col.title}',
                                     padding: EdgeInsets.zero,
                                     color: Colors.white,
                                     shape: RoundedRectangleBorder(
@@ -4103,7 +4291,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                                 ),
                                                 const SizedBox(width: 8),
                                                 Text(
-                                                  opt,
+                                                  _localizedFilterOption(opt),
                                                   style: TextStyle(
                                                     fontSize: 12.5,
                                                     fontWeight:
@@ -4190,7 +4378,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         vertical: 42,
                       ),
                       child: _buildInlineErrorState(
-                        errorMessage ?? 'Failed to load records.',
+                        errorMessage ??
+                            _l10n?.peopleFailedLoadRecords ??
+                            'Failed to load records.',
                         onRetry: onRetry,
                       ),
                     )
@@ -4264,13 +4454,13 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
               OutlinedButton.icon(
                 onPressed: () => setState(() => _selectedContact = null),
                 icon: const Icon(LucideIcons.arrowLeft, size: 15),
-                label: const Text('Back to People'),
+                label: Text(_l10n?.peopleBackToPeople ?? 'Back to People'),
               ),
               const Spacer(),
               OutlinedButton.icon(
                 onPressed: () => _openAddContactDialog(existing: contact),
                 icon: const Icon(LucideIcons.pencil, size: 14),
-                label: const Text('Edit'),
+                label: Text(_l10n?.actionEdit ?? 'Edit'),
               ),
               const SizedBox(width: 8),
               OutlinedButton.icon(
@@ -4282,9 +4472,11 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                       if (mounted) {
                         setState(() => _selectedContact = null);
                       }
-                    }, successMessage: 'Contact deleted.'),
+                    },
+                    successMessage:
+                        _l10n?.peopleContactDeleted ?? 'Contact deleted.'),
                 icon: const Icon(LucideIcons.trash2, size: 14),
-                label: const Text('Delete'),
+                label: Text(_l10n?.actionDelete ?? 'Delete'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFFDC2626),
                 ),
@@ -4334,9 +4526,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text(
-                      'NET BALANCE',
-                      style: TextStyle(
+                    Text(
+                      _l10n?.peopleNetBalanceUpper ?? 'NET BALANCE',
+                      style: const TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF64748B),
@@ -4369,7 +4561,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 onPressed: () =>
                     _openLogTransactionDialog(initialPersonId: contact.id),
                 icon: const Icon(LucideIcons.plus, size: 15),
-                label: const Text('Log Transaction'),
+                label: Text(_l10n?.peopleLogTransaction ?? 'Log Transaction'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryGreen,
                   foregroundColor: Colors.white,
@@ -4380,7 +4572,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 onPressed: () =>
                     _openDispatchAlertDialog(initialPersonId: contact.id),
                 icon: const Icon(LucideIcons.bell, size: 15),
-                label: const Text('Schedule Reminder'),
+                label: Text(
+                  _l10n?.peopleScheduleReminder ?? 'Schedule Reminder',
+                ),
               ),
             ],
           ),
@@ -4407,12 +4601,13 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
               ),
               data: (items) {
                 if (items.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 36),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 36),
                     child: Center(
                       child: Text(
-                        'No transactions recorded for this contact yet.',
-                        style: TextStyle(color: Color(0xFF64748B)),
+                        _l10n?.peopleNoContactTransactions ??
+                            'No transactions recorded for this contact yet.',
+                        style: const TextStyle(color: Color(0xFF64748B)),
                       ),
                     ),
                   );
@@ -4455,7 +4650,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                     transactionId: tx.id,
                                     personId: contact.id,
                                   ),
-                              successMessage: 'Transaction deleted.',
+                              successMessage:
+                                  _l10n?.peopleTransactionDeleted ??
+                                  'Transaction deleted.',
                             ),
                           ),
                         ],
@@ -4494,7 +4691,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
               OutlinedButton.icon(
                 onPressed: () => setState(() => _selectedGroup = null),
                 icon: const Icon(LucideIcons.arrowLeft, size: 15),
-                label: const Text('Back to Groups'),
+                label: Text(_l10n?.peopleBackToGroups ?? 'Back to Groups'),
               ),
               const Spacer(),
               OutlinedButton.icon(
@@ -4506,9 +4703,11 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                       if (mounted) {
                         setState(() => _selectedGroup = null);
                       }
-                    }, successMessage: 'Group deleted.'),
+                    },
+                    successMessage:
+                        _l10n?.peopleGroupDeleted ?? 'Group deleted.'),
                 icon: const Icon(LucideIcons.trash2, size: 14),
-                label: const Text('Delete Group'),
+                label: Text(_l10n?.peopleDeleteGroup ?? 'Delete Group'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFFDC2626),
                 ),
@@ -4543,7 +4742,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         groupId: detail.id,
                         memberId: m.id,
                       ),
-                  successMessage: 'Member removed.',
+                  successMessage:
+                      _l10n?.peopleMemberRemoved ?? 'Member removed.',
                 ),
                 onDeleteTransaction: (tx) => _runBusyAction(
                   'del_gtx_${tx.id}',
@@ -4553,7 +4753,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         groupId: detail.id,
                         transactionId: tx.id,
                       ),
-                  successMessage: 'Group transaction deleted.',
+                  successMessage:
+                      _l10n?.peopleGroupTxDeleted ??
+                      'Group transaction deleted.',
                 ),
                 onSavePrivateNote: (m, amount, notes) => _runBusyAction(
                   'note_${m.id}',
@@ -4565,7 +4767,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         amount: amount,
                         notes: notes,
                       ),
-                  successMessage: 'Private note saved (only visible to you).',
+                  successMessage:
+                      _l10n?.peoplePrivateNoteSaved ??
+                      'Private note saved (only visible to you).',
                 ),
                 onDeletePrivateNote: (m) => _runBusyAction(
                   'del_note_${m.id}',
@@ -4575,7 +4779,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         groupId: detail.id,
                         memberId: m.id,
                       ),
-                  successMessage: 'Private note deleted.',
+                  successMessage:
+                      _l10n?.peoplePrivateNoteDeleted ??
+                      'Private note deleted.',
                 ),
               );
             },
@@ -4605,7 +4811,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
             name: result?['name'],
             role: result?['role'],
           ),
-      successMessage: 'Invitation sent to $email.',
+      successMessage:
+          _l10n?.peopleInvitationSentTo(email) ?? 'Invitation sent to $email.',
     );
   }
 
@@ -4627,7 +4834,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     if (saved == true && mounted) {
       AppSnackbar.show(
         context,
-        'Group transaction added.',
+        _l10n?.peopleGroupTxAdded ?? 'Group transaction added.',
         type: SnackType.success,
       );
     }
@@ -4642,23 +4849,24 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: _cardBorder),
       ),
-      child: const Column(
+      child: Column(
         children: [
-          Icon(LucideIcons.shieldAlert, size: 28, color: _primaryGreen),
-          SizedBox(height: 12),
+          const Icon(LucideIcons.shieldAlert, size: 28, color: _primaryGreen),
+          const SizedBox(height: 12),
           Text(
-            'Select an account',
-            style: TextStyle(
+            _l10n?.incomeSelectAccountTitle ?? 'Select an account',
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: Color(0xFF0F172A),
             ),
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
-            'Choose an active account in the top bar to load People Network contacts, groups, requests, and ledger records.',
+            _l10n?.peopleSelectAccountBody ??
+                'Choose an active account in the top bar to load People Network contacts, groups, requests, and ledger records.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
           ),
         ],
       ),
@@ -4692,7 +4900,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
           OutlinedButton.icon(
             onPressed: onRetry,
             icon: const Icon(LucideIcons.refreshCw, size: 14),
-            label: const Text('Retry'),
+            label: Text(_l10n?.actionRetry ?? 'Retry'),
           ),
         ],
       ),
@@ -4744,7 +4952,7 @@ extension on _PeoplePageState {
     if (updated == true && mounted) {
       AppSnackbar.show(
         context,
-        'Contact profile updated.',
+        _l10n?.peopleContactProfileUpdated ?? 'Contact profile updated.',
         type: SnackType.success,
       );
     }
@@ -4768,6 +4976,22 @@ class _EditContactProfileDialog extends StatefulWidget {
 }
 
 class _EditContactProfileDialogState extends State<_EditContactProfileDialog> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
+  String _localizedRole(String role) {
+    final l = _l10n;
+    if (l == null) return role;
+    return switch (role) {
+      'Friend' => l.peopleRoleFriend,
+      'Family' => l.peopleRoleFamily,
+      'Colleague' => l.peopleRoleColleague,
+      'Business Partner' => l.peopleRoleBusinessPartner,
+      'Others (Custom)' => l.peopleRoleOthersCustom,
+      _ => role,
+    };
+  }
+
   static const List<String> _roles = [
     'Friend',
     'Family',
@@ -4812,21 +5036,32 @@ class _EditContactProfileDialogState extends State<_EditContactProfileDialog> {
     final phone = _phoneCtrl.text.trim();
     final email = _emailCtrl.text.trim();
     if (name.isEmpty) {
-      setState(() => _err = 'Full Identity Name is required.');
+      setState(
+        () => _err =
+            _l10n?.peopleErrNameRequired ?? 'Full Identity Name is required.',
+      );
       return;
     }
     if (phone.isEmpty) {
-      setState(() => _err = 'Phone Contact is required.');
+      setState(
+        () => _err =
+            _l10n?.peopleErrPhoneRequired ?? 'Phone Contact is required.',
+      );
       return;
     }
     if (!email.contains('@')) {
-      setState(() => _err = 'Valid @bnxmail.com address is required.');
+      setState(
+        () => _err =
+            _l10n?.peopleErrEmailBnx ??
+            'Valid @bnxmail.com address is required.',
+      );
       return;
     }
     if (widget.ref.read(transactionAccountContextProvider).userAccountKey !=
         widget.accountKey) {
       setState(
         () => _err =
+            _l10n?.peopleErrAccountChanged ??
             'The active account changed. Reopen this form to continue.',
       );
       return;
@@ -4860,7 +5095,9 @@ class _EditContactProfileDialogState extends State<_EditContactProfileDialog> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _err = 'Failed to update contact profile.';
+        _err =
+            _l10n?.peopleContactProfileUpdateFailed ??
+            'Failed to update contact profile.';
       });
     }
   }
@@ -4890,10 +5127,11 @@ class _EditContactProfileDialogState extends State<_EditContactProfileDialog> {
                 children: [
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Edit Contact Profile',
-                          style: TextStyle(
+                          _l10n?.peopleEditContactProfile ??
+                              'Edit Contact Profile',
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF14532D),
@@ -4933,9 +5171,10 @@ class _EditContactProfileDialogState extends State<_EditContactProfileDialog> {
                     ),
                   ],
                   const SizedBox(height: 16),
-                  const Text(
-                    'Full Identity Name *',
-                    style: TextStyle(
+                  Text(
+                    _l10n?.peopleFullIdentityNameRequired ??
+                        'Full Identity Name *',
+                    style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF1E293B),
@@ -4992,7 +5231,10 @@ class _EditContactProfileDialogState extends State<_EditContactProfileDialog> {
                         ),
                       ),
                       child: Text(
-                        _isSubmitting ? 'Saving...' : 'Save Profile Changes',
+                        _isSubmitting
+                            ? (_l10n?.actionSaving ?? 'Saving...')
+                            : (_l10n?.peopleSaveProfileChanges ??
+                                'Save Profile Changes'),
                         style: const TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800,
@@ -5013,9 +5255,9 @@ class _EditContactProfileDialogState extends State<_EditContactProfileDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Network Role',
-          style: TextStyle(
+        Text(
+          _l10n?.peopleNetworkRole ?? 'Network Role',
+          style: const TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
             color: Color(0xFF1E293B),
@@ -5030,7 +5272,10 @@ class _EditContactProfileDialogState extends State<_EditContactProfileDialog> {
               .map(
                 (r) => DropdownMenuItem(
                   value: r,
-                  child: Text(r, style: const TextStyle(fontSize: 13)),
+                  child: Text(
+                    _localizedRole(r),
+                    style: const TextStyle(fontSize: 13),
+                  ),
                 ),
               )
               .toList(),
@@ -5048,9 +5293,9 @@ class _EditContactProfileDialogState extends State<_EditContactProfileDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Company Label',
-          style: TextStyle(
+        Text(
+          _l10n?.peopleCompanyLabel ?? 'Company Label',
+          style: const TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
             color: Color(0xFF1E293B),
@@ -5070,9 +5315,9 @@ class _EditContactProfileDialogState extends State<_EditContactProfileDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Phone Contact *',
-          style: TextStyle(
+        Text(
+          _l10n?.peoplePhoneContactRequired ?? 'Phone Contact *',
+          style: const TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
             color: Color(0xFF1E293B),
@@ -5093,9 +5338,9 @@ class _EditContactProfileDialogState extends State<_EditContactProfileDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'E-Mail Address (bnxmail) *',
-          style: TextStyle(
+        Text(
+          _l10n?.peopleEmailBnxRequired ?? 'E-Mail Address (bnxmail) *',
+          style: const TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
             color: Color(0xFF1E293B),
@@ -5109,9 +5354,10 @@ class _EditContactProfileDialogState extends State<_EditContactProfileDialog> {
           decoration: _deco(),
         ),
         const SizedBox(height: 4),
-        const Text(
-          'Only @bnxmail.com accepted. Request will be sent for approval.',
-          style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+        Text(
+          _l10n?.peopleOnlyBnxAcceptedNote ??
+              'Only @bnxmail.com accepted. Request will be sent for approval.',
+          style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
         ),
       ],
     );

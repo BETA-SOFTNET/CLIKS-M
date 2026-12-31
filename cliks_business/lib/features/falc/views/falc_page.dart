@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/localization/l10n_ext.dart';
 import '../../navigation/shell_layout.dart';
+import '../calculators/core/falc_l10n.dart';
 import '../models/calculators.dart';
 import '../viewmodels/falc_page.dart';
 import 'calculator_dialog.dart';
@@ -39,7 +41,7 @@ class FalcPage extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (!isMobile) ...[
-              _buildHeader(),
+              _buildHeader(context),
               const SizedBox(height: 30),
             ],
             // SEARCH BAR
@@ -48,7 +50,7 @@ class FalcPage extends ConsumerWidget {
             SizedBox(height: isMobile ? 8 : 20),
 
             // CATEGORY TABS
-            _buildCategoryTabs(ref, state, isMobile),
+            _buildCategoryTabs(context, ref, state, isMobile),
 
             SizedBox(height: isMobile ? 10 : 28),
 
@@ -63,7 +65,8 @@ class FalcPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
+    final l10n = context.l10n;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -81,22 +84,22 @@ class FalcPage extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: 16),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Falc',
-                style: TextStyle(
+                l10n.falcTitle,
+                style: const TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
                   color: darkGreen,
                 ),
               ),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
               Text(
-                'Calculate, compare and plan your personal finances.',
-                style: TextStyle(
+                l10n.falcSubtitle,
+                style: const TextStyle(
                   fontSize: 14,
                   color: textGray,
                 ),
@@ -123,7 +126,7 @@ class FalcPage extends ConsumerWidget {
         ref.read(falcViewModelProvider.notifier).search(value);
       },
       decoration: InputDecoration(
-        hintText: 'Search calculators...',
+        hintText: context.l10n.falcSearchHint,
         hintStyle: TextStyle(
           color: const Color(0xFF94A3B8),
           fontSize: isMobile ? 13 : 14,
@@ -211,6 +214,7 @@ class FalcPage extends ConsumerWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
       builder: (sheetCtx) {
+        final l10n = sheetCtx.l10n;
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
@@ -218,9 +222,9 @@ class FalcPage extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Filter by Category',
-                  style: TextStyle(
+                Text(
+                  l10n.falcFilterByCategory,
+                  style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: textDark,
@@ -230,7 +234,7 @@ class FalcPage extends ConsumerWidget {
                 _buildFilterOptionTile(
                   sheetCtx,
                   ref,
-                  label: 'All Calculators',
+                  label: l10n.falcAllCalculators,
                   category: null,
                   selected: state.selectedCategory == null,
                 ),
@@ -238,7 +242,7 @@ class FalcPage extends ConsumerWidget {
                   (cat) => _buildFilterOptionTile(
                     sheetCtx,
                     ref,
-                    label: cat.title,
+                    label: FalcL10n.categoryTitle(l10n, cat),
                     category: cat,
                     selected: state.selectedCategory == cat,
                   ),
@@ -286,14 +290,16 @@ class FalcPage extends ConsumerWidget {
   // ====================================
 
   Widget _buildCategoryTabs(
+    BuildContext context,
     WidgetRef ref,
     FalcState state,
     bool isMobile,
   ) {
+    final l10n = context.l10n;
     final tabs = [
       _categoryButton(
         ref,
-        'All Calculators',
+        l10n.falcAllCalculators,
         null,
         state.selectedCategory == null,
         isMobile,
@@ -301,7 +307,7 @@ class FalcPage extends ConsumerWidget {
       ...CalculatorCategory.values.map((category) {
         return _categoryButton(
           ref,
-          category.title,
+          FalcL10n.categoryTitle(l10n, category),
           category,
           state.selectedCategory == category,
           isMobile,
@@ -420,12 +426,12 @@ class FalcPage extends ConsumerWidget {
     List<CalculatorTopic> calculators,
   ) {
     if (calculators.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 65),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 65),
         child: Center(
           child: Text(
-            'No calculators found',
-            style: TextStyle(
+            context.l10n.falcNoCalculatorsFound,
+            style: const TextStyle(
               fontSize: 15,
               color: textGray,
             ),
@@ -606,7 +612,7 @@ class _ClickableCalculatorCardState
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          widget.calculator.title,
+                          FalcL10n.text(context.l10n, widget.calculator.title),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -648,7 +654,7 @@ class _ClickableCalculatorCardState
                           const SizedBox(width: 14),
                           Expanded(
                             child: Text(
-                              widget.calculator.title,
+                              FalcL10n.text(context.l10n, widget.calculator.title),
                               style: const TextStyle(
                                 color: FalcPage.darkGreen,
                                 fontSize: 16,
@@ -663,7 +669,7 @@ class _ClickableCalculatorCardState
                       // CARD DESCRIPTION
                       // =================================
                       Text(
-                        widget.calculator.description,
+                        FalcL10n.text(context.l10n, widget.calculator.description),
                         style: const TextStyle(
                           color: FalcPage.textGray,
                           fontSize: 13,
@@ -675,19 +681,19 @@ class _ClickableCalculatorCardState
                       // CALCULATE TEXT AND ARROW
                       // The whole card handles the tap.
                       // =================================
-                      const Row(
+                      Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Calculate',
-                            style: TextStyle(
+                            context.l10n.falcCalculate,
+                            style: const TextStyle(
                               color: FalcPage.primary,
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
                             ),
                           ),
-                          SizedBox(width: 7),
-                          Icon(
+                          const SizedBox(width: 7),
+                          const Icon(
                             LucideIcons.arrowRight,
                             size: 16,
                             color: FalcPage.primary,

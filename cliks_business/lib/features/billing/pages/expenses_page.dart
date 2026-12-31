@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/network/token_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/expense_provider.dart';
@@ -161,6 +162,127 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     );
   }
 
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
+  String _localizedCategory(String raw) {
+    final l = _l10n;
+    if (l == null) return raw;
+    switch (raw) {
+      case 'All categories':
+        return l.incomeCatAll;
+      case 'Office Rent':
+        return l.expenseCatOfficeRent;
+      case 'Utilities':
+        return l.expenseCatUtilities;
+      case 'Utilities & Bills':
+        return l.expenseCatUtilitiesBills;
+      case 'Hardware Supplies':
+        return l.expenseCatHardwareSupplies;
+      case 'Supplies & Hardware':
+        return l.expenseCatSuppliesHardware;
+      case 'Staff & Payroll':
+        return l.expenseCatStaffPayroll;
+      case 'Travel':
+        return l.expenseCatTravel;
+      case 'Travel & Fuel':
+        return l.expenseCatTravelFuel;
+      case 'Software & Tools':
+        return l.expenseCatSoftwareTools;
+      case 'Food & Tea':
+        return l.expenseCatFoodTea;
+      case 'Food & Refreshments':
+        return l.expenseCatFoodRefreshments;
+      case 'Other Expense':
+        return l.expenseCatOther;
+      case 'General':
+        return l.expenseCatGeneral;
+      case 'Food':
+        return l.expenseCatFood;
+      case 'Shopping':
+        return l.expenseCatShopping;
+      case 'Rent':
+        return l.expenseCatRent;
+      case 'Education':
+        return l.expenseCatEducation;
+      case 'Medical':
+        return l.expenseCatMedical;
+      case 'Entertainment':
+        return l.expenseCatEntertainment;
+      case 'Fuel':
+        return l.expenseCatFuel;
+      case 'Bills':
+        return l.expenseCatBills;
+      case 'Other':
+        return l.incomeCatOther;
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedDateFilter(String raw) {
+    final l = _l10n;
+    if (l == null) return raw;
+    switch (raw) {
+      case 'All dates':
+        return l.incomeDateAll;
+      case 'Today':
+        return l.incomeDateToday;
+      case 'Last 7 Days':
+        return l.expenseDateLast7Days;
+      case 'This Month':
+        return l.incomeDateThisMonth;
+      case 'This Quarter':
+        return l.expenseDateThisQuarter;
+      case 'This Year':
+        return l.incomeDateThisYear;
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedSchedule(String raw) {
+    final l = _l10n;
+    if (l == null) return raw;
+    switch (raw) {
+      case 'Daily':
+        return l.incomeScheduleDaily;
+      case 'Weekly':
+        return l.incomeScheduleWeekly;
+      case 'Monthly':
+        return l.incomeScheduleMonthly;
+      case 'Yearly':
+        return l.incomeScheduleYearly;
+      case 'One-time':
+        return l.incomeScheduleOneTime;
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedPaymentMode(String raw) {
+    final l = _l10n;
+    if (l == null) return raw;
+    switch (raw) {
+      case 'UPI':
+        return l.incomePayUpi;
+      case 'Bank Transfer':
+        return l.incomePayBankTransfer;
+      case 'Cash':
+        return l.incomePayCash;
+      case 'Card':
+        return l.incomePayCard;
+      case 'Cheque':
+        return l.incomePayCheque;
+      case 'Net Banking':
+        return l.incomePayNetBanking;
+      case 'Other':
+        return l.incomeCatOther;
+      default:
+        return raw;
+    }
+  }
+
   Future<bool> _confirmDeleteExpense({
     required String title,
     String? amountText,
@@ -170,18 +292,22 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
       builder: (dialogCtx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'Delete Expense?',
-          style: TextStyle(
+        title: Text(
+          _l10n?.expenseDeleteConfirmTitle ?? 'Delete Expense?',
+          style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,
             color: Color(0xFF0F172A),
           ),
         ),
         content: Text(
-          amountText != null && amountText.isNotEmpty
-              ? 'Are you sure you want to delete "$title" ($amountText)? This action cannot be undone.'
-              : 'Are you sure you want to delete "$title"? This action cannot be undone.',
+          _l10n?.expenseDeleteConfirmMessage(
+                title,
+                amountText != null && amountText.isNotEmpty ? amountText : '—',
+              ) ??
+              (amountText != null && amountText.isNotEmpty
+                  ? 'Are you sure you want to delete "$title" ($amountText)? This action cannot be undone.'
+                  : 'Are you sure you want to delete "$title"? This action cannot be undone.'),
           style: const TextStyle(
             fontSize: 13.5,
             color: Color(0xFF475569),
@@ -191,9 +317,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(
+            child: Text(
+              _l10n?.actionCancel ?? 'Cancel',
+              style: const TextStyle(
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF475569),
               ),
@@ -209,9 +335,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
-            child: const Text(
-              'Delete',
-              style: TextStyle(fontWeight: FontWeight.w700),
+            child: Text(
+              _l10n?.actionDelete ?? 'Delete',
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -241,7 +367,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
         ref.invalidate(expenseEntriesProvider);
         ref.read(booksConsoleViewModelProvider.notifier).refresh();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Expense deleted.')),
+          SnackBar(
+            content: Text(_l10n?.expenseDeletedSuccess ?? 'Expense deleted.'),
+          ),
         );
       }
     } catch (error) {
@@ -249,7 +377,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              expenseErrorMessage(error, 'Could not delete the expense.'),
+              expenseErrorMessage(
+                error,
+                _l10n?.expenseDeleteError ?? 'Could not delete the expense.',
+              ),
             ),
           ),
         );
@@ -399,7 +530,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                 style: const TextStyle(fontSize: 12.5),
                                 onChanged: (_) => setState(() {}),
                                 decoration: InputDecoration(
-                                  hintText: 'Search expenses...',
+                                  hintText:
+                                      _l10n?.expenseSearchHint ??
+                                      'Search expenses...',
                                   hintStyle: const TextStyle(
                                     fontSize: 12,
                                     color: Color(0xFF6B7280),
@@ -451,7 +584,8 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                               Text(
                                 expenseErrorMessage(
                                   expenses.error!,
-                                  'Could not load expenses.',
+                                  _l10n?.expenseLoadError ??
+                                      'Could not load expenses.',
                                 ),
                               ),
                               Align(
@@ -459,7 +593,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                 child: TextButton(
                                   onPressed: () =>
                                       ref.invalidate(expenseEntriesProvider),
-                                  child: const Text('Retry'),
+                                  child: Text(_l10n?.actionRetry ?? 'Retry'),
                                 ),
                               ),
                             ] else if (_activeTab == 0)
@@ -478,7 +612,8 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                               Text(
                                 expenseErrorMessage(
                                   expenses.error!,
-                                  'Could not load expenses.',
+                                  _l10n?.expenseLoadError ??
+                                      'Could not load expenses.',
                                 ),
                               ),
                               Align(
@@ -486,13 +621,16 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                 child: TextButton(
                                   onPressed: () =>
                                       ref.invalidate(expenseEntriesProvider),
-                                  child: const Text('Retry'),
+                                  child: Text(_l10n?.actionRetry ?? 'Retry'),
                                 ),
                               ),
                             ] else ...[
                               if (incompleteCount > 0) ...[
                                 Text(
-                                  '$incompleteCount expense records have missing details. Missing amounts are excluded from totals.',
+                                  _l10n?.expenseIncompleteWarning(
+                                        incompleteCount,
+                                      ) ??
+                                      '$incompleteCount expense records have missing details. Missing amounts are excluded from totals.',
                                 ),
                                 const SizedBox(height: 12),
                               ],
@@ -562,7 +700,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
               Expanded(
                 child: _buildMobileHeroStatTile(
                   icon: Icons.currency_rupee_rounded,
-                  label: 'Total Spend',
+                  label: _l10n?.expenseTotalSpend ?? 'Total Spend',
                   value: isLoading ? '—' : '₹${_formatAmount(totalSpend)}',
                 ),
               ),
@@ -570,7 +708,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
               Expanded(
                 child: _buildMobileHeroStatTile(
                   icon: Icons.calendar_today_outlined,
-                  label: 'Daily Avg',
+                  label: _l10n?.expenseDailyAvgShort ?? 'Daily Avg',
                   value: isLoading ? '—' : '₹${_formatAmount(dailyAverage)}',
                 ),
               ),
@@ -578,8 +716,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
               Expanded(
                 child: _buildMobileHeroStatTile(
                   icon: Icons.receipt_long_outlined,
-                  label: 'Records',
-                  value: isLoading ? '—' : '$totalTransactions Active',
+                  label: _l10n?.expenseRecordsLabel ?? 'Records',
+                  value: isLoading
+                      ? '—'
+                      : (_l10n?.incomeActiveCountLabel(totalTransactions) ??
+                            '$totalTransactions Active'),
                 ),
               ),
             ],
@@ -657,10 +798,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                 children: [
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Filter Expenses',
-                          style: TextStyle(
+                          _l10n?.expenseFilterTitle ?? 'Filter Expenses',
+                          style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF111827),
@@ -675,14 +816,14 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                           });
                           Navigator.pop(ctx);
                         },
-                        child: const Text('Reset'),
+                        child: Text(_l10n?.incomeReset ?? 'Reset'),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Category',
-                    style: TextStyle(
+                  Text(
+                    _l10n?.incomeCategoryLabel ?? 'Category',
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF6B7280),
@@ -695,7 +836,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                     children: categories.map((cat) {
                       final selected = _selectedCategory == cat;
                       return ChoiceChip(
-                        label: Text(cat),
+                        label: Text(_localizedCategory(cat)),
                         selected: selected,
                         selectedColor: const Color(0xFF14532D),
                         labelStyle: TextStyle(
@@ -713,9 +854,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                     }).toList(),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
-                    'Date Range',
-                    style: TextStyle(
+                  Text(
+                    _l10n?.incomeDateRangeLabel ?? 'Date Range',
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF6B7280),
@@ -728,7 +869,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                     children: _dateFilters.map((df) {
                       final selected = _selectedDateFilter == df;
                       return ChoiceChip(
-                        label: Text(df),
+                        label: Text(_localizedDateFilter(df)),
                         selected: selected,
                         selectedColor: const Color(0xFF14532D),
                         labelStyle: TextStyle(
@@ -793,9 +934,12 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                 ),
               ),
               icon: const Icon(Icons.tune_rounded, size: 15),
-              label: const Text(
-                'Filter',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              label: Text(
+                _l10n?.incomeFilter ?? 'Filter',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -837,11 +981,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     const primaryGreen = Color(0xFF14532D);
     const cardBorder = Color(0xFFE5E7EB);
     const textPrimary = Color(0xFF111827);
-    const tabs = [
-      'Expenses',
-      'Fixed Expense',
-      'Additional Expense',
-      'SpendWise',
+    final tabs = [
+      _l10n?.expenseTabExpenses ?? 'Expenses',
+      _l10n?.expenseTabFixed ?? 'Fixed Expense',
+      _l10n?.expenseTabAdditional ?? 'Additional Expense',
+      _l10n?.expenseTabSpendWise ?? 'SpendWise',
     ];
     return Row(
       children: [
@@ -927,10 +1071,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: cardBorder),
         ),
-        child: const Center(
+        child: Center(
           child: Text(
-            'No expenses found.',
-            style: TextStyle(fontSize: 12, color: textMuted),
+            _l10n?.expenseNoExpensesFound ?? 'No expenses found.',
+            style: const TextStyle(fontSize: 12, color: textMuted),
           ),
         ),
       );
@@ -949,7 +1093,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
             : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
         final title = item.notes?.isNotEmpty == true
             ? item.notes!
-            : (item.category.isNotEmpty ? item.category : 'Expense');
+            : (item.category.isNotEmpty
+                  ? _localizedCategory(item.category)
+                  : (_l10n?.navExpense ?? 'Expense'));
         final deleting = _deletingIds.contains(item.id);
 
         return InkWell(
@@ -1001,7 +1147,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${item.category.isEmpty ? 'General' : item.category} • $dateLabel',
+                        '${item.category.isEmpty ? (_l10n?.expenseCatGeneral ?? 'General') : _localizedCategory(item.category)} • $dateLabel',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -1028,7 +1174,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      item.paymentMode.isEmpty ? '—' : item.paymentMode,
+                      item.paymentMode.isEmpty
+                          ? '—'
+                          : _localizedPaymentMode(item.paymentMode),
                       style: const TextStyle(
                         fontSize: 9.5,
                         color: textMuted,
@@ -1082,10 +1230,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   }
 
   String get _addButtonLabel => switch (_activeTab) {
-    1 => 'Add Fixed Expense',
-    2 => 'Add Additional Expense',
-    3 => 'Add SpendWise Product',
-    _ => 'Add Expense',
+    1 => _l10n?.expenseAddFixedButton ?? 'Add Fixed Expense',
+    2 => _l10n?.expenseAddAdditionalButton ?? 'Add Additional Expense',
+    3 => _l10n?.expenseAddSpendWiseButton ?? 'Add SpendWise Product',
+    _ => _l10n?.actionAddExpense ?? 'Add Expense',
   };
 
   void _handleAddAction() {
@@ -1163,11 +1311,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              const Flexible(
+                              Flexible(
                                 child: Text(
-                                  'Expenses',
+                                  _l10n?.expenseTitle ?? 'Expenses',
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
+                                  style: const TextStyle(
                                     fontSize: 22,
                                     fontWeight: FontWeight.w800,
                                     color: Color(0xFF064E3B),
@@ -1178,9 +1326,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                             ],
                           ),
                           const SizedBox(height: 6),
-                          const Text(
-                            'Monitor and control your spending habits',
-                            style: TextStyle(
+                          Text(
+                            _l10n?.expenseSubtitle ??
+                                'Monitor and control your spending habits',
+                            style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
                               color: Color(0xFF475569),
@@ -1206,9 +1355,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     required int uniqueCategoriesCount,
   }) {
     final c1 = _ExpenseStatCard(
-      title: 'Total Spend',
+      title: _l10n?.expenseTotalSpend ?? 'Total Spend',
       value: formatInrCurrency(totalSpend),
-      subtext: 'Updated live',
+      subtext: _l10n?.expenseUpdatedLive ?? 'Updated live',
       subtextColor: const Color(0xFF059669),
       iconBg: const Color(0xFFFEE2E2),
       icon: const Icon(
@@ -1219,9 +1368,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     );
 
     final c2 = _ExpenseStatCard(
-      title: 'Daily Average',
+      title: _l10n?.expenseDailyAverage ?? 'Daily Average',
       value: formatInrCurrency(dailyAverage),
-      subtext: 'Per day analysis',
+      subtext: _l10n?.expensePerDayAnalysis ?? 'Per day analysis',
       subtextColor: const Color(0xFF64748B),
       iconBg: const Color(0xFFFEF3C7),
       icon: const Icon(
@@ -1232,9 +1381,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     );
 
     final c3 = _ExpenseStatCard(
-      title: 'Total Transactions',
+      title: _l10n?.expenseTotalTransactions ?? 'Total Transactions',
       value: '$totalTransactions',
-      subtext: 'Across $uniqueCategoriesCount categories',
+      subtext:
+          _l10n?.expenseAcrossCategories(uniqueCategoriesCount) ??
+          'Across $uniqueCategoriesCount categories',
       subtextColor: const Color(0xFF64748B),
       iconBg: const Color(0xFFDBEAFE),
       icon: const Icon(LucideIcons.receipt, size: 18, color: Color(0xFF2563EB)),
@@ -1277,7 +1428,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
         onChanged: (_) => setState(() {}),
         style: const TextStyle(fontSize: 13.5, color: AppColors.darkText),
         decoration: InputDecoration(
-          hintText: 'Search expenses...',
+          hintText: _l10n?.expenseSearchHint ?? 'Search expenses...',
           hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
           prefixIcon: const Icon(
             LucideIcons.search,
@@ -1310,15 +1461,17 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
 
     final categoryBtn = _FilterChipPopup(
       icon: LucideIcons.filter,
-      label: _selectedCategory,
+      label: _localizedCategory(_selectedCategory),
       options: categories,
+      optionLabelBuilder: _localizedCategory,
       onSelected: (val) => setState(() => _selectedCategory = val),
     );
 
     final dateBtn = _FilterChipPopup(
       icon: LucideIcons.calendar,
-      label: _selectedDateFilter,
+      label: _localizedDateFilter(_selectedDateFilter),
       options: _dateFilters,
+      optionLabelBuilder: _localizedDateFilter,
       onSelected: (val) => setState(() => _selectedDateFilter = val),
     );
 
@@ -1359,11 +1512,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   }
 
   Widget _buildExpenseTabs(bool isMobile) {
-    const tabs = [
-      'Expenses',
-      'Fixed Expense',
-      'Additional Expense',
-      'SpendWise',
+    final tabs = [
+      _l10n?.expenseTabExpenses ?? 'Expenses',
+      _l10n?.expenseTabFixed ?? 'Fixed Expense',
+      _l10n?.expenseTabAdditional ?? 'Additional Expense',
+      _l10n?.expenseTabSpendWise ?? 'SpendWise',
     ];
     return Container(
       padding: const EdgeInsets.all(4),
@@ -1546,9 +1699,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
           ),
           child: Center(
             child: Text(
-              isFixed
-                  ? 'No fixed expense entries found.'
-                  : 'No additional expense entries found.',
+              _l10n?.expenseNoExpensesFound ??
+                  (isFixed
+                      ? 'No fixed expense entries found.'
+                      : 'No additional expense entries found.'),
               style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
             ),
           ),
@@ -1564,7 +1718,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
           final item = filtered[index];
           final subtitleLeft = item.description.trim().isNotEmpty
               ? item.description.trim()
-              : (isFixed ? item.schedule : 'Additional');
+              : (isFixed
+                    ? _localizedSchedule(item.schedule)
+                    : (_l10n?.expenseTypeAdditional ?? 'Additional'));
           return InkWell(
             onTap: () => _showScheduledExpenseDetails(item),
             borderRadius: BorderRadius.circular(12),
@@ -1641,7 +1797,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        isFixed ? 'Fixed' : 'Additional',
+                        isFixed
+                            ? (_l10n?.expenseTypeFixed ?? 'Fixed')
+                            : (_l10n?.expenseTypeAdditional ?? 'Additional'),
                         style: const TextStyle(
                           fontSize: 9.5,
                           color: Color(0xFF6B7280),
@@ -1686,7 +1844,8 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                 content: Text(
                                   expenseErrorMessage(
                                     error,
-                                    'Could not delete the expense.',
+                                    _l10n?.expenseDeleteError ??
+                                        'Could not delete the expense.',
                                   ),
                                 ),
                               ),
@@ -1753,11 +1912,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                     ),
                     child: Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           flex: 2,
                           child: Text(
-                            'NAME ↑↓',
-                            style: TextStyle(
+                            '${_l10n?.incomeColName ?? 'NAME'} ↑↓',
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF64748B),
@@ -1765,11 +1924,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                             ),
                           ),
                         ),
-                        const Expanded(
+                        Expanded(
                           flex: 3,
                           child: Text(
-                            'DESCRIPTION',
-                            style: TextStyle(
+                            _l10n?.incomeColDescription ?? 'DESCRIPTION',
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF64748B),
@@ -1777,11 +1936,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                             ),
                           ),
                         ),
-                        const Expanded(
+                        Expanded(
                           flex: 2,
                           child: Text(
-                            'DATE ↑↓',
-                            style: TextStyle(
+                            '${_l10n?.incomeColDate ?? 'DATE'} ↑↓',
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF64748B),
@@ -1789,11 +1948,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                             ),
                           ),
                         ),
-                        const Expanded(
+                        Expanded(
                           flex: 2,
                           child: Text(
-                            'TIME',
-                            style: TextStyle(
+                            _l10n?.incomeColTime ?? 'TIME',
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF64748B),
@@ -1802,11 +1961,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                           ),
                         ),
                         if (isFixed)
-                          const Expanded(
+                          Expanded(
                             flex: 2,
                             child: Text(
-                              'SCHEDULE',
-                              style: TextStyle(
+                              _l10n?.incomeColSchedule ?? 'SCHEDULE',
+                              style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF64748B),
@@ -1814,11 +1973,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                               ),
                             ),
                           ),
-                        const Expanded(
+                        Expanded(
                           flex: 2,
                           child: Text(
-                            'AMOUNT ↑↓',
-                            style: TextStyle(
+                            '${_l10n?.incomeColAmount ?? 'AMOUNT'} ↑↓',
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF64748B),
@@ -1826,12 +1985,12 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                             ),
                           ),
                         ),
-                        const SizedBox(
+                        SizedBox(
                           width: 128,
                           child: Text(
-                            'ACTIONS',
+                            _l10n?.incomeColActions ?? 'ACTIONS',
                             textAlign: TextAlign.right,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF64748B),
@@ -1843,15 +2002,16 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                     ),
                   ),
                   if (filtered.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: 20,
                         vertical: 48,
                       ),
                       child: Center(
                         child: Text(
-                          'No records found. Click the add button above to create one.',
-                          style: TextStyle(
+                          _l10n?.expenseNoRecordsCreate ??
+                              'No records found. Click the add button above to create one.',
+                          style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w500,
                             color: Color(0xFF64748B),
@@ -1930,7 +2090,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                 Expanded(
                                   flex: 2,
                                   child: Text(
-                                    item.schedule,
+                                    _localizedSchedule(item.schedule),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -1956,7 +2116,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                   mainAxisAlignment: MainAxisAlignment.end,
                                   children: [
                                     IconButton(
-                                      tooltip: 'View',
+                                      tooltip: _l10n?.incomeActionView ?? 'View',
                                       padding: EdgeInsets.zero,
                                       constraints: const BoxConstraints(
                                         minWidth: 32,
@@ -1976,7 +2136,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                       ),
                                     ),
                                     IconButton(
-                                      tooltip: 'Edit',
+                                      tooltip: _l10n?.actionEdit ?? 'Edit',
                                       padding: EdgeInsets.zero,
                                       constraints: const BoxConstraints(
                                         minWidth: 32,
@@ -1999,7 +2159,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                       ),
                                     ),
                                     IconButton(
-                                      tooltip: 'Delete',
+                                      tooltip: _l10n?.actionDelete ?? 'Delete',
                                       padding: EdgeInsets.zero,
                                       constraints: const BoxConstraints(
                                         minWidth: 32,
@@ -2056,7 +2216,8 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                                   content: Text(
                                                     expenseErrorMessage(
                                                       error,
-                                                      'Could not delete the expense.',
+                                                      _l10n?.expenseDeleteError ??
+                                                          'Could not delete the expense.',
                                                     ),
                                                   ),
                                                 ),
@@ -2156,21 +2317,21 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
 
     final cards = [
       buildCard(
-        'TOTAL PRODUCTS',
+        _l10n?.expenseSpendWiseTotalProducts ?? 'TOTAL PRODUCTS',
         '${_spendWiseProducts.length}',
         LucideIcons.package,
         const Color(0xFFDCFCE7),
         const Color(0xFF166534),
       ),
       buildCard(
-        'TOTAL PURCHASE VALUE',
+        _l10n?.expenseSpendWiseTotalPurchase ?? 'TOTAL PURCHASE VALUE',
         '₹${_formatAmount(totalPurchase)}',
         LucideIcons.indianRupee,
         const Color(0xFFDBEAFE),
         const Color(0xFF2563EB),
       ),
       buildCard(
-        'TOTAL ADDITIONAL EXPENSES',
+        _l10n?.expenseSpendWiseTotalAdditional ?? 'TOTAL ADDITIONAL EXPENSES',
         '₹${_formatAmount(totalAdditional)}',
         LucideIcons.wrench,
         const Color(0xFFFEF3C7),
@@ -2181,18 +2342,19 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'SpendWise',
-          style: TextStyle(
+        Text(
+          _l10n?.expenseTabSpendWise ?? 'SpendWise',
+          style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
             color: Color(0xFF0F172A),
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
-          'Track owned products, warranties, and actual lifecycle maintenance or running expenses.',
-          style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+        Text(
+          _l10n?.expenseSpendWiseSubtitle ??
+              'Track owned products, warranties, and actual lifecycle maintenance or running expenses.',
+          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
         ),
         const SizedBox(height: 16),
         if (isMobile)
@@ -2222,13 +2384,17 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
             border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
           child: _spendWiseProducts.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20, vertical: 44),
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 44,
+                  ),
                   child: Center(
                     child: Text(
-                      'No SpendWise products yet. Click + Add SpendWise Product above to add one.',
+                      _l10n?.expenseSpendWiseEmpty ??
+                          'No SpendWise products yet. Click + Add SpendWise Product above to add one.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                         color: Color(0xFF64748B),
@@ -2258,14 +2424,18 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                         ),
                       ),
                       subtitle: Text(
-                        'Purchase: ₹${_formatAmount(p.purchaseValue)} • Additional: ₹${_formatAmount(p.additionalExpenses)}',
+                        _l10n?.expenseSpendWiseRowSummary(
+                              '₹${_formatAmount(p.purchaseValue)}',
+                              '₹${_formatAmount(p.additionalExpenses)}',
+                            ) ??
+                            'Purchase: ₹${_formatAmount(p.purchaseValue)} • Additional: ₹${_formatAmount(p.additionalExpenses)}',
                         style: const TextStyle(
                           fontSize: 12,
                           color: Color(0xFF64748B),
                         ),
                       ),
                       trailing: IconButton(
-                        tooltip: 'Delete',
+                        tooltip: _l10n?.actionDelete ?? 'Delete',
                         onPressed: () => setState(
                           () => _spendWiseProducts.removeWhere(
                             (e) => e.id == p.id,
@@ -2288,7 +2458,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   void _showExpenseDetails(ExpenseRecord item) {
     final title = item.notes?.isNotEmpty == true
         ? item.notes!
-        : (item.category.isNotEmpty ? item.category : 'Expense');
+        : (item.category.isNotEmpty
+              ? _localizedCategory(item.category)
+              : (_l10n?.navExpense ?? 'Expense'));
     final date = item.date;
     final dateLabel = date == null
         ? '-'
@@ -2301,22 +2473,34 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
 
     _showExpenseDetailPreviewDialog(
       title: title,
-      subtitle: item.category.isNotEmpty ? item.category : 'Expense',
+      subtitle: item.category.isNotEmpty
+          ? _localizedCategory(item.category)
+          : (_l10n?.navExpense ?? 'Expense'),
       rows: [
         (
-          label: 'Amount',
+          label: _l10n?.incomeFieldAmount ?? 'Amount',
           value: '₹${_formatAmount(item.amount ?? 0)}',
           isAmount: true,
         ),
         (
-          label: 'Payment Mode',
-          value: item.paymentMode.isNotEmpty ? item.paymentMode : '-',
+          label: _l10n?.incomeFieldPaymentMode ?? 'Payment Mode',
+          value: item.paymentMode.isNotEmpty
+              ? _localizedPaymentMode(item.paymentMode)
+              : '-',
           isAmount: false,
         ),
-        (label: 'Date', value: dateLabel, isAmount: false),
-        (label: 'Time', value: timeLabel, isAmount: false),
         (
-          label: 'Source Name',
+          label: _l10n?.incomeFieldDate ?? 'Date',
+          value: dateLabel,
+          isAmount: false,
+        ),
+        (
+          label: _l10n?.incomeFieldTime ?? 'Time',
+          value: timeLabel,
+          isAmount: false,
+        ),
+        (
+          label: _l10n?.expenseSourceNameLabel ?? 'Source Name',
           value: (item.notes != null && item.notes!.trim().isNotEmpty)
               ? item.notes!.trim()
               : '-',
@@ -2330,18 +2514,30 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   void _showScheduledExpenseDetails(_ScheduledExpenseItem item) {
     _showExpenseDetailPreviewDialog(
       title: item.name,
-      subtitle: item.schedule,
+      subtitle: _localizedSchedule(item.schedule),
       rows: [
         (
-          label: 'Amount',
+          label: _l10n?.incomeFieldAmount ?? 'Amount',
           value: '₹${_formatAmount(item.amount)}',
           isAmount: true,
         ),
-        (label: 'Schedule', value: item.schedule, isAmount: false),
-        (label: 'Date', value: item.dateLabel, isAmount: false),
-        (label: 'Time', value: item.timeLabel, isAmount: false),
         (
-          label: 'Description',
+          label: _l10n?.incomeFieldSchedule ?? 'Schedule',
+          value: _localizedSchedule(item.schedule),
+          isAmount: false,
+        ),
+        (
+          label: _l10n?.incomeFieldDate ?? 'Date',
+          value: item.dateLabel,
+          isAmount: false,
+        ),
+        (
+          label: _l10n?.incomeFieldTime ?? 'Time',
+          value: item.timeLabel,
+          isAmount: false,
+        ),
+        (
+          label: _l10n?.incomeFieldDescription ?? 'Description',
           value: item.description.trim().isNotEmpty
               ? item.description.trim()
               : '-',
@@ -2467,7 +2663,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                         onEdit();
                       },
                       icon: const Icon(LucideIcons.pencil, size: 15),
-                      label: const Text('Edit'),
+                      label: Text(_l10n?.actionEdit ?? 'Edit'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF14532D),
                         side: const BorderSide(color: Color(0xFFD1D5DB)),
@@ -2487,7 +2683,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: const Text('Close'),
+                      child: Text(_l10n?.actionClose ?? 'Close'),
                     ),
                   ],
                 ),
@@ -2606,11 +2802,15 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                           child: Text(
                             existing != null
                                 ? (isFixed
-                                      ? 'Edit Fixed Expense'
-                                      : 'Edit Additional Expense')
+                                      ? (_l10n?.expenseEditFixedTitle ??
+                                            'Edit Fixed Expense')
+                                      : (_l10n?.expenseEditAdditionalTitle ??
+                                            'Edit Additional Expense'))
                                 : (isFixed
-                                      ? 'Add Fixed Expense'
-                                      : 'Add Additional Expense'),
+                                      ? (_l10n?.expenseAddFixedTitle ??
+                                            'Add Fixed Expense')
+                                      : (_l10n?.expenseAddAdditionalTitle ??
+                                            'Add Additional Expense')),
                             style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
@@ -2638,18 +2838,23 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    fieldLabel('Expense Name *'),
+                    fieldLabel(
+                      _l10n?.expenseFieldNameRequired ?? 'Expense Name *',
+                    ),
                     TextField(
                       controller: nameCtrl,
                       decoration: fieldDecoration(
-                        'e.g. House Rent, Internet Bill',
+                        _l10n?.expenseHintHouseRent ??
+                            'e.g. House Rent, Internet Bill',
                       ),
                     ),
                     const SizedBox(height: 14),
-                    fieldLabel('Description'),
+                    fieldLabel(_l10n?.incomeFieldDescription ?? 'Description'),
                     TextField(
                       controller: descCtrl,
-                      decoration: fieldDecoration('Optional details...'),
+                      decoration: fieldDecoration(
+                        _l10n?.incomeHintDescription ?? 'Optional details...',
+                      ),
                     ),
                     const SizedBox(height: 14),
                     if (isFixed)
@@ -2660,7 +2865,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                fieldLabel('Amount (₹) *'),
+                                fieldLabel(
+                                  _l10n?.incomeFieldAmountRequired ??
+                                      'Amount (₹) *',
+                                ),
                                 TextField(
                                   controller: amountCtrl,
                                   keyboardType:
@@ -2677,14 +2885,16 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                fieldLabel('Schedule'),
+                                fieldLabel(
+                                  _l10n?.incomeFieldSchedule ?? 'Schedule',
+                                ),
                                 AppInlineDropdown<String>(
                                   value: schedule,
                                   items: scheduleOptions
                                       .map(
                                         (s) => DropdownMenuItem<String>(
                                           value: s,
-                                          child: Text(s),
+                                          child: Text(_localizedSchedule(s)),
                                         ),
                                       )
                                       .toList(),
@@ -2700,7 +2910,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                         ],
                       )
                     else ...[
-                      fieldLabel('Amount (₹) *'),
+                      fieldLabel(
+                        _l10n?.incomeFieldAmountRequired ?? 'Amount (₹) *',
+                      ),
                       TextField(
                         controller: amountCtrl,
                         keyboardType: const TextInputType.numberWithOptions(
@@ -2717,7 +2929,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              fieldLabel('Category'),
+                              fieldLabel(
+                                _l10n?.incomeCategoryLabel ?? 'Category',
+                              ),
                               AppInlineDropdown<String>(
                                 value: category,
                                 items: categoryOptions
@@ -2725,7 +2939,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                       (c) => DropdownMenuItem<String>(
                                         value: c,
                                         child: Text(
-                                          c,
+                                          _localizedCategory(c),
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
@@ -2745,14 +2959,17 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              fieldLabel('Associated Wallet'),
+                              fieldLabel(
+                                _l10n?.incomeAssociatedWallet ??
+                                    'Associated Wallet',
+                              ),
                               AppInlineDropdown<String>(
                                 value: selectedWallet,
                                 items: [
-                                  const DropdownMenuItem<String>(
+                                  DropdownMenuItem<String>(
                                     value: noWalletValue,
                                     child: Text(
-                                      'No Wallet',
+                                      _l10n?.incomeNoWallet ?? 'No Wallet',
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
@@ -2787,7 +3004,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              fieldLabel('Date'),
+                              fieldLabel(_l10n?.incomeFieldDate ?? 'Date'),
                               InkWell(
                                 onTap: () async {
                                   final picked = await showDatePicker(
@@ -2845,7 +3062,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              fieldLabel('Time'),
+                              fieldLabel(_l10n?.incomeFieldTime ?? 'Time'),
                               InkWell(
                                 onTap: () async {
                                   final picked = await showTimePicker(
@@ -2916,9 +3133,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                          child: const Text(
-                            'Cancel',
-                            style: TextStyle(fontWeight: FontWeight.w600),
+                          child: Text(
+                            _l10n?.actionCancel ?? 'Cancel',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -3049,7 +3266,8 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                     content: Text(
                                       expenseErrorMessage(
                                         e,
-                                        'Saved locally; could not sync expense to server.',
+                                        _l10n?.expenseSyncError ??
+                                            'Saved locally; could not sync expense to server.',
                                       ),
                                     ),
                                   ),
@@ -3057,9 +3275,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                               }
                             }
                           },
-                          child: const Text(
-                            'Save',
-                            style: TextStyle(fontWeight: FontWeight.w700),
+                          child: Text(
+                            _l10n?.incomeActionSave ?? 'Save',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -3082,14 +3300,19 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Add SpendWise Product'),
+        title: Text(
+          _l10n?.expenseAddSpendWiseButton ?? 'Add SpendWise Product',
+        ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Product Name *'),
+                decoration: InputDecoration(
+                  labelText:
+                      _l10n?.expenseSpendWiseFieldName ?? 'Product Name *',
+                ),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -3097,8 +3320,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'Purchase Value (₹) *',
+                decoration: InputDecoration(
+                  labelText:
+                      _l10n?.expenseSpendWiseFieldPurchase ??
+                      'Purchase Value (₹) *',
                 ),
               ),
               const SizedBox(height: 10),
@@ -3107,8 +3332,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'Additional Expenses (₹)',
+                decoration: InputDecoration(
+                  labelText:
+                      _l10n?.expenseSpendWiseFieldAdditional ??
+                      'Additional Expenses (₹)',
                 ),
               ),
             ],
@@ -3117,7 +3344,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(_l10n?.actionCancel ?? 'Cancel'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -3143,7 +3370,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
               });
               Navigator.pop(ctx);
             },
-            child: const Text('Save'),
+            child: Text(_l10n?.incomeActionSave ?? 'Save'),
           ),
         ],
       ),
@@ -3166,13 +3393,13 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
           topRight: Radius.circular(15),
         ),
       ),
-      child: const Row(
+      child: Row(
         children: [
           Expanded(
             flex: 3,
             child: Text(
-              'SOURCE NAME',
-              style: TextStyle(
+              (_l10n?.expenseSourceNameLabel ?? 'SOURCE NAME').toUpperCase(),
+              style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF64748B),
@@ -3183,8 +3410,8 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
           Expanded(
             flex: 2,
             child: Text(
-              'CATEGORY',
-              style: TextStyle(
+              (_l10n?.incomeCategoryLabel ?? 'CATEGORY').toUpperCase(),
+              style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF64748B),
@@ -3195,8 +3422,8 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
           Expanded(
             flex: 2,
             child: Text(
-              'DATE',
-              style: TextStyle(
+              _l10n?.incomeColDate ?? 'DATE',
+              style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF64748B),
@@ -3207,8 +3434,8 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
           Expanded(
             flex: 2,
             child: Text(
-              'METHOD',
-              style: TextStyle(
+              (_l10n?.incomeFieldPaymentMode ?? 'METHOD').toUpperCase(),
+              style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF64748B),
@@ -3219,8 +3446,8 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
           Expanded(
             flex: 2,
             child: Text(
-              'AMOUNT',
-              style: TextStyle(
+              _l10n?.incomeColAmount ?? 'AMOUNT',
+              style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF64748B),
@@ -3231,9 +3458,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
           SizedBox(
             width: _actionsColumnWidth,
             child: Text(
-              'ACTION',
+              _l10n?.incomeColActions ?? 'ACTION',
               textAlign: TextAlign.right,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF64748B),
@@ -3247,12 +3474,12 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
 
     final Widget bodyContent;
     if (filteredList.isEmpty) {
-      bodyContent = const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 54),
+      bodyContent = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 54),
         child: Center(
           child: Text(
-            'No expenses found.',
-            style: TextStyle(
+            _l10n?.expenseNoExpensesFound ?? 'No expenses found.',
+            style: const TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w500,
               color: Color(0xFF94A3B8),
@@ -3306,7 +3533,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        item.category.isEmpty ? '—' : item.category,
+                        item.category.isEmpty
+                            ? '—'
+                            : _localizedCategory(item.category),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -3344,7 +3573,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        item.paymentMode.isEmpty ? '—' : item.paymentMode,
+                        item.paymentMode.isEmpty
+                            ? '—'
+                            : _localizedPaymentMode(item.paymentMode),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -3375,14 +3606,15 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       IconButton(
-                        tooltip: 'Edit expense',
+                        tooltip: _l10n?.expenseTooltipEdit ?? 'Edit expense',
                         onPressed: deleting
                             ? null
                             : () => _openExpenseModal(item),
                         icon: const Icon(LucideIcons.pencil, size: 16),
                       ),
                       IconButton(
-                        tooltip: 'Delete expense',
+                        tooltip:
+                            _l10n?.expenseTooltipDelete ?? 'Delete expense',
                         onPressed: deleting ? null : () => _deleteExpense(item),
                         icon: deleting
                             ? const SizedBox.square(
@@ -3537,12 +3769,14 @@ class _FilterChipPopup extends StatelessWidget {
   final IconData icon;
   final String label;
   final List<String> options;
+  final String Function(String)? optionLabelBuilder;
   final ValueChanged<String> onSelected;
 
   const _FilterChipPopup({
     required this.icon,
     required this.label,
     required this.options,
+    this.optionLabelBuilder,
     required this.onSelected,
   });
 
@@ -3554,7 +3788,10 @@ class _FilterChipPopup extends StatelessWidget {
           .map(
             (opt) => PopupMenuItem<String>(
               value: opt,
-              child: Text(opt, style: const TextStyle(fontSize: 13)),
+              child: Text(
+                optionLabelBuilder?.call(opt) ?? opt,
+                style: const TextStyle(fontSize: 13),
+              ),
             ),
           )
           .toList(),

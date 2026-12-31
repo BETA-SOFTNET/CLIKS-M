@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../../../core/localization/l10n_ext.dart';
 import '../../../data/income_provider.dart';
 import '../providers/accounting_provider.dart';
 import '../providers/books_reports_provider.dart';
@@ -53,6 +54,84 @@ class ReportsPage extends ConsumerStatefulWidget {
   @override
   ConsumerState<ReportsPage> createState() => _ReportsPageState();
 }
+
+String _reportGroupTitle(
+  AppLocalizations? l,
+  _ReportCategoryFilter filter,
+  String fallback,
+) => switch (filter) {
+  _ReportCategoryFilter.all => l?.reportAllReports ?? fallback,
+  _ReportCategoryFilter.incomeExpenses =>
+    l?.reportCatIncomeExpenses ?? fallback,
+  _ReportCategoryFilter.financialPlanning =>
+    l?.reportCatFinancialPlanning ?? fallback,
+  _ReportCategoryFilter.investments => l?.reportCatInvestments ?? fallback,
+  _ReportCategoryFilter.taxDeductions =>
+    l?.reportCatTaxDeductions ?? fallback,
+  _ReportCategoryFilter.paymentsTransactions =>
+    l?.reportCatPaymentsTransactions ?? fallback,
+  _ReportCategoryFilter.purchasesLoyalty =>
+    l?.reportCatPurchasesLoyalty ?? fallback,
+  _ReportCategoryFilter.renewalsBills => l?.reportCatRenewalsBills ?? fallback,
+};
+
+String _reportCardTitle(AppLocalizations? l, String key) => switch (key) {
+  'Income Statement' => l?.reportIncomeStatementTitle ?? key,
+  'Expense Statement' => l?.reportExpenseStatementTitle ?? key,
+  'Income vs Expense' => l?.reportIncomeVsExpenseTitle ?? key,
+  'Category-wise Expenses' => l?.reportCategoryExpensesTitle ?? key,
+  'Income Source Analysis' => l?.reportIncomeSourceTitle ?? key,
+  'Account Balance Report' => l?.reportAccountBalanceTitle ?? key,
+  'Budget vs Actual' => l?.reportBudgetVsActualTitle ?? key,
+  'Savings Report' => l?.reportSavingsReportTitle ?? key,
+  'Financial Goals Report' => l?.reportGoalsReportTitle ?? key,
+  'Net Worth Report' => l?.reportNetWorthReportTitle ?? key,
+  'Investment Portfolio' => l?.acctInvestmentPortfolio ?? key,
+  'Investment Performance' => l?.reportInvestmentPerfTitle ?? key,
+  'Tax & Deductions Report' => l?.reportTaxDeductionsTitle ?? key,
+  'TDS & Tax Payment Report' => l?.reportTdsTaxTitle ?? key,
+  'Transaction Statement' => l?.reportTransactionStatementTitle ?? key,
+  'Receivables Report' => l?.reportReceivablesTitle ?? key,
+  'Payables Report' => l?.reportPayablesTitle ?? key,
+  'Personal Lending Statement' => l?.reportPersonalLendingTitle ?? key,
+  'Split & Collect Report' => l?.reportSplitCollectTitle ?? key,
+  'Purchase History' => l?.reportPurchaseHistoryTitle ?? key,
+  'Loyalty Points Report' => l?.reportLoyaltyPointsTitle ?? key,
+  'Renewal Status Report' => l?.reportRenewalStatusTitle ?? key,
+  'Upcoming Renewal Costs' => l?.reportUpcomingRenewalTitle ?? key,
+  'Bills & Scheduled Payments' => l?.reportBillsScheduledTitle ?? key,
+  _ => key,
+};
+
+String _reportCardDesc(AppLocalizations? l, String key, String fallback) =>
+    switch (key) {
+      'Income Statement' => l?.reportIncomeStatementDesc ?? fallback,
+      'Expense Statement' => l?.reportExpenseStatementDesc ?? fallback,
+      'Income vs Expense' => l?.reportIncomeVsExpenseDesc ?? fallback,
+      'Category-wise Expenses' => l?.reportCategoryExpensesDesc ?? fallback,
+      'Income Source Analysis' => l?.reportIncomeSourceDesc ?? fallback,
+      'Account Balance Report' => l?.reportAccountBalanceDesc ?? fallback,
+      'Budget vs Actual' => l?.reportBudgetVsActualDesc ?? fallback,
+      'Savings Report' => l?.reportSavingsReportDesc ?? fallback,
+      'Financial Goals Report' => l?.reportGoalsReportDesc ?? fallback,
+      'Net Worth Report' => l?.reportNetWorthReportDesc ?? fallback,
+      'Investment Portfolio' => l?.reportInvestmentPortfolioDesc ?? fallback,
+      'Investment Performance' => l?.reportInvestmentPerfDesc ?? fallback,
+      'Tax & Deductions Report' => l?.reportTaxDeductionsDesc ?? fallback,
+      'TDS & Tax Payment Report' => l?.reportTdsTaxDesc ?? fallback,
+      'Transaction Statement' => l?.reportTransactionStatementDesc ?? fallback,
+      'Receivables Report' => l?.reportReceivablesDesc ?? fallback,
+      'Payables Report' => l?.reportPayablesDesc ?? fallback,
+      'Personal Lending Statement' =>
+        l?.reportPersonalLendingDesc ?? fallback,
+      'Split & Collect Report' => l?.reportSplitCollectDesc ?? fallback,
+      'Purchase History' => l?.reportPurchaseHistoryDesc ?? fallback,
+      'Loyalty Points Report' => l?.reportLoyaltyPointsDesc ?? fallback,
+      'Renewal Status Report' => l?.reportRenewalStatusDesc ?? fallback,
+      'Upcoming Renewal Costs' => l?.reportUpcomingRenewalDesc ?? fallback,
+      'Bills & Scheduled Payments' => l?.reportBillsScheduledDesc ?? fallback,
+      _ => fallback,
+    };
 
 class _ReportsPageState extends ConsumerState<ReportsPage> {
   _ReportCategoryFilter _selectedFilter = _ReportCategoryFilter.all;
@@ -296,6 +375,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     required double totalIncome,
     required double totalExpenses,
     required BooksReportsData reportsData,
+    required AppLocalizations? l10n,
   }) async {
     String pdfAmt(double v) => 'Rs. ${_formatCommaDouble(v)}';
     final netSavings = totalIncome - totalExpenses;
@@ -312,29 +392,52 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
           pw.Text(description, style: const pw.TextStyle(fontSize: 11)),
           pw.SizedBox(height: 16),
           pw.Text(
-            'Financial Overview',
+            l10n?.reportPdfFinancialOverview ?? 'Financial Overview',
             style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 8),
           pw.TableHelper.fromTextArray(
-            headers: const ['Metric', 'Value'],
+            headers: [
+              l10n?.reportPdfMetric ?? 'Metric',
+              l10n?.reportPdfValue ?? 'Value',
+            ],
             data: [
-              ['Total Income', pdfAmt(totalIncome)],
-              ['Total Expenses', pdfAmt(totalExpenses)],
-              ['Net Savings', pdfAmt(netSavings)],
-              ['Income Entries', '${reportsData.incomes.length}'],
-              ['Expense Entries', '${reportsData.expenses.length}'],
+              [
+                l10n?.dashboardTotalIncome ?? 'Total Income',
+                pdfAmt(totalIncome),
+              ],
+              [
+                l10n?.reportTotalExpenses ?? 'Total Expenses',
+                pdfAmt(totalExpenses),
+              ],
+              [
+                l10n?.reportNetSavings ?? 'Net Savings',
+                pdfAmt(netSavings),
+              ],
+              [
+                l10n?.reportPdfIncomeEntries ?? 'Income Entries',
+                '${reportsData.incomes.length}',
+              ],
+              [
+                l10n?.reportPdfExpenseEntries ?? 'Expense Entries',
+                '${reportsData.expenses.length}',
+              ],
             ],
           ),
           if (reportsData.incomes.isNotEmpty) ...[
             pw.SizedBox(height: 18),
             pw.Text(
-              'Recent Income Records',
+              l10n?.reportPdfRecentIncome ?? 'Recent Income Records',
               style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
             ),
             pw.SizedBox(height: 6),
             pw.TableHelper.fromTextArray(
-              headers: const ['Source', 'Category', 'Mode', 'Amount'],
+              headers: [
+                l10n?.reportPdfSource ?? 'Source',
+                l10n?.reportPdfCategory ?? 'Category',
+                l10n?.reportPdfMode ?? 'Mode',
+                l10n?.incomeFieldAmount ?? 'Amount',
+              ],
               data: reportsData.incomes
                   .take(25)
                   .map(
@@ -351,12 +454,17 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
           if (reportsData.expenses.isNotEmpty) ...[
             pw.SizedBox(height: 18),
             pw.Text(
-              'Recent Expense Records',
+              l10n?.reportPdfRecentExpense ?? 'Recent Expense Records',
               style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
             ),
             pw.SizedBox(height: 6),
             pw.TableHelper.fromTextArray(
-              headers: const ['Description', 'Category', 'Mode', 'Amount'],
+              headers: [
+                l10n?.reportPdfDescription ?? 'Description',
+                l10n?.reportPdfCategory ?? 'Category',
+                l10n?.reportPdfMode ?? 'Mode',
+                l10n?.incomeFieldAmount ?? 'Amount',
+              ],
               data: reportsData.expenses
                   .take(25)
                   .map(
@@ -384,6 +492,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     required BooksReportsData reportsData,
     String? customFilename,
   }) async {
+    final l10n = _l10n;
     final filename = customFilename ?? _reportPdfFilename(title);
     final navigator = Navigator.of(context, rootNavigator: true);
     final route = DialogRoute<void>(
@@ -397,6 +506,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             totalIncome: totalIncome,
             totalExpenses: totalExpenses,
             reportsData: reportsData,
+            l10n: l10n,
           );
           await Printing.sharePdf(bytes: bytes, filename: filename);
         },
@@ -411,6 +521,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     double totalIncome,
     double totalExpenses,
   ) {
+    final l10n = _l10n;
     final reportsData =
         ref.read(booksReportsProvider).valueOrNull ??
         const BooksReportsData.empty();
@@ -426,21 +537,34 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
         reportsData: reportsData,
         formatCommaDouble: _formatCommaDouble,
         onExport: (format) {
+          final localizedTitle = _reportCardTitle(l10n, item.title);
+          final localizedDesc = _reportCardDesc(
+            l10n,
+            item.title,
+            item.description,
+          );
           if (format == 'PDF') {
             _openReportDownloadDialog(
-              title: item.title,
-              description: item.description,
+              title: localizedTitle,
+              description: localizedDesc,
               totalIncome: totalIncome,
               totalExpenses: totalExpenses,
               reportsData: reportsData,
+              customFilename: _reportPdfFilename(item.title),
             );
           } else {
-            _showFeedback('${item.title} exported ($format).');
+            _showFeedback(
+              l10n?.reportExportedFeedback(localizedTitle, format) ??
+                  '$localizedTitle exported ($format).',
+            );
           }
         },
       ),
     );
   }
+
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
 
   @override
   Widget build(BuildContext context) {
@@ -552,23 +676,24 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
           ),
         ),
         const SizedBox(width: 14),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Financial Reports',
-                style: TextStyle(
+                _l10n?.reportTitle ?? 'Financial Reports',
+                style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF0F3F2B),
                   letterSpacing: -0.4,
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
-                'Comprehensive insights into your personal finances, spending, savings, investments and financial commitments.',
-                style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                _l10n?.reportSubtitle ??
+                    'Comprehensive insights into your personal finances, spending, savings, investments and financial commitments.',
+                style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
               ),
             ],
           ),
@@ -612,7 +737,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
               Expanded(
                 child: _buildMobileHeroTile(
                   icon: Icons.trending_up_rounded,
-                  label: 'Total Income',
+                  label: _l10n?.dashboardTotalIncome ?? 'Total Income',
                   value: '₹${_formatCommaDouble(totalIncome)}',
                 ),
               ),
@@ -620,7 +745,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
               Expanded(
                 child: _buildMobileHeroTile(
                   icon: Icons.trending_down_rounded,
-                  label: 'Total Expenses',
+                  label: _l10n?.reportTotalExpenses ?? 'Total Expenses',
                   value: '₹${_formatCommaDouble(totalExpenses)}',
                 ),
               ),
@@ -628,7 +753,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
               Expanded(
                 child: _buildMobileHeroTile(
                   icon: Icons.account_balance_wallet_outlined,
-                  label: 'Net Savings',
+                  label: _l10n?.reportNetSavings ?? 'Net Savings',
                   value:
                       '${netSavings < 0 ? '-' : ''}₹${_formatCommaDouble(netSavings.abs())}',
                 ),
@@ -700,7 +825,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     double netSavings,
   ) {
     final c1 = _summaryKpiCard(
-      label: 'TOTAL INCOME',
+      label: _l10n?.acctTotalIncomeUpper ?? 'TOTAL INCOME',
       value: '₹${_formatCommaDouble(totalIncome)}',
       valueColor: const Color(0xFF0F3F2B),
       icon: LucideIcons.trendingUp,
@@ -708,7 +833,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
       iconColor: const Color(0xFF16A34A),
     );
     final c2 = _summaryKpiCard(
-      label: 'TOTAL EXPENSES',
+      label: _l10n?.acctTotalExpensesUpper ?? 'TOTAL EXPENSES',
       value: '₹${_formatCommaDouble(totalExpenses)}',
       valueColor: const Color(0xFF0F3F2B),
       icon: LucideIcons.trendingDown,
@@ -716,7 +841,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
       iconColor: const Color(0xFFEF4444),
     );
     final c3 = _summaryKpiCard(
-      label: 'NET SAVINGS',
+      label: _l10n?.reportNetSavingsUpper ?? 'NET SAVINGS',
       value:
           '${netSavings < 0 ? '-' : ''}₹${_formatCommaDouble(netSavings.abs())}',
       valueColor: netSavings < 0
@@ -824,45 +949,46 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
   // 3. Category Filter Tabs Bar
   // ---------------------------------------------------------------------------
   Widget _buildFilterTabs() {
-    const tabs = [
+    final l = _l10n;
+    final tabs = [
       (
         filter: _ReportCategoryFilter.all,
-        label: 'All Reports',
+        label: l?.reportAllReports ?? 'All Reports',
         icon: LucideIcons.chartColumn,
       ),
       (
         filter: _ReportCategoryFilter.incomeExpenses,
-        label: 'Income & Expenses',
+        label: l?.reportCatIncomeExpenses ?? 'Income & Expenses',
         icon: LucideIcons.trendingUp,
       ),
       (
         filter: _ReportCategoryFilter.financialPlanning,
-        label: 'Financial Planning',
+        label: l?.reportCatFinancialPlanning ?? 'Financial Planning',
         icon: LucideIcons.wallet,
       ),
       (
         filter: _ReportCategoryFilter.investments,
-        label: 'Investments',
+        label: l?.reportCatInvestments ?? 'Investments',
         icon: LucideIcons.lineChart,
       ),
       (
         filter: _ReportCategoryFilter.taxDeductions,
-        label: 'Tax & Deductions',
+        label: l?.reportCatTaxDeductions ?? 'Tax & Deductions',
         icon: LucideIcons.shieldCheck,
       ),
       (
         filter: _ReportCategoryFilter.paymentsTransactions,
-        label: 'Payments & Transactions',
+        label: l?.reportCatPaymentsTransactions ?? 'Payments & Transactions',
         icon: LucideIcons.creditCard,
       ),
       (
         filter: _ReportCategoryFilter.purchasesLoyalty,
-        label: 'Purchases & Loyalty',
+        label: l?.reportCatPurchasesLoyalty ?? 'Purchases & Loyalty',
         icon: LucideIcons.shoppingBag,
       ),
       (
         filter: _ReportCategoryFilter.renewalsBills,
-        label: 'Renewals & Bills',
+        label: l?.reportCatRenewalsBills ?? 'Renewals & Bills',
         icon: LucideIcons.refreshCw,
       ),
     ];
@@ -963,7 +1089,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             ),
             const SizedBox(width: 10),
             Text(
-              group.title,
+              _reportGroupTitle(_l10n, group.filter, group.title),
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
@@ -1043,7 +1169,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
-                                    item.title,
+                                    _reportCardTitle(_l10n, item.title),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -1112,7 +1238,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    item.title,
+                                    _reportCardTitle(_l10n, item.title),
                                     style: const TextStyle(
                                       fontSize: 14.5,
                                       fontWeight: FontWeight.w800,
@@ -1121,7 +1247,11 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    item.description,
+                                    _reportCardDesc(
+                                      _l10n,
+                                      item.title,
+                                      item.description,
+                                    ),
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: Color(0xFF64748B),
@@ -1145,14 +1275,14 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                               totalExpenses,
                             ),
                             borderRadius: BorderRadius.circular(6),
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
                                 horizontal: 4,
                                 vertical: 2,
                               ),
                               child: Text(
-                                'View Report →',
-                                style: TextStyle(
+                                _l10n?.reportViewReportArrow ?? 'View Report →',
+                                style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
                                   color: Color(0xFF14532D),
@@ -1212,17 +1342,17 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(
+              const Icon(
                 LucideIcons.chartColumn,
                 size: 16,
                 color: Color(0xFF475569),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
-                'Income vs Expense',
-                style: TextStyle(
+                _l10n?.reportIncomeVsExpenseTitle ?? 'Income vs Expense',
+                style: const TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF0F172A),
@@ -1238,13 +1368,13 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 _barColumn(
-                  label: 'Income',
+                  label: _l10n?.navIncome ?? 'Income',
                   amount: totalIncome,
                   ratio: totalIncome / maxBar,
                   color: const Color(0xFF16A34A),
                 ),
                 _barColumn(
-                  label: 'Expense',
+                  label: _l10n?.navExpense ?? 'Expense',
                   amount: totalExpenses,
                   ratio: totalExpenses / maxBar,
                   color: const Color(0xFFEF4444),
@@ -1269,17 +1399,17 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(
+                  const Icon(
                     LucideIcons.pieChart,
                     size: 16,
                     color: Color(0xFF475569),
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Text(
-                    'Category Breakdown',
-                    style: TextStyle(
+                    _l10n?.reportCategoryBreakdown ?? 'Category Breakdown',
+                    style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF0F172A),
@@ -1309,9 +1439,10 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
           ),
           const SizedBox(height: 12),
           if (categories.isEmpty)
-            const Text(
-              'No expense categories recorded yet.',
-              style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+            Text(
+              _l10n?.reportNoExpenseCats ??
+                  'No expense categories recorded yet.',
+              style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
             )
           else
             ...List.generate(categories.take(4).length, (i) {
@@ -1378,17 +1509,17 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(
+              const Icon(
                 LucideIcons.trendingUp,
                 size: 18,
                 color: Color(0xFF6D28D9),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
-                'Interactive Analytics',
-                style: TextStyle(
+                _l10n?.reportInteractiveAnalytics ?? 'Interactive Analytics',
+                style: const TextStyle(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF0F172A),
@@ -1425,17 +1556,18 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(
+                    const Icon(
                       LucideIcons.activity,
                       size: 16,
                       color: Color(0xFF475569),
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Text(
-                      'Monthly Savings Growth',
-                      style: TextStyle(
+                      _l10n?.reportMonthlySavingsGrowth ??
+                          'Monthly Savings Growth',
+                      style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF0F172A),
@@ -1568,18 +1700,18 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             spacing: 12,
             runSpacing: 12,
             children: [
-              const Row(
+              Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
+                  const Icon(
                     LucideIcons.fileText,
                     size: 18,
                     color: Color(0xFF6D28D9),
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Text(
-                    'Reports Engine',
-                    style: TextStyle(
+                    _l10n?.reportReportsEngine ?? 'Reports Engine',
+                    style: const TextStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w800,
                       color: Color(0xFF0F172A),
@@ -1644,7 +1776,17 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${_statementType.replaceAll(' Report', '')} Statement Summary',
+                            switch (_statementType) {
+                              'Quarterly Report' =>
+                                _l10n?.reportQuarterlyStmtSummary ??
+                                    'Quarterly Statement Summary',
+                              'Annual Report' =>
+                                _l10n?.reportAnnualStmtSummary ??
+                                    'Annual Statement Summary',
+                              _ =>
+                                _l10n?.reportMonthlyStmtSummary ??
+                                    'Monthly Statement Summary',
+                            },
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
@@ -1661,9 +1803,10 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                           ),
                         ],
                       ),
-                      const Text(
-                        'Generated dynamically via CLIKS Books',
-                        style: TextStyle(
+                      Text(
+                        _l10n?.reportGeneratedDynamic ??
+                            'Generated dynamically via CLIKS Books',
+                        style: const TextStyle(
                           fontSize: 11.5,
                           color: Color(0xFF64748B),
                         ),
@@ -1685,7 +1828,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                         SizedBox(
                           width: tileW,
                           child: _engineMiniCard(
-                            'INCOME SUMMARY',
+                            _l10n?.reportIncomeSummaryUpper ?? 'INCOME SUMMARY',
                             '₹${_formatCommaDouble(totalIncome)}',
                             const Color(0xFF16A34A),
                           ),
@@ -1693,7 +1836,8 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                         SizedBox(
                           width: tileW,
                           child: _engineMiniCard(
-                            'EXPENSE SUMMARY',
+                            _l10n?.reportExpenseSummaryUpper ??
+                                'EXPENSE SUMMARY',
                             '₹${_formatCommaDouble(totalExpenses)}',
                             const Color(0xFFEF4444),
                           ),
@@ -1701,7 +1845,8 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                         SizedBox(
                           width: tileW,
                           child: _engineMiniCard(
-                            'SAVINGS SUMMARY',
+                            _l10n?.reportSavingsSummaryUpper ??
+                                'SAVINGS SUMMARY',
                             '${netSavings < 0 ? '-' : ''}₹${_formatCommaDouble(netSavings.abs())}',
                             const Color(0xFF7C3AED),
                           ),
@@ -1709,7 +1854,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                         SizedBox(
                           width: tileW,
                           child: _engineMiniCard(
-                            'BUDGET SUMMARY',
+                            _l10n?.reportBudgetSummaryUpper ?? 'BUDGET SUMMARY',
                             '₹0',
                             const Color(0xFF0F172A),
                           ),
@@ -1735,17 +1880,35 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                               bottom: BorderSide(color: Color(0xFFE2E8F0)),
                             ),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
-                              Expanded(flex: 2, child: _TblHead('Date')),
-                              Expanded(flex: 2, child: _TblHead('Type')),
-                              Expanded(flex: 4, child: _TblHead('Title')),
-                              Expanded(flex: 2, child: _TblHead('Category')),
+                              Expanded(
+                                flex: 2,
+                                child: _TblHead(_l10n?.incomeFieldDate ?? 'Date'),
+                              ),
+                              Expanded(
+                                flex: 2,
+                                child: _TblHead(_l10n?.reportColType ?? 'Type'),
+                              ),
+                              Expanded(
+                                flex: 4,
+                                child: _TblHead(
+                                  _l10n?.reportCsvColTitle ?? 'Title',
+                                ),
+                              ),
+                              Expanded(
+                                flex: 2,
+                                child: _TblHead(
+                                  _l10n?.incomeCategoryLabel ?? 'Category',
+                                ),
+                              ),
                               Expanded(
                                 flex: 2,
                                 child: Align(
                                   alignment: Alignment.centerRight,
-                                  child: _TblHead('Amount'),
+                                  child: _TblHead(
+                                    _l10n?.incomeFieldAmount ?? 'Amount',
+                                  ),
                                 ),
                               ),
                             ],
@@ -1833,19 +1996,28 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
               runSpacing: 8,
               children: [
                 OutlinedButton.icon(
-                  onPressed: () =>
-                      _showFeedback('$_statementMonth $_statementYear CSV exported.'),
+                  onPressed: () => _showFeedback(
+                    _l10n?.reportStmtCsvExported(
+                          '$_statementMonth $_statementYear',
+                        ) ??
+                        '$_statementMonth $_statementYear CSV exported.',
+                  ),
                   icon: const Icon(LucideIcons.download, size: 14),
-                  label: const Text('Export CSV'),
+                  label: Text(_l10n?.reportExportCsv ?? 'Export CSV'),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () =>
-                      _showFeedback('$_statementMonth $_statementYear Excel exported.'),
+                  onPressed: () => _showFeedback(
+                    _l10n?.reportStmtExcelExported(
+                          '$_statementMonth $_statementYear',
+                        ) ??
+                        '$_statementMonth $_statementYear Excel exported.',
+                  ),
                   icon: const Icon(LucideIcons.download, size: 14),
-                  label: const Text('Export Excel'),
+                  label: Text(_l10n?.reportExportExcel ?? 'Export Excel'),
                 ),
                 ElevatedButton.icon(
                   onPressed: () {
+                    final l10n = _l10n;
                     final reportsData =
                         ref.read(booksReportsProvider).valueOrNull ??
                         const BooksReportsData.empty();
@@ -1857,10 +2029,14 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                       0.0,
                       (sum, e) => sum + e.amount,
                     );
+                    final period = '$_statementMonth $_statementYear';
                     _openReportDownloadDialog(
-                      title: 'Monthly Statement ($_statementMonth $_statementYear)',
+                      title:
+                          l10n?.reportMonthlyStatementTitle(period) ??
+                          'Monthly Statement ($period)',
                       description:
-                          'Monthly financial statement for $_statementMonth $_statementYear.',
+                          l10n?.reportMonthlyStatementDesc(period) ??
+                          'Monthly financial statement for $period.',
                       totalIncome: totalInc,
                       totalExpenses: totalExp,
                       reportsData: reportsData,
@@ -1869,7 +2045,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                     );
                   },
                   icon: const Icon(LucideIcons.download, size: 14),
-                  label: const Text('Export PDF'),
+                  label: Text(_l10n?.reportExportPdf ?? 'Export PDF'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF14532D),
                     foregroundColor: Colors.white,
@@ -2149,11 +2325,34 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
   }
 
   String _periodLabel() {
-    if (_startDate == null && _endDate == null) return 'All Dates';
-    final start = _startDate != null ? _dmy(_startDate!) : 'Start';
-    final end = _endDate != null ? _dmy(_endDate!) : 'End';
-    return '$start to $end';
+    final l = _l10n;
+    if (_startDate == null && _endDate == null) {
+      return l?.reportAllDates ?? 'All Dates';
+    }
+    final start = _startDate != null
+        ? _dmy(_startDate!)
+        : (l?.reportStart ?? 'Start');
+    final end = _endDate != null ? _dmy(_endDate!) : (l?.reportEnd ?? 'End');
+    return '$start ${l?.reportTo ?? 'to'} $end';
   }
+
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
+  String _filterOptionLabel(AppLocalizations? l, String opt) => switch (opt) {
+    'All Financial Years' => l?.reportAllFinancialYears ?? opt,
+    'All Regimes' => l?.reportAllRegimes ?? opt,
+    'New Regime' => l?.reportNewRegime ?? opt,
+    'Old Regime' => l?.reportOldRegime ?? opt,
+    'All Categories' => l?.reportAllCategories ?? opt,
+    'All Sources' => l?.reportAllSources ?? opt,
+    'All Statuses' => l?.reportAllStatuses ?? opt,
+    'All Records' => l?.reportAllRecords ?? opt,
+    'Upcoming' => l?.reportStatusUpcoming ?? opt,
+    'Completed' => l?.reportStatusCompleted ?? opt,
+    'Overdue' => l?.reportStatusOverdue ?? opt,
+    _ => opt,
+  };
 
   String _dmy(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
@@ -2247,7 +2446,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          widget.item.title,
+                          _reportCardTitle(_l10n, widget.item.title),
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
@@ -2255,7 +2454,11 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                           ),
                         ),
                         Text(
-                          widget.item.description,
+                          _reportCardDesc(
+                            _l10n,
+                            widget.item.title,
+                            widget.item.description,
+                          ),
                           style: const TextStyle(
                             fontSize: 12.5,
                             color: Color(0xFF64748B),
@@ -2331,7 +2534,8 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                                   final isNarrow = constraints.maxWidth < 460;
                                   final startBtn = _dateButton(
                                     label: _startDate == null
-                                        ? 'dd-mm-yyyy'
+                                        ? (_l10n?.reportDatePlaceholder ??
+                                              'dd-mm-yyyy')
                                         : _dmy(_startDate!),
                                     onTap: () async {
                                       final p = await showDatePicker(
@@ -2348,7 +2552,8 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                                   );
                                   final endBtn = _dateButton(
                                     label: _endDate == null
-                                        ? 'dd-mm-yyyy'
+                                        ? (_l10n?.reportDatePlaceholder ??
+                                              'dd-mm-yyyy')
                                         : _dmy(_endDate!),
                                     onTap: () async {
                                       final p = await showDatePicker(
@@ -2385,17 +2590,17 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.stretch,
                                       children: [
-                                        const Row(
+                                        Row(
                                           children: [
-                                            Icon(
+                                            const Icon(
                                               LucideIcons.calendar,
                                               size: 15,
                                               color: Color(0xFF475569),
                                             ),
-                                            SizedBox(width: 6),
+                                            const SizedBox(width: 6),
                                             Text(
-                                              'Period',
-                                              style: TextStyle(
+                                              _l10n?.reportPeriod ?? 'Period',
+                                              style: const TextStyle(
                                                 fontSize: 12.5,
                                                 fontWeight: FontWeight.w600,
                                                 color: Color(0xFF334155),
@@ -2407,13 +2612,14 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                                         Row(
                                           children: [
                                             Expanded(child: startBtn),
-                                            const Padding(
-                                              padding: EdgeInsets.symmetric(
-                                                horizontal: 8,
-                                              ),
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                  ),
                                               child: Text(
-                                                'to',
-                                                style: TextStyle(
+                                                _l10n?.reportTo ?? 'to',
+                                                style: const TextStyle(
                                                   fontSize: 12,
                                                   color: Color(0xFF64748B),
                                                 ),
@@ -2439,7 +2645,10 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                                                     _startDate = null;
                                                     _endDate = null;
                                                   }),
-                                                  child: const Text('Clear'),
+                                                  child: Text(
+                                                    _l10n?.peopleClear ??
+                                                        'Clear',
+                                                  ),
                                                 ),
                                               ],
                                             ],
@@ -2455,18 +2664,18 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                                     crossAxisAlignment:
                                         WrapCrossAlignment.center,
                                     children: [
-                                      const Row(
+                                      Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(
+                                          const Icon(
                                             LucideIcons.calendar,
                                             size: 15,
                                             color: Color(0xFF475569),
                                           ),
-                                          SizedBox(width: 6),
+                                          const SizedBox(width: 6),
                                           Text(
-                                            'Period:',
-                                            style: TextStyle(
+                                            '${_l10n?.reportPeriod ?? 'Period'}:',
+                                            style: const TextStyle(
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.w600,
                                               color: Color(0xFF334155),
@@ -2475,9 +2684,9 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                                         ],
                                       ),
                                       startBtn,
-                                      const Text(
-                                        'to',
-                                        style: TextStyle(
+                                      Text(
+                                        _l10n?.reportTo ?? 'to',
+                                        style: const TextStyle(
                                           fontSize: 12,
                                           color: Color(0xFF64748B),
                                         ),
@@ -2491,7 +2700,9 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                                             _startDate = null;
                                             _endDate = null;
                                           }),
-                                          child: const Text('Clear'),
+                                          child: Text(
+                                            _l10n?.peopleClear ?? 'Clear',
+                                          ),
                                         ),
                                     ],
                                   );
@@ -2509,9 +2720,10 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                         spacing: 10,
                         runSpacing: 8,
                         children: [
-                          const Text(
-                            'Visualization view',
-                            style: TextStyle(
+                          Text(
+                            _l10n?.reportVisualizationView ??
+                                'Visualization view',
+                            style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                               color: Color(0xFF475569),
@@ -2522,15 +2734,16 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                             runSpacing: 6,
                             children: [
                               _viewToggleBtn(
-                                'Tabular View',
+                                _l10n?.reportTabularView ?? 'Tabular View',
                                 _VisualizationView.tabular,
                               ),
                               _viewToggleBtn(
-                                'Integrated Graph View',
+                                _l10n?.reportIntegratedGraphView ??
+                                    'Integrated Graph View',
                                 _VisualizationView.graph,
                               ),
                               _viewToggleBtn(
-                                'Dual Split View',
+                                _l10n?.reportDualSplitView ?? 'Dual Split View',
                                 _VisualizationView.split,
                               ),
                             ],
@@ -2547,47 +2760,48 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                       children: [
                         if (_isIncomeStatement) ...[
                           _summaryPill(
-                            'Total Records:',
+                            _l10n?.reportTotalRecordsColon ?? 'Total Records:',
                             '${filteredIncomes.length}',
                           ),
                           _summaryPill(
-                            'Total Income:',
+                            _l10n?.reportTotalIncomeColon ?? 'Total Income:',
                             '₹${widget.formatCommaDouble(incomeTotal)}',
                           ),
                         ] else if (_isExpenseStatement) ...[
                           _summaryPill(
-                            'Total Records:',
+                            _l10n?.reportTotalRecordsColon ?? 'Total Records:',
                             '${filteredExpenses.length}',
                           ),
                           _summaryPill(
-                            'Total Expenses:',
+                            _l10n?.reportTotalExpensesColon ?? 'Total Expenses:',
                             '₹${widget.formatCommaDouble(expenseTotal)}',
                           ),
                         ] else if (_isCategoryExpenses) ...[
                           _summaryPill(
-                            'Categories:',
+                            _l10n?.reportCategoriesColon ?? 'Categories:',
                             '${filteredExpenses.map((e) => e.category).toSet().length}',
                           ),
                           _summaryPill(
-                            'Total Expenses:',
+                            _l10n?.reportTotalExpensesColon ?? 'Total Expenses:',
                             '₹${widget.formatCommaDouble(expenseTotal)}',
                           ),
                         ] else if (_isIncomeSourceAnalysis) ...[
                           _summaryPill(
-                            'Sources:',
+                            _l10n?.reportSourcesColon ?? 'Sources:',
                             '${filteredIncomes.map((r) => r.sourceName).toSet().length}',
                           ),
                           _summaryPill(
-                            'Total Income:',
+                            _l10n?.reportTotalIncomeColon ?? 'Total Income:',
                             '₹${widget.formatCommaDouble(incomeTotal)}',
                           ),
                         ] else if (_isAccountBalance) ...[
                           _summaryPill(
-                            'Total Accounts:',
+                            _l10n?.reportTotalAccountsColon ?? 'Total Accounts:',
                             '${widget.reportsData.accounts.length}',
                           ),
                           _summaryPill(
-                            'Total Available Balance:',
+                            _l10n?.reportTotalAvailBalColon ??
+                                'Total Available Balance:',
                             '₹${widget.formatCommaDouble(widget.reportsData.accounts.fold<double>(0.0, (s, a) => s + BooksReportsRepository.toDouble(a['balance'] ?? a['current_balance'])))}',
                           ),
                         ] else if (_isInvestmentReport) ...[
@@ -2619,11 +2833,13 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                               runSpacing: 8,
                               children: [
                                 _summaryPill(
-                                  'Total Profit / Loss:',
+                                  _l10n?.reportTotalProfitLossColon ??
+                                      'Total Profit / Loss:',
                                   '${pl < 0 ? '-' : ''}₹${widget.formatCommaDouble(pl.abs())}',
                                 ),
                                 _summaryPill(
-                                  'Overall Return:',
+                                  _l10n?.reportOverallReturnColon ??
+                                      'Overall Return:',
                                   '${pct >= 0 ? '+' : ''}${pct.toStringAsFixed(2)}%',
                                 ),
                               ],
@@ -2631,73 +2847,79 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                           }(),
                         ] else if (_isTaxReport) ...[
                           _summaryPill(
-                            'Tax Years:',
+                            _l10n?.reportTaxYearsColon ?? 'Tax Years:',
                             '${widget.reportsData.taxes.length}',
                           ),
                           _summaryPill(
-                            'Total Estimated Tax:',
+                            _l10n?.reportTotalEstTaxColon ??
+                                'Total Estimated Tax:',
                             '₹${widget.formatCommaDouble(widget.reportsData.taxes.fold<double>(0.0, (s, t) => s + BooksReportsRepository.toDouble(t['estimated_tax'] ?? t['tax_amount'])))}',
                           ),
                         ] else if (_isRenewalStatus) ...[
                           _summaryPill(
-                            'Active:',
+                            _l10n?.reportActiveColon ?? 'Active:',
                             '${widget.reportsData.renewals.where((r) => BooksReportsRepository.toStr(r['status'], 'active').toLowerCase() == 'active').length}',
                           ),
                           _summaryPill(
-                            'Expiring Soon:',
+                            _l10n?.reportExpiringSoonColon ?? 'Expiring Soon:',
                             '${widget.reportsData.renewals.where((r) => BooksReportsRepository.toStr(r['status']).toLowerCase().contains('expiring')).length}',
                           ),
                           _summaryPill(
-                            'Expired:',
+                            _l10n?.reportExpiredColon ?? 'Expired:',
                             '${widget.reportsData.renewals.where((r) => BooksReportsRepository.toStr(r['status']).toLowerCase() == 'expired').length}',
                           ),
                         ] else if (_isUpcomingRenewalCosts) ...[
                           _summaryPill(
-                            'Upcoming Renewals:',
+                            _l10n?.reportUpcomingRenewalsColon ??
+                                'Upcoming Renewals:',
                             '${widget.reportsData.renewals.length}',
                           ),
                           _summaryPill(
-                            'Expected Renewal Cost:',
+                            _l10n?.reportExpectedRenewalCostColon ??
+                                'Expected Renewal Cost:',
                             '₹${widget.formatCommaDouble(widget.reportsData.renewals.fold<double>(0.0, (s, r) => s + BooksReportsRepository.toDouble(r['amount'] ?? r['expected_cost'])))}',
                           ),
                         ] else if (_isBillsScheduledPayments) ...[
                           _summaryPill(
-                            'Upcoming:',
+                            _l10n?.reportUpcomingColon ?? 'Upcoming:',
                             '₹${widget.formatCommaDouble(widget.reportsData.plannedPayments.where((p) => BooksReportsRepository.toStr(p['status'], 'pending').toLowerCase() != 'completed' && BooksReportsRepository.toStr(p['status']).toLowerCase() != 'overdue').fold<double>(0.0, (s, p) => s + BooksReportsRepository.toDouble(p['amount'])))}',
                           ),
                           _summaryPill(
-                            'Completed:',
+                            _l10n?.reportCompletedColon ?? 'Completed:',
                             '₹${widget.formatCommaDouble(widget.reportsData.plannedPayments.where((p) => BooksReportsRepository.toStr(p['status']).toLowerCase() == 'completed').fold<double>(0.0, (s, p) => s + BooksReportsRepository.toDouble(p['amount'])))}',
                           ),
                           _summaryPill(
-                            'Overdue:',
+                            _l10n?.reportOverdueColon ?? 'Overdue:',
                             '₹${widget.formatCommaDouble(widget.reportsData.plannedPayments.where((p) => BooksReportsRepository.toStr(p['status']).toLowerCase() == 'overdue').fold<double>(0.0, (s, p) => s + BooksReportsRepository.toDouble(p['amount'])))}',
                           ),
                         ] else if (_isTransactionStatement) ...[
                           _summaryPill(
-                            'Total Transactions:',
+                            _l10n?.reportTotalTxnsColon ?? 'Total Transactions:',
                             '${widget.reportsData.transactions.length}',
                           ),
                           _summaryPill(
-                            'Total Volume:',
+                            _l10n?.reportTotalVolumeColon ?? 'Total Volume:',
                             '₹${widget.formatCommaDouble(widget.reportsData.transactions.fold<double>(0.0, (s, t) => s + BooksReportsRepository.toDouble(t['amount'])))}',
                           ),
                         ] else if (_isReceivablesReport) ...[
                           _summaryPill(
-                            'Total Records:',
+                            _l10n?.reportTotalRecordsColon ?? 'Total Records:',
                             '${widget.reportsData.peopleTransactions.where((t) => BooksReportsRepository.toStr(t['type']).toLowerCase().contains('receiv') || BooksReportsRepository.toStr(t['direction']).toLowerCase() == 'lent').length}',
                           ),
                           _summaryPill(
-                            'Total Outstanding:',
+                            _l10n?.reportTotalOutstandingColon ??
+                                'Total Outstanding:',
                             '₹${widget.formatCommaDouble(widget.reportsData.peopleTransactions.where((t) => BooksReportsRepository.toStr(t['type']).toLowerCase().contains('receiv') || BooksReportsRepository.toStr(t['direction']).toLowerCase() == 'lent').fold<double>(0.0, (s, t) => s + BooksReportsRepository.toDouble(t['outstanding'] ?? t['amount'])))}',
                           ),
                         ] else if (_isPayablesReport) ...[
                           _summaryPill(
-                            'Total Obligations:',
+                            _l10n?.reportTotalObligationsColon ??
+                                'Total Obligations:',
                             '${widget.reportsData.debts.length}',
                           ),
                           _summaryPill(
-                            'Total Outstanding Payables:',
+                            _l10n?.reportTotalOutPayablesColon ??
+                                'Total Outstanding Payables:',
                             '₹${widget.formatCommaDouble(widget.reportsData.debts.fold<double>(0.0, (s, d) => s + BooksReportsRepository.toDouble(d['outstanding'] ?? d['amount'])))}',
                           ),
                         ] else if (_isPersonalLending) ...[
@@ -2742,15 +2964,17 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                               runSpacing: 8,
                               children: [
                                 _summaryPill(
-                                  'Total Lent:',
+                                  _l10n?.reportTotalLentColon ?? 'Total Lent:',
                                   '₹${widget.formatCommaDouble(lent)}',
                                 ),
                                 _summaryPill(
-                                  'Total Borrowed:',
+                                  _l10n?.reportTotalBorrowedColon ??
+                                      'Total Borrowed:',
                                   '₹${widget.formatCommaDouble(borrowed)}',
                                 ),
                                 _summaryPill(
-                                  'Net Position:',
+                                  _l10n?.reportNetPositionColon ??
+                                      'Net Position:',
                                   '${net < 0 ? '-' : ''}₹${widget.formatCommaDouble(net.abs())}',
                                 ),
                               ],
@@ -2758,24 +2982,25 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                           }(),
                         ] else if (_isSplitCollectReport) ...[
                           _summaryPill(
-                            'Total Shared:',
+                            _l10n?.reportTotalSharedColon ?? 'Total Shared:',
                             '₹${widget.formatCommaDouble(widget.reportsData.splitExpenses.fold<double>(0.0, (s, x) => s + BooksReportsRepository.toDouble(x['total_amount'] ?? x['amount'])))}',
                           ),
                           _summaryPill(
-                            'Pending Settlements:',
+                            _l10n?.reportPendingSettlementsColon ??
+                                'Pending Settlements:',
                             '₹${widget.formatCommaDouble(widget.reportsData.splitExpenses.fold<double>(0.0, (s, x) => s + BooksReportsRepository.toDouble(x['pending_amount'])))}',
                           ),
                         ] else ...[
                           _summaryPill(
-                            'Total Income:',
+                            _l10n?.reportTotalIncomeColon ?? 'Total Income:',
                             '₹${widget.formatCommaDouble(incomeTotal)}',
                           ),
                           _summaryPill(
-                            'Total Expenses:',
+                            _l10n?.reportTotalExpensesColon ?? 'Total Expenses:',
                             '₹${widget.formatCommaDouble(expenseTotal)}',
                           ),
                           _summaryPill(
-                            'Net Savings:',
+                            _l10n?.reportNetSavingsColon ?? 'Net Savings:',
                             '${netSavings < 0 ? '-' : ''}₹${widget.formatCommaDouble(netSavings.abs())}',
                           ),
                         ],
@@ -2838,10 +3063,17 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final isNarrow = constraints.maxWidth < 460;
+                  final l = _l10n;
                   final periodText = Text(
                     _isTaxReport
-                        ? 'Period: $_selectedFinancialYear'
-                        : 'Period: ${_periodLabel()}',
+                        ? (l?.reportPeriodLabel(
+                                _selectedFinancialYear == 'All Financial Years'
+                                    ? (l.reportAllFinancialYears)
+                                    : _selectedFinancialYear,
+                              ) ??
+                              'Period: $_selectedFinancialYear')
+                        : (l?.reportPeriodLabel(_periodLabel()) ??
+                              'Period: ${_periodLabel()}'),
                     style: const TextStyle(
                       fontSize: 12,
                       color: Color(0xFF64748B),
@@ -2850,7 +3082,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                   final pdfBtn = ElevatedButton.icon(
                     onPressed: () => widget.onExport('PDF'),
                     icon: const Icon(LucideIcons.download, size: 14),
-                    label: const Text('Export PDF'),
+                    label: Text(l?.reportExportPdf ?? 'Export PDF'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF14532D),
                       foregroundColor: Colors.white,
@@ -2867,7 +3099,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                   final csvBtn = OutlinedButton.icon(
                     onPressed: () => widget.onExport('CSV'),
                     icon: const Icon(LucideIcons.fileText, size: 14),
-                    label: const Text('Export CSV'),
+                    label: Text(l?.reportExportCsv ?? 'Export CSV'),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -2881,7 +3113,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                   final excelBtn = OutlinedButton.icon(
                     onPressed: () => widget.onExport('Excel'),
                     icon: const Icon(LucideIcons.fileSpreadsheet, size: 14),
-                    label: const Text('Export Excel'),
+                    label: Text(l?.reportExportExcel ?? 'Export Excel'),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -2895,7 +3127,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                   final printBtn = OutlinedButton.icon(
                     onPressed: () => widget.onExport('Print'),
                     icon: const Icon(LucideIcons.printer, size: 14),
-                    label: const Text('Print'),
+                    label: Text(l?.reportPrint ?? 'Print'),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -2977,7 +3209,12 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
             fontWeight: FontWeight.w600,
           ),
           items: items
-              .map((o) => DropdownMenuItem(value: o, child: Text(o)))
+              .map(
+                (o) => DropdownMenuItem(
+                  value: o,
+                  child: Text(_filterOptionLabel(_l10n, o)),
+                ),
+              )
               .toList(),
           onChanged: (v) {
             if (v != null) onChanged(v);
@@ -3229,7 +3466,10 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                         ),
                         Text(
                           _isTaxReport
-                              ? _selectedFinancialYear
+                              ? (_selectedFinancialYear == 'All Financial Years'
+                                    ? (_l10n?.reportAllFinancialYears ??
+                                          _selectedFinancialYear)
+                                    : _selectedFinancialYear)
                               : _periodLabel(),
                           style: const TextStyle(
                             fontSize: 11.5,
@@ -3252,16 +3492,20 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _chartTypeBtn('Bar', LucideIcons.chartColumn, _ChartType.bar),
+                    _chartTypeBtn(
+                      _l10n?.reportChartBar ?? 'Bar',
+                      LucideIcons.chartColumn,
+                      _ChartType.bar,
+                    ),
                     if (showLineBtn)
                       _chartTypeBtn(
-                        'Line',
+                        _l10n?.reportChartLine ?? 'Line',
                         LucideIcons.trendingUp,
                         _ChartType.line,
                       ),
                     if (showPieBtn)
                       _chartTypeBtn(
-                        'Pie',
+                        _l10n?.reportChartPie ?? 'Pie',
                         LucideIcons.pieChart,
                         _ChartType.pie,
                       ),
@@ -3305,28 +3549,28 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                 const SizedBox(width: 6),
                 Text(
                   _isAccountBalance
-                      ? 'Balance'
+                      ? (_l10n?.reportAxisBalance ?? 'Balance')
                       : _isInvestmentReport
-                      ? 'Invested'
+                      ? (_l10n?.reportAxisInvested ?? 'Invested')
                       : _isTaxReport
-                      ? 'Taxable Income'
+                      ? (_l10n?.reportAxisTaxableIncome ?? 'Taxable Income')
                       : _isUpcomingRenewalCosts
-                      ? 'Expected Cost'
+                      ? (_l10n?.reportAxisExpectedCost ?? 'Expected Cost')
                       : _isBillsScheduledPayments
-                      ? 'Amount'
+                      ? (_l10n?.incomeFieldAmount ?? 'Amount')
                       : _isRenewalStatus
-                      ? 'Renewals'
+                      ? (_l10n?.reportAxisRenewals ?? 'Renewals')
                       : _isTransactionStatement
-                      ? 'Volume'
+                      ? (_l10n?.reportAxisVolume ?? 'Volume')
                       : (_isReceivablesReport || _isPayablesReport)
-                      ? 'Outstanding'
+                      ? (_l10n?.reportAxisOutstanding ?? 'Outstanding')
                       : _isPersonalLending
-                      ? 'Amount'
+                      ? (_l10n?.incomeFieldAmount ?? 'Amount')
                       : _isSplitCollectReport
-                      ? 'Collected'
+                      ? (_l10n?.reportAxisCollected ?? 'Collected')
                       : (_isExpenseStatement || _isCategoryExpenses)
-                      ? 'Expenses'
-                      : 'Income',
+                      ? (_l10n?.reportColExpenses ?? 'Expenses')
+                      : (_l10n?.navIncome ?? 'Income'),
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -3348,12 +3592,12 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                   const SizedBox(width: 6),
                   Text(
                     _isInvestmentReport
-                        ? 'Current Value'
+                        ? (_l10n?.reportAxisCurrentValue ?? 'Current Value')
                         : _isTaxReport
-                        ? 'Estimated Tax'
+                        ? (_l10n?.reportAxisEstimatedTax ?? 'Estimated Tax')
                         : _isSplitCollectReport
-                        ? 'Pending'
-                        : 'Expenses',
+                        ? (_l10n?.reportAxisPending ?? 'Pending')
+                        : (_l10n?.reportColExpenses ?? 'Expenses'),
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -3367,33 +3611,33 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
           if (isEmptyAxisModule)
             _buildEmptyAxisChart(
               yLabel: _isAccountBalance
-                  ? 'Balance'
+                  ? (_l10n?.reportAxisBalance ?? 'Balance')
                   : _isInvestmentReport
-                  ? 'Invested'
+                  ? (_l10n?.reportAxisInvested ?? 'Invested')
                   : _isUpcomingRenewalCosts
-                  ? 'Expected Cost'
+                  ? (_l10n?.reportAxisExpectedCost ?? 'Expected Cost')
                   : _isReceivablesReport || _isPayablesReport
-                  ? 'Outstanding'
+                  ? (_l10n?.reportAxisOutstanding ?? 'Outstanding')
                   : _isPersonalLending
-                  ? 'Amount'
+                  ? (_l10n?.incomeFieldAmount ?? 'Amount')
                   : _isSplitCollectReport
-                  ? 'Collected'
-                  : 'Taxable Income',
+                  ? (_l10n?.reportAxisCollected ?? 'Collected')
+                  : (_l10n?.reportAxisTaxableIncome ?? 'Taxable Income'),
               xLabel: _isAccountBalance
-                  ? 'Account Name'
+                  ? (_l10n?.reportAxisAccountName ?? 'Account Name')
                   : _isInvestmentReport
-                  ? 'Holding'
+                  ? (_l10n?.reportAxisHolding ?? 'Holding')
                   : _isUpcomingRenewalCosts
-                  ? 'Renewal'
+                  ? (_l10n?.reportAxisRenewal ?? 'Renewal')
                   : _isReceivablesReport
-                  ? 'Person'
+                  ? (_l10n?.reportAxisPerson ?? 'Person')
                   : _isPayablesReport
-                  ? 'Lender / Counterparty'
+                  ? (_l10n?.reportAxisLender ?? 'Lender / Counterparty')
                   : _isPersonalLending
-                  ? 'Direction'
+                  ? (_l10n?.reportAxisDirection ?? 'Direction')
                   : _isSplitCollectReport
-                  ? 'Split'
-                  : 'Financial Year',
+                  ? (_l10n?.reportAxisSplit ?? 'Split')
+                  : (_l10n?.reportAxisFinancialYear ?? 'Financial Year'),
             )
           else if (_isTransactionStatement) ...[
             if (_chartType == _ChartType.pie)
@@ -3413,9 +3657,9 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                           ),
                         ),
                         alignment: Alignment.center,
-                        child: const Text(
-                          'No data',
-                          style: TextStyle(
+                        child: Text(
+                          _l10n?.reportNoData ?? 'No data',
+                          style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF64748B),
@@ -3425,9 +3669,13 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'No records found for the selected period.',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                  Text(
+                    _l10n?.reportNoRecordsPeriod ??
+                        'No records found for the selected period.',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF475569),
+                    ),
                   ),
                 ],
               )
@@ -3468,9 +3716,9 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                           ),
                         ),
                         alignment: Alignment.center,
-                        child: const Text(
-                          'No data',
-                          style: TextStyle(
+                        child: Text(
+                          _l10n?.reportNoData ?? 'No data',
+                          style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF64748B),
@@ -3480,23 +3728,35 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'No records found for the selected period.',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                  Text(
+                    _l10n?.reportNoRecordsPeriod ??
+                        'No records found for the selected period.',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF475569),
+                    ),
                   ),
                 ],
               )
             else if (_isBillsScheduledPayments)
               _buildStatusAxisChart(
-                yLabel: 'Amount',
-                xLabel: 'Status',
-                statuses: const ['Upcoming', 'Completed', 'Overdue'],
+                yLabel: _l10n?.incomeFieldAmount ?? 'Amount',
+                xLabel: _l10n?.reportAxisStatus ?? 'Status',
+                statuses: [
+                  _l10n?.reportStatusUpcoming ?? 'Upcoming',
+                  _l10n?.reportStatusCompleted ?? 'Completed',
+                  _l10n?.reportStatusOverdue ?? 'Overdue',
+                ],
               )
             else
               _buildStatusAxisChart(
-                yLabel: 'Renewals',
-                xLabel: 'Status',
-                statuses: const ['Active', 'Expiring Soon', 'Expired'],
+                yLabel: _l10n?.reportAxisRenewals ?? 'Renewals',
+                xLabel: _l10n?.reportAxisStatus ?? 'Status',
+                statuses: [
+                  _l10n?.reportCardActive ?? 'Active',
+                  _l10n?.reportStatusExpiringSoon ?? 'Expiring Soon',
+                  _l10n?.reportStatusExpired ?? 'Expired',
+                ],
               ),
           ] else if (isGroupedPieModule) ...[
             if (_chartType == _ChartType.pie)
@@ -3578,9 +3838,9 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'About this chart',
-                  style: TextStyle(
+                Text(
+                  _l10n?.reportAboutChart ?? 'About this chart',
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0F172A),
@@ -3589,36 +3849,52 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                 const SizedBox(height: 3),
                 Text(
                   _isCategoryExpenses
-                      ? 'See total spending in each expense category. Pie segments show each category\'s share of positive spending.'
+                      ? (_l10n?.reportChartDescCategoryExp ??
+                            'See total spending in each expense category. Pie segments show each category\'s share of positive spending.')
                       : _isIncomeSourceAnalysis
-                      ? 'Compare income from each source and see how much each contributes to the total.'
+                      ? (_l10n?.reportChartDescIncomeSrc ??
+                            'Compare income from each source and see how much each contributes to the total.')
                       : _isAccountBalance
-                      ? 'Compare available balances across the selected accounts.'
+                      ? (_l10n?.reportChartDescAccountBal ??
+                            'Compare available balances across the selected accounts.')
                       : _isInvestmentReport
-                      ? 'Compare the invested amount with the current value of each holding.'
+                      ? (_l10n?.reportChartDescInvestment ??
+                            'Compare the invested amount with the current value of each holding.')
                       : _isTaxReport
-                      ? 'Compare taxable income with estimated tax by financial year and selected regime.'
+                      ? (_l10n?.reportChartDescTax ??
+                            'Compare taxable income with estimated tax by financial year and selected regime.')
                       : _isRenewalStatus
-                      ? 'Count renewals by active, expiring soon and expired status.'
+                      ? (_l10n?.reportChartDescRenewalStatus ??
+                            'Count renewals by active, expiring soon and expired status.')
                       : _isUpcomingRenewalCosts
-                      ? 'Compare expected costs across upcoming renewals in the selected period.'
+                      ? (_l10n?.reportChartDescUpcomingRenewal ??
+                            'Compare expected costs across upcoming renewals in the selected period.')
                       : _isBillsScheduledPayments
-                      ? 'Compare scheduled payment amounts by status for the selected dates.'
+                      ? (_l10n?.reportChartDescBills ??
+                            'Compare scheduled payment amounts by status for the selected dates.')
                       : _isTransactionStatement
-                      ? 'Review transaction volume by month for the selected categories and date range.'
+                      ? (_l10n?.reportChartDescTxn ??
+                            'Review transaction volume by month for the selected categories and date range.')
                       : _isReceivablesReport
-                      ? 'Compare outstanding balances owed to you by contact.'
+                      ? (_l10n?.reportChartDescReceivables ??
+                            'Compare outstanding balances owed to you by contact.')
                       : _isPayablesReport
-                      ? 'Compare outstanding balances you owe to lenders and other counterparties.'
+                      ? (_l10n?.reportChartDescPayables ??
+                            'Compare outstanding balances you owe to lenders and other counterparties.')
                       : _isPersonalLending
-                      ? 'Compare the total amounts lent and borrowed for the selected period and status.'
+                      ? (_l10n?.reportChartDescLending ??
+                            'Compare the total amounts lent and borrowed for the selected period and status.')
                       : _isSplitCollectReport
-                      ? 'Compare amounts collected with balances still pending for each split.'
+                      ? (_l10n?.reportChartDescSplit ??
+                            'Compare amounts collected with balances still pending for each split.')
                       : _isExpenseStatement
-                      ? 'Monthly totals show spending in the selected categories and date range.'
+                      ? (_l10n?.reportChartDescExpenseStmt ??
+                            'Monthly totals show spending in the selected categories and date range.')
                       : _isIncomeVsExpense
-                      ? 'Compare income and expenses side by side for each month.'
-                      : 'Monthly totals show income from the selected sources and date range.',
+                      ? (_l10n?.reportChartDescIncomeVsExp ??
+                            'Compare income and expenses side by side for each month.')
+                      : (_l10n?.reportChartDescIncomeStmt ??
+                            'Monthly totals show income from the selected sources and date range.'),
                   style: const TextStyle(
                     fontSize: 11.5,
                     color: Color(0xFF64748B),
@@ -3716,9 +3992,10 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
           style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B)),
         ),
         const SizedBox(height: 6),
-        const Text(
-          'No records found for the selected period.',
-          style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+        Text(
+          _l10n?.reportNoRecordsPeriod ??
+              'No records found for the selected period.',
+          style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
         ),
       ],
     );
@@ -3784,9 +4061,10 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
           style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
         ),
         const SizedBox(height: 6),
-        const Text(
-          'No records found for the selected period.',
-          style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+        Text(
+          _l10n?.reportNoRecordsPeriod ??
+              'No records found for the selected period.',
+          style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
         ),
       ],
     );
@@ -3799,12 +4077,13 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
     required double totalSum,
   }) {
     if (positiveSegments.isEmpty) {
-      return const SizedBox(
+      return SizedBox(
         height: 160,
         child: Center(
           child: Text(
-            'No records found for the selected period.',
-            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            _l10n?.reportNoRecordsPeriod ??
+                'No records found for the selected period.',
+            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
           ),
         ),
       );
@@ -3835,9 +4114,9 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'Segments',
-                      style: TextStyle(
+                    Text(
+                      _l10n?.reportSegments ?? 'Segments',
+                      style: const TextStyle(
                         fontSize: 10,
                         color: Color(0xFF64748B),
                         fontWeight: FontWeight.w500,
@@ -3912,7 +4191,10 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Not represented (₹${widget.formatCommaDouble(zeroSum)})',
+                        _l10n?.reportNotRepresented(
+                              widget.formatCommaDouble(zeroSum),
+                            ) ??
+                            'Not represented (₹${widget.formatCommaDouble(zeroSum)})',
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -4098,246 +4380,514 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                     child: Row(
                       children: _spacedCells(
                         _isCategoryExpenses
-                  ? const [
-                      Expanded(flex: 3, child: _TblHead('CATEGORY')),
+                  ? [
                       Expanded(
-                        flex: 2,
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: _TblHead('ENTRIES'),
+                        flex: 3,
+                        child: _TblHead(
+                          _l10n?.incomeCategoryLabel.toUpperCase() ?? 'CATEGORY',
                         ),
                       ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('SHARE'),
+                          child: _TblHead(
+                            _l10n?.reportColEntries ?? 'ENTRIES',
+                          ),
                         ),
                       ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('TOTAL SPENT'),
+                          child: _TblHead(_l10n?.reportColShare ?? 'SHARE'),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead(
+                            _l10n?.reportColTotalSpent ?? 'TOTAL SPENT',
+                          ),
                         ),
                       ),
                     ]
                   : _isIncomeSourceAnalysis
-                  ? const [
-                      Expanded(flex: 3, child: _TblHead('INCOME SOURCE')),
+                  ? [
                       Expanded(
-                        flex: 2,
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: _TblHead('ENTRIES'),
+                        flex: 3,
+                        child: _TblHead(
+                          _l10n?.reportColIncomeSource ?? 'INCOME SOURCE',
                         ),
                       ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('SHARE'),
+                          child: _TblHead(
+                            _l10n?.reportColEntries ?? 'ENTRIES',
+                          ),
                         ),
                       ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('TOTAL INCOME'),
+                          child: _TblHead(_l10n?.reportColShare ?? 'SHARE'),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _TblHead(
+                            _l10n?.reportColTotalIncome ?? 'TOTAL INCOME',
+                          ),
                         ),
                       ),
                     ]
                   : _isAccountBalance
-                  ? const [
-                      Expanded(flex: 3, child: _TblHead('ACCOUNT NAME')),
-                      Expanded(flex: 2, child: _TblHead('ACCOUNT TYPE')),
+                  ? [
+                      Expanded(
+                        flex: 3,
+                        child: _TblHead(
+                          _l10n?.reportColAccountName ?? 'ACCOUNT NAME',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColAccountType ?? 'ACCOUNT TYPE',
+                        ),
+                      ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('BALANCE'),
+                          child: _TblHead(
+                            _l10n?.reportColBalance ?? 'BALANCE',
+                          ),
                         ),
                       ),
                     ]
                   : _isInvestmentReport
-                  ? const [
-                      Expanded(flex: 2, child: _TblHead('HOLDING')),
-                      Expanded(flex: 2, child: _TblHead('INVESTED')),
-                      Expanded(flex: 2, child: _TblHead('CURRENT VALUE')),
-                      Expanded(flex: 2, child: _TblHead('PROFIT / LOSS')),
+                  ? [
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColHolding ?? 'HOLDING',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColInvested ?? 'INVESTED',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColCurrentValue ?? 'CURRENT VALUE',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColProfitLoss ?? 'PROFIT / LOSS',
+                        ),
+                      ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('RETURN %'),
+                          child: _TblHead(
+                            _l10n?.reportColReturnPct ?? 'RETURN %',
+                          ),
                         ),
                       ),
                     ]
                   : _isTaxReport
-                  ? const [
-                      Expanded(flex: 2, child: _TblHead('FINANCIAL YEAR')),
-                      Expanded(flex: 2, child: _TblHead('REGIME')),
-                      Expanded(flex: 2, child: _TblHead('GROSS INCOME')),
-                      Expanded(flex: 3, child: _TblHead('ELIGIBLE DEDUCTIONS')),
+                  ? [
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColFinancialYear ?? 'FINANCIAL YEAR',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.reportColRegime ?? 'REGIME'),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColGrossIncome ?? 'GROSS INCOME',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: _TblHead(
+                          _l10n?.reportColEligibleDeductions ??
+                              'ELIGIBLE DEDUCTIONS',
+                        ),
+                      ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('TAXABLE INCOME'),
+                          child: _TblHead(
+                            _l10n?.reportColTaxableIncome ?? 'TAXABLE INCOME',
+                          ),
                         ),
                       ),
                     ]
                   : _isRenewalStatus
-                  ? const [
-                      Expanded(flex: 3, child: _TblHead('RENEWAL NAME')),
-                      Expanded(flex: 2, child: _TblHead('CATEGORY')),
-                      Expanded(flex: 2, child: _TblHead('EXPIRY DATE')),
-                      Expanded(flex: 2, child: _TblHead('STATUS')),
+                  ? [
+                      Expanded(
+                        flex: 3,
+                        child: _TblHead(
+                          _l10n?.reportColRenewalName ?? 'RENEWAL NAME',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.incomeCategoryLabel.toUpperCase() ?? 'CATEGORY',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColExpiryDate ?? 'EXPIRY DATE',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.reportColStatus ?? 'STATUS'),
+                      ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('AMOUNT'),
+                          child: _TblHead(_l10n?.incomeColAmount ?? 'AMOUNT'),
                         ),
                       ),
                     ]
                   : _isUpcomingRenewalCosts
-                  ? const [
-                      Expanded(flex: 3, child: _TblHead('RENEWAL')),
-                      Expanded(flex: 2, child: _TblHead('RENEWAL DATE')),
-                      Expanded(flex: 2, child: _TblHead('BILLING CYCLE')),
+                  ? [
+                      Expanded(
+                        flex: 3,
+                        child: _TblHead(
+                          _l10n?.reportColRenewal ?? 'RENEWAL',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColRenewalDate ?? 'RENEWAL DATE',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColBillingCycle ?? 'BILLING CYCLE',
+                        ),
+                      ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('EXPECTED COST'),
+                          child: _TblHead(
+                            _l10n?.reportColExpectedCost ?? 'EXPECTED COST',
+                          ),
                         ),
                       ),
                     ]
                   : _isBillsScheduledPayments
-                  ? const [
-                      Expanded(flex: 3, child: _TblHead('BILL / PAYMENT')),
-                      Expanded(flex: 2, child: _TblHead('DUE DATE')),
-                      Expanded(flex: 2, child: _TblHead('CATEGORY')),
-                      Expanded(flex: 2, child: _TblHead('STATUS')),
+                  ? [
+                      Expanded(
+                        flex: 3,
+                        child: _TblHead(
+                          _l10n?.reportColBillPayment ?? 'BILL / PAYMENT',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColDueDate ?? 'DUE DATE',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.incomeCategoryLabel.toUpperCase() ?? 'CATEGORY',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.reportColStatus ?? 'STATUS'),
+                      ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('AMOUNT'),
+                          child: _TblHead(_l10n?.incomeColAmount ?? 'AMOUNT'),
                         ),
                       ),
                     ]
                   : _isTransactionStatement
-                  ? const [
-                      Expanded(flex: 2, child: _TblHead('DATE')),
-                      Expanded(flex: 3, child: _TblHead('DESCRIPTION')),
-                      Expanded(flex: 2, child: _TblHead('TYPE')),
-                      Expanded(flex: 2, child: _TblHead('CATEGORY')),
+                  ? [
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.incomeColDate ?? 'DATE'),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: _TblHead(
+                          _l10n?.reportColDescription ?? 'DESCRIPTION',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.reportColType ?? 'TYPE'),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.incomeCategoryLabel.toUpperCase() ?? 'CATEGORY',
+                        ),
+                      ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('AMOUNT'),
+                          child: _TblHead(_l10n?.incomeColAmount ?? 'AMOUNT'),
                         ),
                       ),
                     ]
                   : _isReceivablesReport
-                  ? const [
-                      Expanded(flex: 2, child: _TblHead('DATE')),
-                      Expanded(flex: 2, child: _TblHead('PERSON')),
-                      Expanded(flex: 2, child: _TblHead('TO RECEIVE')),
-                      Expanded(flex: 2, child: _TblHead('RECEIVED')),
-                      Expanded(flex: 2, child: _TblHead('OUTSTANDING')),
+                  ? [
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.incomeColDate ?? 'DATE'),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.reportColPerson ?? 'PERSON'),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColToReceive ?? 'TO RECEIVE',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColReceived ?? 'RECEIVED',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColOutstanding ?? 'OUTSTANDING',
+                        ),
+                      ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('STATUS'),
+                          child: _TblHead(_l10n?.reportColStatus ?? 'STATUS'),
                         ),
                       ),
                     ]
                   : _isPayablesReport
-                  ? const [
-                      Expanded(flex: 3, child: _TblHead('LENDER / COUNTERPARTY')),
-                      Expanded(flex: 2, child: _TblHead('TYPE')),
-                      Expanded(flex: 2, child: _TblHead('TOTAL PAYABLE')),
-                      Expanded(flex: 2, child: _TblHead('PAID')),
-                      Expanded(flex: 2, child: _TblHead('OUTSTANDING')),
+                  ? [
+                      Expanded(
+                        flex: 3,
+                        child: _TblHead(
+                          _l10n?.reportColLenderCounterparty ??
+                              'LENDER / COUNTERPARTY',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.reportColType ?? 'TYPE'),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColTotalPayable ?? 'TOTAL PAYABLE',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.reportColPaid ?? 'PAID'),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColOutstanding ?? 'OUTSTANDING',
+                        ),
+                      ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('STATUS'),
+                          child: _TblHead(_l10n?.reportColStatus ?? 'STATUS'),
                         ),
                       ),
                     ]
                   : _isPersonalLending
-                  ? const [
-                      Expanded(flex: 2, child: _TblHead('DATE')),
-                      Expanded(flex: 2, child: _TblHead('PERSON')),
-                      Expanded(flex: 2, child: _TblHead('DIRECTION')),
-                      Expanded(flex: 2, child: _TblHead('AMOUNT')),
+                  ? [
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.incomeColDate ?? 'DATE'),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.reportColPerson ?? 'PERSON'),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColDirection ?? 'DIRECTION',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.incomeColAmount ?? 'AMOUNT'),
+                      ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('STATUS'),
+                          child: _TblHead(_l10n?.reportColStatus ?? 'STATUS'),
                         ),
                       ),
                     ]
                   : _isSplitCollectReport
-                  ? const [
-                      Expanded(flex: 2, child: _TblHead('DATE')),
-                      Expanded(flex: 3, child: _TblHead('GROUP / EXPENSE')),
-                      Expanded(flex: 2, child: _TblHead('TOTAL SHARED')),
-                      Expanded(flex: 2, child: _TblHead('COLLECTED')),
-                      Expanded(flex: 2, child: _TblHead('PENDING')),
+                  ? [
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.incomeColDate ?? 'DATE'),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: _TblHead(
+                          _l10n?.reportColGroupExpense ?? 'GROUP / EXPENSE',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColTotalShared ?? 'TOTAL SHARED',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColCollected ?? 'COLLECTED',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.reportColPending ?? 'PENDING'),
+                      ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('STATUS'),
+                          child: _TblHead(_l10n?.reportColStatus ?? 'STATUS'),
                         ),
                       ),
                     ]
                   : _isIncomeVsExpense
-                  ? const [
-                      Expanded(flex: 2, child: _TblHead('PERIOD')),
-                      Expanded(flex: 2, child: _TblHead('INCOME')),
-                      Expanded(flex: 2, child: _TblHead('EXPENSES')),
+                  ? [
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.reportColPeriod ?? 'PERIOD'),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.reportColIncome ?? 'INCOME'),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColExpenses ?? 'EXPENSES',
+                        ),
+                      ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('REMAINING SAVINGS'),
+                          child: _TblHead(
+                            _l10n?.reportColRemainingSavings ??
+                                'REMAINING SAVINGS',
+                          ),
                         ),
                       ),
                     ]
                   : _isExpenseStatement
-                  ? const [
-                      Expanded(flex: 2, child: _TblHead('DATE')),
-                      Expanded(flex: 3, child: _TblHead('DESCRIPTION / PAYEE')),
-                      Expanded(flex: 2, child: _TblHead('CATEGORY')),
-                      Expanded(flex: 2, child: _TblHead('PAYMENT METHOD')),
+                  ? [
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.incomeColDate ?? 'DATE'),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: _TblHead(
+                          _l10n?.reportColDescPayee ?? 'DESCRIPTION / PAYEE',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.incomeCategoryLabel.toUpperCase() ?? 'CATEGORY',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.reportColPaymentMethod ?? 'PAYMENT METHOD',
+                        ),
+                      ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('AMOUNT'),
+                          child: _TblHead(_l10n?.incomeColAmount ?? 'AMOUNT'),
                         ),
                       ),
                     ]
-                  : const [
-                      Expanded(flex: 2, child: _TblHead('DATE')),
-                      Expanded(flex: 3, child: _TblHead('SOURCE')),
-                      Expanded(flex: 2, child: _TblHead('CATEGORY')),
-                      Expanded(flex: 3, child: _TblHead('PAYMENT METHOD')),
+                  : [
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(_l10n?.incomeColDate ?? 'DATE'),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: _TblHead(_l10n?.reportColSource ?? 'SOURCE'),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: _TblHead(
+                          _l10n?.incomeCategoryLabel.toUpperCase() ?? 'CATEGORY',
+                        ),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: _TblHead(
+                          _l10n?.reportColPaymentMethod ?? 'PAYMENT METHOD',
+                        ),
+                      ),
                       Expanded(
                         flex: 2,
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TblHead('AMOUNT'),
+                          child: _TblHead(_l10n?.incomeColAmount ?? 'AMOUNT'),
                         ),
                       ),
                     ],
@@ -4347,12 +4897,19 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
           const Divider(height: 1, color: Color(0xFFE2E8F0)),
           if (_isAccountBalance) ...[
             if (widget.reportsData.accounts.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 36),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 36,
+                ),
                 child: Center(
                   child: Text(
-                    'No records found for the selected period.',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                    _l10n?.reportNoRecordsPeriod ??
+                        'No records found for the selected period.',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF475569),
+                    ),
                   ),
                 ),
               )
@@ -4397,12 +4954,19 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
               ),
           ] else if (_isInvestmentReport) ...[
             if (widget.reportsData.investments.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 36),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 36,
+                ),
                 child: Center(
                   child: Text(
-                    'No records found for the selected period.',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                    _l10n?.reportNoRecordsPeriod ??
+                        'No records found for the selected period.',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF475569),
+                    ),
                   ),
                 ),
               )
@@ -4463,12 +5027,19 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
               }),
           ] else if (_isTaxReport) ...[
             if (widget.reportsData.taxes.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 36),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 36,
+                ),
                 child: Center(
                   child: Text(
-                    'No records found for the selected period.',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                    _l10n?.reportNoRecordsPeriod ??
+                        'No records found for the selected period.',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF475569),
+                    ),
                   ),
                 ),
               )
@@ -4523,12 +5094,19 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
               ),
           ] else if (_isBillsScheduledPayments) ...[
             if (widget.reportsData.plannedPayments.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 36),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 36,
+                ),
                 child: Center(
                   child: Text(
-                    'No records found for the selected period.',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                    _l10n?.reportNoRecordsPeriod ??
+                        'No records found for the selected period.',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF475569),
+                    ),
                   ),
                 ),
               )
@@ -4584,12 +5162,19 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
               ),
           ] else if (_isTransactionStatement) ...[
             if (widget.reportsData.transactions.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 36),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 36,
+                ),
                 child: Center(
                   child: Text(
-                    'No records found for the selected period.',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+                    _l10n?.reportNoRecordsPeriod ??
+                        'No records found for the selected period.',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF475569),
+                    ),
                   ),
                 ),
               )
@@ -4660,9 +5245,12 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
             )
           else if (_isCategoryExpenses) ...[
             if (categoryGroups.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('No records found for the selected period.'),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  _l10n?.reportNoRecordsPeriod ??
+                      'No records found for the selected period.',
+                ),
               )
             else
               ...categoryGroups.map((g) {
@@ -4734,9 +5322,12 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
               }),
           ] else if (_isIncomeSourceAnalysis) ...[
             if (sourceGroups.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('No records found for the selected period.'),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  _l10n?.reportNoRecordsPeriod ??
+                      'No records found for the selected period.',
+                ),
               )
             else
               ...sourceGroups.map((g) {
@@ -4841,9 +5432,11 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
             )
           else if (_isExpenseStatement) ...[
             if (expenses.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('No expense records found.'),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  _l10n?.reportNoExpenseRecords ?? 'No expense records found.',
+                ),
               )
             else
               ...expenses.map(
@@ -4916,9 +5509,11 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
               ),
           ] else ...[
             if (incomes.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('No income records found.'),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  _l10n?.incomeEmpty ?? 'No income records found.',
+                ),
               )
             else
               ...incomes.map(
@@ -5039,16 +5634,27 @@ class _ReportDownloadDocumentDialogState
     super.dispose();
   }
 
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   Future<void> _handleDownload() async {
+    final l = _l10n;
     if (_passwordProtected) {
       final p1 = _passCtrl.text;
       final p2 = _confirmCtrl.text;
       if (p1.length < 4) {
-        setState(() => _err = 'Password must be at least 4 characters.');
+        setState(
+          () => _err =
+              l?.splitErrPasswordMin4 ??
+              'Password must be at least 4 characters.',
+        );
         return;
       }
       if (p1 != p2) {
-        setState(() => _err = 'Passwords do not match.');
+        setState(
+          () => _err =
+              l?.splitErrPasswordsMismatch ?? 'Passwords do not match.',
+        );
         return;
       }
     }
@@ -5063,7 +5669,7 @@ class _ReportDownloadDocumentDialogState
       if (mounted) {
         setState(() {
           _isBusy = false;
-          _err = 'Failed to download PDF.';
+          _err = l?.splitErrDownloadPdf ?? 'Failed to download PDF.';
         });
       }
     }
@@ -5071,6 +5677,7 @@ class _ReportDownloadDocumentDialogState
 
   @override
   Widget build(BuildContext context) {
+    final l = _l10n;
     final maxHeight =
         (MediaQuery.sizeOf(context).height -
                 MediaQuery.viewInsetsOf(context).bottom -
@@ -5109,9 +5716,9 @@ class _ReportDownloadDocumentDialogState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Download Document',
-                          style: TextStyle(
+                        Text(
+                          l?.splitDownloadDocument ?? 'Download Document',
+                          style: const TextStyle(
                             fontSize: 16.5,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF14532D),
@@ -5152,8 +5759,10 @@ class _ReportDownloadDocumentDialogState
               _optionTile(
                 selected: !_passwordProtected,
                 icon: LucideIcons.download,
-                title: 'Normal Download',
-                subtitle: 'Download the original document.',
+                title: l?.splitNormalDownload ?? 'Normal Download',
+                subtitle:
+                    l?.splitNormalDownloadSub ??
+                    'Download the original document.',
                 onTap: () => setState(() {
                   _passwordProtected = false;
                   _err = null;
@@ -5163,8 +5772,11 @@ class _ReportDownloadDocumentDialogState
               _optionTile(
                 selected: _passwordProtected,
                 icon: LucideIcons.lock,
-                title: 'Password Protected Download',
+                title:
+                    l?.splitPasswordProtectedDownload ??
+                    'Password Protected Download',
                 subtitle:
+                    l?.splitPasswordProtectedSub ??
                     'Encrypt locally in your browser. Requires this password to open.',
                 onTap: () => setState(() => _passwordProtected = true),
               ),
@@ -5181,9 +5793,9 @@ class _ReportDownloadDocumentDialogState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'SET PASSWORD *',
-                        style: TextStyle(
+                      Text(
+                        l?.splitSetPasswordUpper ?? 'SET PASSWORD *',
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF475569),
@@ -5194,7 +5806,9 @@ class _ReportDownloadDocumentDialogState
                         controller: _passCtrl,
                         obscureText: _obscurePass,
                         decoration: InputDecoration(
-                          hintText: 'Enter at least 4 characters',
+                          hintText:
+                              l?.splitHintMin4Chars ??
+                              'Enter at least 4 characters',
                           filled: true,
                           fillColor: Colors.white,
                           isDense: true,
@@ -5217,9 +5831,9 @@ class _ReportDownloadDocumentDialogState
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'CONFIRM PASSWORD *',
-                        style: TextStyle(
+                      Text(
+                        l?.splitConfirmPasswordUpper ?? 'CONFIRM PASSWORD *',
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF475569),
@@ -5230,7 +5844,8 @@ class _ReportDownloadDocumentDialogState
                         controller: _confirmCtrl,
                         obscureText: _obscureConfirm,
                         decoration: InputDecoration(
-                          hintText: 'Re-enter password',
+                          hintText:
+                              l?.splitHintReenterPass ?? 'Re-enter password',
                           filled: true,
                           fillColor: Colors.white,
                           isDense: true,
@@ -5254,18 +5869,19 @@ class _ReportDownloadDocumentDialogState
                         ),
                       ),
                       const SizedBox(height: 10),
-                      const Row(
+                      Row(
                         children: [
-                          Icon(
+                          const Icon(
                             LucideIcons.shieldCheck,
                             size: 14,
                             color: Color(0xFF17633D),
                           ),
-                          SizedBox(width: 6),
+                          const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'Encrypted locally with AES-256. Passwords are never saved or sent to any server.',
-                              style: TextStyle(
+                              l?.splitAesNote ??
+                                  'Encrypted locally with AES-256. Passwords are never saved or sent to any server.',
+                              style: const TextStyle(
                                 fontSize: 11,
                                 color: Color(0xFF14532D),
                               ),
@@ -5305,9 +5921,9 @@ class _ReportDownloadDocumentDialogState
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: const Text(
-                      'Cancel',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                    child: Text(
+                      l?.actionCancel ?? 'Cancel',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -5321,10 +5937,10 @@ class _ReportDownloadDocumentDialogState
                     ),
                     label: Text(
                       _isBusy
-                          ? 'Preparing...'
+                          ? (l?.splitPreparing ?? 'Preparing...')
                           : _passwordProtected
-                          ? 'Secure Download'
-                          : 'Download PDF',
+                          ? (l?.splitSecureDownload ?? 'Secure Download')
+                          : (l?.actionDownloadPdf ?? 'Download PDF'),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     style: ElevatedButton.styleFrom(

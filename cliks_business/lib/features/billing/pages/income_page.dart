@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_inline_dropdown.dart';
@@ -49,11 +50,104 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     'Other',
   ];
 
-  String _formatScheduleLabel(String? raw) {
+  String _formatScheduleLabel(String? raw, [AppLocalizations? l10n]) {
     final trimmed = raw?.trim() ?? '';
-    if (trimmed.isEmpty) return 'Monthly';
-    final lower = trimmed.toLowerCase();
-    return '${lower[0].toUpperCase()}${lower.substring(1)}';
+    if (trimmed.isEmpty) return l10n?.incomeScheduleMonthly ?? 'Monthly';
+    switch (trimmed.toLowerCase()) {
+      case 'monthly':
+        return l10n?.incomeScheduleMonthly ?? 'Monthly';
+      case 'weekly':
+        return l10n?.incomeScheduleWeekly ?? 'Weekly';
+      case 'quarterly':
+        return l10n?.incomeScheduleQuarterly ?? 'Quarterly';
+      case 'yearly':
+        return l10n?.incomeScheduleYearly ?? 'Yearly';
+      case 'daily':
+        return l10n?.incomeScheduleDaily ?? 'Daily';
+      case 'one-time':
+      case 'onetime':
+        return l10n?.incomeScheduleOneTime ?? 'One-time';
+      default:
+        final lower = trimmed.toLowerCase();
+        return '${lower[0].toUpperCase()}${lower.substring(1)}';
+    }
+  }
+
+  String _localizedCategory(AppLocalizations? l10n, String raw) {
+    switch (raw) {
+      case 'All categories':
+        return l10n?.incomeCatAll ?? raw;
+      case 'Sales & Revenue':
+        return l10n?.incomeCatSalesRevenue ?? raw;
+      case 'Client Retainer':
+        return l10n?.incomeCatClientRetainer ?? raw;
+      case 'Business':
+        return l10n?.incomeCatBusiness ?? raw;
+      case 'Freelance':
+        return l10n?.incomeCatFreelance ?? raw;
+      case 'Investment Return':
+        return l10n?.incomeCatInvestmentReturn ?? raw;
+      case 'Investment':
+        return l10n?.incomeCatInvestment ?? raw;
+      case 'Consulting':
+        return l10n?.incomeCatConsulting ?? raw;
+      case 'Salary':
+        return l10n?.incomeCatSalary ?? raw;
+      case 'Rent Income':
+        return l10n?.incomeCatRentIncome ?? raw;
+      case 'Dividends':
+        return l10n?.incomeCatDividends ?? raw;
+      case 'Gift':
+        return l10n?.incomeCatGift ?? raw;
+      case 'Bonus':
+        return l10n?.incomeCatBonus ?? raw;
+      case 'Other Income':
+        return l10n?.incomeCatOtherIncome ?? raw;
+      case 'Other':
+        return l10n?.incomeCatOther ?? raw;
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedDateFilter(AppLocalizations? l10n, String raw) {
+    switch (raw) {
+      case 'All dates':
+        return l10n?.incomeDateAll ?? raw;
+      case 'Today':
+        return l10n?.incomeDateToday ?? raw;
+      case 'This Week':
+        return l10n?.incomeDateThisWeek ?? raw;
+      case 'This Month':
+        return l10n?.incomeDateThisMonth ?? raw;
+      case 'Last Month':
+        return l10n?.incomeDateLastMonth ?? raw;
+      case 'This Year':
+        return l10n?.incomeDateThisYear ?? raw;
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedPaymentMode(AppLocalizations? l10n, String raw) {
+    switch (raw) {
+      case 'UPI':
+        return l10n?.incomePayUpi ?? raw;
+      case 'Bank Transfer':
+        return l10n?.incomePayBankTransfer ?? raw;
+      case 'Cash':
+        return l10n?.incomePayCash ?? raw;
+      case 'Card':
+        return l10n?.incomePayCard ?? raw;
+      case 'Cheque':
+        return l10n?.incomePayCheque ?? raw;
+      case 'Net Banking':
+        return l10n?.incomePayNetBanking ?? raw;
+      case 'Other':
+        return l10n?.incomeCatOther ?? raw;
+      default:
+        return raw;
+    }
   }
 
   static const List<String> _dateFilters = [
@@ -92,25 +186,25 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     }
   }
 
-  String _tabLabel(_IncomeTab tab) {
+  String _tabLabel(_IncomeTab tab, AppLocalizations? l10n) {
     switch (tab) {
       case _IncomeTab.income:
-        return 'Income';
+        return l10n?.navIncome ?? 'Income';
       case _IncomeTab.fixed:
-        return 'Fixed Income';
+        return l10n?.incomeTabFixed ?? 'Fixed Income';
       case _IncomeTab.additional:
-        return 'Additional Income';
+        return l10n?.incomeTabAdditional ?? 'Additional Income';
     }
   }
 
-  String _addButtonLabel() {
+  String _addButtonLabel(AppLocalizations? l10n) {
     switch (_selectedTab) {
       case _IncomeTab.income:
-        return 'Add Income';
+        return l10n?.incomeAdd ?? 'Add Income';
       case _IncomeTab.fixed:
-        return 'Add Fixed Income';
+        return l10n?.incomeAddFixed ?? 'Add Fixed Income';
       case _IncomeTab.additional:
-        return 'Add Additional Income';
+        return l10n?.incomeAddAdditional ?? 'Add Additional Income';
     }
   }
 
@@ -191,8 +285,11 @@ class _IncomePageState extends ConsumerState<IncomePage> {
       ),
     );
     if (saved == true && mounted) {
+      final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
       _showFeedback(
-        existing == null ? 'Income added.' : 'Income updated.',
+        existing == null
+            ? (l10n?.incomeAddedSuccess ?? 'Income added.')
+            : (l10n?.incomeUpdatedSuccess ?? 'Income updated.'),
       );
     }
   }
@@ -267,25 +364,83 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                 const Divider(height: 1, color: Color(0xFFE2E8F0)),
                 const SizedBox(height: 16),
                 _detailRow(
-                  'Amount',
+                  Localizations.of<AppLocalizations>(
+                        dialogContext,
+                        AppLocalizations,
+                      )?.incomeFieldAmount ??
+                      'Amount',
                   '₹${_formatCurrency(item.amount)}',
                   valueColor: const Color(0xFF16A34A),
                   isBold: true,
                 ),
-                _detailRow('Date', _formatDate(item.date)),
+                _detailRow(
+                  Localizations.of<AppLocalizations>(
+                        dialogContext,
+                        AppLocalizations,
+                      )?.incomeFieldDate ??
+                      'Date',
+                  _formatDate(item.date),
+                ),
                 if (item.isRecurring ||
                     item.incomeType == 'fixed' ||
                     item.displaySchedule != null)
                   _detailRow(
-                    'Schedule',
-                    _formatScheduleLabel(item.displaySchedule),
+                    Localizations.of<AppLocalizations>(
+                          dialogContext,
+                          AppLocalizations,
+                        )?.incomeFieldSchedule ??
+                        'Schedule',
+                    _formatScheduleLabel(
+                      item.displaySchedule,
+                      Localizations.of<AppLocalizations>(
+                        dialogContext,
+                        AppLocalizations,
+                      ),
+                    ),
                   )
                 else
-                  _detailRow('Time', item.time ?? _formatTime(item.date)),
-                _detailRow('Category', item.category),
-                _detailRow('Payment Mode', item.paymentMode),
+                  _detailRow(
+                    Localizations.of<AppLocalizations>(
+                          dialogContext,
+                          AppLocalizations,
+                        )?.incomeFieldTime ??
+                        'Time',
+                    item.time ?? _formatTime(item.date),
+                  ),
                 _detailRow(
-                  'Notes',
+                  Localizations.of<AppLocalizations>(
+                        dialogContext,
+                        AppLocalizations,
+                      )?.incomeCategoryLabel ??
+                      'Category',
+                  _localizedCategory(
+                    Localizations.of<AppLocalizations>(
+                      dialogContext,
+                      AppLocalizations,
+                    ),
+                    item.category,
+                  ),
+                ),
+                _detailRow(
+                  Localizations.of<AppLocalizations>(
+                        dialogContext,
+                        AppLocalizations,
+                      )?.incomeFieldPaymentMode ??
+                      'Payment Mode',
+                  _localizedPaymentMode(
+                    Localizations.of<AppLocalizations>(
+                      dialogContext,
+                      AppLocalizations,
+                    ),
+                    item.paymentMode,
+                  ),
+                ),
+                _detailRow(
+                  Localizations.of<AppLocalizations>(
+                        dialogContext,
+                        AppLocalizations,
+                      )?.incomeFieldNotes ??
+                      'Notes',
                   (item.notes != null && item.notes!.trim().isNotEmpty)
                       ? item.notes!.trim()
                       : '-',
@@ -306,7 +461,13 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                         );
                       },
                       icon: const Icon(LucideIcons.pencil, size: 15),
-                      label: const Text('Edit'),
+                      label: Text(
+                        Localizations.of<AppLocalizations>(
+                              dialogContext,
+                              AppLocalizations,
+                            )?.actionEdit ??
+                            'Edit',
+                      ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF14532D),
                         side: const BorderSide(color: Color(0xFFD1D5DB)),
@@ -326,7 +487,13 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: const Text('Close'),
+                      child: Text(
+                        Localizations.of<AppLocalizations>(
+                              dialogContext,
+                              AppLocalizations,
+                            )?.actionClose ??
+                            'Close',
+                      ),
                     ),
                   ],
                 ),
@@ -379,38 +546,47 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     required String accountKey,
     required IncomeApiEntry item,
   }) async {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final formattedAmount = _formatCurrency(item.amount);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'Delete Income Entry',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-        ),
-        content: Text(
-          'Are you sure you want to delete "${item.displaySource}" (₹${_formatCurrency(item.amount)})?',
-          style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+      builder: (dialogContext) {
+        final dL10n = Localizations.of<AppLocalizations>(
+          dialogContext,
+          AppLocalizations,
+        );
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(
+            dL10n?.incomeDeleteDialogTitle ?? 'Delete Income Entry',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
+          content: Text(
+            dL10n?.incomeDeleteConfirm(item.displaySource, formattedAmount) ??
+                'Are you sure you want to delete "${item.displaySource}" (₹$formattedAmount)?',
+            style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(dL10n?.actionCancel ?? 'Cancel'),
             ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFDC2626),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: Text(dL10n?.actionDelete ?? 'Delete'),
+            ),
+          ],
+        );
+      },
     );
 
     if (confirmed != true || !mounted) return;
@@ -420,13 +596,16 @@ class _IncomePageState extends ConsumerState<IncomePage> {
           .read(incomeNotifierProvider(accountKey).notifier)
           .deleteIncome(item.id);
       if (mounted) {
-        _showFeedback('${item.displaySource} deleted.');
+        _showFeedback(
+          l10n?.incomeDeletedSuccess(item.displaySource) ??
+              '${item.displaySource} deleted.',
+        );
       }
     } catch (e) {
       if (mounted) {
         final msg = e is ApiException
             ? e.message
-            : 'Unable to delete income entry.';
+            : (l10n?.incomeDeleteError ?? 'Unable to delete income entry.');
         _showFeedback(msg, isError: true);
       }
     }
@@ -447,6 +626,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final accountKey = ref.watch(incomeAccountKeyProvider);
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 850;
@@ -460,26 +640,30 @@ class _IncomePageState extends ConsumerState<IncomePage> {
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: const [
-                Icon(
+              children: [
+                const Icon(
                   LucideIcons.wallet,
                   size: 40,
                   color: Color(0xFF64748B),
                 ),
-                SizedBox(height: 12),
+                const SizedBox(height: 12),
                 Text(
-                  'Select an account',
-                  style: TextStyle(
+                  l10n?.incomeSelectAccountTitle ?? 'Select an account',
+                  style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: AppColors.darkText,
                   ),
                 ),
-                SizedBox(height: 6),
+                const SizedBox(height: 6),
                 Text(
-                  'Sign in and select an active account to view and manage income entries.',
+                  l10n?.incomeSelectAccountBody ??
+                      'Sign in and select an active account to view and manage income entries.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    color: Color(0xFF64748B),
+                  ),
                 ),
               ],
             ),
@@ -613,7 +797,8 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                         style: const TextStyle(fontSize: 12.5),
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
-                          hintText: 'Search income sources...',
+                          hintText:
+                              l10n?.incomeSearchHint ?? 'Search income sources...',
                           hintStyle: const TextStyle(
                             fontSize: 12,
                             color: Color(0xFF6B7280),
@@ -714,6 +899,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     required int activeSourcesCount,
     required bool isLoading,
   }) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     const primaryGreen = Color(0xFF14532D);
     const primaryGreenLight = Color(0xFF166534);
     return Container(
@@ -741,7 +927,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
               Expanded(
                 child: _buildMobileHeroStatTile(
                   icon: Icons.currency_rupee_rounded,
-                  label: 'Total Income',
+                  label: l10n?.dashboardTotalIncome ?? 'Total Income',
                   value: isLoading
                       ? '—'
                       : '₹${_formatIndianNumber(totalIncome)}',
@@ -751,7 +937,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
               Expanded(
                 child: _buildMobileHeroStatTile(
                   icon: Icons.repeat_rounded,
-                  label: 'Recurring',
+                  label: l10n?.incomeRecurringShort ?? 'Recurring',
                   value: isLoading
                       ? '—'
                       : '₹${_formatIndianNumber(recurringRevenue)}',
@@ -761,8 +947,11 @@ class _IncomePageState extends ConsumerState<IncomePage> {
               Expanded(
                 child: _buildMobileHeroStatTile(
                   icon: Icons.pie_chart_outline_rounded,
-                  label: 'Sources',
-                  value: isLoading ? '—' : '$activeSourcesCount Active',
+                  label: l10n?.incomeSourcesShort ?? 'Sources',
+                  value: isLoading
+                      ? '—'
+                      : (l10n?.incomeActiveCountLabel(activeSourcesCount) ??
+                          '$activeSourcesCount Active'),
                 ),
               ),
             ],
@@ -830,109 +1019,115 @@ class _IncomePageState extends ConsumerState<IncomePage> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setSheetState) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Filter Income',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF111827),
+        builder: (context, setSheetState) {
+          final l10n = Localizations.of<AppLocalizations>(
+            context,
+            AppLocalizations,
+          );
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n?.incomeFilterTitle ?? 'Filter Income',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF111827),
+                            ),
                           ),
                         ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          setState(() {
-                            _selectedCategory = 'All categories';
-                            _selectedDateFilter = 'All dates';
-                          });
-                          Navigator.pop(ctx);
-                        },
-                        child: const Text('Reset'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Category',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _categories.map((cat) {
-                      final selected = _selectedCategory == cat;
-                      return ChoiceChip(
-                        label: Text(cat),
-                        selected: selected,
-                        selectedColor: const Color(0xFF14532D),
-                        labelStyle: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: selected
-                              ? Colors.white
-                              : const Color(0xFF111827),
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              _selectedCategory = 'All categories';
+                              _selectedDateFilter = 'All dates';
+                            });
+                            Navigator.pop(ctx);
+                          },
+                          child: Text(l10n?.incomeReset ?? 'Reset'),
                         ),
-                        onSelected: (_) {
-                          setState(() => _selectedCategory = cat);
-                          setSheetState(() {});
-                        },
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Date Range',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF6B7280),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _dateFilters.map((df) {
-                      final selected = _selectedDateFilter == df;
-                      return ChoiceChip(
-                        label: Text(df),
-                        selected: selected,
-                        selectedColor: const Color(0xFF14532D),
-                        labelStyle: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: selected
-                              ? Colors.white
-                              : const Color(0xFF111827),
-                        ),
-                        onSelected: (_) {
-                          setState(() => _selectedDateFilter = df);
-                          setSheetState(() {});
-                        },
-                      );
-                    }).toList(),
-                  ),
-                ],
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n?.incomeCategoryLabel ?? 'Category',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF6B7280),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _categories.map((cat) {
+                        final selected = _selectedCategory == cat;
+                        return ChoiceChip(
+                          label: Text(_localizedCategory(l10n, cat)),
+                          selected: selected,
+                          selectedColor: const Color(0xFF14532D),
+                          labelStyle: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: selected
+                                ? Colors.white
+                                : const Color(0xFF111827),
+                          ),
+                          onSelected: (_) {
+                            setState(() => _selectedCategory = cat);
+                            setSheetState(() {});
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      l10n?.incomeDateRangeLabel ?? 'Date Range',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF6B7280),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _dateFilters.map((df) {
+                        final selected = _selectedDateFilter == df;
+                        return ChoiceChip(
+                          label: Text(_localizedDateFilter(l10n, df)),
+                          selected: selected,
+                          selectedColor: const Color(0xFF14532D),
+                          labelStyle: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: selected
+                                ? Colors.white
+                                : const Color(0xFF111827),
+                          ),
+                          onSelected: (_) {
+                            setState(() => _selectedDateFilter = df);
+                            setSheetState(() {});
+                          },
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -943,6 +1138,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     required String? selectedFinancialAccountId,
     required bool isMutating,
   }) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     const primaryGreen = Color(0xFF14532D);
     const cardBorder = Color(0xFFE5E7EB);
     const textPrimary = Color(0xFF111827);
@@ -982,9 +1178,13 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                 ),
               ),
               icon: const Icon(Icons.tune_rounded, size: 15),
-              label: const Text(
-                'Filter',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              label: Text(
+                l10n?.incomeFilter ?? 'Filter',
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -1014,7 +1214,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
               label: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  _addButtonLabel(),
+                  _addButtonLabel(l10n),
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -1029,6 +1229,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
   }
 
   Widget _buildMobileTabAndSearchRow() {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     const primaryGreen = Color(0xFF14532D);
     const cardBorder = Color(0xFFE5E7EB);
     const textPrimary = Color(0xFF111827);
@@ -1039,11 +1240,20 @@ class _IncomePageState extends ConsumerState<IncomePage> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _buildMobilePillTab(_IncomeTab.income, 'All'),
+                _buildMobilePillTab(
+                  _IncomeTab.income,
+                  l10n?.incomeMobileTabAll ?? 'All',
+                ),
                 const SizedBox(width: 6),
-                _buildMobilePillTab(_IncomeTab.fixed, 'Fixed'),
+                _buildMobilePillTab(
+                  _IncomeTab.fixed,
+                  l10n?.incomeMobileTabFixed ?? 'Fixed',
+                ),
                 const SizedBox(width: 6),
-                _buildMobilePillTab(_IncomeTab.additional, 'Additional'),
+                _buildMobilePillTab(
+                  _IncomeTab.additional,
+                  l10n?.incomeMobileTabAdditional ?? 'Additional',
+                ),
               ],
             ),
           ),
@@ -1112,6 +1322,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     required IncomeState incomeState,
     required List<IncomeApiEntry> list,
   }) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     const primaryGreen = Color(0xFF14532D);
     const cardBorder = Color(0xFFE5E7EB);
     const textPrimary = Color(0xFF111827);
@@ -1147,7 +1358,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
             OutlinedButton(
               onPressed: () =>
                   ref.read(incomeNotifierProvider(accountKey).notifier).refresh(),
-              child: const Text('Retry'),
+              child: Text(l10n?.actionRetry ?? 'Retry'),
             ),
           ],
         ),
@@ -1163,10 +1374,10 @@ class _IncomePageState extends ConsumerState<IncomePage> {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: cardBorder),
         ),
-        child: const Center(
+        child: Center(
           child: Text(
-            'No income entries found.',
-            style: TextStyle(fontSize: 12, color: textMuted),
+            l10n?.incomeEmpty ?? 'No income entries found.',
+            style: const TextStyle(fontSize: 12, color: textMuted),
           ),
         ),
       );
@@ -1236,7 +1447,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${item.category} • ${_formatDate(item.date)}',
+                        '${_localizedCategory(l10n, item.category)} • ${_formatDate(item.date)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -1262,8 +1473,8 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                     const SizedBox(height: 2),
                     Text(
                       isFixed
-                          ? 'Fixed • ${_formatScheduleLabel(item.displaySchedule)}'
-                          : 'Additional',
+                          ? '${l10n?.incomeMobileTabFixed ?? 'Fixed'} • ${_formatScheduleLabel(item.displaySchedule, l10n)}'
+                          : (l10n?.incomeMobileTabAdditional ?? 'Additional'),
                       style: const TextStyle(
                         fontSize: 9.5,
                         color: textMuted,
@@ -1274,7 +1485,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                 const SizedBox(width: 8),
                 _actionIconButton(
                   icon: LucideIcons.trash2,
-                  tooltip: 'Delete',
+                  tooltip: l10n?.actionDelete ?? 'Delete',
                   color: const Color(0xFFEF4444),
                   borderColor: const Color(0xFFFECACA),
                   onTap: () => _confirmAndDelete(
@@ -1298,11 +1509,12 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     required bool isMutating,
     required VoidCallback onAddTap,
   }) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final addButton = ElevatedButton.icon(
       onPressed: isMutating ? null : onAddTap,
       icon: const Icon(LucideIcons.plus, size: 16),
       label: Text(
-        _addButtonLabel(),
+        _addButtonLabel(l10n),
         style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
       ),
       style: ElevatedButton.styleFrom(
@@ -1345,13 +1557,13 @@ class _IncomePageState extends ConsumerState<IncomePage> {
           ),
         ),
         const SizedBox(width: 14),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Income',
-                style: TextStyle(
+                l10n?.navIncome ?? 'Income',
+                style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF0F3F2B),
@@ -1359,10 +1571,10 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                   height: 1.15,
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
-                'Track and manage your revenue streams',
-                style: TextStyle(
+                l10n?.incomeSubtitle ?? 'Track and manage your revenue streams',
+                style: const TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w400,
                   color: Color(0xFF64748B),
@@ -1397,12 +1609,14 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     int uniqueCategories, {
     required bool isLoading,
   }) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final c1 = _IncomeStatCard(
-      title: 'Total Income',
+      title: l10n?.dashboardTotalIncome ?? 'Total Income',
       value: isLoading ? '—' : '₹${_formatIndianNumber(totalIncome)}',
       subtext: isLoading
-          ? 'Loading from server...'
-          : '$activeSources recorded entries',
+          ? (l10n?.incomeLoadingServer ?? 'Loading from server...')
+          : (l10n?.incomeRecordedEntries(activeSources) ??
+              '$activeSources recorded entries'),
       subtextColor: const Color(0xFF16A34A),
       iconWidget: Container(
         width: 38,
@@ -1424,9 +1638,9 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     );
 
     final c2 = _IncomeStatCard(
-      title: 'Recurring Revenue',
+      title: l10n?.incomeRecurringRevenue ?? 'Recurring Revenue',
       value: isLoading ? '—' : '₹${_formatIndianNumber(recurringRevenue)}',
-      subtext: 'Monthly stable income',
+      subtext: l10n?.incomeMonthlyStable ?? 'Monthly stable income',
       subtextColor: const Color(0xFF16A34A),
       iconWidget: Container(
         width: 38,
@@ -1445,9 +1659,10 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     );
 
     final c3 = _IncomeStatCard(
-      title: 'Active Sources',
+      title: l10n?.incomeActiveSources ?? 'Active Sources',
       value: isLoading ? '—' : '$activeSources',
-      subtext: 'Across $uniqueCategories categories',
+      subtext: l10n?.incomeAcrossCategories(uniqueCategories) ??
+          'Across $uniqueCategories categories',
       subtextColor: const Color(0xFF16A34A),
       iconWidget: Container(
         width: 38,
@@ -1500,6 +1715,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     required List<IncomeAccountOption> accounts,
     required String? selectedFinancialAccountId,
   }) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final searchField = SizedBox(
       height: 42,
       child: TextField(
@@ -1507,7 +1723,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
         onChanged: (_) => setState(() {}),
         style: const TextStyle(fontSize: 13.5),
         decoration: InputDecoration(
-          hintText: 'Search income sources...',
+          hintText: l10n?.incomeSearchHint ?? 'Search income sources...',
           hintStyle: TextStyle(fontSize: 13, color: Colors.grey.shade400),
           prefixIcon: Icon(
             LucideIcons.search,
@@ -1539,7 +1755,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     );
 
     final selectedAccountLabel = selectedFinancialAccountId == null
-        ? 'All accounts'
+        ? (l10n?.incomeAllAccounts ?? 'All accounts')
         : (accounts
                   .where((a) => a.id == selectedFinancialAccountId)
                   .map((a) => a.name)
@@ -1561,9 +1777,12 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                   .setFinancialAccount(nextId);
             },
             itemBuilder: (context) => [
-              const PopupMenuItem<String>(
+              PopupMenuItem<String>(
                 value: '__all__',
-                child: Text('All accounts', style: TextStyle(fontSize: 13)),
+                child: Text(
+                  l10n?.incomeAllAccounts ?? 'All accounts',
+                  style: const TextStyle(fontSize: 13),
+                ),
               ),
               ...accounts.map(
                 (acc) => PopupMenuItem<String>(
@@ -1613,7 +1832,10 @@ class _IncomePageState extends ConsumerState<IncomePage> {
       itemBuilder: (context) => _categories.map((cat) {
         return PopupMenuItem<String>(
           value: cat,
-          child: Text(cat, style: const TextStyle(fontSize: 13)),
+          child: Text(
+            _localizedCategory(l10n, cat),
+            style: const TextStyle(fontSize: 13),
+          ),
         );
       }).toList(),
       child: Container(
@@ -1630,7 +1852,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
             const Icon(LucideIcons.filter, size: 15, color: Color(0xFF475569)),
             const SizedBox(width: 8),
             Text(
-              _selectedCategory,
+              _localizedCategory(l10n, _selectedCategory),
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
@@ -1653,7 +1875,10 @@ class _IncomePageState extends ConsumerState<IncomePage> {
       itemBuilder: (context) => _dateFilters.map((period) {
         return PopupMenuItem<String>(
           value: period,
-          child: Text(period, style: const TextStyle(fontSize: 13)),
+          child: Text(
+            _localizedDateFilter(l10n, period),
+            style: const TextStyle(fontSize: 13),
+          ),
         );
       }).toList(),
       child: Container(
@@ -1674,7 +1899,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
             ),
             const SizedBox(width: 8),
             Text(
-              _selectedDateFilter,
+              _localizedDateFilter(l10n, _selectedDateFilter),
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
@@ -1732,6 +1957,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
   // 4. Segmented Tab Switcher (Income | Fixed Income | Additional Income)
   // ---------------------------------------------------------------------------
   Widget _buildTabSwitcher() {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -1758,7 +1984,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  _tabLabel(tab),
+                  _tabLabel(tab, l10n),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
@@ -1786,6 +2012,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     required List<IncomeApiEntry> list,
     required bool isMobile,
   }) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final tableCard = Container(
       constraints: BoxConstraints(minWidth: isMobile ? 760 : 0),
       decoration: BoxDecoration(
@@ -1815,28 +2042,15 @@ class _IncomePageState extends ConsumerState<IncomePage> {
               children: [
                 Expanded(
                   flex: 2,
-                  child: _sortableHeader('NAME', _SortColumn.name),
-                ),
-                const Expanded(
-                  flex: 3,
-                  child: Text(
-                    'DESCRIPTION',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF64748B),
-                      letterSpacing: 0.5,
-                    ),
+                  child: _sortableHeader(
+                    l10n?.incomeColName ?? 'NAME',
+                    _SortColumn.name,
                   ),
                 ),
                 Expanded(
-                  flex: 2,
-                  child: _sortableHeader('DATE', _SortColumn.date),
-                ),
-                Expanded(
-                  flex: 1,
+                  flex: 3,
                   child: Text(
-                    _selectedTab == _IncomeTab.fixed ? 'SCHEDULE' : 'TIME',
+                    l10n?.incomeColDescription ?? 'DESCRIPTION',
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -1847,14 +2061,38 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                 ),
                 Expanded(
                   flex: 2,
-                  child: _sortableHeader('AMOUNT', _SortColumn.amount),
+                  child: _sortableHeader(
+                    l10n?.incomeColDate ?? 'DATE',
+                    _SortColumn.date,
+                  ),
                 ),
-                const SizedBox(
+                Expanded(
+                  flex: 1,
+                  child: Text(
+                    _selectedTab == _IncomeTab.fixed
+                        ? (l10n?.incomeColSchedule ?? 'SCHEDULE')
+                        : (l10n?.incomeColTime ?? 'TIME'),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF64748B),
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: _sortableHeader(
+                    l10n?.incomeColAmount ?? 'AMOUNT',
+                    _SortColumn.amount,
+                  ),
+                ),
+                SizedBox(
                   width: 116,
                   child: Text(
-                    'ACTIONS',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
+                    l10n?.incomeColActions ?? 'ACTIONS',
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF64748B),
@@ -1901,7 +2139,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                           .read(incomeNotifierProvider(accountKey).notifier)
                           .refresh(),
                       icon: const Icon(LucideIcons.refreshCw, size: 15),
-                      label: const Text('Retry'),
+                      label: Text(l10n?.actionRetry ?? 'Retry'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF14532D),
                       ),
@@ -1918,7 +2156,8 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'No income entries found for this account.',
+                      l10n?.incomeEmptyForAccount ??
+                          'No income entries found for this account.',
                       style: TextStyle(
                         fontSize: 14,
                         color: Colors.grey.shade500,
@@ -1933,7 +2172,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                         selectedFinancialAccountId: selectedFinancialAccountId,
                       ),
                       icon: const Icon(LucideIcons.plus, size: 15),
-                      label: Text(_addButtonLabel()),
+                      label: Text(_addButtonLabel(l10n)),
                       style: TextButton.styleFrom(
                         foregroundColor: const Color(0xFF14532D),
                       ),
@@ -2004,7 +2243,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                         flex: 1,
                         child: Text(
                           _selectedTab == _IncomeTab.fixed
-                              ? _formatScheduleLabel(item.displaySchedule)
+                              ? _formatScheduleLabel(item.displaySchedule, l10n)
                               : (item.time ?? _formatTime(item.date)),
                           style: const TextStyle(
                             fontSize: 13,
@@ -2031,7 +2270,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                           children: [
                             _actionIconButton(
                               icon: LucideIcons.eye,
-                              tooltip: 'View',
+                              tooltip: l10n?.incomeActionView ?? 'View',
                               color: const Color(0xFF475569),
                               borderColor: const Color(0xFFE2E8F0),
                               onTap: () => _openViewDialog(
@@ -2045,7 +2284,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                             const SizedBox(width: 6),
                             _actionIconButton(
                               icon: LucideIcons.pencil,
-                              tooltip: 'Edit',
+                              tooltip: l10n?.actionEdit ?? 'Edit',
                               color: const Color(0xFF475569),
                               borderColor: const Color(0xFFE2E8F0),
                               onTap: () => _openAddOrEditDialog(
@@ -2059,7 +2298,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                             const SizedBox(width: 6),
                             _actionIconButton(
                               icon: LucideIcons.trash2,
-                              tooltip: 'Delete',
+                              tooltip: l10n?.actionDelete ?? 'Delete',
                               color: const Color(0xFFEF4444),
                               borderColor: const Color(0xFFFECACA),
                               onTap: () => _confirmAndDelete(
@@ -2279,7 +2518,83 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
     'Quarterly',
     'Yearly',
     'Daily',
+    'One-time',
   ];
+
+  String _localizedScheduleOption(AppLocalizations? l10n, String raw) {
+    switch (raw.toLowerCase()) {
+      case 'monthly':
+        return l10n?.incomeScheduleMonthly ?? raw;
+      case 'weekly':
+        return l10n?.incomeScheduleWeekly ?? raw;
+      case 'quarterly':
+        return l10n?.incomeScheduleQuarterly ?? raw;
+      case 'yearly':
+        return l10n?.incomeScheduleYearly ?? raw;
+      case 'daily':
+        return l10n?.incomeScheduleDaily ?? raw;
+      case 'one-time':
+        return l10n?.incomeScheduleOneTime ?? raw;
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedCategoryOption(AppLocalizations? l10n, String raw) {
+    switch (raw) {
+      case 'Sales & Revenue':
+        return l10n?.incomeCatSalesRevenue ?? raw;
+      case 'Client Retainer':
+        return l10n?.incomeCatClientRetainer ?? raw;
+      case 'Business':
+        return l10n?.incomeCatBusiness ?? raw;
+      case 'Freelance':
+        return l10n?.incomeCatFreelance ?? raw;
+      case 'Investment Return':
+        return l10n?.incomeCatInvestmentReturn ?? raw;
+      case 'Investment':
+        return l10n?.incomeCatInvestment ?? raw;
+      case 'Consulting':
+        return l10n?.incomeCatConsulting ?? raw;
+      case 'Salary':
+        return l10n?.incomeCatSalary ?? raw;
+      case 'Rent Income':
+        return l10n?.incomeCatRentIncome ?? raw;
+      case 'Dividends':
+        return l10n?.incomeCatDividends ?? raw;
+      case 'Gift':
+        return l10n?.incomeCatGift ?? raw;
+      case 'Bonus':
+        return l10n?.incomeCatBonus ?? raw;
+      case 'Other Income':
+        return l10n?.incomeCatOtherIncome ?? raw;
+      case 'Other':
+        return l10n?.incomeCatOther ?? raw;
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedPaymentOption(AppLocalizations? l10n, String raw) {
+    switch (raw) {
+      case 'UPI':
+        return l10n?.incomePayUpi ?? raw;
+      case 'Bank Transfer':
+        return l10n?.incomePayBankTransfer ?? raw;
+      case 'Cash':
+        return l10n?.incomePayCash ?? raw;
+      case 'Card':
+        return l10n?.incomePayCard ?? raw;
+      case 'Cheque':
+        return l10n?.incomePayCheque ?? raw;
+      case 'Net Banking':
+        return l10n?.incomePayNetBanking ?? raw;
+      case 'Other':
+        return l10n?.incomeCatOther ?? raw;
+      default:
+        return raw;
+    }
+  }
 
   static const String _noWalletValue = '__no_wallet__';
 
@@ -2422,11 +2737,16 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
       }
     } catch (e) {
       if (mounted) {
+        final l10n = Localizations.of<AppLocalizations>(
+          context,
+          AppLocalizations,
+        );
         setState(() {
           _isSaving = false;
           _errorMessage = e is ApiException
               ? e.message
-              : 'Failed to save income entry. Please try again.';
+              : (l10n?.incomeSaveError ??
+                  'Failed to save income entry. Please try again.');
         });
       }
     }
@@ -2434,6 +2754,7 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final isEditing = widget.initialEntry != null;
     final dateStr =
         '${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}';
@@ -2480,13 +2801,17 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                       child: Text(
                         _isFixedMode
                             ? (isEditing
-                                ? 'Edit Fixed Income'
-                                : 'Add Fixed Income')
+                                ? (l10n?.incomeEditFixed ?? 'Edit Fixed Income')
+                                : (l10n?.incomeAddFixed ?? 'Add Fixed Income'))
                             : _isAdditionalMode
                                 ? (isEditing
-                                    ? 'Edit Additional Income'
-                                    : 'Add Additional Income')
-                                : (isEditing ? 'Edit Income' : 'Add Income'),
+                                    ? (l10n?.incomeEditAdditional ??
+                                        'Edit Additional Income')
+                                    : (l10n?.incomeAddAdditional ??
+                                        'Add Additional Income'))
+                                : (isEditing
+                                    ? (l10n?.incomeEdit ?? 'Edit Income')
+                                    : (l10n?.incomeAdd ?? 'Add Income')),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -2530,11 +2855,13 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                     controller: _sourceController,
                     enabled: !_isSaving,
                     decoration: _inputDecoration(
-                      'Source Name *',
-                      hint: 'e.g. Monthly Salary, Bonus',
+                      l10n?.incomeFieldSourceRequired ?? 'Source Name *',
+                      hint: l10n?.incomeHintFixedSource ??
+                          'e.g. Monthly Salary, Bonus',
                     ),
                     validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Source name is required'
+                        ? (l10n?.incomeValidationSourceRequired ??
+                            'Source name is required')
                         : null,
                   ),
                   const SizedBox(height: 14),
@@ -2542,8 +2869,8 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                     controller: _notesController,
                     enabled: !_isSaving,
                     decoration: _inputDecoration(
-                      'Description',
-                      hint: 'Optional details...',
+                      l10n?.incomeFieldDescription ?? 'Description',
+                      hint: l10n?.incomeHintDescription ?? 'Optional details...',
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -2558,12 +2885,15 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
-                            decoration:
-                                _inputDecoration('Amount (₹) *', hint: '0.00'),
+                            decoration: _inputDecoration(
+                              l10n?.incomeFieldAmountRequired ?? 'Amount (₹) *',
+                              hint: '0.00',
+                            ),
                             validator: (v) {
                               final parsed = double.tryParse((v ?? '').trim());
                               if (parsed == null || parsed <= 0) {
-                                return 'Enter valid amount';
+                                return l10n?.incomeValidationAmountInvalid ??
+                                    'Enter valid amount';
                               }
                               return null;
                             },
@@ -2574,9 +2904,9 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Schedule',
-                                style: TextStyle(
+                              Text(
+                                l10n?.incomeFieldSchedule ?? 'Schedule',
+                                style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: Color(0xFF475569),
@@ -2585,13 +2915,13 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                               const SizedBox(height: 6),
                               AppInlineDropdown<String>(
                                 value: _selectedSchedule,
-                                hint: 'Schedule',
+                                hint: l10n?.incomeFieldSchedule ?? 'Schedule',
                                 items: _scheduleOptions
                                     .map(
                                       (s) => DropdownMenuItem<String>(
                                         value: s,
                                         child: Text(
-                                          s,
+                                          _localizedScheduleOption(l10n, s),
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
@@ -2619,12 +2949,15 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration:
-                          _inputDecoration('Amount (₹) *', hint: '0.00'),
+                      decoration: _inputDecoration(
+                        l10n?.incomeFieldAmountRequired ?? 'Amount (₹) *',
+                        hint: '0.00',
+                      ),
                       validator: (v) {
                         final parsed = double.tryParse((v ?? '').trim());
                         if (parsed == null || parsed <= 0) {
-                          return 'Enter valid amount';
+                          return l10n?.incomeValidationAmountInvalid ??
+                              'Enter valid amount';
                         }
                         return null;
                       },
@@ -2637,9 +2970,9 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Category',
-                              style: TextStyle(
+                            Text(
+                              l10n?.incomeCategoryLabel ?? 'Category',
+                              style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 color: Color(0xFF475569),
@@ -2648,7 +2981,7 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                             const SizedBox(height: 6),
                             AppInlineDropdown<String>(
                               value: _selectedCategory,
-                              hint: 'Category',
+                              hint: l10n?.incomeCategoryLabel ?? 'Category',
                               items: {
                                 ..._fixedCategoryOptions,
                                 _selectedCategory,
@@ -2657,7 +2990,7 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                                     (cat) => DropdownMenuItem<String>(
                                       value: cat,
                                       child: Text(
-                                        cat,
+                                        _localizedCategoryOption(l10n, cat),
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
@@ -2679,9 +3012,10 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Associated Wallet',
-                              style: TextStyle(
+                            Text(
+                              l10n?.incomeAssociatedWallet ??
+                                  'Associated Wallet',
+                              style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 color: Color(0xFF475569),
@@ -2695,12 +3029,12 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                                       ))
                                   ? _selectedAccountId
                                   : _noWalletValue,
-                              hint: 'No Wallet',
+                              hint: l10n?.incomeNoWallet ?? 'No Wallet',
                               items: [
-                                const DropdownMenuItem<String>(
+                                DropdownMenuItem<String>(
                                   value: _noWalletValue,
                                   child: Text(
-                                    'No Wallet',
+                                    l10n?.incomeNoWallet ?? 'No Wallet',
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
@@ -2736,7 +3070,9 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                           onTap: _isSaving ? null : _pickDate,
                           borderRadius: BorderRadius.circular(10),
                           child: InputDecorator(
-                            decoration: _inputDecoration('Date'),
+                            decoration: _inputDecoration(
+                              l10n?.incomeFieldDate ?? 'Date',
+                            ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -2763,7 +3099,9 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                           onTap: _isSaving ? null : _pickTime,
                           borderRadius: BorderRadius.circular(10),
                           child: InputDecorator(
-                            decoration: _inputDecoration('Time'),
+                            decoration: _inputDecoration(
+                              l10n?.incomeFieldTime ?? 'Time',
+                            ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -2791,11 +3129,13 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                   controller: _sourceController,
                   enabled: !_isSaving,
                   decoration: _inputDecoration(
-                    'Source Name *',
-                    hint: 'e.g. Client Payment, Product Sales, Salary',
+                    l10n?.incomeFieldSourceRequired ?? 'Source Name *',
+                    hint: l10n?.incomeHintSource ??
+                        'e.g. Client Payment, Product Sales, Salary',
                   ),
                   validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Income source is required'
+                      ? (l10n?.incomeValidationIncomeSourceRequired ??
+                          'Income source is required')
                       : null,
                 ),
                 const SizedBox(height: 14),
@@ -2809,11 +3149,15 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
-                        decoration: _inputDecoration('Amount (₹) *', hint: '0.00'),
+                        decoration: _inputDecoration(
+                          l10n?.incomeFieldAmountRequired ?? 'Amount (₹) *',
+                          hint: '0.00',
+                        ),
                         validator: (v) {
                           final parsed = double.tryParse((v ?? '').trim());
                           if (parsed == null || parsed <= 0) {
-                            return 'Enter valid amount';
+                            return l10n?.incomeValidationAmountInvalid ??
+                                'Enter valid amount';
                           }
                           return null;
                         },
@@ -2825,7 +3169,9 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                         onTap: _isSaving ? null : _pickDate,
                         borderRadius: BorderRadius.circular(10),
                         child: InputDecorator(
-                          decoration: _inputDecoration('Date *'),
+                          decoration: _inputDecoration(
+                            l10n?.incomeFieldDateRequired ?? 'Date *',
+                          ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -2856,9 +3202,9 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Category',
-                            style: TextStyle(
+                          Text(
+                            l10n?.incomeCategoryLabel ?? 'Category',
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: Color(0xFF475569),
@@ -2867,7 +3213,7 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                           const SizedBox(height: 6),
                           AppInlineDropdown<String>(
                             value: _selectedCategory,
-                            hint: 'Category',
+                            hint: l10n?.incomeCategoryLabel ?? 'Category',
                             items: {
                               ..._categoryOptions,
                               _selectedCategory,
@@ -2876,7 +3222,7 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                                   (cat) => DropdownMenuItem<String>(
                                     value: cat,
                                     child: Text(
-                                      cat,
+                                      _localizedCategoryOption(l10n, cat),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
@@ -2898,9 +3244,9 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Payment Mode',
-                            style: TextStyle(
+                          Text(
+                            l10n?.incomeFieldPaymentMode ?? 'Payment Mode',
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: Color(0xFF475569),
@@ -2909,7 +3255,8 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                           const SizedBox(height: 6),
                           AppInlineDropdown<String>(
                             value: _selectedPaymentMode,
-                            hint: 'Payment Mode',
+                            hint:
+                                l10n?.incomeFieldPaymentMode ?? 'Payment Mode',
                             items: {
                               ..._paymentModeOptions,
                               _selectedPaymentMode,
@@ -2918,7 +3265,7 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                                   (mode) => DropdownMenuItem<String>(
                                     value: mode,
                                     child: Text(
-                                      mode,
+                                      _localizedPaymentOption(l10n, mode),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
@@ -2941,9 +3288,9 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                 ),
                 if (widget.accounts.isNotEmpty) ...[
                   const SizedBox(height: 14),
-                  const Text(
-                    'Account *',
-                    style: TextStyle(
+                  Text(
+                    l10n?.incomeFieldAccountRequired ?? 'Account *',
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: Color(0xFF475569),
@@ -2956,7 +3303,7 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                     )
                         ? _selectedAccountId
                         : null,
-                    hint: 'Select an account',
+                    hint: l10n?.incomeSelectAccountHint ?? 'Select an account',
                     items: widget.accounts
                         .map(
                           (acc) => DropdownMenuItem<String>(
@@ -2976,8 +3323,10 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                   enabled: !_isSaving,
                   maxLines: 2,
                   decoration: _inputDecoration(
-                    'Notes / Reference (Optional)',
-                    hint: 'e.g. Transaction ID, receipt #, or remark',
+                    l10n?.incomeFieldNotesOptional ??
+                        'Notes / Reference (Optional)',
+                    hint: l10n?.incomeHintNotes ??
+                        'e.g. Transaction ID, receipt #, or remark',
                   ),
                 ),
                 ],
@@ -2988,7 +3337,7 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                     TextButton(
                       onPressed:
                           _isSaving ? null : () => Navigator.of(context).pop(),
-                      child: const Text('Cancel'),
+                      child: Text(l10n?.actionCancel ?? 'Cancel'),
                     ),
                     const SizedBox(width: 10),
                     ElevatedButton(
@@ -3016,8 +3365,12 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                             )
                           : Text(
                               _isSpecialMode
-                                  ? 'Save'
-                                  : (isEditing ? 'Save Changes' : 'Save Income'),
+                                  ? (l10n?.incomeActionSave ?? 'Save')
+                                  : (isEditing
+                                      ? (l10n?.actionSaveChanges ??
+                                          'Save Changes')
+                                      : (l10n?.incomeActionSaveIncome ??
+                                          'Save Income')),
                             ),
                     ),
                   ],

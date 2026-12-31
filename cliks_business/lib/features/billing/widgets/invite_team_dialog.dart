@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../providers/fin_pro_provider.dart';
 
@@ -26,6 +27,7 @@ class _InviteTeamDialogState extends ConsumerState<InviteTeamDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final screenSize = MediaQuery.sizeOf(context);
     final screenWidth = screenSize.width;
     final screenHeight = screenSize.height;
@@ -77,11 +79,11 @@ class _InviteTeamDialogState extends ConsumerState<InviteTeamDialog> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Invite New Team Member',
+                      l10n.finProInviteTeamTitle,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF0F2942),
@@ -109,7 +111,7 @@ class _InviteTeamDialogState extends ConsumerState<InviteTeamDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildLabel('EMAIL ADDRESS (MAIL ID)', isRequired: true),
+                    _buildLabel(l10n.finProEmailMailIdUpper, isRequired: true),
                     _buildTextField(
                       controller: _emailController,
                       hint: 'e.g. associate@firm.com',
@@ -117,7 +119,7 @@ class _InviteTeamDialogState extends ConsumerState<InviteTeamDialog> {
                     ),
                     const SizedBox(height: 16),
 
-                    _buildLabel('PROPOSED ROLE / DESIGNATION', isRequired: true),
+                    _buildLabel(l10n.finProProposedRoleUpper, isRequired: true),
                     _buildDropdown(
                       value: _selectedRole,
                       items: ['Associate Consultant', 'Senior Auditor', 'Lead Consultant', 'Articled Assistant'],
@@ -142,7 +144,7 @@ class _InviteTeamDialogState extends ConsumerState<InviteTeamDialog> {
                             side: BorderSide(color: Colors.grey.shade300),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
-                          child: const Text('Cancel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          child: Text(l10n.finProCancel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                         ),
                         const SizedBox(width: 12),
                         ElevatedButton(
@@ -162,9 +164,9 @@ class _InviteTeamDialogState extends ConsumerState<InviteTeamDialog> {
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Text(
-                                  'Send Invitation',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                              : Text(
+                                  l10n.finProSendInvitationBtn,
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                                 ),
                         ),
                       ],
@@ -180,9 +182,10 @@ class _InviteTeamDialogState extends ConsumerState<InviteTeamDialog> {
   }
 
   Future<void> _submitInvitation() async {
+    final l10n = context.l10n;
     final email = _emailController.text.trim();
     if (email.isEmpty || !email.contains('@')) {
-      setState(() => _errorText = 'Please enter a valid email address.');
+      setState(() => _errorText = l10n.finProErrValidEmail);
       return;
     }
     setState(() {
@@ -199,7 +202,7 @@ class _InviteTeamDialogState extends ConsumerState<InviteTeamDialog> {
       Navigator.pop(context, true);
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Invitation sent to $email'),
+          content: Text(l10n.finProInvitationSentTo(email)),
           backgroundColor: const Color(0xFF15803D),
         ),
       );

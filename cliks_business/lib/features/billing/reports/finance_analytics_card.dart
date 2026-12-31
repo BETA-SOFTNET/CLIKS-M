@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../dashboard/analytics/dashboard_analytics_aggregator.dart';
 import 'reports_aggregator.dart';
@@ -72,22 +73,27 @@ class _FinanceAnalyticsCardState extends State<FinanceAnalyticsCard> {
         children: [
           LayoutBuilder(
             builder: (context, constraints) {
+              final l = Localizations.of<AppLocalizations>(
+                context,
+                AppLocalizations,
+              );
               final narrow = constraints.maxWidth < 560;
-              final titleBlock = const Column(
+              final titleBlock = Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Finance Analytics',
-                    style: TextStyle(
+                    l?.reportFinanceAnalytics ?? 'Finance Analytics',
+                    style: const TextStyle(
                       fontSize: 16.5,
                       fontWeight: FontWeight.w800,
                       color: AppColors.darkText,
                     ),
                   ),
-                  SizedBox(height: 2),
+                  const SizedBox(height: 2),
                   Text(
-                    'Income vs Expense comparison',
-                    style: TextStyle(
+                    l?.reportIncomeVsExpenseComp ??
+                        'Income vs Expense comparison',
+                    style: const TextStyle(
                       fontSize: 12.5,
                       color: AppColors.secondaryText,
                     ),
@@ -149,7 +155,7 @@ class _FinanceAnalyticsCardState extends State<FinanceAnalyticsCard> {
                     ),
                   ),
                   Text(
-                    'Income: ${formatInrCurrency(activeBucket.income)}',
+                    '${Localizations.of<AppLocalizations>(context, AppLocalizations)?.navIncome ?? 'Income'}: ${formatInrCurrency(activeBucket.income)}',
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -157,7 +163,7 @@ class _FinanceAnalyticsCardState extends State<FinanceAnalyticsCard> {
                     ),
                   ),
                   Text(
-                    'Expense: ${formatInrCurrency(activeBucket.expense)}',
+                    '${Localizations.of<AppLocalizations>(context, AppLocalizations)?.navExpense ?? 'Expense'}: ${formatInrCurrency(activeBucket.expense)}',
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -381,7 +387,26 @@ class _FilterDropdownChip extends StatelessWidget {
                     .map(
                       (f) => DropdownMenuItem<FinanceAnalyticsFilter>(
                         value: f,
-                        child: Text(f.label),
+                        child: Text(switch (f) {
+                          FinanceAnalyticsFilter.incomeAndExpenses =>
+                            Localizations.of<AppLocalizations>(
+                                  context,
+                                  AppLocalizations,
+                                )?.reportIncomeAndExpensesOpt ??
+                                f.label,
+                          FinanceAnalyticsFilter.incomeOnly =>
+                            Localizations.of<AppLocalizations>(
+                                  context,
+                                  AppLocalizations,
+                                )?.reportIncomeOnlyOpt ??
+                                f.label,
+                          FinanceAnalyticsFilter.expensesOnly =>
+                            Localizations.of<AppLocalizations>(
+                                  context,
+                                  AppLocalizations,
+                                )?.reportExpensesOnlyOpt ??
+                                f.label,
+                        }),
                       ),
                     )
                     .toList(),

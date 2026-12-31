@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_inline_dropdown.dart';
 import '../models/people_models.dart';
@@ -27,6 +28,32 @@ class _InvitedPartnerDraft {
 }
 
 class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
+  String _localizedModel(String model) {
+    final l = _l10n;
+    if (l == null) return model;
+    return switch (model) {
+      'Business Syndicate' => l.peopleModelSyndicate,
+      'Savings & Contribution Pool' => l.peopleModelSavings,
+      'Project Expenses' => l.peopleModelProject,
+      'Lending & Credit Circle' => l.peopleModelLending,
+      _ => model,
+    };
+  }
+
+  String _localizedRole(String role) {
+    final l = _l10n;
+    if (l == null) return role;
+    return switch (role) {
+      'Member' => l.peopleRoleMember,
+      'Admin' => l.peopleRoleAdmin,
+      'Viewer' => l.peopleRoleViewer,
+      _ => role,
+    };
+  }
+
   static const List<String> _financialModels = <String>[
     'Business Syndicate',
     'Savings & Contribution Pool',
@@ -68,11 +95,17 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
     final pName = _partnerNameController.text.trim();
     final pEmail = _partnerEmailController.text.trim().toLowerCase();
     if (pEmail.isEmpty || !pEmail.contains('@')) {
-      setState(() => _partnerError = 'Enter a valid @bnxmail.com address.');
+      setState(
+        () => _partnerError =
+            _l10n?.peopleErrValidBnx ?? 'Enter a valid @bnxmail.com address.',
+      );
       return;
     }
     if (_invitedPartners.any((p) => p.email == pEmail)) {
-      setState(() => _partnerError = 'Partner already added.');
+      setState(
+        () => _partnerError =
+            _l10n?.peopleErrPartnerAdded ?? 'Partner already added.',
+      );
       return;
     }
     setState(() {
@@ -94,7 +127,11 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
 
     final name = _nameController.text.trim();
     if (name.length < 2) {
-      setState(() => _nameError = 'Group name must be at least 2 characters');
+      setState(
+        () => _nameError =
+            _l10n?.peopleErrGroupNameMin ??
+            'Group name must be at least 2 characters',
+      );
       return;
     }
 
@@ -162,7 +199,9 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _submitError = 'Failed to create financial group. Please try again.';
+        _submitError =
+            _l10n?.peopleErrCreateGroup ??
+            'Failed to create financial group. Please try again.';
       });
     }
   }
@@ -214,23 +253,25 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'New Financial Group',
-                          style: TextStyle(
+                          _l10n?.peopleNewFinancialGroup ??
+                              'New Financial Group',
+                          style: const TextStyle(
                             fontSize: 21,
                             fontWeight: FontWeight.w800,
                             color: AppColors.darkText,
                           ),
                         ),
-                        SizedBox(height: 3),
+                        const SizedBox(height: 3),
                         Text(
-                          'Create a shared syndicate or pool with '
-                          'verified @bnxmail.com partners.',
-                          style: TextStyle(
+                          _l10n?.peopleNewGroupSubtitle ??
+                              'Create a shared syndicate or pool with '
+                                  'verified @bnxmail.com partners.',
+                          style: const TextStyle(
                             fontSize: 13,
                             color: Color(0xFF64748B),
                           ),
@@ -240,7 +281,7 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
                   ),
                   const SizedBox(width: 8),
                   IconButton(
-                    tooltip: 'Close dialog',
+                    tooltip: _l10n?.peopleCloseDialogTooltip ?? 'Close dialog',
                     onPressed: _isSubmitting
                         ? null
                         : () => Navigator.of(context).pop(),
@@ -275,7 +316,7 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
                 const SizedBox(height: 16),
               ],
               _field(
-                label: 'Group Title',
+                label: _l10n?.peopleGroupTitleLabel ?? 'Group Title',
                 isRequired: true,
                 child: TextField(
                   controller: _nameController,
@@ -286,6 +327,7 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
                   },
                   decoration: _decoration(
                     hint:
+                        _l10n?.peopleHintGroupTitle ??
                         'e.g. Q4 Inventory Syndicate or Retail Expansion Pool',
                     error: _nameError,
                   ),
@@ -295,15 +337,17 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
               _buildFinancialFields(),
               const SizedBox(height: 18),
               _field(
-                label: 'Description & Purpose',
+                label:
+                    _l10n?.peopleDescPurposeLabel ?? 'Description & Purpose',
                 child: TextField(
                   controller: _descController,
                   enabled: !_isSubmitting,
                   maxLines: 2,
                   decoration: _decoration(
                     hint:
+                        _l10n?.peopleHintDescPurpose ??
                         'Outline capital objectives, expense boundaries, '
-                        'or settlement frequency…',
+                            'or settlement frequency…',
                   ),
                 ),
               ),
@@ -326,7 +370,7 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
                           borderRadius: BorderRadius.circular(13),
                         ),
                       ),
-                      child: const Text('Cancel'),
+                      child: Text(_l10n?.actionCancel ?? 'Cancel'),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -351,10 +395,13 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
                                 color: Color(0xFF17633D),
                               ),
                             )
-                          : const Text(
-                              'Create Group & Send Invites',
+                          : Text(
+                              _l10n?.peopleCreateGroupSendInvites ??
+                                  'Create Group & Send Invites',
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontWeight: FontWeight.w800),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                     ),
                   ),
@@ -369,7 +416,7 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
 
   Widget _buildFinancialFields() {
     final model = _field(
-      label: 'Group Financial Model',
+      label: _l10n?.peopleGroupFinancialModel ?? 'Group Financial Model',
       child: AppInlineDropdown<String>(
         value: _financialModel,
         height: 44,
@@ -379,7 +426,7 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
               (m) => DropdownMenuItem<String>(
                 value: m,
                 child: Text(
-                  m,
+                  _localizedModel(m),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 13.5,
@@ -398,7 +445,8 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
       ),
     );
     final target = _field(
-      label: 'Target Pool Amount (Optional)',
+      label:
+          _l10n?.peopleTargetPoolOptional ?? 'Target Pool Amount (Optional)',
       child: TextField(
         controller: _targetAmountController,
         enabled: !_isSubmitting,
@@ -443,10 +491,11 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Invite Group Partners (Strictly @bnxmail.com)',
-                  style: TextStyle(
+                  _l10n?.peopleInviteGroupPartners ??
+                      'Invite Group Partners (Strictly @bnxmail.com)',
+                  style: const TextStyle(
                     fontSize: 13,
                     color: AppColors.darkText,
                     fontWeight: FontWeight.w800,
@@ -455,7 +504,8 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
               ),
               const SizedBox(width: 8),
               Text(
-                '${_invitedPartners.length} invited',
+                _l10n?.peopleInvitedCount(_invitedPartners.length) ??
+                    '${_invitedPartners.length} invited',
                 style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
               ),
             ],
@@ -480,7 +530,10 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
                     child: TextField(
                       controller: _partnerNameController,
                       enabled: !_isSubmitting,
-                      decoration: _decoration(hint: 'Name').copyWith(
+                      decoration:
+                          _decoration(
+                            hint: _l10n?.peopleHintPartnerName ?? 'Name',
+                          ).copyWith(
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 11,
@@ -519,7 +572,7 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
                             (r) => DropdownMenuItem<String>(
                               value: r,
                               child: Text(
-                                r,
+                                _localizedRole(r),
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontSize: 12.5,
@@ -552,9 +605,9 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: const Text(
-                        'Add',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      child: Text(
+                        _l10n?.peopleAdd ?? 'Add',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
@@ -583,7 +636,7 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
                   backgroundColor: Colors.white,
                   side: const BorderSide(color: Color(0xFFDCE5ED)),
                   label: Text(
-                    '${p.name} (${p.email}) • ${p.role}',
+                    '${p.name} (${p.email}) • ${_localizedRole(p.role)}',
                     style: const TextStyle(fontSize: 11.5),
                   ),
                   deleteIcon: const Icon(LucideIcons.x, size: 13),
@@ -595,9 +648,10 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
             ),
           ],
           const SizedBox(height: 8),
-          const Text(
-            'Partners will receive an invitation on their @bnxmail.com address.',
-            style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          Text(
+            _l10n?.peoplePartnerInviteNote ??
+                'Partners will receive an invitation on their @bnxmail.com address.',
+            style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
           ),
         ],
       ),

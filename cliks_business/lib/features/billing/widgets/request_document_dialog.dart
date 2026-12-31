@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_ui_kit.dart';
 
@@ -27,6 +28,7 @@ class _RequestDocumentDialogState extends State<RequestDocumentDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final screenSize = MediaQuery.sizeOf(context);
     final screenWidth = screenSize.width;
     final screenHeight = screenSize.height;
@@ -78,11 +80,11 @@ class _RequestDocumentDialogState extends State<RequestDocumentDialog> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Request Document from Taxpayer',
+                      l10n.finProRequestDocTitle,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF0F2942),
@@ -110,25 +112,26 @@ class _RequestDocumentDialogState extends State<RequestDocumentDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildLabel('SELECT CLIENT', isRequired: true),
+                    _buildLabel(l10n.finProSelectClientUpper, isRequired: true),
                     _buildDropdown(
                       value: _selectedClient,
                       items: ['Select Client...', 'Acme Corp', 'Wayne Enterprises', 'Stark Industries'],
+                      labelBuilder: (v) => v == 'Select Client...' ? l10n.finProSelectClientPlaceholder : v,
                       onChanged: (v) => setState(() => _selectedClient = v!),
                     ),
                     const SizedBox(height: 16),
 
-                    _buildLabel('REQUEST TITLE', isRequired: true),
+                    _buildLabel(l10n.finProRequestTitleUpper, isRequired: true),
                     _buildTextField(
                       controller: _titleController,
-                      hint: 'e.g. Form 16 Q4, Q1 GST Ledger...',
+                      hint: l10n.finProRequestTitleHint,
                     ),
                     const SizedBox(height: 16),
 
-                    _buildLabel('DESCRIPTION / INSTRUCTIONS', isRequired: true),
+                    _buildLabel(l10n.finProDescInstructionsUpper, isRequired: true),
                     _buildTextField(
                       controller: _descController,
-                      hint: 'Please describe the instructions for the client...',
+                      hint: l10n.finProDescInstructionsHint,
                       maxLines: 3,
                     ),
                     const SizedBox(height: 16),
@@ -139,7 +142,7 @@ class _RequestDocumentDialogState extends State<RequestDocumentDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('DOCUMENT CATEGORY', isRequired: true),
+                              _buildLabel(l10n.finProDocCategoryUpper, isRequired: true),
                               _buildDropdown(
                                 value: _selectedCategory,
                                 items: ['Form 16 PDF', 'GST Ledger', 'Balance Sheet', 'Other'],
@@ -153,10 +156,17 @@ class _RequestDocumentDialogState extends State<RequestDocumentDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('PRIORITY', isRequired: true),
+                              _buildLabel(l10n.finProPriorityUpper, isRequired: true),
                               _buildDropdown(
                                 value: _selectedPriority,
                                 items: ['Low', 'Medium', 'High', 'Critical'],
+                                labelBuilder: (v) => switch (v) {
+                                  'Low' => l10n.finProPriorityLow,
+                                  'Medium' => l10n.finProPriorityMedium,
+                                  'High' => l10n.finProPriorityHigh,
+                                  'Critical' => l10n.finProPriorityCritical,
+                                  _ => v,
+                                },
                                 onChanged: (v) => setState(() => _selectedPriority = v!),
                               ),
                             ],
@@ -176,14 +186,14 @@ class _RequestDocumentDialogState extends State<RequestDocumentDialog> {
                             side: BorderSide(color: Colors.grey.shade300),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
-                          child: const Text('Cancel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          child: Text(l10n.finProCancel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                         ),
                         const SizedBox(width: 12),
                         ElevatedButton(
                           onPressed: () {
                             AppSnackbar.show(
                               context,
-                              'Document request issued successfully.',
+                              l10n.finProDocRequestIssued,
                               type: SnackType.success,
                             );
                             Navigator.pop(context);
@@ -194,9 +204,9 @@ class _RequestDocumentDialogState extends State<RequestDocumentDialog> {
                             elevation: 0,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
-                          child: const Text(
-                            'Issue Request',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                          child: Text(
+                            l10n.finProIssueRequestBtn,
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
@@ -271,11 +281,13 @@ class _RequestDocumentDialogState extends State<RequestDocumentDialog> {
     required String value,
     required List<String> items,
     required ValueChanged<String?> onChanged,
+    String Function(String)? labelBuilder,
   }) {
     return _InlineDropdownField(
       value: value,
       items: items,
       onChanged: onChanged,
+      labelBuilder: labelBuilder,
     );
   }
 }
@@ -285,11 +297,13 @@ class _InlineDropdownField extends StatefulWidget {
     required this.value,
     required this.items,
     required this.onChanged,
+    this.labelBuilder,
   });
 
   final String value;
   final List<String> items;
   final ValueChanged<String?> onChanged;
+  final String Function(String)? labelBuilder;
 
   @override
   State<_InlineDropdownField> createState() => _InlineDropdownFieldState();
@@ -323,7 +337,9 @@ class _InlineDropdownFieldState extends State<_InlineDropdownField> {
               children: [
                 Expanded(
                   child: Text(
-                    widget.value,
+                    widget.labelBuilder != null
+                        ? widget.labelBuilder!(widget.value)
+                        : widget.value,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -379,7 +395,9 @@ class _InlineDropdownFieldState extends State<_InlineDropdownField> {
                       children: [
                         Expanded(
                           child: Text(
-                            item,
+                            widget.labelBuilder != null
+                                ? widget.labelBuilder!(item)
+                                : item,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight:

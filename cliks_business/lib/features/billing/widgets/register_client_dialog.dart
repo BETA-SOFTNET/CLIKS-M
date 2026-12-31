@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 
 class RegisterClientDialog extends StatefulWidget {
@@ -26,6 +27,7 @@ class _RegisterClientDialogState extends State<RegisterClientDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final screenSize = MediaQuery.sizeOf(context);
     final screenWidth = screenSize.width;
     final screenHeight = screenSize.height;
@@ -77,11 +79,11 @@ class _RegisterClientDialogState extends State<RegisterClientDialog> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Register New Taxpayer Client',
+                      l10n.finProRegisterClientTitle,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF0F2942),
@@ -109,14 +111,14 @@ class _RegisterClientDialogState extends State<RegisterClientDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildLabel('TAXPAYER FULL NAME', isRequired: true),
+                    _buildLabel(l10n.finProTaxpayerFullName, isRequired: true),
                     _buildTextField(
                       controller: _nameController,
                       hint: 'Aditya Birla, Rohan Sharma...',
                     ),
                     const SizedBox(height: 16),
 
-                    _buildLabel('EMAIL ADDRESS', isRequired: true),
+                    _buildLabel(l10n.finProEmailAddressUpper, isRequired: true),
                     _buildTextField(
                       controller: _emailController,
                       hint: 'client@name.com',
@@ -130,10 +132,13 @@ class _RegisterClientDialogState extends State<RegisterClientDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('TAX REGIME', isRequired: true),
+                              _buildLabel(l10n.finProTaxRegimeUpper, isRequired: true),
                               _buildDropdown(
                                 value: _selectedRegime,
                                 items: ['New Tax Regime', 'Old Tax Regime'],
+                                labelBuilder: (v) => v == 'New Tax Regime'
+                                    ? l10n.finProNewTaxRegime
+                                    : l10n.finProOldTaxRegime,
                                 onChanged: (v) => setState(() => _selectedRegime = v!),
                               ),
                             ],
@@ -144,7 +149,7 @@ class _RegisterClientDialogState extends State<RegisterClientDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('EST. ANNUAL INCOME (₹)', isRequired: true),
+                              _buildLabel(l10n.finProEstAnnualIncome, isRequired: true),
                               _buildTextField(
                                 controller: _incomeController,
                                 hint: '1200000',
@@ -167,7 +172,7 @@ class _RegisterClientDialogState extends State<RegisterClientDialog> {
                             side: BorderSide(color: Colors.grey.shade300),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
-                          child: const Text('Cancel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          child: Text(l10n.finProCancel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                         ),
                         const SizedBox(width: 12),
                         ElevatedButton(
@@ -190,9 +195,9 @@ class _RegisterClientDialogState extends State<RegisterClientDialog> {
                             elevation: 0,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
-                          child: const Text(
-                            'Register Client',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                          child: Text(
+                            l10n.finProRegisterClientBtn,
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
@@ -267,11 +272,13 @@ class _RegisterClientDialogState extends State<RegisterClientDialog> {
     required String value,
     required List<String> items,
     required ValueChanged<String?> onChanged,
+    String Function(String)? labelBuilder,
   }) {
     return _InlineDropdownField(
       value: value,
       items: items,
       onChanged: onChanged,
+      labelBuilder: labelBuilder,
     );
   }
 }
@@ -281,11 +288,13 @@ class _InlineDropdownField extends StatefulWidget {
     required this.value,
     required this.items,
     required this.onChanged,
+    this.labelBuilder,
   });
 
   final String value;
   final List<String> items;
   final ValueChanged<String?> onChanged;
+  final String Function(String)? labelBuilder;
 
   @override
   State<_InlineDropdownField> createState() => _InlineDropdownFieldState();
@@ -319,7 +328,9 @@ class _InlineDropdownFieldState extends State<_InlineDropdownField> {
               children: [
                 Expanded(
                   child: Text(
-                    widget.value,
+                    widget.labelBuilder != null
+                        ? widget.labelBuilder!(widget.value)
+                        : widget.value,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -375,7 +386,9 @@ class _InlineDropdownFieldState extends State<_InlineDropdownField> {
                       children: [
                         Expanded(
                           child: Text(
-                            item,
+                            widget.labelBuilder != null
+                                ? widget.labelBuilder!(item)
+                                : item,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight:

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../widgets/app_inline_dropdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -29,6 +30,9 @@ class _CreateSplitTicketDialogState
 
   final List<Map<String, String>> _participants = [];
 
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   @override
   void dispose() {
     _titleController.dispose();
@@ -44,11 +48,13 @@ class _CreateSplitTicketDialogState
   );
 
   void _addParticipant() {
+    final l = _l10n;
     final name = _participantNameController.text.trim();
     final email = _participantEmailController.text.trim().toLowerCase();
     if (name.isEmpty || email.isEmpty) {
       setState(
         () => _submitError =
+            l?.splitErrEnterBothNameEmail ??
             'Enter both participant name and @bnxmail.com email.',
       );
       return;
@@ -56,6 +62,7 @@ class _CreateSplitTicketDialogState
     if (!_bnxmailRegex.hasMatch(email)) {
       setState(
         () => _submitError =
+            l?.splitOnlyBnxAllowed ??
             'Only @bnxmail.com email addresses are allowed.',
       );
       return;
@@ -63,7 +70,10 @@ class _CreateSplitTicketDialogState
     if (_participants.any(
       (p) => (p['bnxmail'] ?? '').trim().toLowerCase() == email,
     )) {
-      setState(() => _submitError = 'Participant already added.');
+      setState(
+        () => _submitError =
+            l?.splitParticipantAlreadyAdded ?? 'Participant already added.',
+      );
       return;
     }
 
@@ -81,10 +91,14 @@ class _CreateSplitTicketDialogState
 
   Future<void> _submit() async {
     if (_isSubmitting) return;
+    final l = _l10n;
 
     final title = _titleController.text.trim();
     if (title.isEmpty) {
-      setState(() => _submitError = 'Please enter a ticket title.');
+      setState(
+        () => _submitError =
+            l?.splitErrEnterTicketTitle ?? 'Please enter a ticket title.',
+      );
       return;
     }
 
@@ -119,13 +133,16 @@ class _CreateSplitTicketDialogState
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _submitError = 'Failed to create split ticket. Please try again.';
+        _submitError =
+            l?.splitErrCreateTicket ??
+            'Failed to create split ticket. Please try again.';
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = _l10n;
     final compact = MediaQuery.sizeOf(context).width < 600;
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
@@ -152,10 +169,10 @@ class _CreateSplitTicketDialogState
                 padding: const EdgeInsets.fromLTRB(22, 20, 18, 14),
                 child: Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Create Split Ticket',
-                        style: TextStyle(
+                        l?.splitCreateTicketTitle ?? 'Create Split Ticket',
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                           color: Color(0xFF07543D),
@@ -170,7 +187,7 @@ class _CreateSplitTicketDialogState
                         borderRadius: BorderRadius.circular(9),
                       ),
                       child: IconButton(
-                        tooltip: 'Close',
+                        tooltip: l?.actionClose ?? 'Close',
                         padding: EdgeInsets.zero,
                         onPressed: _isSubmitting
                             ? null
@@ -218,13 +235,14 @@ class _CreateSplitTicketDialogState
                           ),
                         ),
                       ],
-                      _buildLabel('TICKET TITLE'),
+                      _buildLabel(l?.splitTicketTitleUpper ?? 'TICKET TITLE'),
                       TextField(
                         controller: _titleController,
                         enabled: !_isSubmitting,
                         style: const TextStyle(fontSize: 13),
                         decoration: _inputDecoration(
-                          'e.g. Goa Trip, Office lunch split',
+                          l?.splitHintGoaTrip ??
+                              'e.g. Goa Trip, Office lunch split',
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -235,7 +253,9 @@ class _CreateSplitTicketDialogState
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                _buildLabel('GROUP CURRENCY'),
+                                _buildLabel(
+                                  l?.splitGroupCurrencyUpper ?? 'GROUP CURRENCY',
+                                ),
                                 AppInlineDropdown<String>(
                                   value: _selectedCurrency,
                                   height: 42,
@@ -272,13 +292,16 @@ class _CreateSplitTicketDialogState
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                _buildLabel('DESCRIPTION'),
+                                _buildLabel(
+                                  l?.splitDescriptionUpper ?? 'DESCRIPTION',
+                                ),
                                 TextField(
                                   controller: _descriptionController,
                                   enabled: !_isSubmitting,
                                   style: const TextStyle(fontSize: 13),
                                   decoration: _inputDecoration(
-                                    'Optional details',
+                                    l?.splitOptionalDetails ??
+                                        'Optional details',
                                   ),
                                 ),
                               ],
@@ -291,7 +314,10 @@ class _CreateSplitTicketDialogState
                         children: [
                           Expanded(
                             child: Text(
-                              'PARTICIPANTS (${_participants.length + 1})',
+                              l?.splitParticipantsCountUpper(
+                                    _participants.length + 1,
+                                  ) ??
+                                  'PARTICIPANTS (${_participants.length + 1})',
                               style: const TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
@@ -300,9 +326,9 @@ class _CreateSplitTicketDialogState
                               ),
                             ),
                           ),
-                          const Text(
-                            'Strictly @bnxmail.com',
-                            style: TextStyle(
+                          Text(
+                            l?.splitStrictlyBnxmail ?? 'Strictly @bnxmail.com',
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF17633D),
@@ -316,7 +342,8 @@ class _CreateSplitTicketDialogState
                         enabled: !_isSubmitting,
                         style: const TextStyle(fontSize: 13),
                         decoration: _inputDecoration(
-                          'Participant Name (e.g. Karthik)',
+                          l?.splitHintParticipantKarthik ??
+                              'Participant Name (e.g. Karthik)',
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -344,18 +371,20 @@ class _CreateSplitTicketDialogState
                                 fontWeight: FontWeight.w600,
                                 color: Color(0xFF334155),
                               ),
-                              items: const [
+                              items: [
                                 DropdownMenuItem(
                                   value: 'Edit Access',
-                                  child: Text('Edit Access'),
+                                  child: Text(
+                                    l?.splitEditAccess ?? 'Edit Access',
+                                  ),
                                 ),
                                 DropdownMenuItem(
                                   value: 'View Only',
-                                  child: Text('View Only'),
+                                  child: Text(l?.splitViewOnly ?? 'View Only'),
                                 ),
                                 DropdownMenuItem(
                                   value: 'Admin',
-                                  child: Text('Admin'),
+                                  child: Text(l?.peopleRoleAdmin ?? 'Admin'),
                                 ),
                               ],
                               onChanged: _isSubmitting
@@ -386,7 +415,7 @@ class _CreateSplitTicketDialogState
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            child: const Text('+ Add'),
+                            child: Text('+ ${l?.peopleAdd ?? 'Add'}'),
                           ),
                         ],
                       ),
@@ -404,10 +433,10 @@ class _CreateSplitTicketDialogState
                         ),
                         child: Row(
                           children: [
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                'You',
-                                style: TextStyle(
+                                l?.splitYou ?? 'You',
+                                style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
                                   color: Color(0xFF17633D),
@@ -423,9 +452,9 @@ class _CreateSplitTicketDialogState
                                 color: const Color(0xFF17633D),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Text(
-                                'Owner & Admin',
-                                style: TextStyle(
+                              child: Text(
+                                l?.splitOwnerAdmin ?? 'Owner & Admin',
+                                style: const TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w700,
                                   color: Colors.white,
@@ -500,9 +529,9 @@ class _CreateSplitTicketDialogState
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Text(
-                                  'Create Ticket',
-                                  style: TextStyle(
+                              : Text(
+                                  l?.splitCreateTicketBtn ?? 'Create Ticket',
+                                  style: const TextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w700,
                                   ),

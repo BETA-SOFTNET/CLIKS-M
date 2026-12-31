@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../models/segregation_models.dart';
 import '../models/transaction_models.dart';
 import '../providers/segregation_providers.dart';
@@ -20,6 +21,9 @@ class SetupTargetWalletDialog extends ConsumerStatefulWidget {
 
 class _SetupTargetWalletDialogState
     extends ConsumerState<SetupTargetWalletDialog> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _amount = TextEditingController();
@@ -109,7 +113,9 @@ class _SetupTargetWalletDialogState
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _submitError = 'Unable to create the wallet. Please try again.';
+        _submitError =
+            _l10n?.segErrCreateWallet ??
+            'Unable to create the wallet. Please try again.';
       });
     }
   }
@@ -174,10 +180,10 @@ class _SetupTargetWalletDialogState
                 children: [
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Setup Target Wallet',
-                          style: TextStyle(
+                          _l10n?.segSetupTargetWallet ?? 'Setup Target Wallet',
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF07543D),
@@ -193,7 +199,7 @@ class _SetupTargetWalletDialogState
                           borderRadius: BorderRadius.circular(9),
                         ),
                         child: IconButton(
-                          tooltip: 'Close',
+                          tooltip: _l10n?.actionClose ?? 'Close',
                           padding: EdgeInsets.zero,
                           onPressed: _isSubmitting
                               ? null
@@ -227,7 +233,9 @@ class _SetupTargetWalletDialogState
                     ),
                   ],
                   const SizedBox(height: 18),
-                  _label('PURPOSE / ITEM NAME'),
+                  _label(
+                    _l10n?.segPurposeItemNameUpper ?? 'PURPOSE / ITEM NAME',
+                  ),
                   TextFormField(
                     controller: _name,
                     enabled: !_isSubmitting,
@@ -246,14 +254,18 @@ class _SetupTargetWalletDialogState
                       color: Color(0xFF1E293B),
                     ),
                     decoration: _decoration(
-                      'e.g. Office Printer, Future Stock, Buy a Pen',
+                      _l10n?.segHintPurposeItem ??
+                          'e.g. Office Printer, Future Stock, Buy a Pen',
                     ),
                     validator: (v) => v == null || v.trim().isEmpty
-                        ? 'Enter a purpose or item name.'
+                        ? (_l10n?.segErrEnterPurposeItem ??
+                            'Enter a purpose or item name.')
                         : null,
                   ),
                   const SizedBox(height: 14),
-                  _label('TARGET CAP AMOUNT (INR)'),
+                  _label(
+                    _l10n?.segTargetCapAmountUpper ?? 'TARGET CAP AMOUNT (INR)',
+                  ),
                   TextFormField(
                     controller: _amount,
                     enabled: !_isSubmitting,
@@ -288,11 +300,15 @@ class _SetupTargetWalletDialogState
                           ),
                         ),
                     validator: (_) => _targetPaise == null || _targetPaise! <= 0
-                        ? 'Enter a valid positive amount.'
+                        ? (_l10n?.segErrValidPositiveAmount ??
+                            'Enter a valid positive amount.')
                         : null,
                   ),
                   const SizedBox(height: 14),
-                  _label('TARGET DATE (EXPIRY DATE)'),
+                  _label(
+                    _l10n?.segTargetDateExpiryUpper ??
+                        'TARGET DATE (EXPIRY DATE)',
+                  ),
                   TextFormField(
                     controller: _date,
                     readOnly: true,
@@ -304,7 +320,9 @@ class _SetupTargetWalletDialogState
                     decoration: _decoration(
                       'dd-mm-yyyy',
                       suffix: IconButton(
-                        tooltip: 'Choose target date',
+                        tooltip:
+                            _l10n?.segChooseTargetDateTooltip ??
+                            'Choose target date',
                         onPressed: _isSubmitting ? null : _pickDate,
                         icon: const Icon(
                           LucideIcons.calendar,
@@ -313,11 +331,15 @@ class _SetupTargetWalletDialogState
                         ),
                       ),
                     ),
-                    validator: (_) =>
-                        _targetDate == null ? 'Choose a target date.' : null,
+                    validator: (_) => _targetDate == null
+                        ? (_l10n?.segErrChooseTargetDate ??
+                            'Choose a target date.')
+                        : null,
                   ),
                   const SizedBox(height: 14),
-                  _label('DESCRIPTIVE NOTES'),
+                  _label(
+                    _l10n?.segDescriptiveNotesUpper ?? 'DESCRIPTIVE NOTES',
+                  ),
                   TextFormField(
                     controller: _notes,
                     enabled: !_isSubmitting,
@@ -328,7 +350,8 @@ class _SetupTargetWalletDialogState
                       color: Color(0xFF1E293B),
                     ),
                     decoration: _decoration(
-                      'Brief rationale for this segregation...',
+                      _l10n?.segHintBriefRationale ??
+                          'Brief rationale for this segregation...',
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -356,9 +379,10 @@ class _SetupTargetWalletDialogState
                                 color: Colors.white,
                               ),
                             )
-                          : const Text(
-                              'Activate Isolated Container',
-                              style: TextStyle(
+                          : Text(
+                              _l10n?.segActivateIsolatedContainer ??
+                                  'Activate Isolated Container',
+                              style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                               ),

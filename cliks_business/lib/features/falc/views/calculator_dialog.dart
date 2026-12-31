@@ -5,11 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/localization/l10n_ext.dart';
+import '../../../l10n/app_localizations.dart';
 import '../services/calculator_report_service.dart';
 import 'falc_download_dialog.dart';
 import '../calculators/core/calculators_definition.dart';
 import '../calculators/core/calculator_registry.dart';
 import '../calculators/core/calculator_empty_results.dart';
+import '../calculators/core/falc_l10n.dart';
 import '../calculators/core/math_utils.dart';
 import '../viewmodels/calculator_form_view_model.dart';
 import '../calculators/loan_debt/emi/emi_schedule_service.dart';
@@ -32,8 +35,8 @@ Future<void> showFalcCalculator(
 
   if (definition == null) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('This calculator is not available.'),
+      SnackBar(
+        content: Text(context.l10n.falcCalcNotAvailable),
       ),
     );
     return;
@@ -145,10 +148,9 @@ class _CalculatorDialogState
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Unable to export or print the report. '
-            'Please try again.',
+            context.l10n.falcExportError,
           ),
           backgroundColor: Colors.red,
         ),
@@ -447,7 +449,7 @@ class _CalculatorDialogState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  widget.definition.title,
+                  FalcL10n.text(context.l10n, widget.definition.title),
                   style: TextStyle(
                     fontSize: isMobile ? 16.5 : 20,
                     fontWeight: FontWeight.bold,
@@ -456,7 +458,7 @@ class _CalculatorDialogState
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  widget.definition.description,
+                  FalcL10n.text(context.l10n, widget.definition.description),
                   maxLines: isMobile ? 2 : null,
                   overflow: isMobile ? TextOverflow.ellipsis : null,
                   style: TextStyle(
@@ -469,7 +471,7 @@ class _CalculatorDialogState
           ),
 
           IconButton(
-            tooltip: 'Close',
+            tooltip: context.l10n.actionClose,
             onPressed: _busy
                 ? null
                 : () => Navigator.of(context).pop(),
@@ -507,11 +509,11 @@ class _CalculatorDialogState
       }
       if (isSim && field.key == 'cash') {
         widgets.add(
-          const Padding(
-            padding: EdgeInsets.only(bottom: 10),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
             child: Text(
-              'Financial Baseline',
-              style: TextStyle(
+              context.l10n.falcFinancialBaseline,
+              style: const TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
                 color: _darkGreen,
@@ -530,7 +532,7 @@ class _CalculatorDialogState
 
       widgets.add(
         Text(
-          field.label,
+          FalcL10n.text(context.l10n, field.label),
           style: const TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
@@ -562,8 +564,12 @@ class _CalculatorDialogState
                     signed: true,
                   ),
                   decoration: _inputDecoration(
-                    isYears ? 'Enter years' : 'Enter months',
-                    state.errors[field.key],
+                    isYears
+                        ? context.l10n.falcHintYears
+                        : context.l10n.falcHintMonths,
+                    state.errors[field.key] != null
+                        ? FalcL10n.text(context.l10n, state.errors[field.key]!)
+                        : null,
                   ),
                   onChanged: (value) {
                     notifier.setInput(field.key, value);
@@ -581,14 +587,19 @@ class _CalculatorDialogState
                   value: unitVal,
                   decoration: _inputDecoration(
                     null,
-                    state.errors[nextField.key],
+                    state.errors[nextField.key] != null
+                        ? FalcL10n.text(
+                            context.l10n,
+                            state.errors[nextField.key]!,
+                          )
+                        : null,
                   ),
                   items: [
                     for (final option in nextField.options)
                       DropdownMenuItem<double>(
                         value: option.value,
                         child: Text(
-                          option.label,
+                          FalcL10n.text(context.l10n, option.label),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -620,14 +631,16 @@ class _CalculatorDialogState
             ),
             decoration: _inputDecoration(
               null,
-              state.errors[field.key],
+              state.errors[field.key] != null
+                  ? FalcL10n.text(context.l10n, state.errors[field.key]!)
+                  : null,
             ),
             items: [
               for (final option in field.options)
                 DropdownMenuItem<double>(
                   value: option.value,
                   child: Text(
-                    option.label,
+                    FalcL10n.text(context.l10n, option.label),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -653,8 +666,10 @@ class _CalculatorDialogState
                     signed: true,
                   ),
             decoration: _inputDecoration(
-              field.hint ?? 'Enter a value',
-              state.errors[field.key],
+              FalcL10n.text(context.l10n, field.hint ?? 'Enter a value'),
+              state.errors[field.key] != null
+                  ? FalcL10n.text(context.l10n, state.errors[field.key]!)
+                  : null,
             ),
             onChanged: (value) {
               notifier.setInput(field.key, value);
@@ -709,7 +724,7 @@ class _CalculatorDialogState
                           state.inputs['paymentMethod'] ?? '0',
                         );
                       },
-                child: const Text('Run Simulation'),
+                child: Text(context.l10n.falcRunSimulation),
               ),
             ),
             const SizedBox(height: 14),
@@ -724,7 +739,7 @@ class _CalculatorDialogState
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                state.message!,
+                FalcL10n.text(context.l10n, state.message!),
                 style: const TextStyle(
                   color: Color(0xFFB91C1C),
                 ),
@@ -751,7 +766,7 @@ class _CalculatorDialogState
     }
 
     return InputDecoration(
-      hintText: hint ?? 'Select an option',
+      hintText: hint ?? context.l10n.falcHintSelectOption,
       hintStyle: const TextStyle(
         color: Color(0xFF94A3B8),
         fontSize: 13,
@@ -849,7 +864,7 @@ class _CalculatorDialogState
         if (!isPreview && result.explanation.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(
-            result.explanation,
+            FalcL10n.text(context.l10n, result.explanation),
             style: const TextStyle(
               color: Color(0xFF475569),
               fontStyle: FontStyle.italic,
@@ -861,7 +876,7 @@ class _CalculatorDialogState
         const SizedBox(height: 10),
 
         Text(
-          widget.definition.assumptions,
+          FalcL10n.text(context.l10n, widget.definition.assumptions),
           style: const TextStyle(
             color: Color(0xFF64748B),
             fontSize: 11,
@@ -938,9 +953,9 @@ class _CalculatorDialogState
             ),
             const SizedBox(height: 8),
             if (isPreview)
-              const Text(
-                'No results to chart yet.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              Text(
+                context.l10n.falcNoResultsToChart,
+                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
               )
             else
               for (final bar in bars) ...[
@@ -984,17 +999,18 @@ class _CalculatorDialogState
       );
     }
 
+    final l10n = context.l10n;
     return Column(
       children: [
-        chartCard('Cash vs EMI Lifetime Cost', [
-          (label: 'Cash Purchase', value: price, color: const Color(0xFF166534)),
-          (label: 'EMI Purchase', value: emiLifetime, color: const Color(0xFF2563EB)),
+        chartCard(l10n.falcChartCashVsEmi, [
+          (label: l10n.falcCashPurchase, value: price, color: const Color(0xFF166534)),
+          (label: l10n.falcEmiPurchase, value: emiLifetime, color: const Color(0xFF2563EB)),
         ]),
         const SizedBox(height: 10),
-        chartCard('Cash Balance Before and Immediately After Purchase', [
-          (label: 'Before Purchase', value: cash, color: const Color(0xFF166534)),
+        chartCard(l10n.falcChartCashBalance, [
+          (label: l10n.falcBeforePurchase, value: cash, color: const Color(0xFF166534)),
           (
-            label: 'Immediately After',
+            label: l10n.falcImmediatelyAfter,
             value: afterPurchaseCash,
             color: afterPurchaseCash < 0
                 ? const Color(0xFFDC2626)
@@ -1002,16 +1018,16 @@ class _CalculatorDialogState
           ),
         ]),
         const SizedBox(height: 10),
-        chartCard('Projected 30-Day Cash Flow', [
+        chartCard(l10n.falcChartProjected30Day, [
           (
-            label: 'Cash Scenario',
+            label: l10n.falcCashScenario,
             value: cash30Day,
             color: cash30Day < 0
                 ? const Color(0xFFDC2626)
                 : const Color(0xFF166534),
           ),
           (
-            label: 'EMI Scenario',
+            label: l10n.falcEmiScenario,
             value: emi30Day,
             color: emi30Day < 0
                 ? const Color(0xFFDC2626)
@@ -1027,7 +1043,8 @@ class _CalculatorDialogState
     CalculatorFormState state, {
     required bool isPreview,
   }) {
-    String money(double v) => formatCalcValue(CalcValue('', v));
+    final l10n = context.l10n;
+    String money(double v) => FalcL10n.formatValue(l10n, CalcValue('', v));
     final List<({String label, double value, Color color})> segments;
     if (widget.definition.id == 'fd') {
       final principal = isPreview
@@ -1041,8 +1058,8 @@ class _CalculatorDialogState
               ? state.result!.values[2].value
               : 0.0;
       segments = [
-        (label: 'Principal', value: principal, color: const Color(0xFF166534)),
-        (label: 'Interest', value: interest, color: const Color(0xFF10B981)),
+        (label: l10n.falcPrincipal, value: principal, color: const Color(0xFF166534)),
+        (label: l10n.falcInterest, value: interest, color: const Color(0xFF10B981)),
       ];
     } else if (widget.definition.id == 'rd') {
       final deposited = isPreview
@@ -1056,8 +1073,8 @@ class _CalculatorDialogState
               ? state.result!.values[2].value
               : 0.0;
       segments = [
-        (label: 'Deposited', value: deposited, color: const Color(0xFF2563EB)),
-        (label: 'Interest', value: interest, color: const Color(0xFF166534)),
+        (label: l10n.falcDeposited, value: deposited, color: const Color(0xFF2563EB)),
+        (label: l10n.falcInterest, value: interest, color: const Color(0xFF166534)),
       ];
     } else if (widget.definition.id == 'emi' ||
         widget.definition.id == 'vehicle_loan' ||
@@ -1073,9 +1090,9 @@ class _CalculatorDialogState
               ? state.result!.values[2].value
               : 0.0;
       segments = [
-        (label: 'Principal', value: principal, color: const Color(0xFF166534)),
+        (label: l10n.falcPrincipal, value: principal, color: const Color(0xFF166534)),
         (
-          label: 'Total Interest',
+          label: l10n.falcLblTotalInterest,
           value: totalInterest,
           color: const Color(0xFFD97706),
         ),
@@ -1090,8 +1107,8 @@ class _CalculatorDialogState
               ? state.result!.values[0].value
               : 0.0;
       segments = [
-        (label: 'Principal', value: principal, color: const Color(0xFF166534)),
-        (label: 'Interest', value: interest, color: const Color(0xFFDC2626)),
+        (label: l10n.falcPrincipal, value: principal, color: const Color(0xFF166534)),
+        (label: l10n.falcInterest, value: interest, color: const Color(0xFFDC2626)),
       ];
     } else if (widget.definition.id == 'tax_regime') {
       final newTax = isPreview
@@ -1105,8 +1122,8 @@ class _CalculatorDialogState
               ? state.result!.values[3].value
               : 0.0;
       segments = [
-        (label: 'New Regime', value: newTax, color: const Color(0xFF166534)),
-        (label: 'Old Regime', value: oldTax, color: const Color(0xFF2563EB)),
+        (label: l10n.falcLblNewRegimeTax, value: newTax, color: const Color(0xFF166534)),
+        (label: l10n.falcLblOldRegimeTax, value: oldTax, color: const Color(0xFF2563EB)),
       ];
     } else if (widget.definition.id == 'loan_prepayment') {
       final originalInterest = isPreview
@@ -1121,12 +1138,12 @@ class _CalculatorDialogState
               : 0.0;
       segments = [
         (
-          label: 'Original Interest',
+          label: l10n.falcOriginalInterest,
           value: originalInterest,
           color: const Color(0xFFDC2626),
         ),
         (
-          label: 'With Prepayment',
+          label: l10n.falcWithPrepayment,
           value: newInterest,
           color: const Color(0xFF166534),
         ),
@@ -1144,12 +1161,12 @@ class _CalculatorDialogState
               : 0.0;
       segments = [
         (
-          label: 'Loan A Total',
+          label: l10n.falcLoanATotal,
           value: loanATotal,
           color: const Color(0xFF166534),
         ),
         (
-          label: 'Loan B Total',
+          label: l10n.falcLoanBTotal,
           value: loanBTotal,
           color: const Color(0xFF2563EB),
         ),
@@ -1167,9 +1184,9 @@ class _CalculatorDialogState
               ? state.result!.values[2].value
               : 0.0;
       segments = [
-        (label: 'Invested', value: invested, color: const Color(0xFF2563EB)),
+        (label: l10n.falcLblTotalInvested, value: invested, color: const Color(0xFF2563EB)),
         (
-          label: widget.definition.id == 'ppf' ? 'Interest' : 'Est. Returns',
+          label: widget.definition.id == 'ppf' ? l10n.falcInterest : l10n.falcEstReturns,
           value: returns,
           color: const Color(0xFF166534),
         ),
@@ -1186,8 +1203,8 @@ class _CalculatorDialogState
               ? state.result!.values[2].value
               : 0.0;
       segments = [
-        (label: 'Invested', value: invested, color: const Color(0xFF2563EB)),
-        (label: 'Interest', value: interest, color: const Color(0xFF166534)),
+        (label: l10n.falcLblTotalInvested, value: invested, color: const Color(0xFF2563EB)),
+        (label: l10n.falcInterest, value: interest, color: const Color(0xFF166534)),
       ];
     } else if (widget.definition.id == 'net_worth') {
       final assets = isPreview
@@ -1201,9 +1218,9 @@ class _CalculatorDialogState
           : ((double.tryParse(state.inputs['loans']?.trim() ?? '') ?? 0) +
                 (double.tryParse(state.inputs['other']?.trim() ?? '') ?? 0));
       segments = [
-        (label: 'Total Assets', value: assets, color: const Color(0xFF166534)),
+        (label: l10n.falcLblTotalAssets, value: assets, color: const Color(0xFF166534)),
         (
-          label: 'Total Liabilities',
+          label: l10n.falcLblTotalLiabilities,
           value: liabilities,
           color: const Color(0xFFDC2626),
         ),
@@ -1219,9 +1236,9 @@ class _CalculatorDialogState
           ? 0.0
           : (double.tryParse(state.inputs['savings']?.trim() ?? '') ?? 0);
       segments = [
-        (label: 'Needs', value: needs, color: const Color(0xFFDC2626)),
-        (label: 'Wants', value: wants, color: const Color(0xFFD97706)),
-        (label: 'Savings', value: savings, color: const Color(0xFF166534)),
+        (label: l10n.falcNeeds, value: needs, color: const Color(0xFFDC2626)),
+        (label: l10n.falcWants, value: wants, color: const Color(0xFFD97706)),
+        (label: l10n.falcSavings, value: savings, color: const Color(0xFF166534)),
       ];
     }
 
@@ -1238,9 +1255,9 @@ class _CalculatorDialogState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Visual Breakdown',
-            style: TextStyle(
+          Text(
+            l10n.falcVisualBreakdown,
+            style: const TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
               color: _darkGreen,
@@ -1306,14 +1323,15 @@ class _CalculatorDialogState
 
   // Zero values are for display only. They are never exported.
   String _displayValue(CalcValue value, {bool isPreview = false}) {
-    if (!isPreview) return formatCalcValue(value);
+    final l10n = context.l10n;
+    if (!isPreview) return FalcL10n.formatValue(l10n, value);
     switch (value.type) {
       case CalcValueType.currency:
         return '₹0';
       case CalcValueType.percent:
         return '0%';
       case CalcValueType.months:
-        return '0 months';
+        return l10n.falcMonthsUnit('0');
       case CalcValueType.integer:
       case CalcValueType.decimal:
         return '0';
@@ -1322,6 +1340,7 @@ class _CalculatorDialogState
 
   // The EMI calculator also has a loan-detail summary card.
   Widget _emptyEmiDetails() {
+    final l10n = context.l10n;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
@@ -1331,11 +1350,11 @@ class _CalculatorDialogState
       ),
       child: Column(
         children: [
-          _detailRow('Loan Tenure', '0 months'),
+          _detailRow(l10n.falcLblLoanTenure, l10n.falcMonthsUnit('0')),
           const Divider(height: 1),
-          _detailRow('Interest Rate (p.a.)', '0%'),
+          _detailRow(l10n.falcInterestRatePa, '0%'),
           const Divider(height: 1),
-          _detailRow('Interest Share', '0%'),
+          _detailRow(l10n.falcInterestShare, '0%'),
         ],
       ),
     );
@@ -1365,9 +1384,10 @@ class _CalculatorDialogState
               ? tenure.toStringAsFixed(0)
               : tenure.toString();
 
+      final l10n = context.l10n;
       final tenureLabel = unit == 1
-          ? '$tenureText years (${schedule.months} months)'
-          : '${schedule.months} months';
+          ? '$tenureText ${l10n.falcOptYears} (${l10n.falcMonthsUnit('${schedule.months}')})'
+          : l10n.falcMonthsUnit('${schedule.months}');
 
       final share = schedule.totalRepayment == 0
           ? 0.0
@@ -1388,21 +1408,21 @@ class _CalculatorDialogState
         child: Column(
           children: [
             _detailRow(
-              'Loan Tenure',
+              l10n.falcLblLoanTenure,
               tenureLabel,
             ),
 
             const Divider(height: 1),
 
             _detailRow(
-              'Interest Rate (p.a.)',
+              l10n.falcInterestRatePa,
               '${annualRate.toStringAsFixed(2)}%',
             ),
 
             const Divider(height: 1),
 
             _detailRow(
-              'Interest Share',
+              l10n.falcInterestShare,
               '${share.toStringAsFixed(1)}%',
             ),
           ],
@@ -1478,7 +1498,7 @@ class _CalculatorDialogState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            value.label.toUpperCase(),
+            FalcL10n.text(context.l10n, value.label).toUpperCase(),
             style: const TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 10,
@@ -1534,9 +1554,9 @@ class _CalculatorDialogState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Visual Breakdown',
-            style: TextStyle(
+          Text(
+            context.l10n.falcVisualBreakdown,
+            style: const TextStyle(
               fontWeight: FontWeight.bold,
               color: _darkGreen,
             ),
@@ -1585,7 +1605,7 @@ class _CalculatorDialogState
             children: [
               for (final item in pieces)
                 Text(
-                  '${item.label}: ${_displayValue(item, isPreview: isPreview)}',
+                  '${FalcL10n.text(context.l10n, item.label)}: ${_displayValue(item, isPreview: isPreview)}',
                   style: const TextStyle(
                     fontSize: 12,
                     color: _darkGreen,
@@ -1603,6 +1623,7 @@ class _CalculatorDialogState
   // ========================================
 
   Widget _footer(CalculatorFormState state) {
+    final l10n = context.l10n;
     final result = state.result;
 
     final canExport = result != null && !_busy;
@@ -1621,7 +1642,7 @@ class _CalculatorDialogState
           LucideIcons.refreshCw,
           size: 16,
         ),
-        label: const Text('Reset'),
+        label: Text(l10n.incomeReset),
       ),
 
       // EXPORT CSV
@@ -1633,14 +1654,15 @@ class _CalculatorDialogState
                     definition: definition,
                     inputs: inputs,
                     result: result,
+                    l10n: l10n,
                   );
-                  return 'CSV export completed.';
+                  return l10n.falcCsvExportCompleted;
                 }),
         icon: const Icon(
           LucideIcons.fileText,
           size: 16,
         ),
-        label: const Text('Export CSV'),
+        label: Text(l10n.reportExportCsv),
       ),
 
       // DOWNLOAD PDF
@@ -1660,6 +1682,7 @@ class _CalculatorDialogState
                       inputs: inputs,
                       result: result,
                       password: password,
+                      l10n: l10n,
                     );
                     if (!mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -1667,9 +1690,9 @@ class _CalculatorDialogState
                         content: Text(
                           shared
                               ? (password != null
-                                  ? 'Password-protected PDF export completed.'
-                                  : 'PDF export completed.')
-                              : 'PDF export cancelled.',
+                                  ? l10n.falcPdfProtectedExportCompleted
+                                  : l10n.falcPdfExportCompleted)
+                              : l10n.falcPdfExportCancelled,
                         ),
                       ),
                     );
@@ -1679,7 +1702,7 @@ class _CalculatorDialogState
           LucideIcons.download,
           size: 16,
         ),
-        label: const Text('Download PDF'),
+        label: Text(l10n.actionDownloadPdf),
       ),
 
       // PRINT
@@ -1692,17 +1715,18 @@ class _CalculatorDialogState
                     definition: definition,
                     inputs: inputs,
                     result: result,
+                    l10n: l10n,
                   );
 
                   return accepted
-                      ? 'Print request accepted.'
-                      : 'Printing cancelled.';
+                      ? l10n.falcPrintAccepted
+                      : l10n.falcPrintCancelled;
                 }),
         icon: const Icon(
           LucideIcons.printer,
           size: 16,
         ),
-        label: const Text('Print'),
+        label: Text(l10n.reportPrint),
       ),
     ];
 
@@ -1711,7 +1735,7 @@ class _CalculatorDialogState
       onPressed: _busy
           ? null
           : () => Navigator.of(context).pop(),
-      child: const Text('Close'),
+      child: Text(l10n.actionClose),
     );
 
     return Container(
@@ -1773,6 +1797,7 @@ class _FinancialSimulatorComparisonTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final price = double.tryParse(inputs['price']?.trim() ?? '');
     final cash = double.tryParse(inputs['cash']?.trim() ?? '') ?? 0;
     final inflow = double.tryParse(inputs['inflow']?.trim() ?? '') ?? 0;
@@ -1804,13 +1829,13 @@ class _FinancialSimulatorComparisonTable extends StatelessWidget {
       final cash30 = base - price;
       final emi30 = base - down - emi;
       rows.addAll([
-        (label: 'Immediate Payment', cashVal: price, emiVal: down),
-        (label: 'Monthly EMI', cashVal: 0.0, emiVal: emi),
-        (label: 'Total Loan Interest', cashVal: 0.0, emiVal: totalInterest),
-        (label: 'Total Purchase Cost', cashVal: price, emiVal: emiTotalCost),
-        (label: 'Projected Balance (30 Days)', cashVal: cash30, emiVal: emi30),
+        (label: l10n.falcImmediatePayment, cashVal: price, emiVal: down),
+        (label: l10n.falcLblMonthlyEmi, cashVal: 0.0, emiVal: emi),
+        (label: l10n.falcLblTotalLoanInterest, cashVal: 0.0, emiVal: totalInterest),
+        (label: l10n.falcLblTotalPurchaseCost, cashVal: price, emiVal: emiTotalCost),
+        (label: l10n.falcProjectedBalance30, cashVal: cash30, emiVal: emi30),
         (
-          label: 'Remaining Available (After Reserve)',
+          label: l10n.falcRemainingAfterReserve,
           cashVal: cash30 - reserve,
           emiVal: emi30 - reserve,
         ),
@@ -1846,21 +1871,21 @@ class _FinancialSimulatorComparisonTable extends StatelessWidget {
                     vertical: 12,
                   ),
                   color: _lightGreen,
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Expanded(flex: 3, child: Text('PARTICULARS', style: headerStyle)),
-                      Expanded(flex: 2, child: Text('CASH PURCHASE', style: headerStyle)),
-                      Expanded(flex: 2, child: Text('EMI PURCHASE', style: headerStyle)),
-                      Expanded(flex: 2, child: Text('DIFFERENCE', style: headerStyle)),
+                      Expanded(flex: 3, child: Text(l10n.falcParticularsUpper, style: headerStyle)),
+                      Expanded(flex: 2, child: Text(l10n.falcCashPurchaseUpper, style: headerStyle)),
+                      Expanded(flex: 2, child: Text(l10n.falcEmiPurchaseUpper, style: headerStyle)),
+                      Expanded(flex: 2, child: Text(l10n.falcDifferenceUpper, style: headerStyle)),
                     ],
                   ),
                 ),
                 if (rows.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                     child: Text(
-                      'Run a simulation to compare purchase costs and cash flow.',
-                      style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                      l10n.falcRunSimPrompt,
+                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
                     ),
                   )
                 else
@@ -2010,24 +2035,24 @@ class _RetirementProjectionTable extends StatelessWidget {
                       vertical: 12,
                     ),
                     color: _lightGreen,
-                    child: const Row(
+                    child: Row(
                       children: [
-                        SizedBox(width: 60, child: Text('YEAR', style: headerStyle)),
-                        SizedBox(width: 60, child: Text('AGE', style: headerStyle)),
-                        Expanded(child: Text('OPENING BALANCE', style: headerStyle)),
-                        Expanded(child: Text('ANNUAL INVESTMENT', style: headerStyle)),
-                        Expanded(child: Text('CUMULATIVE INVESTMENT', style: headerStyle)),
-                        Expanded(child: Text('ANNUAL RETURNS', style: headerStyle)),
-                        Expanded(child: Text('CLOSING CORPUS', style: headerStyle)),
+                        SizedBox(width: 60, child: Text(context.l10n.falcYearUpper, style: headerStyle)),
+                        SizedBox(width: 60, child: Text(context.l10n.falcAgeUpper, style: headerStyle)),
+                        Expanded(child: Text(context.l10n.falcOpeningBalanceUpper, style: headerStyle)),
+                        Expanded(child: Text(context.l10n.falcAnnualInvestmentUpper, style: headerStyle)),
+                        Expanded(child: Text(context.l10n.falcCumulativeInvestmentUpper, style: headerStyle)),
+                        Expanded(child: Text(context.l10n.falcAnnualReturnsUpper, style: headerStyle)),
+                        Expanded(child: Text(context.l10n.falcClosingCorpusUpper, style: headerStyle)),
                       ],
                     ),
                   ),
                   if (rows.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                       child: Text(
-                        'Enter retirement assumptions to see the projection.',
-                        style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                        context.l10n.falcEnterRetirementPrompt,
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
                       ),
                     )
                   else
@@ -2189,12 +2214,12 @@ class _FdProjectionTable extends StatelessWidget {
                         topRight: Radius.circular(14),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Expanded(
                           child: Text(
-                            'PERIOD ENDING',
-                            style: TextStyle(
+                            context.l10n.falcPeriodEndingUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -2204,8 +2229,8 @@ class _FdProjectionTable extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            'CONTRIBUTION',
-                            style: TextStyle(
+                            context.l10n.falcContributionUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -2215,8 +2240,8 @@ class _FdProjectionTable extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            'INTEREST / RETURNS',
-                            style: TextStyle(
+                            context.l10n.falcInterestReturnsUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -2226,8 +2251,8 @@ class _FdProjectionTable extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            'ACCUMULATED BALANCE',
-                            style: TextStyle(
+                            context.l10n.falcAccumulatedBalanceUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -2239,14 +2264,14 @@ class _FdProjectionTable extends StatelessWidget {
                     ),
                   ),
                   if (rows.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: 18,
                         vertical: 16,
                       ),
                       child: Text(
-                        'No investment projections to display.',
-                        style: TextStyle(
+                        context.l10n.falcNoProjections,
+                        style: const TextStyle(
                           fontSize: 12.5,
                           color: Color(0xFF64748B),
                         ),
@@ -2266,7 +2291,7 @@ class _FdProjectionTable extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                'Year ${row.year}',
+                                context.l10n.falcYearN(row.year),
                                 style: const TextStyle(fontSize: 12.5),
                               ),
                             ),
@@ -2386,12 +2411,12 @@ class _RdProjectionTable extends StatelessWidget {
                         topRight: Radius.circular(14),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Expanded(
                           child: Text(
-                            'PERIOD ENDING',
-                            style: TextStyle(
+                            context.l10n.falcPeriodEndingUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -2401,8 +2426,8 @@ class _RdProjectionTable extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            'CONTRIBUTION',
-                            style: TextStyle(
+                            context.l10n.falcContributionUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -2412,8 +2437,8 @@ class _RdProjectionTable extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            'INTEREST / RETURNS',
-                            style: TextStyle(
+                            context.l10n.falcInterestReturnsUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -2423,8 +2448,8 @@ class _RdProjectionTable extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            'ACCUMULATED BALANCE',
-                            style: TextStyle(
+                            context.l10n.falcAccumulatedBalanceUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -2436,14 +2461,14 @@ class _RdProjectionTable extends StatelessWidget {
                     ),
                   ),
                   if (rows.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: 18,
                         vertical: 16,
                       ),
                       child: Text(
-                        'No investment projections to display.',
-                        style: TextStyle(
+                        context.l10n.falcNoProjections,
+                        style: const TextStyle(
                           fontSize: 12.5,
                           color: Color(0xFF64748B),
                         ),
@@ -2463,7 +2488,7 @@ class _RdProjectionTable extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                'Month ${row.month}',
+                                context.l10n.falcMonthN(row.month),
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,
@@ -2590,12 +2615,12 @@ class _NpsProjectionTable extends StatelessWidget {
                         topRight: Radius.circular(14),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Expanded(
                           child: Text(
-                            'PERIOD ENDING',
-                            style: TextStyle(
+                            context.l10n.falcPeriodEndingUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -2605,8 +2630,8 @@ class _NpsProjectionTable extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            'CONTRIBUTION',
-                            style: TextStyle(
+                            context.l10n.falcContributionUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -2616,8 +2641,8 @@ class _NpsProjectionTable extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            'INTEREST / RETURNS',
-                            style: TextStyle(
+                            context.l10n.falcInterestReturnsUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -2627,8 +2652,8 @@ class _NpsProjectionTable extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            'ACCUMULATED BALANCE',
-                            style: TextStyle(
+                            context.l10n.falcAccumulatedBalanceUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -2640,14 +2665,14 @@ class _NpsProjectionTable extends StatelessWidget {
                     ),
                   ),
                   if (rows.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: 18,
                         vertical: 16,
                       ),
                       child: Text(
-                        'No investment projections to display.',
-                        style: TextStyle(
+                        context.l10n.falcNoProjections,
+                        style: const TextStyle(
                           fontSize: 12.5,
                           color: Color(0xFF64748B),
                         ),
@@ -2667,7 +2692,7 @@ class _NpsProjectionTable extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                'Year ${row.year}',
+                                context.l10n.falcYearN(row.year),
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,
@@ -2803,12 +2828,12 @@ class _LoanPrepaymentScheduleTable extends StatelessWidget {
                     topRight: Radius.circular(14),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Expanded(
                       child: Text(
-                        'MONTH',
-                        style: TextStyle(
+                        context.l10n.falcMonthUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -2818,8 +2843,8 @@ class _LoanPrepaymentScheduleTable extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'PAYMENT',
-                        style: TextStyle(
+                        context.l10n.falcPaymentUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -2829,8 +2854,8 @@ class _LoanPrepaymentScheduleTable extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'PRINCIPAL PAID',
-                        style: TextStyle(
+                        context.l10n.falcPrincipalPaidUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -2840,8 +2865,8 @@ class _LoanPrepaymentScheduleTable extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'INTEREST PAID',
-                        style: TextStyle(
+                        context.l10n.falcInterestPaidUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -2851,8 +2876,8 @@ class _LoanPrepaymentScheduleTable extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'BALANCE',
-                        style: TextStyle(
+                        context.l10n.falcBalanceUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -2864,11 +2889,11 @@ class _LoanPrepaymentScheduleTable extends StatelessWidget {
                 ),
               ),
               if (rows.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                   child: Text(
-                    'No repayments to display.',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                    context.l10n.falcNoRepayments,
+                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
                   ),
                 )
               else
@@ -3009,12 +3034,12 @@ class _PpfProjectionTable extends StatelessWidget {
                     topRight: Radius.circular(14),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Expanded(
                       child: Text(
-                        'PERIOD ENDING',
-                        style: TextStyle(
+                        context.l10n.falcPeriodEndingUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -3024,8 +3049,8 @@ class _PpfProjectionTable extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'CONTRIBUTION',
-                        style: TextStyle(
+                        context.l10n.falcContributionUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -3035,8 +3060,8 @@ class _PpfProjectionTable extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'INTEREST / RETURNS',
-                        style: TextStyle(
+                        context.l10n.falcInterestReturnsUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -3046,8 +3071,8 @@ class _PpfProjectionTable extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'ACCUMULATED BALANCE',
-                        style: TextStyle(
+                        context.l10n.falcAccumulatedBalanceUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -3059,11 +3084,11 @@ class _PpfProjectionTable extends StatelessWidget {
                 ),
               ),
               if (rows.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                   child: Text(
-                    'No investment projections to display.',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                    context.l10n.falcNoProjections,
+                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
                   ),
                 )
               else
@@ -3199,12 +3224,12 @@ class _SipProjectionTable extends StatelessWidget {
                     topRight: Radius.circular(14),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Expanded(
                       child: Text(
-                        'PERIOD ENDING',
-                        style: TextStyle(
+                        context.l10n.falcPeriodEndingUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -3214,8 +3239,8 @@ class _SipProjectionTable extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'CONTRIBUTION',
-                        style: TextStyle(
+                        context.l10n.falcContributionUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -3225,8 +3250,8 @@ class _SipProjectionTable extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'INTEREST / RETURNS',
-                        style: TextStyle(
+                        context.l10n.falcInterestReturnsUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -3236,8 +3261,8 @@ class _SipProjectionTable extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'ACCUMULATED BALANCE',
-                        style: TextStyle(
+                        context.l10n.falcAccumulatedBalanceUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -3249,11 +3274,11 @@ class _SipProjectionTable extends StatelessWidget {
                 ),
               ),
               if (rows.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                   child: Text(
-                    'No investment projections to display.',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                    context.l10n.falcNoProjections,
+                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
                   ),
                 )
               else
@@ -3397,12 +3422,12 @@ class _EpfProjectionTable extends StatelessWidget {
                         topRight: Radius.circular(14),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Expanded(
                           child: Text(
-                            'PERIOD ENDING',
-                            style: TextStyle(
+                            context.l10n.falcPeriodEndingUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -3412,8 +3437,8 @@ class _EpfProjectionTable extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            'CONTRIBUTION',
-                            style: TextStyle(
+                            context.l10n.falcContributionUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -3423,8 +3448,8 @@ class _EpfProjectionTable extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            'INTEREST / RETURNS',
-                            style: TextStyle(
+                            context.l10n.falcInterestReturnsUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -3434,8 +3459,8 @@ class _EpfProjectionTable extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            'ACCUMULATED BALANCE',
-                            style: TextStyle(
+                            context.l10n.falcAccumulatedBalanceUpper,
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -3447,14 +3472,14 @@ class _EpfProjectionTable extends StatelessWidget {
                     ),
                   ),
                   if (rows.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: 18,
                         vertical: 16,
                       ),
                       child: Text(
-                        'No investment projections to display.',
-                        style: TextStyle(
+                        context.l10n.falcNoProjections,
+                        style: const TextStyle(
                           fontSize: 12.5,
                           color: Color(0xFF64748B),
                         ),
@@ -3474,7 +3499,7 @@ class _EpfProjectionTable extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                'Year ${row.year}',
+                                context.l10n.falcYearN(row.year),
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,

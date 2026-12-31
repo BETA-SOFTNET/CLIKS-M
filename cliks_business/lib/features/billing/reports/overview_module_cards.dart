@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 
 /// Four Books operational summary cards (**Stock**, **People**, **Finance**, **Financial Contacts**).
@@ -18,46 +19,63 @@ class ReportsOverviewModuleCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final cards = [
       _OverviewCard(
         icon: LucideIcons.trendingUp,
         iconBg: const Color(0xFFECFDF5),
         iconColor: const Color(0xFF059669),
-        title: 'Stock',
+        title: l?.reportCardStock ?? 'Stock',
         onViewDetails: onViewStock,
-        rows: const [
-          ('Total Items', '0'),
-          ('Total Value', '₹0'),
-          ('Low Stock', '0 Items'),
+        rows: [
+          (l?.reportCardTotalItems ?? 'Total Items', '0'),
+          (l?.reportCardTotalValue ?? 'Total Value', '₹0'),
+          (
+            l?.reportCardLowStock ?? 'Low Stock',
+            l?.reportCardLowStockItems(0) ?? '0 Items',
+          ),
         ],
       ),
       _OverviewCard(
         icon: LucideIcons.user,
         iconBg: const Color(0xFFFFFBEB),
         iconColor: const Color(0xFFD97706),
-        title: 'People',
+        title: l?.reportCardPeople ?? 'People',
         onViewDetails: onViewPeople,
-        rows: const [
-          ('Total Contacts', '1'),
-          ('To Receive', '₹0'),
-          ('To Pay', '₹0'),
+        rows: [
+          (l?.reportCardTotalContacts ?? 'Total Contacts', '1'),
+          (l?.reportCardToReceive ?? 'To Receive', '₹0'),
+          (l?.reportCardToPay ?? 'To Pay', '₹0'),
         ],
       ),
       _OverviewCard(
         icon: LucideIcons.trendingUp,
         iconBg: const Color(0xFFECFDF5),
         iconColor: const Color(0xFF059669),
-        title: 'Finance',
+        title: l?.reportCardFinance ?? 'Finance',
         onViewDetails: onViewFinance,
-        rows: const [('Tracking', 'Active'), ('Updates', 'Real-time')],
+        rows: [
+          (
+            l?.reportCardTracking ?? 'Tracking',
+            l?.reportCardActive ?? 'Active',
+          ),
+          (
+            l?.reportCardUpdates ?? 'Updates',
+            l?.reportCardRealtime ?? 'Real-time',
+          ),
+        ],
       ),
       _OverviewCard(
         icon: LucideIcons.contact,
         iconBg: const Color(0xFFECFDF5),
         iconColor: const Color(0xFF059669),
-        title: 'Financial Contacts',
+        title: l?.reportCardFinancialContacts ?? 'Financial Contacts',
         onViewDetails: onViewPeople,
-        rows: const [('Bankers', '0'), ('Advisors', '0'), ('Auditors', '0')],
+        rows: [
+          (l?.reportCardBankers ?? 'Bankers', '0'),
+          (l?.reportCardAdvisors ?? 'Advisors', '0'),
+          (l?.reportCardAuditors ?? 'Auditors', '0'),
+        ],
       ),
     ];
 
@@ -152,19 +170,23 @@ class _OverviewCard extends StatelessWidget {
                     const SizedBox(height: 1),
                     InkWell(
                       onTap: onViewDetails,
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'View Details',
-                            style: TextStyle(
+                            Localizations.of<AppLocalizations>(
+                                  context,
+                                  AppLocalizations,
+                                )?.reportViewDetails ??
+                                'View Details',
+                            style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
                               color: AppColors.secondaryText,
                             ),
                           ),
-                          SizedBox(width: 4),
-                          Icon(
+                          const SizedBox(width: 4),
+                          const Icon(
                             LucideIcons.arrowRight,
                             size: 11.5,
                             color: AppColors.secondaryText,

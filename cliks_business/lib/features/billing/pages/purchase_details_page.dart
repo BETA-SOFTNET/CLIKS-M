@@ -19,6 +19,38 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
   int _activeTabIndex = 0; // 0: Merchants, 1: Stats & Ledger, 2: Invoices, 3: Warranty
   String _selectedMerchantFilter = 'All Stores';
 
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
+  String _localizedIntegrationStatus(String raw) {
+    final l = _l10n;
+    if (l == null) return raw.toUpperCase();
+    switch (raw.trim().toLowerCase()) {
+      case 'accepted':
+      case 'active':
+        return l.purchaseStatusAccepted;
+      case 'rejected':
+        return l.purchaseStatusRejected;
+      case 'pending':
+        return l.purchaseStatusPending;
+      default:
+        return raw.toUpperCase();
+    }
+  }
+
+  String _localizedPurchaseStatus(String raw) {
+    final l = _l10n;
+    if (l == null) return raw.toUpperCase();
+    switch (raw.trim().toLowerCase()) {
+      case 'paid':
+        return l.purchaseStatusPaid;
+      case 'pending':
+        return l.purchaseStatusPending;
+      default:
+        return raw.toUpperCase();
+    }
+  }
+
   final TextEditingController _invoiceSearchController = TextEditingController();
 
   @override
@@ -50,12 +82,17 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
           .read(purchaseDetailsNotifierProvider(accountKey).notifier)
           .respondToIntegration(integration.id, action);
       _showFeedback(
-        'Integration "${integration.name}" ${action == 'accept' ? 'accepted' : 'updated'}.',
+        action == 'accept'
+            ? (_l10n?.purchaseIntegrationAccepted(integration.name) ??
+                  'Integration "${integration.name}" accepted.')
+            : (_l10n?.purchaseIntegrationUpdated(integration.name) ??
+                  'Integration "${integration.name}" updated.'),
       );
     } catch (e) {
       final msg = e is ApiException
           ? e.message
-          : 'Failed to update integration.';
+          : (_l10n?.purchaseIntegrationUpdateError ??
+                'Failed to update integration.');
       _showFeedback(msg, isError: true);
     }
   }
@@ -105,22 +142,24 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Loyalty Points Rules & Calculator',
-                                style: TextStyle(
+                                _l10n?.purchaseRulesTitle ??
+                                    'Loyalty Points Rules & Calculator',
+                                style: const TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w800,
                                   color: Color(0xFF0F172A),
                                 ),
                               ),
-                              SizedBox(height: 2),
+                              const SizedBox(height: 2),
                               Text(
-                                'Controlled dynamically by store settings in CLIKS Business',
-                                style: TextStyle(
+                                _l10n?.purchaseRulesSubtitle ??
+                                    'Controlled dynamically by store settings in CLIKS Business',
+                                style: const TextStyle(
                                   fontSize: 12,
                                   color: Color(0xFF64748B),
                                 ),
@@ -163,19 +202,20 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                 color: const Color(0xFFDCFCE7),
                               ),
                             ),
-                            child: const Column(
+                            child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '1. EARNING RATIO',
-                                  style: TextStyle(
+                                  _l10n?.purchaseRulesEarningTitle ??
+                                      '1. EARNING RATIO',
+                                  style: const TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w800,
                                     color: Color(0xFF166534),
                                   ),
                                 ),
-                                SizedBox(height: 6),
-                                Text(
+                                const SizedBox(height: 6),
+                                const Text(
                                   '₹0 = 1 Pt',
                                   style: TextStyle(
                                     fontSize: 17,
@@ -183,10 +223,11 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                     color: Color(0xFF15803D),
                                   ),
                                 ),
-                                SizedBox(height: 6),
+                                const SizedBox(height: 6),
                                 Text(
-                                  'Dynamic store earning rate configured in CLIKS Business.',
-                                  style: TextStyle(
+                                  _l10n?.purchaseRulesEarningDesc ??
+                                      'Dynamic store earning rate configured in CLIKS Business.',
+                                  style: const TextStyle(
                                     fontSize: 11,
                                     color: Color(0xFF166534),
                                     height: 1.35,
@@ -207,19 +248,20 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                 color: const Color(0xFFF3E8FF),
                               ),
                             ),
-                            child: const Column(
+                            child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '2. REDEMPTION RATIO',
-                                  style: TextStyle(
+                                  _l10n?.purchaseRulesRedemptionTitle ??
+                                      '2. REDEMPTION RATIO',
+                                  style: const TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w800,
                                     color: Color(0xFF6B21A8),
                                   ),
                                 ),
-                                SizedBox(height: 6),
-                                Text(
+                                const SizedBox(height: 6),
+                                const Text(
                                   '1 Pt = ₹0',
                                   style: TextStyle(
                                     fontSize: 17,
@@ -227,10 +269,11 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                     color: Color(0xFF7C3AED),
                                   ),
                                 ),
-                                SizedBox(height: 6),
+                                const SizedBox(height: 6),
                                 Text(
-                                  'Points convert into cash discounts at checkout.',
-                                  style: TextStyle(
+                                  _l10n?.purchaseRulesRedemptionDesc ??
+                                      'Points convert into cash discounts at checkout.',
+                                  style: const TextStyle(
                                     fontSize: 11,
                                     color: Color(0xFF6B21A8),
                                     height: 1.35,
@@ -253,9 +296,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Calculate for a Purchase Amount (₹):',
-                            style: TextStyle(
+                          Text(
+                            _l10n?.purchaseRulesCalcLabel ??
+                                'Calculate for a Purchase Amount (₹):',
+                            style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF0F172A),
@@ -293,15 +337,17 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'Points Earned:',
-                                style: TextStyle(
+                              Text(
+                                _l10n?.purchaseRulesPointsEarned ??
+                                    'Points Earned:',
+                                style: const TextStyle(
                                   fontSize: 12.5,
                                   color: Color(0xFF475569),
                                 ),
                               ),
                               Text(
-                                '$earnedPts pts',
+                                _l10n?.purchasePointsValue('$earnedPts') ??
+                                    '$earnedPts pts',
                                 style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w800,
@@ -314,9 +360,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'Redemption Cash Value:',
-                                style: TextStyle(
+                              Text(
+                                _l10n?.purchaseRulesRedemptionValue ??
+                                    'Redemption Cash Value:',
+                                style: const TextStyle(
                                   fontSize: 12.5,
                                   color: Color(0xFF475569),
                                 ),
@@ -391,22 +438,24 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Select Connected Store',
-                            style: TextStyle(
+                            _l10n?.purchaseSelectStoreTitle ??
+                                'Select Connected Store',
+                            style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF0F172A),
                             ),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Text(
-                            'Filter invoices and loyalty points for a specific store',
-                            style: TextStyle(
+                            _l10n?.purchaseSelectStoreSubtitle ??
+                                'Filter invoices and loyalty points for a specific store',
+                            style: const TextStyle(
                               fontSize: 12.5,
                               color: Color(0xFF64748B),
                             ),
@@ -445,24 +494,26 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                         width: 1.4,
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'All Stores (Combined)',
-                                style: TextStyle(
+                                _l10n?.purchaseAllStoresCombined ??
+                                    'All Stores (Combined)',
+                                style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                   color: Color(0xFF14532D),
                                 ),
                               ),
-                              SizedBox(height: 2),
+                              const SizedBox(height: 2),
                               Text(
-                                'Show purchase bills and points across all merchants',
-                                style: TextStyle(
+                                _l10n?.purchaseAllStoresCombinedDesc ??
+                                    'Show purchase bills and points across all merchants',
+                                style: const TextStyle(
                                   fontSize: 12,
                                   color: Color(0xFF64748B),
                                 ),
@@ -470,7 +521,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                             ],
                           ),
                         ),
-                        Icon(
+                        const Icon(
                           LucideIcons.chevronRight,
                           size: 16,
                           color: Color(0xFF14532D),
@@ -481,11 +532,15 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                 ),
                 const SizedBox(height: 10),
                 if (merchants.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
-                      'No merchants available.',
-                      style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                      _l10n?.purchaseNoMerchantsAvailable ??
+                          'No merchants available.',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF64748B),
+                      ),
                     ),
                   )
                 else
@@ -532,9 +587,9 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                     ),
                                   ),
                                 ),
-                                const Text(
-                                  'Select →',
-                                  style: TextStyle(
+                                Text(
+                                  _l10n?.purchaseSelectArrow ?? 'Select →',
+                                  style: const TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
                                     color: Color(0xFF14532D),
@@ -579,33 +634,37 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
     final padding = isMobile ? 16.0 : 28.0;
 
     if (accountKey == null) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF8FAF9),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF8FAF9),
         body: Center(
           child: Padding(
-            padding: EdgeInsets.all(24),
+            padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                const Icon(
                   LucideIcons.shoppingCart,
                   size: 40,
                   color: Color(0xFF64748B),
                 ),
-                SizedBox(height: 12),
+                const SizedBox(height: 12),
                 Text(
-                  'Select an account',
-                  style: TextStyle(
+                  _l10n?.incomeSelectAccountTitle ?? 'Select an account',
+                  style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0F172A),
                   ),
                 ),
-                SizedBox(height: 6),
+                const SizedBox(height: 6),
                 Text(
-                  'Sign in and select an active account to view purchases and loyalty details.',
+                  _l10n?.purchaseSelectAccountBody ??
+                      'Sign in and select an active account to view purchases and loyalty details.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    color: Color(0xFF64748B),
+                  ),
                 ),
               ],
             ),
@@ -708,7 +767,11 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : const Icon(LucideIcons.refreshCw, size: 15),
-        label: Text(isSyncing ? 'Syncing...' : 'Sync Data'),
+        label: Text(
+          isSyncing
+              ? (_l10n?.purchaseSyncing ?? 'Syncing...')
+              : (_l10n?.purchaseSyncData ?? 'Sync Data'),
+        ),
         style: OutlinedButton.styleFrom(
           foregroundColor: const Color(0xFF1E293B),
           backgroundColor: Colors.white,
@@ -728,7 +791,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
       child: ElevatedButton.icon(
         onPressed: onLinkStore,
         icon: const Icon(LucideIcons.externalLink, size: 15),
-        label: const Text('Link Store'),
+        label: Text(_l10n?.purchaseLinkStore ?? 'Link Store'),
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF14532D),
           foregroundColor: Colors.white,
@@ -788,8 +851,9 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
               ),
               const SizedBox(height: 2),
               Text(
-                'Track your cross-store purchase bills, store-wise loyalty balances, and warranty products in one place.',
-                style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                _l10n?.purchaseSubtitle ??
+                    'Track your cross-store purchase bills, store-wise loyalty balances, and warranty products in one place.',
+                style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
               ),
             ],
           ),
@@ -844,10 +908,11 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                 color: Color(0xFF14532D),
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Active Store Integrations',
-                  style: TextStyle(
+                  _l10n?.purchaseActiveStoreIntegrations ??
+                      'Active Store Integrations',
+                  style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0F172A),
@@ -880,7 +945,8 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      '$activeIntegrationsCount Active Stores',
+                      _l10n?.purchaseActiveStoresCount(activeIntegrationsCount) ??
+                          '$activeIntegrationsCount Active Stores',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -921,7 +987,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                     OutlinedButton.icon(
                       onPressed: () => notifier.refreshIntegrations(),
                       icon: const Icon(LucideIcons.refreshCw, size: 14),
-                      label: const Text('Retry'),
+                      label: Text(_l10n?.actionRetry ?? 'Retry'),
                     ),
                   ],
                 ),
@@ -935,19 +1001,20 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                 color: const Color(0xFFF4F6F8),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Column(
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
+                  const Icon(
                     LucideIcons.store,
                     size: 26,
                     color: Color(0xFF94A3B8),
                   ),
-                  SizedBox(height: 10),
+                  const SizedBox(height: 10),
                   Text(
-                    'No stores linked yet. Tap Link Store to connect.',
+                    _l10n?.purchaseNoStoresLinked ??
+                        'No stores linked yet. Tap Link Store to connect.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 13,
                       color: Color(0xFF475569),
                       fontWeight: FontWeight.w500,
@@ -1030,9 +1097,9 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text(
-                                'Accept',
-                                style: TextStyle(fontSize: 11.5),
+                            : Text(
+                                _l10n?.purchaseAccept ?? 'Accept',
+                                style: const TextStyle(fontSize: 11.5),
                               ),
                       ),
                       const SizedBox(width: 8),
@@ -1056,9 +1123,9 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
-                        child: const Text(
-                          'Reject',
-                          style: TextStyle(fontSize: 11.5),
+                        child: Text(
+                          _l10n?.purchaseReject ?? 'Reject',
+                          style: const TextStyle(fontSize: 11.5),
                         ),
                       ),
                     ] else
@@ -1074,7 +1141,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          item.status.toUpperCase(),
+                          _localizedIntegrationStatus(item.status),
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
@@ -1116,10 +1183,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                 color: Color(0xFF14532D),
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Loyalty Points',
-                  style: TextStyle(
+                  _l10n?.purchaseLoyaltyPoints ?? 'Loyalty Points',
+                  style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF0F172A),
@@ -1156,9 +1223,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'AVAILABLE BALANCE',
-                              style: TextStyle(
+                            Text(
+                              _l10n?.purchaseAvailableBalanceUpper ??
+                                  'AVAILABLE BALANCE',
+                              style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF15803D),
@@ -1170,9 +1238,14 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
                               child: Text(
-                                availablePoints == null
-                                    ? '0 pts'
-                                    : '${_formatCommaInt(availablePoints)} pts',
+                                _l10n?.purchasePointsValue(
+                                      availablePoints == null
+                                          ? '0'
+                                          : _formatCommaInt(availablePoints),
+                                    ) ??
+                                    (availablePoints == null
+                                        ? '0 pts'
+                                        : '${_formatCommaInt(availablePoints)} pts'),
                                 style: const TextStyle(
                                   fontSize: 28,
                                   fontWeight: FontWeight.w800,
@@ -1220,9 +1293,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'LIFETIME EARNED',
-                                  style: TextStyle(
+                                Text(
+                                  _l10n?.purchaseLifetimeEarnedUpper ??
+                                      'LIFETIME EARNED',
+                                  style: const TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                     color: Color(0xFF15803D),
@@ -1231,7 +1305,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${_formatCommaInt(earnedPoints)} pts',
+                                  _l10n?.purchasePointsValue(
+                                        _formatCommaInt(earnedPoints),
+                                      ) ??
+                                      '${_formatCommaInt(earnedPoints)} pts',
                                   style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w800,
@@ -1259,9 +1336,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'TOTAL REDEEMED',
-                                  style: TextStyle(
+                                Text(
+                                  _l10n?.purchaseTotalRedeemedUpper ??
+                                      'TOTAL REDEEMED',
+                                  style: const TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                     color: Color(0xFFB45309),
@@ -1270,7 +1348,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${_formatCommaInt(redeemedPoints)} pts',
+                                  _l10n?.purchasePointsValue(
+                                        _formatCommaInt(redeemedPoints),
+                                      ) ??
+                                      '${_formatCommaInt(redeemedPoints)} pts',
                                   style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w800,
@@ -1315,11 +1396,23 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
   // 3. 4-Tab Bar
   // ---------------------------------------------------------------------------
   Widget _buildTabBar(PurchaseDetailsState state) {
-    const tabs = [
-      (icon: LucideIcons.store, label: 'Store Points & Balances'),
-      (icon: LucideIcons.scrollText, label: 'Point History Ledger'),
-      (icon: LucideIcons.receipt, label: 'Purchase Invoices'),
-      (icon: LucideIcons.shieldCheck, label: 'Warranty Products'),
+    final tabs = [
+      (
+        icon: LucideIcons.store,
+        label: _l10n?.purchaseTabStoreBalances ?? 'Store Points & Balances',
+      ),
+      (
+        icon: LucideIcons.scrollText,
+        label: _l10n?.purchaseTabPointLedger ?? 'Point History Ledger',
+      ),
+      (
+        icon: LucideIcons.receipt,
+        label: _l10n?.purchaseTabInvoices ?? 'Purchase Invoices',
+      ),
+      (
+        icon: LucideIcons.shieldCheck,
+        label: _l10n?.purchaseTabWarranty ?? 'Warranty Products',
+      ),
     ];
 
     return Container(
@@ -1392,24 +1485,28 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
-            Icon(LucideIcons.store, size: 18, color: Color(0xFF14532D)),
-            SizedBox(width: 8),
-            Text(
-              'Points Earned Across Stores',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF0F172A),
+            const Icon(LucideIcons.store, size: 18, color: Color(0xFF14532D)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _l10n?.purchasePointsAcrossStores ??
+                    'Points Earned Across Stores',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 3),
-        const Text(
-          'View how many loyalty points you have collected in each CLIKS Business store and their redeemable value.',
-          style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+        Text(
+          _l10n?.purchasePointsAcrossStoresDesc ??
+              'View how many loyalty points you have collected in each CLIKS Business store and their redeemable value.',
+          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
         ),
         const SizedBox(height: 16),
         if (state.merchants.isLoading && merchants.isEmpty)
@@ -1442,7 +1539,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                 OutlinedButton.icon(
                   onPressed: () => notifier.refreshMerchants(),
                   icon: const Icon(LucideIcons.refreshCw, size: 14),
-                  label: const Text('Retry'),
+                  label: Text(_l10n?.actionRetry ?? 'Retry'),
                 ),
               ],
             ),
@@ -1468,9 +1565,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'No Store Loyalty Points Found',
-                  style: TextStyle(
+                Text(
+                  _l10n?.purchaseNoStoreLoyaltyPoints ??
+                      'No Store Loyalty Points Found',
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF0F172A),
@@ -1479,10 +1577,11 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                 const SizedBox(height: 6),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
-                  child: const Text(
-                    'Whenever you purchase items from any store using CLIKS Business for billing, your loyalty points for that shop will appear here automatically.',
+                  child: Text(
+                    _l10n?.purchaseNoStoreLoyaltyPointsDesc ??
+                        'Whenever you purchase items from any store using CLIKS Business for billing, your loyalty points for that shop will appear here automatically.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 12.5,
                       color: Color(0xFF64748B),
                       height: 1.4,
@@ -1504,9 +1603,9 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                  child: const Text(
-                    'Link A Store',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                  child: Text(
+                    _l10n?.purchaseLinkAStore ?? 'Link A Store',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
@@ -1587,7 +1686,8 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Merchant ID: ${merchant.id}',
+                      _l10n?.purchaseMerchantIdLabel(merchant.id) ??
+                          'Merchant ID: ${merchant.id}',
                       style: const TextStyle(
                         fontSize: 11.5,
                         color: Color(0xFF64748B),
@@ -1598,7 +1698,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
               ),
               if (merchant.availablePoints != null)
                 Text(
-                  '${_formatCommaInt(merchant.availablePoints!)} pts',
+                  _l10n?.purchasePointsValue(
+                        _formatCommaInt(merchant.availablePoints!),
+                      ) ??
+                      '${_formatCommaInt(merchant.availablePoints!)} pts',
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
@@ -1618,7 +1721,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                 });
               },
               icon: const Icon(LucideIcons.receipt, size: 14),
-              label: Text('View Store Bills ($billsCount)'),
+              label: Text(
+                _l10n?.purchaseViewStoreBills(billsCount) ??
+                    'View Store Bills ($billsCount)',
+              ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xFF15803D),
                 backgroundColor: const Color(0xFFF0FDF4),
@@ -1662,20 +1768,23 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(
+              const Icon(
                 LucideIcons.history,
                 size: 18,
                 color: Color(0xFF14532D),
               ),
-              SizedBox(width: 8),
-              Text(
-                'Loyalty Points & Purchase Summary',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _l10n?.purchaseSummaryTitle ??
+                      'Loyalty Points & Purchase Summary',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0F172A),
+                  ),
                 ),
               ),
             ],
@@ -1686,24 +1795,39 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
             runSpacing: 12,
             children: [
               _statChip(
-                'Available Points',
+                _l10n?.purchaseAvailablePoints ?? 'Available Points',
                 availablePoints == null
-                    ? (isStatsLoading ? 'Loading...' : 'Unavailable')
-                    : '${_formatCommaInt(availablePoints)} pts',
+                    ? (isStatsLoading
+                          ? (_l10n?.purchaseLoading ?? 'Loading...')
+                          : (_l10n?.purchaseUnavailable ?? 'Unavailable'))
+                    : (_l10n?.purchasePointsValue(
+                            _formatCommaInt(availablePoints),
+                          ) ??
+                          '${_formatCommaInt(availablePoints)} pts'),
                 const Color(0xFF14532D),
               ),
               _statChip(
-                'Lifetime Earned',
+                _l10n?.purchaseLifetimeEarned ?? 'Lifetime Earned',
                 earnedPoints == null
-                    ? (isStatsLoading ? 'Loading...' : 'Unavailable')
-                    : '${_formatCommaInt(earnedPoints)} pts',
+                    ? (isStatsLoading
+                          ? (_l10n?.purchaseLoading ?? 'Loading...')
+                          : (_l10n?.purchaseUnavailable ?? 'Unavailable'))
+                    : (_l10n?.purchasePointsValue(
+                            _formatCommaInt(earnedPoints),
+                          ) ??
+                          '${_formatCommaInt(earnedPoints)} pts'),
                 const Color(0xFF16A34A),
               ),
               _statChip(
-                'Total Redeemed',
+                _l10n?.purchaseTotalRedeemed ?? 'Total Redeemed',
                 redeemedPoints == null
-                    ? (isStatsLoading ? 'Loading...' : 'Unavailable')
-                    : '${_formatCommaInt(redeemedPoints)} pts',
+                    ? (isStatsLoading
+                          ? (_l10n?.purchaseLoading ?? 'Loading...')
+                          : (_l10n?.purchaseUnavailable ?? 'Unavailable'))
+                    : (_l10n?.purchasePointsValue(
+                            _formatCommaInt(redeemedPoints),
+                          ) ??
+                          '${_formatCommaInt(redeemedPoints)} pts'),
                 const Color(0xFFD97706),
               ),
             ],
@@ -1738,19 +1862,23 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                           )
                           .refreshPurchases(),
                       icon: const Icon(LucideIcons.refreshCw, size: 14),
-                      label: const Text('Retry'),
+                      label: Text(_l10n?.actionRetry ?? 'Retry'),
                     ),
                   ],
                 ),
               ),
             )
           else if (purchases.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 28),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 28),
               child: Center(
                 child: Text(
-                  'No purchases found for this account.',
-                  style: TextStyle(fontSize: 13.5, color: Color(0xFF64748B)),
+                  _l10n?.purchasesNoRecords ??
+                      'No purchases found for this account.',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    color: Color(0xFF64748B),
+                  ),
                 ),
               ),
             )
@@ -1770,19 +1898,31 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                         color: const Color(0xFFF8FAFC),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Expanded(flex: 2, child: _HeaderCell('DATE')),
-                          Expanded(flex: 3, child: _HeaderCell('MERCHANT')),
                           Expanded(
                             flex: 2,
-                            child: _HeaderCell('POINTS EARNED'),
+                            child: _HeaderCell(_l10n?.incomeColDate ?? 'DATE'),
+                          ),
+                          Expanded(
+                            flex: 3,
+                            child: _HeaderCell(
+                              _l10n?.purchaseColMerchant ?? 'MERCHANT',
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: _HeaderCell(
+                              _l10n?.purchaseColPointsEarned ?? 'POINTS EARNED',
+                            ),
                           ),
                           Expanded(
                             flex: 2,
                             child: Align(
                               alignment: Alignment.centerRight,
-                              child: _HeaderCell('INVOICE REF'),
+                              child: _HeaderCell(
+                                _l10n?.purchaseColInvoiceRef ?? 'INVOICE REF',
+                              ),
                             ),
                           ),
                         ],
@@ -1826,7 +1966,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                             Expanded(
                               flex: 2,
                               child: Text(
-                                '+${p.pointsEarned} pts',
+                                '+${_l10n?.purchasePointsValue('${p.pointsEarned}') ?? '${p.pointsEarned} pts'}',
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
@@ -1931,12 +2071,13 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
     final merchants = state.merchants.data ?? const <LoyaltyMerchant>[];
 
     final selectedAccountLabel = selectedFinancialAccountId == null
-        ? 'All accounts'
+        ? (_l10n?.incomeAllAccounts ?? 'All accounts')
         : (accounts
                   .where((a) => a.id == selectedFinancialAccountId)
                   .map((a) => a.name)
                   .firstOrNull ??
-              'Account #$selectedFinancialAccountId');
+              (_l10n?.purchaseAccountLabel(selectedFinancialAccountId) ??
+                  'Account #$selectedFinancialAccountId'));
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -1968,8 +2109,15 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                       const SizedBox(width: 8),
                       Text(
                         _selectedMerchantFilter == 'All Stores'
-                            ? 'All Store Invoices (${filtered.length})'
-                            : '$_selectedMerchantFilter Invoices (${filtered.length})',
+                            ? (_l10n?.purchaseAllStoreInvoices(
+                                    filtered.length,
+                                  ) ??
+                                  'All Store Invoices (${filtered.length})')
+                            : (_l10n?.purchaseStoreInvoices(
+                                    _selectedMerchantFilter,
+                                    filtered.length,
+                                  ) ??
+                                  '$_selectedMerchantFilter Invoices (${filtered.length})'),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
@@ -1979,9 +2127,13 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                     ],
                   ),
                   const SizedBox(height: 3),
-                  const Text(
-                    'Showing digital purchase bills returned by the server',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  Text(
+                    _l10n?.purchaseInvoicesSubtitle ??
+                        'Showing digital purchase bills returned by the server',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF64748B),
+                    ),
                   ),
                 ],
               ),
@@ -2004,9 +2156,11 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                         notifier.setFinancialAccount(nextId);
                       },
                       itemBuilder: (_) => [
-                        const PopupMenuItem<String>(
+                        PopupMenuItem<String>(
                           value: '__all__',
-                          child: Text('All accounts'),
+                          child: Text(
+                            _l10n?.incomeAllAccounts ?? 'All accounts',
+                          ),
                         ),
                         ...accounts.map(
                           (a) => PopupMenuItem<String>(
@@ -2050,7 +2204,9 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                       onChanged: (_) => setState(() {}),
                       style: const TextStyle(fontSize: 13),
                       decoration: InputDecoration(
-                        hintText: 'Search invoice #...',
+                        hintText:
+                            _l10n?.purchaseSearchInvoiceHint ??
+                            'Search invoice #...',
                         hintStyle: const TextStyle(
                           fontSize: 12.5,
                           color: Color(0xFF94A3B8),
@@ -2091,7 +2247,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                     ),
                     child: Text(
                       _selectedMerchantFilter == 'All Stores'
-                          ? 'Filter by Shop'
+                          ? (_l10n?.purchaseFilterByShop ?? 'Filter by Shop')
                           : _selectedMerchantFilter,
                     ),
                   ),
@@ -2125,19 +2281,23 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                     OutlinedButton.icon(
                       onPressed: () => notifier.refreshPurchases(),
                       icon: const Icon(LucideIcons.refreshCw, size: 14),
-                      label: const Text('Retry'),
+                      label: Text(_l10n?.actionRetry ?? 'Retry'),
                     ),
                   ],
                 ),
               ),
             )
           else if (filtered.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 48),
               child: Center(
                 child: Text(
-                  'No purchases found for this account.',
-                  style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+                  _l10n?.purchasesNoRecords ??
+                      'No purchases found for this account.',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Color(0xFF64748B),
+                  ),
                 ),
               ),
             )
@@ -2239,7 +2399,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                inv.status.toUpperCase(),
+                                _localizedPurchaseStatus(inv.status),
                                 style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -2265,9 +2425,9 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text(
-                                      'GST TAX',
-                                      style: TextStyle(
+                                    Text(
+                                      _l10n?.purchaseGstTaxUpper ?? 'GST TAX',
+                                      style: const TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w700,
                                         color: Color(0xFF64748B),
@@ -2286,16 +2446,17 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'POINTS EARNED',
-                                    style: TextStyle(
+                                  Text(
+                                    _l10n?.purchaseColPointsEarned ??
+                                        'POINTS EARNED',
+                                    style: const TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
                                       color: Color(0xFF64748B),
                                     ),
                                   ),
                                   Text(
-                                    '+${inv.pointsEarned} pts',
+                                    '+${_l10n?.purchasePointsValue('${inv.pointsEarned}') ?? '${inv.pointsEarned} pts'}',
                                     style: const TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w700,
@@ -2322,9 +2483,9 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                           ),
-                          child: const Text(
-                            'View Items >',
-                            style: TextStyle(
+                          child: Text(
+                            _l10n?.purchaseViewItems ?? 'View Items >',
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
@@ -2353,23 +2514,29 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFE5E7EB)),
       ),
-      child: const Column(
+      child: Column(
         children: [
-          Icon(LucideIcons.shieldAlert, size: 32, color: Color(0xFF64748B)),
-          SizedBox(height: 10),
+          const Icon(
+            LucideIcons.shieldAlert,
+            size: 32,
+            color: Color(0xFF64748B),
+          ),
+          const SizedBox(height: 10),
           Text(
-            'Warranty Tracking Unavailable',
-            style: TextStyle(
+            _l10n?.purchaseWarrantyUnavailableTitle ??
+                'Warranty Tracking Unavailable',
+            style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: Color(0xFF0F172A),
             ),
           ),
-          SizedBox(height: 4),
+          const SizedBox(height: 4),
           Text(
-            'No warranty tracking endpoint is defined in the current Books Purchases API contract.',
+            _l10n?.purchaseWarrantyUnavailableDesc ??
+                'No warranty tracking endpoint is defined in the current Books Purchases API contract.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
           ),
         ],
       ),
@@ -2402,7 +2569,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
               style: const TextStyle(fontSize: 13, color: Color(0xFFDC2626)),
             ),
           ),
-          TextButton(onPressed: onRetry, child: const Text('Retry')),
+          TextButton(
+            onPressed: onRetry,
+            child: Text(_l10n?.actionRetry ?? 'Retry'),
+          ),
         ],
       ),
     );
@@ -2514,7 +2684,13 @@ class _InvoiceDetailDialogState extends State<_InvoiceDetailDialog> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Invoice #${widget.purchase.id}',
+                              Localizations.of<AppLocalizations>(
+                                    context,
+                                    AppLocalizations,
+                                  )?.purchaseInvoiceNumber(
+                                    widget.purchase.id,
+                                  ) ??
+                                  'Invoice #${widget.purchase.id}',
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
@@ -2555,7 +2731,11 @@ class _InvoiceDetailDialogState extends State<_InvoiceDetailDialog> {
                         Text(
                           snapshot.error is ApiException
                               ? (snapshot.error as ApiException).message
-                              : 'Unable to load invoice details.',
+                              : (Localizations.of<AppLocalizations>(
+                                      context,
+                                      AppLocalizations,
+                                    )?.purchaseUnableLoadInvoice ??
+                                    'Unable to load invoice details.'),
                           style: const TextStyle(
                             fontSize: 13,
                             color: Color(0xFFDC2626),
@@ -2564,17 +2744,27 @@ class _InvoiceDetailDialogState extends State<_InvoiceDetailDialog> {
                         const SizedBox(height: 10),
                         OutlinedButton(
                           onPressed: _retry,
-                          child: const Text('Retry'),
+                          child: Text(
+                            Localizations.of<AppLocalizations>(
+                                  context,
+                                  AppLocalizations,
+                                )?.actionRetry ??
+                                'Retry',
+                          ),
                         ),
                       ],
                     )
                   else if (snapshot.hasData) ...[
                     if (snapshot.data!.items.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 16),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
                         child: Text(
-                          'No line items available for this invoice.',
-                          style: TextStyle(
+                          Localizations.of<AppLocalizations>(
+                                context,
+                                AppLocalizations,
+                              )?.purchaseNoLineItems ??
+                              'No line items available for this invoice.',
+                          style: const TextStyle(
                             fontSize: 13,
                             color: Color(0xFF64748B),
                           ),
@@ -2599,7 +2789,16 @@ class _InvoiceDetailDialogState extends State<_InvoiceDetailDialog> {
                                       ),
                                     ),
                                     Text(
-                                      'Qty: ${item.quantity} × ₹${widget.formatCommaDouble(item.price)}',
+                                      Localizations.of<AppLocalizations>(
+                                            context,
+                                            AppLocalizations,
+                                          )?.purchaseQtyRate(
+                                            '${item.quantity}',
+                                            widget.formatCommaDouble(
+                                              item.price,
+                                            ),
+                                          ) ??
+                                          'Qty: ${item.quantity} × ₹${widget.formatCommaDouble(item.price)}',
                                       style: const TextStyle(
                                         fontSize: 12,
                                         color: Color(0xFF64748B),
@@ -2626,9 +2825,13 @@ class _InvoiceDetailDialogState extends State<_InvoiceDetailDialog> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Grand Total',
-                          style: TextStyle(
+                        Text(
+                          Localizations.of<AppLocalizations>(
+                                context,
+                                AppLocalizations,
+                              )?.purchaseGrandTotal ??
+                              'Grand Total',
+                          style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF0F172A),
@@ -2658,7 +2861,13 @@ class _InvoiceDetailDialogState extends State<_InvoiceDetailDialog> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: const Text('Close'),
+                      child: Text(
+                        Localizations.of<AppLocalizations>(
+                              context,
+                              AppLocalizations,
+                            )?.actionClose ??
+                            'Close',
+                      ),
                     ),
                   ),
                 ],

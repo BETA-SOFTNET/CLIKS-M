@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/navigation/navigation_provider.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/token_service.dart';
@@ -210,8 +211,109 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     );
   }
 
-  String _errText(Object e) =>
-      e is ApiException ? e.message : 'Request failed. Please try again.';
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
+  String _localizedAssetType(String raw) {
+    final l = _l10n;
+    if (l == null) return raw;
+    switch (raw) {
+      case 'Mutual Fund':
+        return l.acctAssetMutualFund;
+      case 'Stocks':
+        return l.acctAssetStocks;
+      case 'ETF':
+        return l.acctAssetEtf;
+      case 'Bonds':
+        return l.acctAssetBonds;
+      case 'Gold':
+        return l.acctAssetGold;
+      case 'Real Estate':
+        return l.acctAssetRealEstate;
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedPropType(String raw) {
+    final l = _l10n;
+    if (l == null) return raw;
+    switch (raw) {
+      case 'Residential':
+        return l.acctPropResidential;
+      case 'Commercial':
+        return l.acctPropCommercial;
+      case 'Land':
+        return l.acctPropLand;
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedLoanType(String raw) {
+    final l = _l10n;
+    if (l == null) return raw;
+    switch (raw) {
+      case 'Personal Loan':
+        return l.acctLoanPersonal;
+      case 'Home Loan':
+        return l.acctLoanHome;
+      case 'Vehicle Loan':
+        return l.acctLoanVehicle;
+      case 'Education Loan':
+        return l.acctLoanEducation;
+      case 'Business Loan':
+        return l.acctLoanBusiness;
+      case 'Credit Card':
+        return l.acctLoanCreditCard;
+      case 'Other':
+        return l.incomeCatOther;
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedRepeatCycle(String raw) {
+    final l = _l10n;
+    if (l == null) return raw;
+    switch (raw) {
+      case 'Daily':
+        return l.incomeScheduleDaily;
+      case 'Weekly':
+        return l.incomeScheduleWeekly;
+      case 'Monthly':
+        return l.incomeScheduleMonthly;
+      case 'Quarterly':
+        return l.incomeScheduleQuarterly;
+      case 'Yearly':
+        return l.incomeScheduleYearly;
+      case 'One-time':
+        return l.incomeScheduleOneTime;
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedMobileTab(String raw) {
+    final l = _l10n;
+    if (l == null) return raw;
+    switch (raw) {
+      case 'Overview':
+        return l.acctMobileTabOverview;
+      case 'Budget & Goals':
+        return l.acctMobileTabBudgetGoals;
+      case 'Loans & Debt':
+        return l.acctMobileTabLoansDebt;
+      case 'Bills & Taxes':
+        return l.acctMobileTabBillsTaxes;
+      default:
+        return raw;
+    }
+  }
+
+  String _errText(Object e) => e is ApiException
+      ? e.message
+      : (_l10n?.acctRequestFailed ?? 'Request failed. Please try again.');
 
   // ---------------------------------------------------------------------------
   // Dialogs wired to real APIs
@@ -231,7 +333,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     if (_savingBudget) return;
     final parsed = double.tryParse(_budgetInlineController.text.trim());
     if (parsed == null || parsed < 0) {
-      _showFeedback('Enter a valid monthly budget amount.');
+      _showFeedback(
+        _l10n?.acctInvalidBudgetError ?? 'Enter a valid monthly budget amount.',
+      );
       return;
     }
     final accountKey = (ref.read(financeAccountKeyProvider) ?? '').trim();
@@ -246,13 +350,15 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             fiscalYearStart: _fiscalYearStart,
           );
       if (!mounted) return;
+      final updatedMsg =
+          _l10n?.acctMonthlyBudgetUpdated ?? 'Monthly budget updated.';
       setState(() {
         _monthlyBudgetLimit = parsed;
         _isEditingBudget = false;
         _savingBudget = false;
-        _budgetStatusMessage = 'Monthly budget updated.';
+        _budgetStatusMessage = updatedMsg;
       });
-      _showFeedback('Monthly budget updated.');
+      _showFeedback(updatedMsg);
     } catch (e) {
       if (!mounted) return;
       setState(() => _savingBudget = false);
@@ -276,9 +382,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          title: const Text(
-            'Set Monthly Budget Limit',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          title: Text(
+            _l10n?.acctSetMonthlyBudgetLimit ?? 'Set Monthly Budget Limit',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -291,7 +397,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 ),
                 decoration: InputDecoration(
                   prefixText: '₹ ',
-                  labelText: 'Monthly Limit',
+                  labelText: _l10n?.acctMonthlyLimitLabel ?? 'Monthly Limit',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -312,7 +418,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           actions: [
             TextButton(
               onPressed: saving ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(_l10n?.actionCancel ?? 'Cancel'),
             ),
             ElevatedButton(
               onPressed: saving
@@ -321,7 +427,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                       final parsed = double.tryParse(controller.text.trim());
                       if (parsed == null || parsed < 0) {
                         setModalState(
-                          () => err = 'Enter a valid monthly budget amount.',
+                          () => err =
+                              _l10n?.acctInvalidBudgetError ??
+                              'Enter a valid monthly budget amount.',
                         );
                         return;
                       }
@@ -341,12 +449,15 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                               fiscalYearStart: _fiscalYearStart,
                             );
                         if (!mounted) return;
+                        final updatedMsg =
+                            _l10n?.acctMonthlyBudgetUpdated ??
+                            'Monthly budget updated.';
                         setState(() {
                           _monthlyBudgetLimit = parsed;
-                          _budgetStatusMessage = 'Monthly budget updated.';
+                          _budgetStatusMessage = updatedMsg;
                         });
                         if (ctx.mounted) Navigator.pop(ctx);
-                        _showFeedback('Monthly budget updated.');
+                        _showFeedback(updatedMsg);
                       } catch (e) {
                         setModalState(() {
                           saving = false;
@@ -367,7 +478,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                         color: Colors.white,
                       ),
                     )
-                  : const Text('Save'),
+                  : Text(_l10n?.incomeActionSave ?? 'Save'),
             ),
           ],
         ),
@@ -391,16 +502,18 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          title: const Text(
-            'Finance Settings',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          title: Text(
+            _l10n?.acctFinanceSettings ?? 'Finance Settings',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
                 initialValue: selectedCurrency,
-                decoration: _modalInputDecoration(label: 'Currency'),
+                decoration: _modalInputDecoration(
+                  label: _l10n?.acctCurrency ?? 'Currency',
+                ),
                 items: const ['INR', 'USD', 'EUR', 'GBP']
                     .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                     .toList(),
@@ -415,11 +528,22 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: selectedFiscal,
-                decoration: _modalInputDecoration(label: 'Fiscal Year Start'),
-                items: const [
-                  DropdownMenuItem(value: '01', child: Text('January (01)')),
-                  DropdownMenuItem(value: '04', child: Text('April (04)')),
-                  DropdownMenuItem(value: '07', child: Text('July (07)')),
+                decoration: _modalInputDecoration(
+                  label: _l10n?.acctFiscalYearStart ?? 'Fiscal Year Start',
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: '01',
+                    child: Text(_l10n?.acctMonthJan01 ?? 'January (01)'),
+                  ),
+                  DropdownMenuItem(
+                    value: '04',
+                    child: Text(_l10n?.acctMonthApr04 ?? 'April (04)'),
+                  ),
+                  DropdownMenuItem(
+                    value: '07',
+                    child: Text(_l10n?.acctMonthJul07 ?? 'July (07)'),
+                  ),
                 ],
                 onChanged: saving
                     ? null
@@ -432,7 +556,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           actions: [
             TextButton(
               onPressed: saving ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(_l10n?.actionCancel ?? 'Cancel'),
             ),
             ElevatedButton(
               onPressed: saving
@@ -451,7 +575,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                           _fiscalYearStart = selectedFiscal;
                         });
                         if (ctx.mounted) Navigator.pop(ctx);
-                        _showFeedback('Finance settings updated.');
+                        _showFeedback(
+                          _l10n?.acctFinanceSettingsUpdated ??
+                              'Finance settings updated.',
+                        );
                       } catch (e) {
                         setModalState(() => saving = false);
                         _showFeedback(_errText(e), isError: true);
@@ -461,7 +588,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 backgroundColor: const Color(0xFF14532D),
                 foregroundColor: Colors.white,
               ),
-              child: Text(saving ? 'Saving...' : 'Save'),
+              child: Text(
+                saving
+                    ? (_l10n?.actionSaving ?? 'Saving...')
+                    : (_l10n?.incomeActionSave ?? 'Save'),
+              ),
             ),
           ],
         ),
@@ -483,9 +614,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          title: const Text(
-            'Add Segregation Goal',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          title: Text(
+            _l10n?.acctAddSegregationGoal ?? 'Add Segregation Goal',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -493,15 +624,18 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               TextField(
                 controller: nameController,
                 decoration: _modalInputDecoration(
-                  label: 'Goal Name *',
-                  hint: 'e.g. Emergency Fund',
+                  label: _l10n?.acctGoalNameRequired ?? 'Goal Name *',
+                  hint: _l10n?.acctHintGoalName ?? 'e.g. Emergency Fund',
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: targetController,
                 keyboardType: TextInputType.number,
-                decoration: _modalInputDecoration(label: 'Target Amount (₹) *'),
+                decoration: _modalInputDecoration(
+                  label:
+                      _l10n?.acctTargetAmountRequired ?? 'Target Amount (₹) *',
+                ),
               ),
               const SizedBox(height: 12),
               _datePickerTile(
@@ -521,7 +655,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           actions: [
             TextButton(
               onPressed: saving ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(_l10n?.actionCancel ?? 'Cancel'),
             ),
             ElevatedButton(
               onPressed: saving
@@ -532,7 +666,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                           double.tryParse(targetController.text.trim()) ?? 0;
                       if (name.isEmpty || target <= 0) {
                         _showFeedback(
-                          'Enter a valid goal name and target amount.',
+                          _l10n?.acctInvalidGoalError ??
+                              'Enter a valid goal name and target amount.',
                           isError: true,
                         );
                         return;
@@ -549,7 +684,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                             .read(financeNotifierProvider(accountKey).notifier)
                             .loadAll();
                         if (ctx.mounted) Navigator.pop(ctx);
-                        _showFeedback('Goal "$name" created.');
+                        _showFeedback(
+                          _l10n?.acctGoalCreated(name) ??
+                              'Goal "$name" created.',
+                        );
                       } catch (e) {
                         setModalState(() => saving = false);
                         _showFeedback(_errText(e), isError: true);
@@ -559,7 +697,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 backgroundColor: const Color(0xFF4F46E5),
                 foregroundColor: Colors.white,
               ),
-              child: Text(saving ? 'Saving...' : 'Add Goal'),
+              child: Text(
+                saving
+                    ? (_l10n?.actionSaving ?? 'Saving...')
+                    : (_l10n?.acctAddGoal ?? 'Add Goal'),
+              ),
             ),
           ],
         ),
@@ -594,10 +736,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 children: [
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Add Asset to Portfolio',
-                          style: TextStyle(
+                          _l10n?.acctAddAssetToPortfolio ??
+                              'Add Asset to Portfolio',
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF0F172A),
@@ -614,14 +757,16 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   TextField(
                     controller: nameController,
                     decoration: _modalInputDecoration(
-                      label: 'ASSET NAME *',
-                      hint: 'e.g. Nifty 50 Index',
+                      label: _l10n?.acctAssetNameRequired ?? 'ASSET NAME *',
+                      hint: _l10n?.acctHintAssetName ?? 'e.g. Nifty 50 Index',
                     ),
                   ),
                   const SizedBox(height: 14),
                   DropdownButtonFormField<String>(
                     initialValue: type,
-                    decoration: _modalInputDecoration(label: 'ASSET TYPE'),
+                    decoration: _modalInputDecoration(
+                      label: _l10n?.acctAssetTypeUpper ?? 'ASSET TYPE',
+                    ),
                     items: const [
                       'Mutual Fund',
                       'Stocks',
@@ -630,7 +775,12 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                       'Gold',
                       'Real Estate',
                     ]
-                        .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                        .map(
+                          (c) => DropdownMenuItem(
+                            value: c,
+                            child: Text(_localizedAssetType(c)),
+                          ),
+                        )
                         .toList(),
                     onChanged: saving
                         ? null
@@ -646,7 +796,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                           controller: amountController,
                           keyboardType: TextInputType.number,
                           decoration: _modalInputDecoration(
-                            label: 'AMOUNT INVESTED (₹) *',
+                            label:
+                                _l10n?.acctAmountInvestedRequired ??
+                                'AMOUNT INVESTED (₹) *',
                             hint: '5000',
                           ),
                         ),
@@ -657,7 +809,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                           controller: currentValueController,
                           keyboardType: TextInputType.number,
                           decoration: _modalInputDecoration(
-                            label: 'CURRENT VALUE (₹)',
+                            label:
+                                _l10n?.acctCurrentValueLabel ??
+                                'CURRENT VALUE (₹)',
                             hint: '6000',
                           ),
                         ),
@@ -666,7 +820,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   ),
                   const SizedBox(height: 14),
                   _labeledField(
-                    'PURCHASE DATE',
+                    _l10n?.acctPurchaseDateUpper ?? 'PURCHASE DATE',
                     _datePickerTile(
                       date: purchaseDate,
                       onPick: () async {
@@ -686,8 +840,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   TextField(
                     controller: notesController,
                     decoration: _modalInputDecoration(
-                      label: 'NOTES (OPTIONAL)',
-                      hint: 'e.g. Long-term SIP',
+                      label: _l10n?.acctNotesOptionalUpper ?? 'NOTES (OPTIONAL)',
+                      hint: _l10n?.acctHintLongTermSip ?? 'e.g. Long-term SIP',
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -708,7 +862,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                               );
                               if (name.isEmpty || amount <= 0) {
                                 _showFeedback(
-                                  'Enter asset name and valid amount.',
+                                  _l10n?.acctInvalidAssetError ??
+                                      'Enter asset name and valid amount.',
                                   isError: true,
                                 );
                                 return;
@@ -748,7 +903,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                         ),
                       ),
                       child: Text(
-                        saving ? 'Saving...' : 'Confirm Asset Addition',
+                        saving
+                            ? (_l10n?.actionSaving ?? 'Saving...')
+                            : (_l10n?.acctConfirmAssetAddition ??
+                                  'Confirm Asset Addition'),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -777,9 +935,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          title: const Text(
-            'Add Salary Record',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          title: Text(
+            _l10n?.acctAddSalaryRecord ?? 'Add Salary Record',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -788,8 +946,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 TextField(
                   controller: employerCtrl,
                   decoration: _modalInputDecoration(
-                    label: 'Employer *',
-                    hint: 'e.g. Tech Corp',
+                    label: _l10n?.acctEmployerRequired ?? 'Employer *',
+                    hint: _l10n?.acctHintEmployer ?? 'e.g. Tech Corp',
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -797,7 +955,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   controller: amountCtrl,
                   keyboardType: TextInputType.number,
                   decoration: _modalInputDecoration(
-                    label: 'Amount (₹) *',
+                    label: _l10n?.incomeFieldAmountRequired ?? 'Amount (₹) *',
                     hint: '85000',
                   ),
                 ),
@@ -817,7 +975,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: notesCtrl,
-                  decoration: _modalInputDecoration(label: 'Notes'),
+                  decoration: _modalInputDecoration(
+                    label: _l10n?.incomeFieldNotes ?? 'Notes',
+                  ),
                 ),
               ],
             ),
@@ -825,7 +985,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           actions: [
             TextButton(
               onPressed: saving ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(_l10n?.actionCancel ?? 'Cancel'),
             ),
             ElevatedButton(
               onPressed: saving
@@ -835,7 +995,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                       final amt = double.tryParse(amountCtrl.text.trim()) ?? 0;
                       if (employer.isEmpty || amt <= 0) {
                         _showFeedback(
-                          'Enter employer and valid amount.',
+                          _l10n?.acctInvalidSalaryError ??
+                              'Enter employer and valid amount.',
                           isError: true,
                         );
                         return;
@@ -853,7 +1014,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                             .read(financeNotifierProvider(accountKey).notifier)
                             .loadAll();
                         if (ctx.mounted) Navigator.pop(ctx);
-                        _showFeedback('Salary record saved.');
+                        _showFeedback(
+                          _l10n?.acctSalarySaved ?? 'Salary record saved.',
+                        );
                       } catch (e) {
                         setModalState(() => saving = false);
                         _showFeedback(_errText(e), isError: true);
@@ -863,7 +1026,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 backgroundColor: const Color(0xFF14532D),
                 foregroundColor: Colors.white,
               ),
-              child: Text(saving ? 'Saving...' : 'Save Salary'),
+              child: Text(
+                saving
+                    ? (_l10n?.actionSaving ?? 'Saving...')
+                    : (_l10n?.acctSaveSalary ?? 'Save Salary'),
+              ),
             ),
           ],
         ),
@@ -885,9 +1052,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          title: const Text(
-            'Record Pension Contribution',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          title: Text(
+            _l10n?.acctRecordPensionContribution ??
+                'Record Pension Contribution',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -895,8 +1063,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               TextField(
                 controller: fundCtrl,
                 decoration: _modalInputDecoration(
-                  label: 'Fund Name *',
-                  hint: 'e.g. NPS',
+                  label: _l10n?.acctFundNameRequired ?? 'Fund Name *',
+                  hint: _l10n?.acctHintFundName ?? 'e.g. NPS',
                 ),
               ),
               const SizedBox(height: 12),
@@ -904,7 +1072,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 controller: amountCtrl,
                 keyboardType: TextInputType.number,
                 decoration: _modalInputDecoration(
-                  label: 'Amount (₹) *',
+                  label: _l10n?.incomeFieldAmountRequired ?? 'Amount (₹) *',
                   hint: '5000',
                 ),
               ),
@@ -926,7 +1094,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           actions: [
             TextButton(
               onPressed: saving ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(_l10n?.actionCancel ?? 'Cancel'),
             ),
             ElevatedButton(
               onPressed: saving
@@ -936,7 +1104,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                       final amt = double.tryParse(amountCtrl.text.trim()) ?? 0;
                       if (fund.isEmpty || amt <= 0) {
                         _showFeedback(
-                          'Enter fund name and valid amount.',
+                          _l10n?.acctInvalidPensionError ??
+                              'Enter fund name and valid amount.',
                           isError: true,
                         );
                         return;
@@ -953,7 +1122,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                             .read(financeNotifierProvider(accountKey).notifier)
                             .loadAll();
                         if (ctx.mounted) Navigator.pop(ctx);
-                        _showFeedback('Pension contribution saved.');
+                        _showFeedback(
+                          _l10n?.acctPensionSaved ??
+                              'Pension contribution saved.',
+                        );
                       } catch (e) {
                         setModalState(() => saving = false);
                         _showFeedback(_errText(e), isError: true);
@@ -963,7 +1135,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 backgroundColor: const Color(0xFF14532D),
                 foregroundColor: Colors.white,
               ),
-              child: Text(saving ? 'Saving...' : 'Save Pension'),
+              child: Text(
+                saving
+                    ? (_l10n?.actionSaving ?? 'Saving...')
+                    : (_l10n?.acctSavePension ?? 'Save Pension'),
+              ),
             ),
           ],
         ),
@@ -986,9 +1162,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          title: const Text(
-            'Add Property',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          title: Text(
+            _l10n?.acctAddProperty ?? 'Add Property',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -997,16 +1173,23 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 TextField(
                   controller: nameCtrl,
                   decoration: _modalInputDecoration(
-                    label: 'Property Name *',
-                    hint: 'e.g. 2BHK Flat',
+                    label: _l10n?.acctPropertyNameRequired ?? 'Property Name *',
+                    hint: _l10n?.acctHintPropertyName ?? 'e.g. 2BHK Flat',
                   ),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: propType,
-                  decoration: _modalInputDecoration(label: 'Type'),
+                  decoration: _modalInputDecoration(
+                    label: _l10n?.acctTypeLabel ?? 'Type',
+                  ),
                   items: const ['Residential', 'Commercial', 'Land']
-                      .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                      .map(
+                        (t) => DropdownMenuItem(
+                          value: t,
+                          child: Text(_localizedPropType(t)),
+                        ),
+                      )
                       .toList(),
                   onChanged: saving
                       ? null
@@ -1019,7 +1202,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   controller: valueCtrl,
                   keyboardType: TextInputType.number,
                   decoration: _modalInputDecoration(
-                    label: 'Property Value (₹) *',
+                    label:
+                        _l10n?.acctPropertyValueRequired ??
+                        'Property Value (₹) *',
                     hint: '4500000',
                   ),
                 ),
@@ -1028,7 +1213,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   controller: rentCtrl,
                   keyboardType: TextInputType.number,
                   decoration: _modalInputDecoration(
-                    label: 'Monthly Rent (₹) *',
+                    label:
+                        _l10n?.acctMonthlyRentRequired ?? 'Monthly Rent (₹) *',
                     hint: '18000',
                   ),
                 ),
@@ -1038,7 +1224,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           actions: [
             TextButton(
               onPressed: saving ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(_l10n?.actionCancel ?? 'Cancel'),
             ),
             ElevatedButton(
               onPressed: saving
@@ -1049,7 +1235,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                       final rent = double.tryParse(rentCtrl.text.trim()) ?? 0;
                       if (name.isEmpty || val <= 0) {
                         _showFeedback(
-                          'Enter property name and value.',
+                          _l10n?.acctInvalidPropertyError ??
+                              'Enter property name and value.',
                           isError: true,
                         );
                         return;
@@ -1057,7 +1244,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                       setModalState(() => saving = false);
                       if (ctx.mounted) Navigator.pop(ctx);
                       _showFeedback(
-                        'Property API is currently unavailable.',
+                        _l10n?.acctPropertyApiUnavailable ??
+                            'Property API is currently unavailable.',
                         isError: true,
                       );
                     },
@@ -1065,7 +1253,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 backgroundColor: const Color(0xFF14532D),
                 foregroundColor: Colors.white,
               ),
-              child: Text(saving ? 'Saving...' : 'Save Property'),
+              child: Text(
+                saving
+                    ? (_l10n?.actionSaving ?? 'Saving...')
+                    : (_l10n?.acctSaveProperty ?? 'Save Property'),
+              ),
             ),
           ],
         ),
@@ -1094,7 +1286,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             borderRadius: BorderRadius.circular(16),
           ),
           title: Text(
-            'Record Rent (${property['name']})',
+            '${_l10n?.acctRecordRent ?? 'Record Rent'} (${property['name']})',
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
           content: Column(
@@ -1103,15 +1295,25 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               TextField(
                 controller: amountCtrl,
                 keyboardType: TextInputType.number,
-                decoration: _modalInputDecoration(label: 'Amount (₹) *'),
+                decoration: _modalInputDecoration(
+                  label: _l10n?.incomeFieldAmountRequired ?? 'Amount (₹) *',
+                ),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: rentType,
-                decoration: _modalInputDecoration(label: 'Type'),
-                items: const [
-                  DropdownMenuItem(value: 'received', child: Text('Received')),
-                  DropdownMenuItem(value: 'paid', child: Text('Paid')),
+                decoration: _modalInputDecoration(
+                  label: _l10n?.acctTypeLabel ?? 'Type',
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: 'received',
+                    child: Text(_l10n?.acctRentReceived ?? 'Received'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'paid',
+                    child: Text(_l10n?.acctRentPaid ?? 'Paid'),
+                  ),
                 ],
                 onChanged: saving
                     ? null
@@ -1137,7 +1339,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           actions: [
             TextButton(
               onPressed: saving ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(_l10n?.actionCancel ?? 'Cancel'),
             ),
             ElevatedButton(
               onPressed: saving
@@ -1145,7 +1347,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   : () async {
                       final amt = double.tryParse(amountCtrl.text.trim()) ?? 0;
                       if (amt <= 0) {
-                        _showFeedback('Enter a valid amount.', isError: true);
+                        _showFeedback(
+                          _l10n?.acctInvalidAmountError ??
+                              'Enter a valid amount.',
+                          isError: true,
+                        );
                         return;
                       }
                       setModalState(() => saving = true);
@@ -1161,7 +1367,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                             .read(financeNotifierProvider(accountKey).notifier)
                             .loadAll();
                         if (ctx.mounted) Navigator.pop(ctx);
-                        _showFeedback('Rent recorded.');
+                        _showFeedback(
+                          _l10n?.acctRentRecorded ?? 'Rent recorded.',
+                        );
                       } catch (e) {
                         setModalState(() => saving = false);
                         _showFeedback(_errText(e), isError: true);
@@ -1171,7 +1379,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 backgroundColor: const Color(0xFF14532D),
                 foregroundColor: Colors.white,
               ),
-              child: Text(saving ? 'Saving...' : 'Save Rent'),
+              child: Text(
+                saving
+                    ? (_l10n?.actionSaving ?? 'Saving...')
+                    : (_l10n?.acctSaveRent ?? 'Save Rent'),
+              ),
             ),
           ],
         ),
@@ -1247,11 +1459,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
 
           final fields = <Widget>[
             _labeledField(
-              'LOAN NAME',
+              _l10n?.acctLoanNameUpper ?? 'LOAN NAME',
               TextField(controller: nameCtrl, decoration: cleanFieldDeco()),
             ),
             _labeledField(
-              'LOAN TYPE',
+              _l10n?.acctLoanTypeUpper ?? 'LOAN TYPE',
               DropdownButtonFormField<String>(
                 initialValue: loanType,
                 isExpanded: true,
@@ -1265,7 +1477,12 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   'Credit Card',
                   'Other',
                 ]
-                    .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                    .map(
+                      (t) => DropdownMenuItem(
+                        value: t,
+                        child: Text(_localizedLoanType(t)),
+                      ),
+                    )
                     .toList(),
                 onChanged: (v) {
                   if (v != null) setModalState(() => loanType = v);
@@ -1273,11 +1490,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               ),
             ),
             _labeledField(
-              'LENDER NAME',
+              _l10n?.acctLenderNameUpper ?? 'LENDER NAME',
               TextField(controller: lenderCtrl, decoration: cleanFieldDeco()),
             ),
             _labeledField(
-              'ORIGINAL LOAN AMOUNT',
+              _l10n?.acctOriginalLoanAmountUpper ?? 'ORIGINAL LOAN AMOUNT',
               TextField(
                 controller: originalAmtCtrl,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -1287,7 +1504,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               ),
             ),
             _labeledField(
-              'CURRENT OUTSTANDING PRINCIPAL',
+              _l10n?.acctOutstandingPrincipalUpper ??
+                  'CURRENT OUTSTANDING PRINCIPAL',
               TextField(
                 controller: principalCtrl,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -1297,7 +1515,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               ),
             ),
             _labeledField(
-              'ANNUAL INTEREST RATE (%)',
+              _l10n?.acctAnnualInterestRateUpper ?? 'ANNUAL INTEREST RATE (%)',
               TextField(
                 controller: rateCtrl,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -1307,7 +1525,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               ),
             ),
             _labeledField(
-              'MONTHLY EMI',
+              _l10n?.acctMonthlyEmiUpper ?? 'MONTHLY EMI',
               TextField(
                 controller: emiCtrl,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -1317,7 +1535,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               ),
             ),
             _labeledField(
-              'REMAINING TENURE (MONTHS)',
+              _l10n?.acctRemainingTenureUpper ?? 'REMAINING TENURE (MONTHS)',
               TextField(
                 controller: tenureCtrl,
                 keyboardType: TextInputType.number,
@@ -1325,14 +1543,14 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               ),
             ),
             _labeledField(
-              'LOAN START DATE',
+              _l10n?.acctLoanStartDateUpper ?? 'LOAN START DATE',
               _datePickerTile(
                 date: startDate,
                 onPick: () => pickDate(isStart: true),
               ),
             ),
             _labeledField(
-              'NEXT EMI DUE DATE',
+              _l10n?.acctNextEmiDueDateUpper ?? 'NEXT EMI DUE DATE',
               _datePickerTile(
                 date: nextDueDate,
                 onPick: () => pickDate(isStart: false),
@@ -1408,10 +1626,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                       children: [
                         Row(
                           children: [
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                'Add Loan',
-                                style: TextStyle(
+                                _l10n?.acctAddLoan ?? 'Add Loan',
+                                style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w800,
                                   color: Color(0xFF14532D),
@@ -1475,9 +1693,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  const Text(
-                                    'Enable EMI reminders',
-                                    style: TextStyle(
+                                  Text(
+                                    _l10n?.acctEnableEmiReminders ??
+                                        'Enable EMI reminders',
+                                    style: const TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                       color: Color(0xFF14532D),
@@ -1488,9 +1707,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Text(
-                                    'Remind me',
-                                    style: TextStyle(
+                                  Text(
+                                    _l10n?.acctRemindMe ?? 'Remind me',
+                                    style: const TextStyle(
                                       fontSize: 12.5,
                                       color: Color(0xFF475569),
                                     ),
@@ -1521,7 +1740,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                                             .map(
                                               (d) => DropdownMenuItem<int>(
                                                 value: d,
-                                                child: Text('$d days before'),
+                                                child: Text(
+                                                  _l10n?.acctDaysBefore(d) ??
+                                                      '$d days before',
+                                                ),
                                               ),
                                             )
                                             .toList(),
@@ -1544,7 +1766,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                         ),
                         const SizedBox(height: 16),
                         _labeledField(
-                          'NOTES (OPTIONAL)',
+                          _l10n?.acctNotesOptionalUpper ?? 'NOTES (OPTIONAL)',
                           TextField(
                             controller: notesCtrl,
                             maxLines: 3,
@@ -1568,9 +1790,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                               ),
-                              child: const Text(
-                                'Cancel',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                              child: Text(
+                                _l10n?.actionCancel ?? 'Cancel',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -1585,7 +1809,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                                         0;
                                 if (name.isEmpty || principal <= 0) {
                                   _showFeedback(
-                                    'Enter loan name and principal.',
+                                    _l10n?.acctInvalidLoanError ??
+                                        'Enter loan name and principal.',
                                     isError: true,
                                   );
                                   return;
@@ -1618,7 +1843,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                                   });
                                 });
                                 Navigator.pop(ctx);
-                                _showFeedback('Loan "$name" saved.');
+                                _showFeedback(
+                                  _l10n?.acctLoanSaved(name) ??
+                                      'Loan "$name" saved.',
+                                );
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF14532D),
@@ -1631,9 +1859,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                               ),
-                              child: const Text(
-                                'Save Loan',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                              child: Text(
+                                _l10n?.acctSaveLoan ?? 'Save Loan',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
@@ -1726,12 +1956,12 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     final padding = isMobile ? 16.0 : 28.0;
 
     if (accountKey == null) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF8FAF9),
+      return Scaffold(
+        backgroundColor: const Color(0xFFF8FAF9),
         body: Center(
           child: Text(
-            'Select an account to view Finance.',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            _l10n?.acctSelectAccountBody ?? 'Select an account to view Finance.',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           ),
         ),
       );
@@ -1797,7 +2027,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                       ),
                       TextButton(
                         onPressed: notifier.loadAll,
-                        child: const Text('Retry'),
+                        child: Text(_l10n?.actionRetry ?? 'Retry'),
                       ),
                     ],
                   ),
@@ -1864,9 +2094,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
         size: 16,
         color: Color(0xFFDC2626),
       ),
-      label: const Text(
-        'Tax & Deductions',
-        style: TextStyle(
+      label: Text(
+        _l10n?.acctTaxDeductions ?? 'Tax & Deductions',
+        style: const TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: Color(0xFFDC2626),
@@ -1906,23 +2136,24 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           ),
         ),
         const SizedBox(width: 14),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Finance',
-                style: TextStyle(
+                _l10n?.acctTitle ?? 'Finance',
+                style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF0F3F2B),
                   letterSpacing: -0.4,
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
-                'Track your income, fixed costs, and daily spending in one place.',
-                style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                _l10n?.acctSubtitle ??
+                    'Track your income, fixed costs, and daily spending in one place.',
+                style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
               ),
             ],
           ),
@@ -1949,28 +2180,28 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     final savings = totalIncome - totalExpenses;
     final cards = [
       _kpiBox(
-        'TOTAL INCOME',
+        _l10n?.acctTotalIncomeUpper ?? 'TOTAL INCOME',
         '₹${_formatCommaDouble(totalIncome)}',
         const Color(0xFFECFDF5),
         const Color(0xFFD1FAE5),
         const Color(0xFF16A34A),
       ),
       _kpiBox(
-        'TOTAL EXPENSES',
+        _l10n?.acctTotalExpensesUpper ?? 'TOTAL EXPENSES',
         '₹${_formatCommaDouble(totalExpenses)}',
         const Color(0xFFFEFCE8),
         const Color(0xFFFEF08A),
         const Color(0xFFD97706),
       ),
       _kpiBox(
-        'MONTHLY SAVINGS',
+        _l10n?.acctMonthlySavingsUpper ?? 'MONTHLY SAVINGS',
         '${savings < 0 ? '-' : ''}₹${_formatCommaDouble(savings.abs())}',
         const Color(0xFFFEF2F2),
         const Color(0xFFFECACA),
         savings < 0 ? const Color(0xFFEF4444) : const Color(0xFF16A34A),
       ),
       _kpiBox(
-        'NET WORTH',
+        _l10n?.acctNetWorthUpper ?? 'NET WORTH',
         '${netWorth < 0 ? '-' : ''}₹${_formatCommaDouble(netWorth.abs())}',
         const Color(0xFFF8FAFC),
         const Color(0xFFE2E8F0),
@@ -2080,18 +2311,18 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'INVESTMENT PORTFOLIO',
-                  style: TextStyle(
+                  _l10n?.acctInvestmentPortfolioUpper ?? 'INVESTMENT PORTFOLIO',
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF4338CA),
                   ),
                 ),
-                Icon(
+                const Icon(
                   LucideIcons.arrowUpRight,
                   size: 16,
                   color: Color(0xFF4F46E5),
@@ -2124,9 +2355,12 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text(
-                      'All-time P/L',
-                      style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    Text(
+                      _l10n?.acctAllTimePL ?? 'All-time P/L',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF64748B),
+                      ),
                     ),
                     Text(
                       '${pnl < 0 ? '-' : ''}₹${_formatCommaDouble(pnl.abs())}',
@@ -2159,18 +2393,18 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'ESTIMATED TAX DUE',
-                  style: TextStyle(
+                  _l10n?.acctEstimatedTaxDueUpper ?? 'ESTIMATED TAX DUE',
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFFB91C1C),
                   ),
                 ),
-                Icon(
+                const Icon(
                   LucideIcons.shieldCheck,
                   size: 16,
                   color: Color(0xFFDC2626),
@@ -2204,9 +2438,12 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text(
-                      'Total Tax Paid',
-                      style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    Text(
+                      _l10n?.acctTotalTaxPaid ?? 'Total Tax Paid',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF64748B),
+                      ),
                     ),
                     Text(
                       '₹${_formatCommaDouble(_totalTaxPaid)}',
@@ -2266,10 +2503,13 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 color: Color(0xFF6D28D9),
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Budget Planner',
-                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
+                  _l10n?.acctBudgetPlanner ?? 'Budget Planner',
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               Container(
@@ -2312,9 +2552,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'MONTHLY BUDGET LIMIT',
-                    style: TextStyle(
+                  Text(
+                    _l10n?.acctMonthlyBudgetLimitUpper ??
+                        'MONTHLY BUDGET LIMIT',
+                    style: const TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF64748B),
@@ -2459,9 +2700,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'EXPENSES',
-                    style: TextStyle(
+                  Text(
+                    _l10n?.acctExpensesUpper ?? 'EXPENSES',
+                    style: const TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF64748B),
@@ -2479,8 +2720,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'REMAINING',
+                  Text(
+                    _l10n?.acctRemainingUpper ?? 'REMAINING',
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
@@ -2531,12 +2772,24 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     final progressPct = targetTotal > 0 ? (savedTotal / targetTotal) * 100 : 0.0;
 
     final stats = [
-      ('Goals Created', '${goals.length}'),
-      ('Total Goal Value', '₹${_formatCommaDouble(targetTotal)}'),
-      ('Total Amount Saved', '₹${_formatCommaDouble(savedTotal)}'),
-      ('Remaining Amount', '₹${_formatCommaDouble(remaining)}'),
-      ('Monthly Contribution Required', '₹0'),
-      ('Overall Progress (%)', '${progressPct.toStringAsFixed(0)}%'),
+      (_l10n?.acctGoalsCreated ?? 'Goals Created', '${goals.length}'),
+      (
+        _l10n?.acctTotalGoalValue ?? 'Total Goal Value',
+        '₹${_formatCommaDouble(targetTotal)}',
+      ),
+      (
+        _l10n?.acctTotalAmountSaved ?? 'Total Amount Saved',
+        '₹${_formatCommaDouble(savedTotal)}',
+      ),
+      (
+        _l10n?.acctRemainingAmount ?? 'Remaining Amount',
+        '₹${_formatCommaDouble(remaining)}',
+      ),
+      (_l10n?.acctMonthlyContributionRequired ?? 'Monthly Contribution Required', '₹0'),
+      (
+        _l10n?.acctOverallProgressPct ?? 'Overall Progress (%)',
+        '${progressPct.toStringAsFixed(0)}%',
+      ),
     ];
 
     return Container(
@@ -2567,20 +2820,24 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Segregation Goals',
-                      style: TextStyle(
+                      _l10n?.acctSegregationGoals ?? 'Segregation Goals',
+                      style: const TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     Text(
-                      'Track your financial goals and overall savings progress.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      _l10n?.acctGoalsSubtitle ??
+                          'Track your financial goals and overall savings progress.',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF64748B),
+                      ),
                     ),
                   ],
                 ),
@@ -2588,7 +2845,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               OutlinedButton.icon(
                 onPressed: () => _showAddGoalDialog(accountKey, repo),
                 icon: const Icon(LucideIcons.plus, size: 15),
-                label: const Text('Add Goal'),
+                label: Text(_l10n?.acctAddGoal ?? 'Add Goal'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFF6D28D9),
                   backgroundColor: const Color(0xFFF5F3FF),
@@ -2684,16 +2941,19 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 color: Color(0xFF4F46E5),
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Investment Portfolio',
-                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
+                  _l10n?.acctInvestmentPortfolio ?? 'Investment Portfolio',
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               ElevatedButton.icon(
                 onPressed: () => _showAddAssetDialog(accountKey, repo),
                 icon: const Icon(LucideIcons.plus, size: 15),
-                label: const Text('Add Investment'),
+                label: Text(_l10n?.acctAddInvestment ?? 'Add Investment'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF4F46E5),
                   foregroundColor: Colors.white,
@@ -2709,7 +2969,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               children: [
                 Expanded(
                   child: _portfolioStatCard(
-                    'MARKET VALUE',
+                    _l10n?.acctMarketValueUpper ?? 'MARKET VALUE',
                     '₹${_formatCommaDouble(marketVal)}',
                     '${pnlPct.toStringAsFixed(0)}% (₹${_formatCommaDouble(pnl)})',
                   ),
@@ -2717,9 +2977,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 const SizedBox(width: 14),
                 Expanded(
                   child: _portfolioStatCard(
-                    'COST BASIS',
+                    _l10n?.acctCostBasisUpper ?? 'COST BASIS',
                     '₹${_formatCommaDouble(costVal)}',
-                    'Total Principal Invested',
+                    _l10n?.acctTotalPrincipalInvested ??
+                        'Total Principal Invested',
                   ),
                 ),
               ],
@@ -2727,12 +2988,13 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           ),
           const SizedBox(height: 14),
           if (investments.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
               child: Center(
                 child: Text(
-                  'Your portfolio is empty. Add your first asset!',
-                  style: TextStyle(color: Color(0xFF64748B)),
+                  _l10n?.acctEmptyPortfolio ??
+                      'Your portfolio is empty. Add your first asset!',
+                  style: const TextStyle(color: Color(0xFF64748B)),
                 ),
               ),
             )
@@ -2795,7 +3057,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                                   financeNotifierProvider(accountKey).notifier,
                                 )
                                 .loadAll();
-                            _showFeedback('Investment removed.');
+                            _showFeedback(
+                              _l10n?.acctInvestmentRemoved ??
+                                  'Investment removed.',
+                            );
                           } catch (e) {
                             _showFeedback(_errText(e), isError: true);
                           }
@@ -2873,9 +3138,12 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             spacing: 10,
             runSpacing: 10,
             children: [
-              const Text(
-                'Salary & Pension Records',
-                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
+              Text(
+                _l10n?.acctSalaryPensionRecords ?? 'Salary & Pension Records',
+                style: const TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               Wrap(
                 spacing: 8,
@@ -2883,12 +3151,12 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   OutlinedButton.icon(
                     onPressed: () => _showAddSalaryDialog(accountKey, repo),
                     icon: const Icon(LucideIcons.plus, size: 14),
-                    label: const Text('Add Salary'),
+                    label: Text(_l10n?.acctAddSalary ?? 'Add Salary'),
                   ),
                   ElevatedButton.icon(
                     onPressed: () => _showAddPensionDialog(accountKey, repo),
                     icon: const Icon(LucideIcons.plus, size: 14),
-                    label: const Text('Record Pension'),
+                    label: Text(_l10n?.acctRecordPension ?? 'Record Pension'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF14532D),
                       foregroundColor: Colors.white,
@@ -2900,16 +3168,19 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           ),
           const SizedBox(height: 14),
           if (salaries.isEmpty && pensions.isEmpty)
-            const Text(
-              'No salary or pension records found.',
-              style: TextStyle(color: Color(0xFF64748B)),
+            Text(
+              _l10n?.acctNoSalaryPension ??
+                  'No salary or pension records found.',
+              style: const TextStyle(color: Color(0xFF64748B)),
             )
           else ...[
             ...salaries.map(
               (s) => ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                title: Text((s['employer'] ?? 'Salary').toString()),
+                title: Text(
+                  (s['employer'] ?? (_l10n?.acctSalary ?? 'Salary')).toString(),
+                ),
                 subtitle: Text((s['date'] ?? '').toString()),
                 trailing: Text(
                   '₹${_formatCommaDouble(_numVal(s['amount']))}',
@@ -2924,7 +3195,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               (p) => ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                title: Text((p['fund_name'] ?? 'Pension').toString()),
+                title: Text(
+                  (p['fund_name'] ?? (_l10n?.acctPension ?? 'Pension'))
+                      .toString(),
+                ),
                 subtitle: Text((p['date'] ?? '').toString()),
                 trailing: Text(
                   '₹${_formatCommaDouble(_numVal(p['amount']))}',
@@ -2959,16 +3233,19 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Property & Rent Records',
-                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
+                  _l10n?.acctPropertyRentRecords ?? 'Property & Rent Records',
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               ElevatedButton.icon(
                 onPressed: () => _showAddPropertyDialog(accountKey, repo),
                 icon: const Icon(LucideIcons.plus, size: 14),
-                label: const Text('Add Property'),
+                label: Text(_l10n?.acctAddProperty ?? 'Add Property'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF14532D),
                   foregroundColor: Colors.white,
@@ -2978,23 +3255,26 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           ),
           const SizedBox(height: 12),
           if (properties.isEmpty)
-            const Text(
-              'No property records found.',
-              style: TextStyle(color: Color(0xFF64748B)),
+            Text(
+              _l10n?.acctNoPropertyRecords ?? 'No property records found.',
+              style: const TextStyle(color: Color(0xFF64748B)),
             )
           else
             ...properties.map(
               (prop) => ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                title: Text((prop['name'] ?? 'Property').toString()),
+                title: Text(
+                  (prop['name'] ?? (_l10n?.acctProperty ?? 'Property'))
+                      .toString(),
+                ),
                 subtitle: Text(
                   '${prop['type'] ?? ''} • Value: ₹${_formatCommaDouble(_numVal(prop['value']))}',
                 ),
                 trailing: TextButton(
                   onPressed: () =>
                       _showRecordRentDialog(accountKey, repo, prop),
-                  child: const Text('Record Rent'),
+                  child: Text(_l10n?.acctRecordRent ?? 'Record Rent'),
                 ),
               ),
             ),
@@ -3240,22 +3520,23 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Flexible(
+                  Flexible(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Loan Map',
-                          style: TextStyle(
+                          _l10n?.acctLoanMap ?? 'Loan Map',
+                          style: const TextStyle(
                             fontSize: 16.5,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF0F172A),
                           ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
-                          'Manage multiple loans, track outstanding balances and plan faster debt repayment.',
-                          style: TextStyle(
+                          _l10n?.acctLoanMapSubtitle ??
+                              'Manage multiple loans, track outstanding balances and plan faster debt repayment.',
+                          style: const TextStyle(
                             fontSize: 12,
                             color: Color(0xFF64748B),
                           ),
@@ -3268,7 +3549,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               ElevatedButton.icon(
                 onPressed: _showAddLoanDialog,
                 icon: const Icon(LucideIcons.plus, size: 15),
-                label: const Text('Add Loan'),
+                label: Text(_l10n?.acctAddLoan ?? 'Add Loan'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF14532D),
                   foregroundColor: Colors.white,
@@ -3302,36 +3583,41 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   SizedBox(
                     width: cardW,
                     child: kpiCard(
-                      'TOTAL OUTSTANDING DEBT',
+                      _l10n?.acctTotalOutstandingDebtUpper ??
+                          'TOTAL OUTSTANDING DEBT',
                       '₹${_formatCommaDouble(_totalOutstandingDebt)}',
-                      'Current principal and settled charges',
+                      _l10n?.acctCurrentPrincipalDesc ??
+                          'Current principal and settled charges',
                       LucideIcons.shieldCheck,
                     ),
                   ),
                   SizedBox(
                     width: cardW,
                     child: kpiCard(
-                      'TOTAL MONTHLY EMI',
+                      _l10n?.acctTotalMonthlyEmiUpper ?? 'TOTAL MONTHLY EMI',
                       '₹${_formatCommaDouble(_totalMonthlyEmi)}',
-                      'Active loan minimum payments',
+                      _l10n?.acctActiveLoanMinPayments ??
+                          'Active loan minimum payments',
                       LucideIcons.calendar,
                     ),
                   ),
                   SizedBox(
                     width: cardW,
                     child: kpiCard(
-                      'ACTIVE LOANS',
+                      _l10n?.acctActiveLoansUpper ?? 'ACTIVE LOANS',
                       '${_loans.length}',
-                      'Loans not fully settled',
+                      _l10n?.acctLoansNotSettled ?? 'Loans not fully settled',
                       LucideIcons.landmark,
                     ),
                   ),
                   SizedBox(
                     width: cardW,
                     child: kpiCard(
-                      'ESTIMATED DEBT-FREE DATE',
+                      _l10n?.acctEstimatedDebtFreeDateUpper ??
+                          'ESTIMATED DEBT-FREE DATE',
                       debtFreeLabel,
-                      'Estimate based on current plan',
+                      _l10n?.acctEstimateBasedOnPlan ??
+                          'Estimate based on current plan',
                       LucideIcons.checkCircle2,
                     ),
                   ),
@@ -3342,9 +3628,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           const SizedBox(height: 18),
 
           if (_loans.isNotEmpty) ...[
-            const Text(
-              'Your Loans',
-              style: TextStyle(
+            Text(
+              _l10n?.acctYourLoans ?? 'Your Loans',
+              style: const TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFF0F172A),
@@ -3400,7 +3686,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                         ),
                         const SizedBox(width: 6),
                         IconButton(
-                          tooltip: 'Remove loan',
+                          tooltip:
+                              _l10n?.acctRemoveLoanTooltip ?? 'Remove loan',
                           onPressed: () => setState(() => _loans.removeAt(i)),
                           icon: const Icon(
                             LucideIcons.trash2,
@@ -3428,17 +3715,18 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(
+                    const Icon(
                       LucideIcons.calendar,
                       size: 16,
                       color: Color(0xFF14532D),
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Text(
-                      'Upcoming EMI Reminders',
-                      style: TextStyle(
+                      _l10n?.acctUpcomingEmiReminders ??
+                          'Upcoming EMI Reminders',
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF0F172A),
@@ -3448,9 +3736,13 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 ),
                 const SizedBox(height: 10),
                 if (upcomingReminders.isEmpty)
-                  const Text(
-                    'No upcoming EMI dates are available.',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  Text(
+                    _l10n?.acctNoUpcomingEmi ??
+                        'No upcoming EMI dates are available.',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF64748B),
+                    ),
                   )
                 else
                   ...upcomingReminders.map((l) {
@@ -3503,21 +3795,22 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   spacing: 16,
                   runSpacing: 12,
                   children: [
-                    const Column(
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Debt Payoff Planner',
-                          style: TextStyle(
+                          _l10n?.acctDebtPayoffPlanner ?? 'Debt Payoff Planner',
+                          style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF0F172A),
                           ),
                         ),
-                        SizedBox(height: 3),
+                        const SizedBox(height: 3),
                         Text(
-                          'Projected results are estimates using monthly reducing-balance interest.',
-                          style: TextStyle(
+                          _l10n?.acctDebtPayoffDisclaimer ??
+                              'Projected results are estimates using monthly reducing-balance interest.',
+                          style: const TextStyle(
                             fontSize: 12,
                             color: Color(0xFF64748B),
                           ),
@@ -3529,8 +3822,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'ADDITIONAL MONTHLY REPAYMENT',
+                          Text(
+                            _l10n?.acctAdditionalMonthlyRepaymentUpper ??
+                                'ADDITIONAL MONTHLY REPAYMENT',
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -3574,7 +3868,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       ChoiceChip(
-                        label: const Text('Debt Snowball'),
+                        label: Text(_l10n?.acctDebtSnowball ?? 'Debt Snowball'),
                         selected: _useSnowball,
                         showCheckmark: false,
                         selectedColor: const Color(0xFF14532D),
@@ -3591,7 +3885,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                       ),
                       const SizedBox(width: 4),
                       ChoiceChip(
-                        label: const Text('Debt Avalanche'),
+                        label: Text(
+                          _l10n?.acctDebtAvalanche ?? 'Debt Avalanche',
+                        ),
                         selected: !_useSnowball,
                         showCheckmark: false,
                         selectedColor: const Color(0xFF14532D),
@@ -3627,28 +3923,32 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                         SizedBox(
                           width: tileW,
                           child: plannerMetricTile(
-                            'ESTIMATED REMAINING INTEREST',
+                            _l10n?.acctEstimatedRemainingInterestUpper ??
+                                'ESTIMATED REMAINING INTEREST',
                             '₹${_formatCommaDouble(payoff.totalInterest)}',
                           ),
                         ),
                         SizedBox(
                           width: tileW,
                           child: plannerMetricTile(
-                            'ESTIMATED INTEREST SAVINGS',
+                            _l10n?.acctEstimatedInterestSavingsUpper ??
+                                'ESTIMATED INTEREST SAVINGS',
                             '₹${_formatCommaDouble(payoff.interestSavings)}',
                           ),
                         ),
                         SizedBox(
                           width: tileW,
                           child: plannerMetricTile(
-                            'ESTIMATED DEBT-FREE DATE',
+                            _l10n?.acctEstimatedDebtFreeDateUpper ??
+                                'ESTIMATED DEBT-FREE DATE',
                             debtFreeLabel,
                           ),
                         ),
                         SizedBox(
                           width: tileW,
                           child: plannerMetricTile(
-                            'ESTIMATED MONTHS SAVED',
+                            _l10n?.acctEstimatedMonthsSavedUpper ??
+                                'ESTIMATED MONTHS SAVED',
                             '${payoff.monthsSaved} months',
                           ),
                         ),
@@ -3662,9 +3962,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                     final orderCol = Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Recommended order',
-                          style: TextStyle(
+                        Text(
+                          _l10n?.acctRecommendedOrder ?? 'Recommended order',
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF0F172A),
@@ -3672,9 +3972,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                         ),
                         const SizedBox(height: 6),
                         if (payoff.orderedLoans.isEmpty)
-                          const Text(
-                            'No loans to prioritize.',
-                            style: TextStyle(
+                          Text(
+                            _l10n?.acctNoLoansToPrioritize ??
+                                'No loans to prioritize.',
+                            style: const TextStyle(
                               fontSize: 13,
                               color: Color(0xFF16A34A),
                             ),
@@ -3698,9 +3999,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                     final allocCol = Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Monthly payment allocation',
-                          style: TextStyle(
+                        Text(
+                          _l10n?.acctMonthlyPaymentAllocation ??
+                              'Monthly payment allocation',
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF0F172A),
@@ -3708,9 +4010,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                         ),
                         const SizedBox(height: 6),
                         if (payoff.orderedLoans.isEmpty)
-                          const Text(
-                            'No payments to allocate.',
-                            style: TextStyle(
+                          Text(
+                            _l10n?.acctNoPaymentsToAllocate ??
+                                'No payments to allocate.',
+                            style: const TextStyle(
                               fontSize: 13,
                               color: Color(0xFF16A34A),
                             ),
@@ -3784,17 +4087,20 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 color: Color(0xFF6D28D9),
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Bills & Reminders',
-                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
+                  _l10n?.acctBillsReminders ?? 'Bills & Reminders',
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               ElevatedButton.icon(
                 onPressed: () =>
                     setState(() => _showAddBillForm = !_showAddBillForm),
                 icon: const Icon(LucideIcons.plus, size: 15),
-                label: const Text('Add Bill'),
+                label: Text(_l10n?.acctAddBill ?? 'Add Bill'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF14532D),
                   foregroundColor: Colors.white,
@@ -3812,7 +4118,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   width: 200,
                   child: TextField(
                     controller: _billNameController,
-                    decoration: _modalInputDecoration(label: 'BILL NAME'),
+                    decoration: _modalInputDecoration(
+                      label: _l10n?.acctBillNameUpper ?? 'BILL NAME',
+                    ),
                   ),
                 ),
                 SizedBox(
@@ -3820,7 +4128,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   child: TextField(
                     controller: _billAmountController,
                     keyboardType: TextInputType.number,
-                    decoration: _modalInputDecoration(label: 'AMOUNT'),
+                    decoration: _modalInputDecoration(
+                      label: _l10n?.acctAmountUpper ?? 'AMOUNT',
+                    ),
                   ),
                 ),
                 SizedBox(
@@ -3842,7 +4152,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   width: 150,
                   child: DropdownButtonFormField<String>(
                     initialValue: _billRepeatCycle,
-                    decoration: _modalInputDecoration(label: 'CYCLE'),
+                    decoration: _modalInputDecoration(
+                      label: _l10n?.acctCycleUpper ?? 'CYCLE',
+                    ),
                     items: const [
                       'Monthly',
                       'Weekly',
@@ -3850,7 +4162,12 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                       'Yearly',
                       'One-time',
                     ]
-                        .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                        .map(
+                          (c) => DropdownMenuItem(
+                            value: c,
+                            child: Text(_localizedRepeatCycle(c)),
+                          ),
+                        )
                         .toList(),
                     onChanged: (v) {
                       if (v != null) setState(() => _billRepeatCycle = v);
@@ -3864,7 +4181,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                         double.tryParse(_billAmountController.text.trim()) ?? 0;
                     if (name.isEmpty || amt <= 0) {
                       _showFeedback(
-                        'Enter bill name and valid amount.',
+                        _l10n?.acctInvalidBillError ??
+                            'Enter bill name and valid amount.',
                         isError: true,
                       );
                       return;
@@ -3886,7 +4204,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                       await ref
                           .read(financeNotifierProvider(accountKey).notifier)
                           .loadAll();
-                      _showFeedback('Bill "$name" created.');
+                      _showFeedback(
+                        _l10n?.acctBillCreated(name) ?? 'Bill "$name" created.',
+                      );
                     } catch (e) {
                       _showFeedback(_errText(e), isError: true);
                     }
@@ -3895,16 +4215,17 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                     backgroundColor: const Color(0xFF14532D),
                     foregroundColor: Colors.white,
                   ),
-                  child: const Text('Create Bill'),
+                  child: Text(_l10n?.acctCreateBill ?? 'Create Bill'),
                 ),
               ],
             ),
           ],
           const SizedBox(height: 14),
           if (bills.isEmpty)
-            const Text(
-              'No recurring bills set up. Add your first bill reminder!',
-              style: TextStyle(color: Color(0xFF64748B)),
+            Text(
+              _l10n?.acctNoRecurringBills ??
+                  'No recurring bills set up. Add your first bill reminder!',
+              style: const TextStyle(color: Color(0xFF64748B)),
             )
           else
             ...bills.map((b) {
@@ -3912,7 +4233,12 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               return ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                title: Text((b['name'] ?? b['title'] ?? 'Bill').toString()),
+                title: Text(
+                  (b['name'] ??
+                          b['title'] ??
+                          (_l10n?.acctBillDefaultName ?? 'Bill'))
+                      .toString(),
+                ),
                 subtitle: Text(
                   'Due: ${b['due_date'] ?? ''} • ${b['status'] ?? 'pending'}',
                 ),
@@ -3936,7 +4262,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                                   financeNotifierProvider(accountKey).notifier,
                                 )
                                 .loadAll();
-                            _showFeedback('Bill deleted.');
+                            _showFeedback(
+                              _l10n?.acctBillDeleted ?? 'Bill deleted.',
+                            );
                           } catch (e) {
                             _showFeedback(_errText(e), isError: true);
                           }
@@ -4036,9 +4364,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           foregroundColor: Colors.white,
           elevation: 4,
           icon: const Icon(Icons.verified_user_outlined, size: 18),
-          label: const Text(
-            'Tax & Deductions',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          label: Text(
+            _l10n?.acctTaxDeductions ?? 'Tax & Deductions',
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
           ),
         ),
       ),
@@ -4088,9 +4416,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        child: const Text(
-                          'Retry',
-                          style: TextStyle(
+                        child: Text(
+                          _l10n?.actionRetry ?? 'Retry',
+                          style: const TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                             color: _mAlertText,
@@ -4160,7 +4488,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           children: [
             Expanded(
               child: _buildMobileKpiCard(
-                label: 'TOTAL INCOME',
+                label: _l10n?.acctTotalIncomeUpper ?? 'TOTAL INCOME',
                 value: _formatINR(income),
                 valueColor: semanticColor(income),
                 icon: Icons.trending_up_rounded,
@@ -4169,7 +4497,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             const SizedBox(width: 10),
             Expanded(
               child: _buildMobileKpiCard(
-                label: 'TOTAL EXPENSES',
+                label: _l10n?.acctTotalExpensesUpper ?? 'TOTAL EXPENSES',
                 value: _formatINR(expenses),
                 valueColor: semanticColor(expenses, isExpense: true),
                 icon: Icons.trending_down_rounded,
@@ -4182,7 +4510,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           children: [
             Expanded(
               child: _buildMobileKpiCard(
-                label: 'MONTHLY SAVINGS',
+                label: _l10n?.acctMonthlySavingsUpper ?? 'MONTHLY SAVINGS',
                 value: _formatINR(savings),
                 valueColor: semanticColor(savings),
                 icon: savings >= 0
@@ -4193,7 +4521,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             const SizedBox(width: 10),
             Expanded(
               child: _buildMobileKpiCard(
-                label: 'NET WORTH',
+                label: _l10n?.acctNetWorthUpper ?? 'NET WORTH',
                 value: _formatINR(netWorth),
                 valueColor: semanticColor(netWorth),
                 icon: Icons.account_balance_wallet_outlined,
@@ -4288,7 +4616,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 ),
               ),
               child: Text(
-                tab,
+                _localizedMobileTab(tab),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -4405,16 +4733,18 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
 
     return _buildMobileSectionCard(
       icon: LucideIcons.target,
-      title: 'Budget Planner',
-      actionLabel: _isEditingBudget ? 'Cancel' : 'Edit Limit',
+      title: _l10n?.acctBudgetPlanner ?? 'Budget Planner',
+      actionLabel: _isEditingBudget
+          ? (_l10n?.actionCancel ?? 'Cancel')
+          : (_l10n?.acctEditLimit ?? 'Edit Limit'),
       onAction: _isEditingBudget
           ? () => setState(() => _isEditingBudget = false)
           : _startInlineBudgetEdit,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'MONTHLY BUDGET LIMIT',
+          Text(
+            _l10n?.acctMonthlyBudgetLimitUpper ?? 'MONTHLY BUDGET LIMIT',
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
@@ -4567,9 +4897,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'EXPENSES',
-                      style: TextStyle(
+                    Text(
+                      _l10n?.acctExpensesUpper ?? 'EXPENSES',
+                      style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF64748B),
@@ -4591,9 +4921,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'REMAINING',
-                      style: TextStyle(
+                    Text(
+                      _l10n?.acctRemainingUpper ?? 'REMAINING',
+                      style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF64748B),
@@ -4619,8 +4949,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Usage',
+              Text(
+                _l10n?.acctUsage ?? 'Usage',
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
@@ -4667,8 +4997,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
 
     return _buildMobileSectionCard(
       icon: LucideIcons.trendingUp,
-      title: 'Investment Portfolio',
-      actionLabel: 'Add Investment',
+      title: _l10n?.acctInvestmentPortfolio ?? 'Investment Portfolio',
+      actionLabel: _l10n?.acctAddInvestment ?? 'Add Investment',
       onAction: () => _showAddAssetDialog(accountKey, repo),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4688,9 +5018,12 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Market Value',
-                        style: TextStyle(fontSize: 10, color: _mTextMuted),
+                      Text(
+                        _l10n?.acctMarketValue ?? 'Market Value',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: _mTextMuted,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       FittedBox(
@@ -4723,9 +5056,12 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Cost Basis',
-                        style: TextStyle(fontSize: 10, color: _mTextMuted),
+                      Text(
+                        _l10n?.acctCostBasis ?? 'Cost Basis',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: _mTextMuted,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       FittedBox(
@@ -4748,9 +5084,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           ),
           const SizedBox(height: 8),
           if (investments.isEmpty)
-            const Text(
-              'No holdings recorded yet. Tap + Add Investment to start tracking.',
-              style: TextStyle(fontSize: 11, color: _mTextMuted),
+            Text(
+              _l10n?.acctNoHoldingsMobile ??
+                  'No holdings recorded yet. Tap + Add Investment to start tracking.',
+              style: const TextStyle(fontSize: 11, color: _mTextMuted),
             )
           else
             ListView.separated(
@@ -4878,13 +5215,14 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
         ? (goals.first['name'] ?? goals.first['title'] ?? 'Goal').toString()
         : null;
     final summaryLine = goals.isEmpty
-        ? 'No segregation goals yet. Tap + Add Goal to create a target.'
+        ? (_l10n?.acctNoGoalsMobile ??
+              'No segregation goals yet. Tap + Add Goal to create a target.')
         : '$firstGoalName: ${_formatINR(totalSaved)} / ${_formatINR(totalTarget)} • $pct% complete';
 
     return _buildMobileSectionCard(
       icon: LucideIcons.target,
-      title: 'Segregation Goals',
-      actionLabel: 'Add Goal',
+      title: _l10n?.acctSegregationGoals ?? 'Segregation Goals',
+      actionLabel: _l10n?.acctAddGoal ?? 'Add Goal',
       onAction: () => _showAddGoalDialog(accountKey, repo),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4935,7 +5273,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               ),
               Expanded(
                 child: Text(
-                  'Remaining: ${_formatINR(remaining)}',
+                  _l10n?.acctRemainingPrefix(_formatINR(remaining)) ??
+                      'Remaining: ${_formatINR(remaining)}',
                   textAlign: TextAlign.end,
                   style: const TextStyle(
                     fontSize: 11,
@@ -4958,8 +5297,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
 
     return _buildMobileSectionCard(
       icon: LucideIcons.landmark,
-      title: 'Loan Map & Debt',
-      actionLabel: 'Add Loan',
+      title: _l10n?.acctLoanMapDebt ?? 'Loan Map & Debt',
+      actionLabel: _l10n?.acctAddLoan ?? 'Add Loan',
       onAction: _showAddLoanDialog,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4974,19 +5313,19 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               children: [
                 Expanded(
                   child: _buildMobileMiniMetric(
-                    'Outstanding',
+                    _l10n?.acctOutstanding ?? 'Outstanding',
                     _formatINR(debt),
                   ),
                 ),
                 Expanded(
                   child: _buildMobileMiniMetric(
-                    'Monthly EMI',
+                    _l10n?.acctMonthlyEmi ?? 'Monthly EMI',
                     _formatINR(emi),
                   ),
                 ),
                 Expanded(
                   child: _buildMobileMiniMetric(
-                    'Active',
+                    _l10n?.acctActive ?? 'Active',
                     '${_loans.length}',
                   ),
                 ),
@@ -4996,10 +5335,17 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           const SizedBox(height: 8),
           Text(
             _loans.isEmpty
-                ? 'Debt-free status • Add a loan to calculate payoff timeline.'
+                ? (_l10n?.acctDebtFreeStatusEmpty ??
+                      'Debt-free status • Add a loan to calculate payoff timeline.')
                 : estMonths > 0
-                    ? 'Estimated debt-free in ~$estMonths month${estMonths == 1 ? '' : 's'}.'
-                    : 'Active loans tracked under ${_useSnowball ? 'Snowball' : 'Avalanche'} plan.',
+                    ? (_l10n?.acctEstimatedDebtFreeMonths(estMonths) ??
+                          'Estimated debt-free in ~$estMonths month${estMonths == 1 ? '' : 's'}.')
+                    : (_l10n?.acctLoansTrackedUnderPlan(
+                            _useSnowball
+                                ? (_l10n?.acctSnowball ?? 'Snowball')
+                                : (_l10n?.acctAvalanche ?? 'Avalanche'),
+                          ) ??
+                          'Active loans tracked under ${_useSnowball ? 'Snowball' : 'Avalanche'} plan.'),
             style: const TextStyle(fontSize: 11, color: _mTextMuted),
           ),
         ],
@@ -5043,7 +5389,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
 
     return _buildMobileSectionCard(
       icon: LucideIcons.bell,
-      title: 'Bills & Reminders',
+      title: _l10n?.acctBillsReminders ?? 'Bills & Reminders',
       titleBadge: overdueCount > 0
           ? Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -5053,7 +5399,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 border: Border.all(color: const Color(0xFFFECACA)),
               ),
               child: Text(
-                '$overdueCount Overdue',
+                '$overdueCount ${_l10n?.acctStatusOverdue ?? 'Overdue'}',
                 style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
@@ -5062,7 +5408,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               ),
             )
           : null,
-      actionLabel: 'Add Bill',
+      actionLabel: _l10n?.acctAddBill ?? 'Add Bill',
       onAction: () => _showMobileAddBillSheet(accountKey, repo, bills),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -5099,9 +5445,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             const SizedBox(height: 10),
           ],
           if (bills.isEmpty)
-            const Text(
-              'No recurring bills set up. Tap + Add Bill to create a reminder.',
-              style: TextStyle(fontSize: 11.5, color: _mTextMuted),
+            Text(
+              _l10n?.acctNoRecurringBillsMobile ??
+                  'No recurring bills set up. Tap + Add Bill to create a reminder.',
+              style: const TextStyle(fontSize: 11.5, color: _mTextMuted),
             )
           else
             ListView.separated(
@@ -5141,10 +5488,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                         ? const Color(0xFFB91C1C)
                         : const Color(0xFF92400E);
                 final statusLabel = isPaid
-                    ? 'Paid'
+                    ? (_l10n?.acctStatusPaid ?? 'Paid')
                     : isOverdue
-                        ? 'Overdue'
-                        : 'Pending';
+                        ? (_l10n?.acctStatusOverdue ?? 'Overdue')
+                        : (_l10n?.acctStatusPending ?? 'Pending');
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -5210,7 +5557,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                               ),
                               const SizedBox(width: 3),
                               Text(
-                                isToReceive ? 'To Receive' : 'To Pay',
+                                isToReceive
+                                    ? (_l10n?.acctToReceive ?? 'To Receive')
+                                    : (_l10n?.acctToPay ?? 'To Pay'),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -5330,7 +5679,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                               ),
                             ),
                             child: Text(
-                              isPaid ? 'Paid ✓' : 'Mark Paid',
+                              isPaid
+                                  ? (_l10n?.acctPaidCheck ?? 'Paid ✓')
+                                  : (_l10n?.acctMarkPaid ?? 'Mark Paid'),
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
@@ -5346,7 +5697,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                                 .where((item) => item['id']?.toString() != id)
                                 .toList();
                             await _saveCachedBills(accountKey, next);
-                            _showFeedback('Bill "$name" deleted.');
+                            _showFeedback(
+                              _l10n?.acctBillNamedDeleted(name) ??
+                                  'Bill "$name" deleted.',
+                            );
                           },
                           borderRadius: BorderRadius.circular(8),
                           child: Container(
@@ -5407,9 +5761,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Add Bill Reminder',
-                style: TextStyle(
+              Text(
+                _l10n?.acctAddBillReminder ?? 'Add Bill Reminder',
+                style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: _mTextPrimary,
@@ -5418,21 +5772,34 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               const SizedBox(height: 12),
               TextField(
                 controller: nameCtrl,
-                decoration: _modalInputDecoration(label: 'Reference Name *'),
+                decoration: _modalInputDecoration(
+                  label:
+                      _l10n?.acctReferenceNameRequired ?? 'Reference Name *',
+                ),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: amtCtrl,
                 keyboardType: TextInputType.number,
-                decoration: _modalInputDecoration(label: 'Amount (₹) *'),
+                decoration: _modalInputDecoration(
+                  label: _l10n?.incomeFieldAmountRequired ?? 'Amount (₹) *',
+                ),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 initialValue: paymentType,
-                decoration: _modalInputDecoration(label: 'Payment Type'),
-                items: const [
-                  DropdownMenuItem(value: 'send', child: Text('To Pay')),
-                  DropdownMenuItem(value: 'receive', child: Text('To Receive')),
+                decoration: _modalInputDecoration(
+                  label: _l10n?.acctPaymentType ?? 'Payment Type',
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: 'send',
+                    child: Text(_l10n?.acctToPay ?? 'To Pay'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'receive',
+                    child: Text(_l10n?.acctToReceive ?? 'To Receive'),
+                  ),
                 ],
                 onChanged: saving
                     ? null
@@ -5456,7 +5823,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 initialValue: cycle,
-                decoration: _modalInputDecoration(label: 'Repeat Cycle'),
+                decoration: _modalInputDecoration(
+                  label: _l10n?.acctRepeatCycle ?? 'Repeat Cycle',
+                ),
                 items: const [
                   'Monthly',
                   'Weekly',
@@ -5464,7 +5833,12 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   'Yearly',
                   'One-time',
                 ]
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                    .map(
+                      (c) => DropdownMenuItem(
+                        value: c,
+                        child: Text(_localizedRepeatCycle(c)),
+                      ),
+                    )
                     .toList(),
                 onChanged: saving
                     ? null
@@ -5481,7 +5855,8 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                         final amt = double.tryParse(amtCtrl.text.trim()) ?? 0;
                         if (name.isEmpty || amt <= 0) {
                           _showFeedback(
-                            'Enter reference name and valid amount.',
+                            _l10n?.acctInvalidReferenceBillError ??
+                                'Enter reference name and valid amount.',
                             isError: true,
                           );
                           return;
@@ -5504,7 +5879,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                           [newBill, ...currentBills],
                         );
                         if (ctx.mounted) Navigator.pop(ctx);
-                        _showFeedback('Bill "$name" saved.');
+                        _showFeedback(
+                          _l10n?.acctBillSaved(name) ?? 'Bill "$name" saved.',
+                        );
                       },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _mPrimaryGreen,
@@ -5514,7 +5891,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                child: Text(saving ? 'Saving...' : 'Create Bill'),
+                child: Text(
+                  saving
+                      ? (_l10n?.actionSaving ?? 'Saving...')
+                      : (_l10n?.acctCreateBill ?? 'Create Bill'),
+                ),
               ),
             ],
           ),

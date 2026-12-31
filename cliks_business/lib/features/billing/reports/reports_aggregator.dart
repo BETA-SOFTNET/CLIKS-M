@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/l10n_ext.dart';
 import '../../../data/income_provider.dart';
 import '../../dashboard/analytics/dashboard_analytics_aggregator.dart';
 import '../providers/accounting_provider.dart';
@@ -122,20 +123,34 @@ class ReportsViewSnapshot {
   });
 
   /// Builds a clean CSV representation of the current **Reports Engine** statement.
-  String toCsvString() {
+  String toCsvString({AppLocalizations? l10n}) {
+    final stmtLabel = l10n?.reportCsvBooksStatement ?? 'CLIKS Books Statement';
+    final incSumLabel = l10n?.reportCsvIncomeSummary ?? 'Income Summary';
+    final expSumLabel = l10n?.reportCsvExpenseSummary ?? 'Expense Summary';
+    final savSumLabel = l10n?.reportCsvSavingsSummary ?? 'Savings Summary';
+    final budSumLabel = l10n?.reportCsvBudgetSummary ?? 'Budget Summary';
+    final dateCol = l10n?.incomeFieldDate ?? 'Date';
+    final typeCol = l10n?.reportColType ?? 'Type';
+    final titleCol = l10n?.reportCsvColTitle ?? 'Title';
+    final catCol = l10n?.incomeCategoryLabel ?? 'Category';
+    final modeCol = l10n?.reportCsvColPaymentMode ?? 'Payment Mode';
+    final amtCol = l10n?.reportCsvColAmountInr ?? 'Amount (INR)';
+    final incType = l10n?.navIncome ?? 'Income';
+    final expType = l10n?.navExpense ?? 'Expense';
+
     final buf = StringBuffer()
-      ..writeln('CLIKS Books Statement,$statementPeriodLabel')
-      ..writeln('Income Summary,${statementIncome.toStringAsFixed(2)}')
-      ..writeln('Expense Summary,${statementExpense.toStringAsFixed(2)}')
-      ..writeln('Savings Summary,${statementSavings.toStringAsFixed(2)}')
-      ..writeln('Budget Summary,${statementBudget.toStringAsFixed(2)}')
+      ..writeln('$stmtLabel,$statementPeriodLabel')
+      ..writeln('$incSumLabel,${statementIncome.toStringAsFixed(2)}')
+      ..writeln('$expSumLabel,${statementExpense.toStringAsFixed(2)}')
+      ..writeln('$savSumLabel,${statementSavings.toStringAsFixed(2)}')
+      ..writeln('$budSumLabel,${statementBudget.toStringAsFixed(2)}')
       ..writeln('')
-      ..writeln('Date,Type,Title,Category,Payment Mode,Amount (INR)');
+      ..writeln('$dateCol,$typeCol,$titleCol,$catCol,$modeCol,$amtCol');
 
     for (final tx in statementTransactions) {
       final d =
           '${tx.date.day.toString().padLeft(2, '0')}-${tx.date.month.toString().padLeft(2, '0')}-${tx.date.year}';
-      final type = tx.isIncome ? 'Income' : 'Expense';
+      final type = tx.isIncome ? incType : expType;
       final safeTitle = _csvCell(tx.title);
       final safeCat = _csvCell(tx.category);
       final safeMode = _csvCell(tx.paymentMode);

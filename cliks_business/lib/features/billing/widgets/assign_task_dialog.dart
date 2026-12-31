@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../widgets/app_inline_dropdown.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -75,6 +76,7 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
   }
 
   void _handleAssignTask() {
+    final l10n = context.l10n;
     final title = _titleController.text.trim();
     final clientName = _selectedClient ?? 'Client';
     final due = _dueDateController.text.trim();
@@ -91,8 +93,8 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
       SnackBar(
         content: Text(
           title.isNotEmpty
-              ? 'Operation task "$title" assigned to $clientName successfully.'
-              : 'Operation task assigned to $clientName successfully.',
+              ? l10n.finProTaskAssignedNamed(title, clientName)
+              : l10n.finProTaskAssignedGeneric(clientName),
         ),
         backgroundColor: const Color(0xFF166534),
         behavior: SnackBarBehavior.floating,
@@ -104,6 +106,7 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final screenSize = MediaQuery.sizeOf(context);
     final isMobile = screenSize.width < 600;
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
@@ -132,12 +135,12 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
             children: [
               // Header
               Row(
-                children: const [
-                  Text('✅ ', style: TextStyle(fontSize: 18)),
+                children: [
+                  const Text('✅ ', style: TextStyle(fontSize: 18)),
                   Expanded(
                     child: Text(
-                      'Assign Practice Operation Task',
-                      style: TextStyle(
+                      l10n.finProAssignTaskTitle,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF111827),
@@ -150,14 +153,14 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
               const SizedBox(height: 22),
 
               // 1. SELECT CLIENT
-              _buildFieldLabel('SELECT CLIENT'),
+              _buildFieldLabel(l10n.finProSelectClientUpper),
               const SizedBox(height: 8),
               AppInlineDropdown<String>(
                 value: _selectedClient,
                 height: 48,
                 borderColor: const Color(0xFFD1D5DB),
                 activeBorderColor: const Color(0xFF166534),
-                hint: 'Select client...',
+                hint: l10n.finProSelectClientPlaceholder,
                 items: _clients.map((client) {
                   return DropdownMenuItem<String>(
                     value: client,
@@ -180,7 +183,7 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
               const SizedBox(height: 18),
 
               // 2. BUSINESS OWNER EMAIL (For sync & notification) *
-              _buildFieldLabel('BUSINESS OWNER EMAIL (For sync & notification) *'),
+              _buildFieldLabel(l10n.finProOwnerEmailLabel),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _emailController,
@@ -214,7 +217,7 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
               const SizedBox(height: 18),
 
               // 3. TASK DESCRIPTION TITLE
-              _buildFieldLabel('TASK DESCRIPTION TITLE'),
+              _buildFieldLabel(l10n.finProTaskDescTitleUpper),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _titleController,
@@ -224,7 +227,7 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
                   fontWeight: FontWeight.w500,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'Draft return, verify investment deductions...',
+                  hintText: l10n.finProTaskDescHint,
                   hintStyle: const TextStyle(
                     fontSize: 13.5,
                     color: Color(0xFF9CA3AF),
@@ -255,7 +258,7 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildFieldLabel('PRIORITY'),
+                        _buildFieldLabel(l10n.finProPriorityUpper),
                         const SizedBox(height: 8),
                         AppInlineDropdown<String>(
                           value: _selectedPriority,
@@ -263,10 +266,17 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
                           borderColor: const Color(0xFFD1D5DB),
                           activeBorderColor: const Color(0xFF166534),
                           items: _priorities.map((priority) {
+                            final label = switch (priority) {
+                              'Low' => l10n.finProPriorityLow,
+                              'Medium' => l10n.finProPriorityMedium,
+                              'High' => l10n.finProPriorityHigh,
+                              'Critical' => l10n.finProPriorityCritical,
+                              _ => priority,
+                            };
                             return DropdownMenuItem<String>(
                               value: priority,
                               child: Text(
-                                priority,
+                                label,
                                 style: const TextStyle(
                                   fontSize: 13.5,
                                   color: Color(0xFF111827),
@@ -293,7 +303,7 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildFieldLabel('DUE DATE'),
+                        _buildFieldLabel(l10n.finProDueDateUpper),
                         const SizedBox(height: 8),
                         InkWell(
                           onTap: _pickDate,
@@ -368,10 +378,10 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Require document upload from client',
-                          style: TextStyle(
+                          l10n.finProRequireDocUpload,
+                          style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                             color: Color(0xFF111827),
@@ -400,11 +410,11 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        child: const Text(
-                          'Cancel',
+                        child: Text(
+                          l10n.finProCancel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF374151),
@@ -423,9 +433,9 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: const Text(
-                        'Cancel',
-                        style: TextStyle(
+                      child: Text(
+                        l10n.finProCancel,
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF374151),
@@ -446,11 +456,11 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        child: const Text(
-                          'Assign Task',
+                        child: Text(
+                          l10n.finProAssignTaskBtn,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
@@ -470,8 +480,8 @@ class _AssignTaskDialogState extends State<AssignTaskDialog> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: const Text(
-                        'Assign Task',
+                      child: Text(
+                        l10n.finProAssignTaskBtn,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,

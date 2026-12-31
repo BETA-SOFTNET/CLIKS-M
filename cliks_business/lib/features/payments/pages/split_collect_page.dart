@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../models/split_models.dart';
 import '../models/transaction_models.dart';
@@ -36,6 +37,15 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
   String? _selectedExpenseId;
   final GlobalKey _simplifiedDebtsKey = GlobalKey();
 
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
+  String _sortLabel(AppLocalizations? l, String sort) => switch (sort) {
+    'Amount' => l?.splitSortAmount ?? 'Amount',
+    'Name' => l?.splitSortName ?? 'Name',
+    _ => l?.splitSortRecent ?? 'Recent',
+  };
+
   void _resetForContextSwitch() {
     setState(() {
       _searchQuery = '';
@@ -52,11 +62,12 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
   }
 
   Future<void> _createNewTicket() async {
+    final l = _l10n;
     final accountCtx = ref.read(transactionAccountContextProvider);
     if (!accountCtx.isAccountSelected) {
       AppSnackbar.show(
         context,
-        'Select an account first.',
+        l?.peopleSelectAccountFirst ?? 'Select an account first.',
         type: SnackType.warning,
       );
       return;
@@ -69,7 +80,8 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
     if (created != null && mounted) {
       AppSnackbar.show(
         context,
-        "Split ticket '${created.title}' created.",
+        l?.splitTicketCreated(created.title) ??
+            "Split ticket '${created.title}' created.",
         type: SnackType.success,
       );
     }
@@ -95,7 +107,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
       if (mounted) {
         AppSnackbar.show(
           context,
-          'Action failed. Please try again.',
+          _l10n?.peopleActionFailed ?? 'Action failed. Please try again.',
           type: SnackType.error,
         );
       }
@@ -107,6 +119,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
   }
 
   Future<void> _openAddExpenseDialog(SplitGroup group) async {
+    final l = _l10n;
     final accountKey = ref
         .read(transactionAccountContextProvider)
         .userAccountKey;
@@ -121,7 +134,8 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
     if (payers.isEmpty) {
       AppSnackbar.show(
         context,
-        'Add a participant to this ticket before recording an expense.',
+        l?.splitAddParticipantFirst ??
+            'Add a participant to this ticket before recording an expense.',
         type: SnackType.error,
       );
       return;
@@ -140,13 +154,14 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
     if (added == true && mounted) {
       AppSnackbar.show(
         context,
-        'Expense added.',
+        l?.splitExpenseAdded ?? 'Expense added.',
         type: SnackType.success,
       );
     }
   }
 
   Future<void> _openInviteDialog(SplitGroup group) async {
+    final l = _l10n;
     final navigator = Navigator.of(context, rootNavigator: true);
     final route = DialogRoute<Map<String, String>>(
       context: context,
@@ -164,11 +179,13 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
             name: result?['name'],
             role: result?['role'],
           ),
-      successMessage: 'Invitation sent to $email.',
+      successMessage:
+          l?.peopleInvitationSentTo(email) ?? 'Invitation sent to $email.',
     );
   }
 
   Future<void> _openEditTicketDialog(SplitGroup group) async {
+    final l = _l10n;
     final accountKey = ref
         .read(transactionAccountContextProvider)
         .userAccountKey;
@@ -186,13 +203,14 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
     if (saved == true && mounted) {
       AppSnackbar.show(
         context,
-        'Ticket updated.',
+        l?.splitTicketUpdated ?? 'Ticket updated.',
         type: SnackType.success,
       );
     }
   }
 
   Future<void> _settleDebtFull(SplitGroup group, SimplifiedDebt debt) async {
+    final l = _l10n;
     final now = DateTime.now();
     final isoDate =
         '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
@@ -212,6 +230,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
             },
           ),
       successMessage:
+          l?.splitRecordedSettlementOf(
+            MoneyAmount.formatRupees(debt.amountPaise, withSpace: false),
+          ) ??
           'Recorded settlement of ${MoneyAmount.formatRupees(debt.amountPaise, withSpace: false)}.',
     );
   }
@@ -221,6 +242,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
     SimplifiedDebt debt,
     SplitBalanceSummary summary,
   ) async {
+    final l = _l10n;
     final accountKey =
         ref.read(transactionAccountContextProvider).userAccountKey;
     final navigator = Navigator.of(context, rootNavigator: true);
@@ -239,13 +261,14 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
     if (recorded == true && mounted) {
       AppSnackbar.show(
         context,
-        'Settlement recorded.',
+        l?.splitSettlementRecorded ?? 'Settlement recorded.',
         type: SnackType.success,
       );
     }
   }
 
   Future<void> _openPairCombineDialog(SplitGroup group) async {
+    final l = _l10n;
     final existing = _groupPairs[group.id] ?? const <SplitMemberPair>[];
     final navigator = Navigator.of(context, rootNavigator: true);
     final route = DialogRoute<SplitMemberPair>(
@@ -263,7 +286,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
       });
       AppSnackbar.show(
         context,
-        'Pair / Combine saved.',
+        l?.splitPairSaved ?? 'Pair / Combine saved.',
         type: SnackType.success,
       );
     }
@@ -396,9 +419,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Splitwise & Collect',
-                style: TextStyle(
+              Text(
+                _l10n?.splitTitle ?? 'Splitwise & Collect',
+                style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF07543D),
@@ -407,9 +430,13 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
               ),
               if (!isMobile) ...[
                 const SizedBox(height: 3),
-                const Text(
-                  'Divide collaborative bills, track expenses, and simplify balances with team members.',
-                  style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                Text(
+                  _l10n?.splitSubtitle ??
+                      'Divide collaborative bills, track expenses, and simplify balances with team members.',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xFF64748B),
+                  ),
                 ),
               ],
             ],
@@ -419,9 +446,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
           ElevatedButton.icon(
             onPressed: hasAccount ? _createNewTicket : null,
             icon: const Icon(LucideIcons.plus, size: 15),
-            label: const Text(
-              'New Split Ticket',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+            label: Text(
+              _l10n?.splitNewTicket ?? 'New Split Ticket',
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF17633D),
@@ -445,9 +472,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
           ElevatedButton.icon(
             onPressed: hasAccount ? _createNewTicket : null,
             icon: const Icon(LucideIcons.plus, size: 15),
-            label: const Text(
-              'New Split Ticket',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+            label: Text(
+              _l10n?.splitNewTicket ?? 'New Split Ticket',
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF17633D),
@@ -534,13 +561,30 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
         return 0;
       });
 
+    final l = _l10n;
     final filterChips = [
-      (key: 'All', label: 'All ($allCount)'),
-      (key: 'Active', label: 'Active ($activeCount)'),
-      (key: 'Pending', label: 'Pending ($pendingCount)'),
-      (key: 'Declined', label: 'Declined ($declinedCount)'),
-      (key: 'Pinned', label: 'Pinned ($pinnedCount)'),
-      (key: 'Settled', label: 'Settled ($settledCount)'),
+      (key: 'All', label: l?.splitAllCount(allCount) ?? 'All ($allCount)'),
+      (
+        key: 'Active',
+        label: l?.splitActiveParenCount(activeCount) ?? 'Active ($activeCount)',
+      ),
+      (
+        key: 'Pending',
+        label: l?.splitPendingCount(pendingCount) ?? 'Pending ($pendingCount)',
+      ),
+      (
+        key: 'Declined',
+        label:
+            l?.splitDeclinedCount(declinedCount) ?? 'Declined ($declinedCount)',
+      ),
+      (
+        key: 'Pinned',
+        label: l?.splitPinnedCount(pinnedCount) ?? 'Pinned ($pinnedCount)',
+      ),
+      (
+        key: 'Settled',
+        label: l?.splitSettledCount(settledCount) ?? 'Settled ($settledCount)',
+      ),
     ];
 
     void cycleSort() {
@@ -572,10 +616,10 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                     children: [
                       Row(
                         children: [
-                          const Expanded(
+                          Expanded(
                             child: Text(
-                              'Filter & Sort Groups',
-                              style: TextStyle(
+                              l?.splitFilterSortGroups ?? 'Filter & Sort Groups',
+                              style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
                                 color: Color(0xFF0F172A),
@@ -590,14 +634,14 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                               });
                               Navigator.pop(sheetCtx);
                             },
-                            child: const Text('Reset'),
+                            child: Text(l?.splitReset ?? 'Reset'),
                           ),
                         ],
                       ),
                       const SizedBox(height: 10),
-                      const Text(
-                        'Status',
-                        style: TextStyle(
+                      Text(
+                        l?.splitStatus ?? 'Status',
+                        style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF64748B),
@@ -628,9 +672,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                         }).toList(),
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Sort By',
-                        style: TextStyle(
+                      Text(
+                        l?.splitSortBy ?? 'Sort By',
+                        style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF64748B),
@@ -642,7 +686,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                         children: ['Recent', 'Amount', 'Name'].map((sort) {
                           final selected = _sortBy == sort;
                           return ChoiceChip(
-                            label: Text(sort),
+                            label: Text(_sortLabel(l, sort)),
                             selected: selected,
                             selectedColor: const Color(0xFF17633D),
                             labelStyle: TextStyle(
@@ -678,8 +722,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
             onChanged: (v) => setState(() => _searchQuery = v),
             decoration: InputDecoration(
               hintText: isMobile
-                  ? 'Search $allCount groups, tickets...'
-                  : 'Search split tickets...',
+                  ? (l?.splitSearchGroupsHint(allCount) ??
+                        'Search $allCount groups, tickets...')
+                  : (l?.splitSearchTicketsHint ?? 'Search split tickets...'),
               hintStyle: const TextStyle(
                 color: Color(0xFF94A3B8),
                 fontSize: 12.5,
@@ -691,7 +736,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
               ),
               suffixIcon: isMobile
                   ? IconButton(
-                      tooltip: 'Filter & Sort',
+                      tooltip: l?.splitFilterSortTooltip ?? 'Filter & Sort',
                       onPressed: openFilterSheet,
                       icon: Icon(
                         Icons.filter_list,
@@ -777,7 +822,8 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${filtered.length} Groups',
+                l?.splitGroupsCount(filtered.length) ??
+                    '${filtered.length} Groups',
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -792,15 +838,15 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Sorted by: ',
-                        style: TextStyle(
+                      Text(
+                        l?.splitSortedByPrefix ?? 'Sorted by: ',
+                        style: const TextStyle(
                           fontSize: 12,
                           color: Color(0xFF64748B),
                         ),
                       ),
                       Text(
-                        _sortBy,
+                        _sortLabel(l, _sortBy),
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -832,30 +878,35 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
         else if (state.status == SplitDataStatus.error)
           _buildErrorCard(state)
         else if (filtered.isEmpty)
-          const SizedBox(
+          SizedBox(
             width: double.infinity,
             child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 90, horizontal: 20),
+              padding: const EdgeInsets.symmetric(vertical: 90, horizontal: 20),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(LucideIcons.users, size: 40, color: Color(0xFFCBD5E1)),
-                  SizedBox(height: 14),
+                  const Icon(
+                    LucideIcons.users,
+                    size: 40,
+                    color: Color(0xFFCBD5E1),
+                  ),
+                  const SizedBox(height: 14),
                   Text(
-                    'No Active Split Tickets',
-                    style: TextStyle(
+                    l?.splitNoActiveTickets ?? 'No Active Split Tickets',
+                    style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 15.5,
                       color: Color(0xFF0F172A),
                     ),
                   ),
-                  SizedBox(height: 6),
+                  const SizedBox(height: 6),
                   SizedBox(
                     width: 340,
                     child: Text(
-                      'Create a new split ticket to begin tracking collaborative expenses with your co-workers.',
+                      l?.splitNoActiveTicketsDesc ??
+                          'Create a new split ticket to begin tracking collaborative expenses with your co-workers.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 12.5,
                         color: Color(0xFF64748B),
                         height: 1.4,
@@ -970,7 +1021,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                       () => ref
                                           .read(splitMutationProvider)
                                           .deleteSplit(g.id),
-                                      successMessage: 'Ticket deleted.',
+                                      successMessage:
+                                          l?.splitTicketDeleted ??
+                                          'Ticket deleted.',
                                     );
                                   }
                                 },
@@ -987,43 +1040,46 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                         const SizedBox(width: 10),
                                         Text(
                                           isPinned
-                                              ? 'Unpin Ticket'
-                                              : 'Pin to top',
+                                              ? (l?.splitUnpinTicket ??
+                                                    'Unpin Ticket')
+                                              : (l?.splitPinToTop ??
+                                                    'Pin to top'),
                                           style: const TextStyle(fontSize: 13),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const PopupMenuItem(
+                                  PopupMenuItem(
                                     value: 'edit',
                                     child: Row(
                                       children: [
-                                        Icon(
+                                        const Icon(
                                           LucideIcons.pencil,
                                           size: 14,
                                           color: Color(0xFF475569),
                                         ),
-                                        SizedBox(width: 10),
+                                        const SizedBox(width: 10),
                                         Text(
-                                          'Edit Ticket',
-                                          style: TextStyle(fontSize: 13),
+                                          l?.splitEditTicket ?? 'Edit Ticket',
+                                          style: const TextStyle(fontSize: 13),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const PopupMenuItem(
+                                  PopupMenuItem(
                                     value: 'delete',
                                     child: Row(
                                       children: [
-                                        Icon(
+                                        const Icon(
                                           LucideIcons.trash2,
                                           size: 14,
                                           color: Color(0xFFDC2626),
                                         ),
-                                        SizedBox(width: 10),
+                                        const SizedBox(width: 10),
                                         Text(
-                                          'Delete Ticket',
-                                          style: TextStyle(
+                                          l?.splitDeleteTicket ??
+                                              'Delete Ticket',
+                                          style: const TextStyle(
                                             fontSize: 13,
                                             color: Color(0xFFDC2626),
                                           ),
@@ -1047,28 +1103,28 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                               ),
                               if (isAdminRole)
                                 _pillBadge(
-                                  'Admin',
+                                  l?.peopleRoleAdmin ?? 'Admin',
                                   icon: LucideIcons.crown,
                                   bg: const Color(0xFFF3E8FF),
                                   fg: const Color(0xFF7C3AED),
                                 )
                               else if (isEditRole)
                                 _pillBadge(
-                                  'Edit Access',
+                                  l?.splitEditAccess ?? 'Edit Access',
                                   icon: LucideIcons.pencil,
                                   bg: const Color(0xFFEFF6FF),
                                   fg: const Color(0xFF2563EB),
                                 )
                               else
                                 _pillBadge(
-                                  'Viewer',
+                                  l?.peopleRoleViewer ?? 'Viewer',
                                   icon: LucideIcons.eye,
                                   bg: const Color(0xFFFEF3C7),
                                   fg: const Color(0xFFB45309),
                                 ),
                               if (isDeclined)
                                 _pillBadge(
-                                  'Declined',
+                                  l?.peopleDeclined ?? 'Declined',
                                   icon: LucideIcons.xCircle,
                                   bg: const Color(0xFFFEE2E2),
                                   fg: const Color(0xFFDC2626),
@@ -1077,7 +1133,10 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            desc.isEmpty ? 'No description provided.' : desc,
+                            desc.isEmpty
+                                ? (l?.splitNoDescProvided ??
+                                      'No description provided.')
+                                : desc,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -1110,7 +1169,10 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                       const SizedBox(width: 6),
                                       Expanded(
                                         child: Text(
-                                          'Split Request: ${_formatRoleLabel(effectiveRole)}',
+                                          l?.splitRequestRole(
+                                                _formatRoleLabel(effectiveRole),
+                                              ) ??
+                                              'Split Request: ${_formatRoleLabel(effectiveRole)}',
                                           style: const TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w800,
@@ -1134,13 +1196,17 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                                   action: 'accepted',
                                                 ),
                                             successMessage:
+                                                l?.splitJoinedTitle(g.title) ??
                                                 'Joined "${g.title}".',
                                           ),
                                           icon: const Icon(
                                             LucideIcons.check,
                                             size: 14,
                                           ),
-                                          label: const Text('Accept & Join'),
+                                          label: Text(
+                                            l?.splitAcceptAndJoin ??
+                                                'Accept & Join',
+                                          ),
                                           style: ElevatedButton.styleFrom(
                                             backgroundColor: const Color(
                                               0xFF17633D,
@@ -1172,6 +1238,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                                 action: 'declined',
                                               ),
                                           successMessage:
+                                              l?.splitDeclinedTitle(g.title) ??
                                               'Declined "${g.title}".',
                                         ),
                                         style: OutlinedButton.styleFrom(
@@ -1196,7 +1263,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
-                                        child: const Text('Decline'),
+                                        child: Text(
+                                          l?.peopleDecline ?? 'Decline',
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -1220,7 +1289,10 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
-                                    '${g.participants.length} Members',
+                                    l?.splitMembersCount(
+                                          g.participants.length,
+                                        ) ??
+                                        '${g.participants.length} Members',
                                     style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
@@ -1232,9 +1304,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  const Text(
-                                    'TOTAL SPENT',
-                                    style: TextStyle(
+                                  Text(
+                                    l?.splitTotalSpentUpper ?? 'TOTAL SPENT',
+                                    style: const TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.4,
@@ -1379,8 +1451,8 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                 children: [
                                   Text(
                                     desc.isNotEmpty
-                                        ? '${g.participants.length} ${g.participants.length == 1 ? 'member' : 'members'} • $desc'
-                                        : '${g.participants.length} ${g.participants.length == 1 ? 'member' : 'members'}',
+                                        ? '${g.participants.length} ${g.participants.length == 1 ? (_l10n?.splitMemberSingular ?? 'member') : (_l10n?.splitMemberPlural ?? 'members')} • $desc'
+                                        : '${g.participants.length} ${g.participants.length == 1 ? (_l10n?.splitMemberSingular ?? 'member') : (_l10n?.splitMemberPlural ?? 'members')}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -1390,28 +1462,28 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                   ),
                                   if (isDeclined)
                                     _pillBadge(
-                                      'Declined',
+                                      _l10n?.peopleDeclined ?? 'Declined',
                                       icon: LucideIcons.xCircle,
                                       bg: const Color(0xFFFEE2E2),
                                       fg: const Color(0xFFDC2626),
                                     )
                                   else if (isAdminRole)
                                     _pillBadge(
-                                      'Admin',
+                                      _l10n?.peopleRoleAdmin ?? 'Admin',
                                       icon: LucideIcons.crown,
                                       bg: const Color(0xFFF3E8FF),
                                       fg: const Color(0xFF7C3AED),
                                     )
                                   else if (isEditRole)
                                     _pillBadge(
-                                      'Edit Access',
+                                      _l10n?.splitEditAccess ?? 'Edit Access',
                                       icon: LucideIcons.pencil,
                                       bg: const Color(0xFFEFF6FF),
                                       fg: const Color(0xFF2563EB),
                                     )
                                   else
                                     _pillBadge(
-                                      'Viewer',
+                                      _l10n?.peopleRoleViewer ?? 'Viewer',
                                       icon: LucideIcons.eye,
                                       bg: const Color(0xFFFEF3C7),
                                       fg: const Color(0xFFB45309),
@@ -1437,9 +1509,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                               ),
                             ),
                             const SizedBox(height: 2),
-                            const Text(
-                              'TOTAL SPENT',
-                              style: TextStyle(
+                            Text(
+                              _l10n?.splitTotalSpentUpper ?? 'TOTAL SPENT',
+                              style: const TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF94A3B8),
@@ -1476,7 +1548,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                 () => ref
                                     .read(splitMutationProvider)
                                     .deleteSplit(g.id),
-                                successMessage: 'Ticket deleted.',
+                                successMessage:
+                                    _l10n?.splitTicketDeleted ??
+                                    'Ticket deleted.',
                               );
                             }
                           },
@@ -1492,43 +1566,47 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                   ),
                                   const SizedBox(width: 10),
                                   Text(
-                                    isPinned ? 'Unpin Ticket' : 'Pin to top',
+                                    isPinned
+                                        ? (_l10n?.splitUnpinTicket ??
+                                              'Unpin Ticket')
+                                        : (_l10n?.splitPinToTop ??
+                                              'Pin to top'),
                                     style: const TextStyle(fontSize: 13),
                                   ),
                                 ],
                               ),
                             ),
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'edit',
                               child: Row(
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     LucideIcons.pencil,
                                     size: 14,
                                     color: Color(0xFF475569),
                                   ),
-                                  SizedBox(width: 10),
+                                  const SizedBox(width: 10),
                                   Text(
-                                    'Edit Ticket',
-                                    style: TextStyle(fontSize: 13),
+                                    _l10n?.splitEditTicket ?? 'Edit Ticket',
+                                    style: const TextStyle(fontSize: 13),
                                   ),
                                 ],
                               ),
                             ),
                             if (isAdminRole)
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'delete',
                                 child: Row(
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     LucideIcons.trash2,
                                     size: 14,
                                     color: Color(0xFFDC2626),
                                   ),
-                                  SizedBox(width: 10),
+                                  const SizedBox(width: 10),
                                   Text(
-                                    'Delete Ticket',
-                                    style: TextStyle(
+                                    _l10n?.splitDeleteTicket ?? 'Delete Ticket',
+                                    style: const TextStyle(
                                       fontSize: 13,
                                       color: Color(0xFFDC2626),
                                     ),
@@ -1563,7 +1641,10 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
-                                    'Split Request: ${_formatRoleLabel(effectiveRole)}',
+                                    _l10n?.splitRequestRole(
+                                          _formatRoleLabel(effectiveRole),
+                                        ) ??
+                                        'Split Request: ${_formatRoleLabel(effectiveRole)}',
                                     style: const TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w800,
@@ -1586,10 +1667,15 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                             splitId: g.id,
                                             action: 'accepted',
                                           ),
-                                      successMessage: 'Joined "${g.title}".',
+                                      successMessage:
+                                          _l10n?.splitJoinedTitle(g.title) ??
+                                          'Joined "${g.title}".',
                                     ),
                                     icon: const Icon(LucideIcons.check, size: 13),
-                                    label: const Text('Accept & Join'),
+                                    label: Text(
+                                      _l10n?.splitAcceptAndJoin ??
+                                          'Accept & Join',
+                                    ),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: const Color(0xFF17633D),
                                       foregroundColor: Colors.white,
@@ -1617,7 +1703,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                           splitId: g.id,
                                           action: 'declined',
                                         ),
-                                    successMessage: 'Declined "${g.title}".',
+                                    successMessage:
+                                        _l10n?.splitDeclinedTitle(g.title) ??
+                                        'Declined "${g.title}".',
                                   ),
                                   style: OutlinedButton.styleFrom(
                                     backgroundColor: Colors.white,
@@ -1637,7 +1725,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
-                                  child: const Text('Decline'),
+                                  child: Text(
+                                    _l10n?.peopleDecline ?? 'Decline',
+                                  ),
                                 ),
                               ],
                             ),
@@ -1658,10 +1748,15 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
   }
 
   String _formatRoleLabel(String? role) {
+    final l = _l10n;
     final r = (role ?? '').trim().toLowerCase();
-    if (r.contains('admin') || r.contains('creator')) return 'Admin';
-    if (r.contains('edit')) return 'Edit Access';
-    return 'View Only';
+    if (r.contains('admin') || r.contains('creator')) {
+      return l?.peopleRoleAdmin ?? 'Admin';
+    }
+    if (r.contains('edit')) {
+      return l?.splitEditAccess ?? 'Edit Access';
+    }
+    return l?.splitViewOnly ?? 'View Only';
   }
 
   Widget _pillBadge(
@@ -1721,6 +1816,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
     String? err;
     var saving = false;
 
+    final l = _l10n;
     final updated = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => StatefulBuilder(
@@ -1729,18 +1825,18 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          title: const Text(
-            'Edit Expense',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          title: Text(
+            l?.splitEditExpenseTitle ?? 'Edit Expense',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: descCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Description',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l?.splitDescriptionLabel ?? 'Description',
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
@@ -1749,9 +1845,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'Amount (?)',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l?.splitAmountInrLabel ?? 'Amount (₹)',
+                  border: const OutlineInputBorder(),
                 ),
               ),
               if (err != null) ...[
@@ -1771,7 +1867,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
               onPressed: saving
                   ? null
                   : () => Navigator.of(dialogCtx).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l?.actionCancel ?? 'Cancel'),
             ),
             ElevatedButton(
               onPressed: saving
@@ -1781,11 +1877,18 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                       final paise =
                           MoneyAmount.tryParseInputToPaise(amtCtrl.text);
                       if (desc.isEmpty) {
-                        setModalState(() => err = 'Enter a description.');
+                        setModalState(
+                          () => err =
+                              l?.splitErrEnterDesc ?? 'Enter a description.',
+                        );
                         return;
                       }
                       if (paise == null || paise <= 0) {
-                        setModalState(() => err = 'Enter a valid amount.');
+                        setModalState(
+                          () => err =
+                              l?.splitErrEnterValidAmount ??
+                              'Enter a valid amount.',
+                        );
                         return;
                       }
                       setModalState(() {
@@ -1806,7 +1909,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                       } catch (_) {
                         setModalState(() {
                           saving = false;
-                          err = 'Could not update expense.';
+                          err =
+                              l?.splitErrUpdateExpense ??
+                              'Could not update expense.';
                         });
                       }
                     },
@@ -1814,7 +1919,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                 backgroundColor: const Color(0xFF17633D),
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Save'),
+              child: Text(l?.incomeActionSave ?? 'Save'),
             ),
           ],
         ),
@@ -1823,11 +1928,16 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
     descCtrl.dispose();
     amtCtrl.dispose();
     if (updated == true && mounted) {
-      AppSnackbar.show(context, 'Expense updated.', type: SnackType.success);
+      AppSnackbar.show(
+        context,
+        l?.splitExpenseUpdated ?? 'Expense updated.',
+        type: SnackType.success,
+      );
     }
   }
 
   Widget _buildDetailView(SplitGroup group, bool isMobile) {
+    final l = _l10n;
     final currency = (group.currency ?? 'INR').toUpperCase();
     final summary = group.computeBalanceSummary(
       pairs: _groupPairs[group.id] ?? const [],
@@ -1848,20 +1958,20 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
         InkWell(
           onTap: () => setState(() => _selectedSplitId = null),
           borderRadius: BorderRadius.circular(8),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                const Icon(
                   LucideIcons.chevronLeft,
                   size: 16,
                   color: Color(0xFF17633D),
                 ),
-                SizedBox(width: 4),
+                const SizedBox(width: 4),
                 Text(
-                  'Back to all tickets',
-                  style: TextStyle(
+                  l?.splitBackToAllTickets ?? 'Back to all tickets',
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF17633D),
@@ -1878,7 +1988,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
             OutlinedButton.icon(
               onPressed: () => _openInviteDialog(group),
               icon: const Icon(LucideIcons.userPlus, size: 15),
-              label: const Text('+ Invite Member'),
+              label: Text(l?.splitInviteMemberBtn ?? '+ Invite Member'),
               style: OutlinedButton.styleFrom(
                 backgroundColor: const Color(0xFFECFDF5),
                 foregroundColor: const Color(0xFF17633D),
@@ -1895,7 +2005,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
             ElevatedButton.icon(
               onPressed: () => _openAddExpenseDialog(group),
               icon: const Icon(LucideIcons.plus, size: 15),
-              label: const Text('Add Expense'),
+              label: Text(l?.splitAddExpenseBtn ?? 'Add Expense'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF17633D),
                 foregroundColor: Colors.white,
@@ -1936,12 +2046,12 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                 runSpacing: 6,
                 children: [
                   _pillBadge(
-                    '$currency GROUP',
+                    l?.splitCurrencyGroupUpper(currency) ?? '$currency GROUP',
                     bg: const Color(0xFFF1F5F9),
                     fg: const Color(0xFF475569),
                   ),
                   _pillBadge(
-                    'ADMIN / CREATOR',
+                    l?.splitAdminCreatorUpper ?? 'ADMIN / CREATOR',
                     icon: LucideIcons.crown,
                     bg: const Color(0xFFF3E8FF),
                     fg: const Color(0xFF7C3AED),
@@ -1974,9 +2084,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                 ? CrossAxisAlignment.start
                 : CrossAxisAlignment.end,
             children: [
-              const Text(
-                'TOTAL GROUP OUTLAY',
-                style: TextStyle(
+              Text(
+                l?.splitTotalGroupOutlayUpper ?? 'TOTAL GROUP OUTLAY',
+                style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.5,
@@ -2006,9 +2116,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
       children: [
         Row(
           children: [
-            const Text(
-              'LOGGED EXPENSES',
-              style: TextStyle(
+            Text(
+              l?.splitLoggedExpensesUpper ?? 'LOGGED EXPENSES',
+              style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.4,
@@ -2017,7 +2127,8 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
             ),
             const SizedBox(width: 8),
             _pillBadge(
-              '${summary.regularExpenses.length} Sessions',
+              l?.splitSessionsCount(summary.regularExpenses.length) ??
+                  '${summary.regularExpenses.length} Sessions',
               bg: const Color(0xFFF1F5F9),
               fg: const Color(0xFF475569),
             ),
@@ -2043,7 +2154,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
           TextField(
             onChanged: (v) => setState(() => _expenseSearchQuery = v),
             decoration: InputDecoration(
-              hintText: 'Filter expenses...',
+              hintText: l?.splitFilterExpensesHint ?? 'Filter expenses...',
               isDense: true,
               filled: true,
               fillColor: Colors.white,
@@ -2068,27 +2179,31 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                 style: BorderStyle.solid,
               ),
             ),
-            child: const Column(
+            child: Column(
               children: [
-                Icon(
+                const Icon(
                   LucideIcons.receiptText,
                   size: 30,
                   color: Color(0xFFCBD5E1),
                 ),
-                SizedBox(height: 12),
+                const SizedBox(height: 12),
                 Text(
-                  'No Expenses Found',
-                  style: TextStyle(
+                  l?.splitNoExpensesFound ?? 'No Expenses Found',
+                  style: const TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF0F172A),
                   ),
                 ),
-                SizedBox(height: 6),
+                const SizedBox(height: 6),
                 Text(
-                  'Click "+ Add Expense" to record dinners, travel costs, or team bills in this split ticket.',
+                  l?.splitNoExpensesDesc ??
+                      'Click "+ Add Expense" to record dinners, travel costs, or team bills in this split ticket.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF64748B),
+                  ),
                 ),
               ],
             ),
@@ -2101,8 +2216,8 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
               final payerLabel = payer?.name ?? e.paidBy ?? '-';
               final splitRaw = (e.splitType ?? 'equal').trim().toLowerCase();
               final splitLabel = splitRaw == 'equal' || splitRaw.isEmpty
-                  ? 'Equal Split'
-                  : '${splitRaw[0].toUpperCase()}${splitRaw.substring(1)} Split';
+                  ? (l?.splitEqualSplit ?? 'Equal Split')
+                  : '${splitRaw[0].toUpperCase()}${splitRaw.substring(1)} ${l?.splitTypeLabel ?? 'Split'}';
 
               final participantCount = group.participants.isEmpty
                   ? 1
@@ -2139,7 +2254,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                 children: [
                   if (isMobile) splitBadge,
                   Text(
-                    'Paid by $payerLabel',
+                    l?.splitPaidBy(payerLabel) ?? 'Paid by $payerLabel',
                     style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -2315,7 +2430,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                         splitId: group.id,
                                         expenseId: e.id,
                                       ),
-                                  successMessage: 'Expense removed.',
+                                  successMessage:
+                                      l?.splitExpenseRemoved ??
+                                      'Expense removed.',
                                 ),
                               ),
                             ],
@@ -2343,9 +2460,10 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'INDIVIDUAL BALANCES',
-                              style: TextStyle(
+                            Text(
+                              l?.splitIndividualBalancesUpper ??
+                                  'INDIVIDUAL BALANCES',
+                              style: const TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.5,
@@ -2407,9 +2525,10 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'SHARE ALLOCATIONS',
-                                  style: TextStyle(
+                                Text(
+                                  l?.splitShareAllocationsUpper ??
+                                      'SHARE ALLOCATIONS',
+                                  style: const TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.5,
@@ -2473,9 +2592,10 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'SIMPLIFIED DEBTS',
-                              style: TextStyle(
+                            Text(
+                              l?.splitSimplifiedDebtsUpper ??
+                                  'SIMPLIFIED DEBTS',
+                              style: const TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.5,
@@ -2484,9 +2604,10 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                             ),
                             const SizedBox(height: 12),
                             if (summary.simplifiedDebts.isEmpty)
-                              const Text(
-                                'All balances settled for this expense',
-                                style: TextStyle(
+                              Text(
+                                l?.splitAllSettledForExpense ??
+                                    'All balances settled for this expense',
+                                style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: Color(0xFF34D399),
@@ -2516,7 +2637,11 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                               CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              '${debt.from.name} owes ${debt.to.name}',
+                                              l?.splitOwes(
+                                                    debt.from.name,
+                                                    debt.to.name,
+                                                  ) ??
+                                                  '${debt.from.name} owes ${debt.to.name}',
                                               style: const TextStyle(
                                                 fontSize: 12.5,
                                                 fontWeight: FontWeight.w700,
@@ -2571,7 +2696,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
-                                        child: const Text('Custom Pay'),
+                                        child: Text(
+                                          l?.splitCustomPay ?? 'Custom Pay',
+                                        ),
                                       ),
                                       const SizedBox(width: 6),
                                       ElevatedButton(
@@ -2600,7 +2727,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
-                                        child: const Text('Settle'),
+                                        child: Text(l?.splitSettle ?? 'Settle'),
                                       ),
                                     ],
                                   ),
@@ -2639,7 +2766,10 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          'Members & Balances (${group.participants.length})',
+                          l?.splitMembersBalancesCount(
+                                group.participants.length,
+                              ) ??
+                              'Members & Balances (${group.participants.length})',
                           style: const TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w800,
@@ -2657,7 +2787,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                   OutlinedButton.icon(
                     onPressed: () => _openInviteDialog(group),
                     icon: const Icon(LucideIcons.userPlus, size: 13),
-                    label: const Text('+ Invite'),
+                    label: Text(l?.splitInviteShort ?? '+ Invite'),
                     style: OutlinedButton.styleFrom(
                       backgroundColor: const Color(0xFFECFDF5),
                       foregroundColor: const Color(0xFF17633D),
@@ -2713,19 +2843,19 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                     roleBorder = const Color(0xFF6EE7B7);
                     roleFg = const Color(0xFF065F46);
                     roleIcon = LucideIcons.crown;
-                    roleLabel = 'Admin';
+                    roleLabel = l?.peopleRoleAdmin ?? 'Admin';
                   } else if (isEditAccess) {
                     roleBg = const Color(0xFFEFF6FF);
                     roleBorder = const Color(0xFF93C5FD);
                     roleFg = const Color(0xFF1D4ED8);
                     roleIcon = LucideIcons.pencil;
-                    roleLabel = 'Edit Access';
+                    roleLabel = l?.splitEditAccess ?? 'Edit Access';
                   } else {
                     roleBg = const Color(0xFFFFFBEB);
                     roleBorder = const Color(0xFFFCD34D);
                     roleFg = const Color(0xFFB45309);
                     roleIcon = LucideIcons.eye;
-                    roleLabel = 'View Only';
+                    roleLabel = l?.splitViewOnly ?? 'View Only';
                   }
 
                   Future<void> changeRole(String newRole) async {
@@ -2744,7 +2874,8 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                       if (mounted) {
                         AppSnackbar.show(
                           context,
-                          'Member permissions updated.',
+                          l?.splitMemberPermsUpdated ??
+                              'Member permissions updated.',
                           type: SnackType.success,
                         );
                       }
@@ -2803,7 +2934,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                   ),
                                   if (isCreator)
                                     _pillBadge(
-                                      'Creator & Admin',
+                                      l?.splitCreatorAdmin ?? 'Creator & Admin',
                                       icon: LucideIcons.crown,
                                       bg: const Color(0xFF17633D),
                                       fg: Colors.white,
@@ -2843,7 +2974,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                                 ),
                                                 const SizedBox(width: 8),
                                                 Text(
-                                                  'Admin',
+                                                  l?.peopleRoleAdmin ?? 'Admin',
                                                   style: TextStyle(
                                                     fontSize: 13,
                                                     fontWeight: FontWeight.w600,
@@ -2923,7 +3054,8 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                                 ),
                                                 const SizedBox(width: 8),
                                                 Text(
-                                                  'View Only',
+                                                  l?.splitViewOnly ??
+                                                      'View Only',
                                                   style: TextStyle(
                                                     fontSize: 13,
                                                     fontWeight: FontWeight.w600,
@@ -2998,18 +3130,19 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                               color: const Color(0xFFA7F3D0),
                                             ),
                                           ),
-                                          child: const Row(
+                                          child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(
+                                              const Icon(
                                                 LucideIcons.crown,
                                                 size: 12,
                                                 color: Color(0xFF065F46),
                                               ),
-                                              SizedBox(width: 4),
+                                              const SizedBox(width: 4),
                                               Text(
-                                                'Make Admin',
-                                                style: TextStyle(
+                                                l?.splitMakeAdmin ??
+                                                    'Make Admin',
+                                                style: const TextStyle(
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.w700,
                                                   color: Color(0xFF065F46),
@@ -3021,8 +3154,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                       ),
                                     _pillBadge(
                                       isPendingInvite
-                                          ? 'Pending Invite'
-                                          : 'Joined',
+                                          ? (l?.peoplePendingInvite ??
+                                                'Pending Invite')
+                                          : (l?.splitJoined ?? 'Joined'),
                                       icon: isPendingInvite
                                           ? LucideIcons.clock
                                           : LucideIcons.check,
@@ -3035,7 +3169,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                     ),
                                     if (!isPendingInvite && isMemberSettled)
                                       _pillBadge(
-                                        'Settled',
+                                        l?.peopleSettled ?? 'Settled',
                                         icon: LucideIcons.check,
                                         bg: const Color(0xFFECFDF5),
                                         fg: const Color(0xFF15803D),
@@ -3072,6 +3206,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                               memberId: p.id,
                                             ),
                                         successMessage:
+                                            l?.splitAcceptedInviteFor(p.name) ??
                                             'Accepted invite for ${p.name}.',
                                       ),
                                       child: Container(
@@ -3084,18 +3219,19 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                           borderRadius:
                                               BorderRadius.circular(8),
                                         ),
-                                        child: const Row(
+                                        child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Icon(
+                                            const Icon(
                                               LucideIcons.check,
                                               size: 12,
                                               color: Color(0xFF15803D),
                                             ),
-                                            SizedBox(width: 5),
+                                            const SizedBox(width: 5),
                                             Text(
-                                              'Accept on Behalf',
-                                              style: TextStyle(
+                                              l?.splitAcceptOnBehalf ??
+                                                  'Accept on Behalf',
+                                              style: const TextStyle(
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.w700,
                                                 color: Color(0xFF15803D),
@@ -3117,6 +3253,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                                 bnxmail: p.bnxmail!.trim(),
                                               ),
                                           successMessage:
+                                              l?.splitInvitationResentTo(
+                                                p.bnxmail!,
+                                              ) ??
                                               'Invitation resent to ${p.bnxmail}.',
                                         ),
                                         child: Container(
@@ -3132,9 +3271,10 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                               color: const Color(0xFFE2E8F0),
                                             ),
                                           ),
-                                          child: const Text(
-                                            'Resend Invite',
-                                            style: TextStyle(
+                                          child: Text(
+                                            l?.splitResendInvite ??
+                                                'Resend Invite',
+                                            style: const TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w700,
                                               color: Color(0xFF0F172A),
@@ -3154,6 +3294,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                                   group.participantKey(p),
                                             ),
                                         successMessage:
+                                            l?.splitRemovedFromTicket(p.name) ??
                                             'Removed ${p.name} from ticket.',
                                       ),
                                       child: Container(
@@ -3166,9 +3307,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                           borderRadius:
                                               BorderRadius.circular(8),
                                         ),
-                                        child: const Text(
-                                          'Remove',
-                                          style: TextStyle(
+                                        child: Text(
+                                          l?.peopleRemove ?? 'Remove',
+                                          style: const TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
                                             color: Color(0xFFDC2626),
@@ -3181,7 +3322,17 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                               ],
                               const SizedBox(height: 6),
                               Text(
-                                'Charged ${MoneyAmount.formatRupees(chargedPaise, withSpace: false)}, Paid ${MoneyAmount.formatRupees(paidPaise, withSpace: false)}',
+                                l?.splitChargedPaidLine(
+                                      MoneyAmount.formatRupees(
+                                        chargedPaise,
+                                        withSpace: false,
+                                      ),
+                                      MoneyAmount.formatRupees(
+                                        paidPaise,
+                                        withSpace: false,
+                                      ),
+                                    ) ??
+                                    'Charged ${MoneyAmount.formatRupees(chargedPaise, withSpace: false)}, Paid ${MoneyAmount.formatRupees(paidPaise, withSpace: false)}',
                                 style: const TextStyle(
                                   fontSize: 11,
                                   color: Color(0xFF64748B),
@@ -3228,9 +3379,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'SIMPLIFIED DEBTS',
-                    style: TextStyle(
+                  Text(
+                    l?.splitSimplifiedDebtsUpper ?? 'SIMPLIFIED DEBTS',
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.5,
@@ -3245,9 +3396,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                         size: 13,
                         color: Color(0xFF34D399),
                       ),
-                      label: const Text(
-                        'Pair / Combine',
-                        style: TextStyle(
+                      label: Text(
+                        l?.splitPairCombine ?? 'Pair / Combine',
+                        style: const TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF34D399),
@@ -3291,8 +3442,12 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                       const SizedBox(height: 10),
                       Text(
                         summary.regularExpenses.isEmpty
-                            ? 'No expenses recorded yet'
-                            : 'All balances simplified for ${summary.regularExpenses.length} expenses',
+                            ? (l?.splitNoExpensesRecordedYet ??
+                                  'No expenses recorded yet')
+                            : (l?.splitAllBalancesSimplified(
+                                    summary.regularExpenses.length,
+                                  ) ??
+                                  'All balances simplified for ${summary.regularExpenses.length} expenses'),
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -3323,7 +3478,8 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${debt.from.name} owes ${debt.to.name}',
+                                l?.splitOwes(debt.from.name, debt.to.name) ??
+                                    '${debt.from.name} owes ${debt.to.name}',
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
@@ -3372,7 +3528,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          child: const Text('Custom Pay'),
+                          child: Text(l?.splitCustomPay ?? 'Custom Pay'),
                         ),
                         const SizedBox(width: 8),
                         ElevatedButton(
@@ -3406,7 +3562,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Text('Settle'),
+                              : Text(l?.splitSettle ?? 'Settle'),
                         ),
                       ],
                     ),
@@ -3428,7 +3584,8 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  'SETTLEMENTS (${summary.settlements.length})',
+                  l?.splitSettlementsCountUpper(summary.settlements.length) ??
+                      'SETTLEMENTS (${summary.settlements.length})',
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
@@ -3438,7 +3595,13 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
               ],
             ),
             Text(
-              'Settled: ${MoneyAmount.formatRupees(summary.totalSettledPaise, withSpace: false)}',
+              l?.splitSettledAmount(
+                    MoneyAmount.formatRupees(
+                      summary.totalSettledPaise,
+                      withSpace: false,
+                    ),
+                  ) ??
+                  'Settled: ${MoneyAmount.formatRupees(summary.totalSettledPaise, withSpace: false)}',
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -3457,10 +3620,10 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xFFBBF7D0)),
             ),
-            child: const Center(
+            child: Center(
               child: Text(
-                'No settlements recorded yet',
-                style: TextStyle(
+                l?.splitNoSettlementsYet ?? 'No settlements recorded yet',
+                style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF17633D),
@@ -3524,9 +3687,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                                   color: const Color(0xFF86EFAC),
                                 ),
                               ),
-                              child: const Text(
-                                'Settlement',
-                                style: TextStyle(
+                              child: Text(
+                                l?.splitSettlementBadge ?? 'Settlement',
+                                style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
                                   color: Color(0xFF15803D),
@@ -3537,7 +3700,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          'Paid by $payerName • ${s.date ?? '-'}',
+                          '${l?.splitPaidBy(payerName) ?? 'Paid by $payerName'} • ${s.date ?? '-'}',
                           style: const TextStyle(
                             fontSize: 11,
                             color: Color(0xFF15803D),
@@ -3573,7 +3736,8 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
                             splitId: group.id,
                             expenseId: s.id,
                           ),
-                      successMessage: 'Settlement removed.',
+                      successMessage:
+                          l?.splitSettlementRemoved ?? 'Settlement removed.',
                     ),
                   ),
                 ],
@@ -3706,7 +3870,8 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
           if (mounted) {
             AppSnackbar.show(
               context,
-              'Statement summary copied to clipboard!',
+              _l10n?.splitStatementCopied ??
+                  'Statement summary copied to clipboard!',
               type: SnackType.success,
             );
           }
@@ -3755,6 +3920,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
   }
 
   Widget _buildErrorCard(SplitGroupsState state) {
+    final l = _l10n;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
@@ -3766,7 +3932,8 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
       child: Column(
         children: [
           Text(
-            state.errorMessage ?? 'Failed to load split tickets.',
+            state.errorMessage ??
+                (l?.splitFailedLoadTickets ?? 'Failed to load split tickets.'),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, color: Color(0xFFB91C1C)),
           ),
@@ -3774,7 +3941,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
           OutlinedButton.icon(
             onPressed: () => ref.read(splitGroupsProvider.notifier).refresh(),
             icon: const Icon(LucideIcons.refreshCw, size: 14),
-            label: const Text('Retry'),
+            label: Text(l?.actionRetry ?? 'Retry'),
           ),
         ],
       ),
@@ -3782,6 +3949,7 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
   }
 
   Widget _buildSelectAccountCard() {
+    final l = _l10n;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(28),
@@ -3790,23 +3958,28 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFE5ECE7)),
       ),
-      child: const Column(
+      child: Column(
         children: [
-          Icon(LucideIcons.shieldAlert, size: 28, color: Color(0xFF17633D)),
-          SizedBox(height: 12),
+          const Icon(
+            LucideIcons.shieldAlert,
+            size: 28,
+            color: Color(0xFF17633D),
+          ),
+          const SizedBox(height: 12),
           Text(
-            'Select an account',
-            style: TextStyle(
+            l?.incomeSelectAccountTitle ?? 'Select an account',
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: Color(0xFF0F172A),
             ),
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
-            'Choose an active account in the top bar to load and manage split expenses.',
+            l?.splitSelectAccountBody ??
+                'Choose an active account in the top bar to load and manage split expenses.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
           ),
         ],
       ),
@@ -3836,10 +4009,18 @@ class _InviteMemberDialogState extends State<_InviteMemberDialog> {
     super.dispose();
   }
 
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   void _submit() {
+    final l = _l10n;
     final email = _emailCtrl.text.trim();
     if (!email.contains('@')) {
-      setState(() => _err = 'Enter a valid @bnxmail.com email address.');
+      setState(
+        () => _err =
+            l?.splitErrValidBnxEmail ??
+            'Enter a valid @bnxmail.com email address.',
+      );
       return;
     }
     final name = _nameCtrl.text.trim();
@@ -3857,6 +4038,7 @@ class _InviteMemberDialogState extends State<_InviteMemberDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = _l10n;
     final maxHeight =
         (MediaQuery.sizeOf(context).height -
                 MediaQuery.viewInsetsOf(context).bottom -
@@ -3891,10 +4073,10 @@ class _InviteMemberDialogState extends State<_InviteMemberDialog> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Invite Member to Split',
-                      style: TextStyle(
+                      l?.splitInviteMemberTitle ?? 'Invite Member to Split',
+                      style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF14532D),
@@ -3921,9 +4103,10 @@ class _InviteMemberDialogState extends State<_InviteMemberDialog> {
                 ],
               ),
               const SizedBox(height: 18),
-              const Text(
-                'MEMBER EMAIL ADDRESS (@BNXMAIL.COM STRICTLY REQUIRED)',
-                style: TextStyle(
+              Text(
+                l?.splitMemberEmailUpper ??
+                    'MEMBER EMAIL ADDRESS (@BNXMAIL.COM STRICTLY REQUIRED)',
+                style: const TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF475569),
@@ -3953,9 +4136,9 @@ class _InviteMemberDialogState extends State<_InviteMemberDialog> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'MEMBER NAME (OPTIONAL)',
-                style: TextStyle(
+              Text(
+                l?.splitMemberNameOptionalUpper ?? 'MEMBER NAME (OPTIONAL)',
+                style: const TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF475569),
@@ -3967,7 +4150,7 @@ class _InviteMemberDialogState extends State<_InviteMemberDialog> {
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _submit(),
                 decoration: InputDecoration(
-                  hintText: 'e.g. Rahul Sharma',
+                  hintText: l?.splitHintRahulSharma ?? 'e.g. Rahul Sharma',
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -3984,9 +4167,10 @@ class _InviteMemberDialogState extends State<_InviteMemberDialog> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'DESIGNATED ACCESS PERMISSION',
-                style: TextStyle(
+              Text(
+                l?.splitDesignatedPermissionUpper ??
+                    'DESIGNATED ACCESS PERMISSION',
+                style: const TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF475569),
@@ -4000,20 +4184,20 @@ class _InviteMemberDialogState extends State<_InviteMemberDialog> {
                     (
                       'edit',
                       LucideIcons.pencil,
-                      'Edit Access',
-                      'Can record & add expenses',
+                      l?.splitEditAccess ?? 'Edit Access',
+                      l?.splitPermEditDesc ?? 'Can record & add expenses',
                     ),
                     (
                       'view',
                       LucideIcons.eye,
-                      'View Only',
-                      'Can view expenses & balances',
+                      l?.splitViewOnly ?? 'View Only',
+                      l?.splitPermViewDesc ?? 'Can view expenses & balances',
                     ),
                     (
                       'admin',
                       LucideIcons.crown,
-                      'Admin',
-                      'Full admin access & controls',
+                      l?.peopleRoleAdmin ?? 'Admin',
+                      l?.splitPermAdminDesc ?? 'Full admin access & controls',
                     ),
                   ];
 
@@ -4118,9 +4302,9 @@ class _InviteMemberDialogState extends State<_InviteMemberDialog> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: const Text(
-                        'Cancel',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      child: Text(
+                        l?.actionCancel ?? 'Cancel',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
@@ -4130,9 +4314,9 @@ class _InviteMemberDialogState extends State<_InviteMemberDialog> {
                     child: ElevatedButton.icon(
                       onPressed: _submit,
                       icon: const Icon(LucideIcons.send, size: 15),
-                      label: const Text(
-                        'Send Invitation',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      label: Text(
+                        l?.splitSendInvitation ?? 'Send Invitation',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF14532D),
@@ -4184,6 +4368,9 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
 
   String _participantKey(SplitParticipant p) =>
       (p.id ?? p.bnxmail ?? p.name).trim();
+
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
 
   @override
   void initState() {
@@ -4247,22 +4434,31 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
         widget.accountKey) {
       setState(
         () => _err =
+            _l10n?.peopleErrAccountChanged ??
             'The active account changed. Reopen this form to continue.',
       );
       return;
     }
     final paise = MoneyAmount.tryParseInputToPaise(_amountCtrl.text);
     if (desc.isEmpty) {
-      setState(() => _err = 'Enter an expense description.');
+      setState(
+        () => _err =
+            _l10n?.splitErrEnterExpenseDesc ?? 'Enter an expense description.',
+      );
       return;
     }
     if (paise == null || paise <= 0) {
-      setState(() => _err = 'Enter a valid amount > ₹0.');
+      setState(
+        () => _err =
+            _l10n?.splitErrValidAmountGtZero ?? 'Enter a valid amount > ₹0.',
+      );
       return;
     }
     final payerId = _selectedPaidBy;
     if (payerId == null) {
-      setState(() => _err = 'Select who paid.');
+      setState(
+        () => _err = _l10n?.splitErrSelectWhoPaid ?? 'Select who paid.',
+      );
       return;
     }
 
@@ -4319,13 +4515,14 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _err = 'Failed to add expense.';
+        _err = _l10n?.splitErrFailedAddExpense ?? 'Failed to add expense.';
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = _l10n;
     final maxHeight =
         (MediaQuery.sizeOf(context).height -
                 MediaQuery.viewInsetsOf(context).bottom -
@@ -4367,10 +4564,10 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                         color: Color(0xFF17633D),
                       ),
                       const SizedBox(width: 8),
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Record Expense',
-                          style: TextStyle(
+                          l?.splitRecordExpenseTitle ?? 'Record Expense',
+                          style: const TextStyle(
                             fontSize: 17.5,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF17633D),
@@ -4410,9 +4607,9 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                     ),
                   ],
                   const SizedBox(height: 16),
-                  const Text(
-                    'Expense Description',
-                    style: TextStyle(
+                  Text(
+                    l?.splitExpenseDescription ?? 'Expense Description',
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF0F172A),
@@ -4422,7 +4619,11 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                   TextField(
                     controller: _descCtrl,
                     enabled: !_isSubmitting,
-                    decoration: _deco(hint: 'e.g. Dinner, Uber, Flight ticket'),
+                    decoration: _deco(
+                      hint:
+                          l?.splitHintDinnerUber ??
+                          'e.g. Dinner, Uber, Flight ticket',
+                    ),
                   ),
                   const SizedBox(height: 14),
                   if (twoCol)
@@ -4440,9 +4641,9 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                     _dateField(),
                   ],
                   const SizedBox(height: 14),
-                  const Text(
-                    'Who Paid?',
-                    style: TextStyle(
+                  Text(
+                    l?.splitWhoPaid ?? 'Who Paid?',
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF0F172A),
@@ -4471,9 +4672,9 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                         : (v) => setState(() => _selectedPaidBy = v),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
-                    'ATTACH YOUR EXPENSES',
-                    style: TextStyle(
+                  Text(
+                    l?.splitAttachExpensesUpper ?? 'ATTACH YOUR EXPENSES',
+                    style: const TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF475569),
@@ -4504,7 +4705,8 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                           const SizedBox(height: 6),
                           Text(
                             _attachmentName ??
-                                'Click to upload invoice / receipt copy',
+                                (l?.splitUploadReceiptPrompt ??
+                                    'Click to upload invoice / receipt copy'),
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: 12.5,
@@ -4513,10 +4715,11 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          const Text(
-                            'Supports PNG, JPG, WEBP, or PDF (up to 20MB)',
+                          Text(
+                            l?.splitSupportsFormats ??
+                                'Supports PNG, JPG, WEBP, or PDF (up to 20MB)',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 10.5,
                               color: Color(0xFF64748B),
                             ),
@@ -4526,9 +4729,9 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
-                    'Splitting Protocol',
-                    style: TextStyle(
+                  Text(
+                    l?.splitSplittingProtocol ?? 'Splitting Protocol',
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF0F172A),
@@ -4539,7 +4742,7 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                     children: [
                       Expanded(
                         child: _protocolBtn(
-                          label: 'Split Equally',
+                          label: l?.splitEquallyBtn ?? 'Split Equally',
                           selected: _splitEqually,
                           onTap: () {
                             setState(() => _splitEqually = true);
@@ -4550,7 +4753,7 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: _protocolBtn(
-                          label: 'Customize Shares',
+                          label: l?.splitCustomizeSharesBtn ?? 'Customize Shares',
                           selected: !_splitEqually,
                           onTap: () => setState(() => _splitEqually = false),
                         ),
@@ -4569,9 +4772,9 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'SHARES ALLOCATIONS',
-                          style: TextStyle(
+                        Text(
+                          l?.splitSharesAllocationsUpper ?? 'SHARES ALLOCATIONS',
+                          style: const TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF475569),
@@ -4640,8 +4843,15 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                             Expanded(
                               child: Text(
                                 matchesPerfectly
-                                    ? 'All allocations match total perfectly!'
-                                    : 'Remaining to allocate: ₹${math.max(0, totalRupees - allocatedRupees).toStringAsFixed(2)}',
+                                    ? (l?.splitAllAllocationsMatch ??
+                                          'All allocations match total perfectly!')
+                                    : (l?.splitRemainingToAllocate(
+                                            math.max(
+                                                  0,
+                                                  totalRupees - allocatedRupees,
+                                                ).toStringAsFixed(2),
+                                          ) ??
+                                          'Remaining to allocate: ₹${math.max(0, totalRupees - allocatedRupees).toStringAsFixed(2)}'),
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
@@ -4673,9 +4883,9 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                          child: const Text(
-                            'Cancel',
-                            style: TextStyle(fontWeight: FontWeight.w700),
+                          child: Text(
+                            l?.actionCancel ?? 'Cancel',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                       ),
@@ -4694,7 +4904,9 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
                             ),
                           ),
                           child: Text(
-                            _isSubmitting ? 'Saving...' : 'Log Expense',
+                            _isSubmitting
+                                ? (l?.actionSaving ?? 'Saving...')
+                                : (l?.splitLogExpense ?? 'Log Expense'),
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -4714,9 +4926,9 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Amount (₹)',
-          style: TextStyle(
+        Text(
+          _l10n?.splitAmountInrLabel ?? 'Amount (₹)',
+          style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: Color(0xFF0F172A),
@@ -4740,9 +4952,9 @@ class _RecordExpenseDialogState extends State<_RecordExpenseDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Date',
-          style: TextStyle(
+        Text(
+          _l10n?.incomeFieldDate ?? 'Date',
+          style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: Color(0xFF0F172A),
@@ -4905,7 +5117,11 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
     super.dispose();
   }
 
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   void _addParticipantLocally() {
+    final l = _l10n;
     final email = _partEmailCtrl.text.trim().toLowerCase();
     final name = _partNameCtrl.text.trim();
     if (!RegExp(
@@ -4913,14 +5129,19 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
       caseSensitive: false,
     ).hasMatch(email)) {
       setState(
-        () => _err = 'Only @bnxmail.com email addresses are allowed.',
+        () => _err =
+            l?.splitOnlyBnxAllowed ??
+            'Only @bnxmail.com email addresses are allowed.',
       );
       return;
     }
     if (_participants.any(
       (p) => (p.bnxmail ?? '').toLowerCase() == email.toLowerCase(),
     )) {
-      setState(() => _err = 'Participant already added.');
+      setState(
+        () => _err =
+            l?.splitParticipantAlreadyAdded ?? 'Participant already added.',
+      );
       return;
     }
     setState(() {
@@ -4939,15 +5160,20 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
   }
 
   Future<void> _saveChanges() async {
+    final l = _l10n;
     final title = _titleCtrl.text.trim();
     if (title.isEmpty) {
-      setState(() => _err = 'Ticket title is required.');
+      setState(
+        () => _err =
+            l?.splitErrTicketTitleRequired ?? 'Ticket title is required.',
+      );
       return;
     }
     if (widget.ref.read(transactionAccountContextProvider).userAccountKey !=
         widget.accountKey) {
       setState(
         () => _err =
+            l?.peopleErrAccountChanged ??
             'The active account changed. Reopen this form to continue.',
       );
       return;
@@ -4983,13 +5209,14 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _err = 'Failed to update ticket.';
+        _err = _l10n?.splitErrUpdateTicket ?? 'Failed to update ticket.';
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = _l10n;
     final screenSize = MediaQuery.sizeOf(context);
     final isMobile = screenSize.width < 600;
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
@@ -5013,10 +5240,10 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
               padding: const EdgeInsets.fromLTRB(22, 20, 22, 12),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Edit Split Ticket',
-                      style: TextStyle(
+                      l?.splitEditSplitTicket ?? 'Edit Split Ticket',
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF14532D),
@@ -5076,9 +5303,9 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
                           ),
                           const SizedBox(height: 12),
                         ],
-                  const Text(
-                    'TICKET TITLE',
-                    style: TextStyle(
+                  Text(
+                    l?.splitTicketTitleUpper ?? 'TICKET TITLE',
+                    style: const TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF475569),
@@ -5088,7 +5315,9 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
                   TextField(
                     controller: _titleCtrl,
                     enabled: !_isSubmitting,
-                    decoration: _deco(hint: 'Ticket title'),
+                    decoration: _deco(
+                      hint: l?.splitTicketTitleHint ?? 'Ticket title',
+                    ),
                   ),
                   const SizedBox(height: 14),
                   if (twoCol)
@@ -5110,16 +5339,17 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'PARTICIPANTS (${_participants.length})',
+                        l?.splitParticipantsCountUpper(_participants.length) ??
+                            'PARTICIPANTS (${_participants.length})',
                         style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF475569),
                         ),
                       ),
-                      const Text(
-                        'Strictly @bnxmail.com',
-                        style: TextStyle(
+                      Text(
+                        l?.splitStrictlyBnxmail ?? 'Strictly @bnxmail.com',
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF17633D),
@@ -5131,7 +5361,11 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
                   TextField(
                     controller: _partNameCtrl,
                     enabled: !_isSubmitting,
-                    decoration: _deco(hint: 'Participant Name (e.g. John Doe)'),
+                    decoration: _deco(
+                      hint:
+                          l?.splitHintParticipantJohn ??
+                          'Participant Name (e.g. John Doe)',
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -5163,7 +5397,12 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
                                 (r) => DropdownMenuItem(
                                   value: r,
                                   child: Text(
-                                    r,
+                                    switch (r) {
+                                      'Admin' => l?.peopleRoleAdmin ?? 'Admin',
+                                      'View Only' =>
+                                        l?.splitViewOnly ?? 'View Only',
+                                      _ => l?.splitEditAccess ?? 'Edit Access',
+                                    },
                                     style: const TextStyle(fontSize: 12.5),
                                   ),
                                 ),
@@ -5182,7 +5421,7 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
                         onPressed:
                             _isSubmitting ? null : _addParticipantLocally,
                         icon: const Icon(LucideIcons.plus, size: 14),
-                        label: const Text('Add'),
+                        label: Text(l?.peopleAdd ?? 'Add'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFECFDF5),
                           foregroundColor: const Color(0xFF17633D),
@@ -5270,8 +5509,10 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
                                 ],
                                 Text(
                                   isCreator
-                                      ? 'Creator & Admin'
-                                      : (p.role ?? 'Member'),
+                                      ? (l?.splitCreatorAdmin ??
+                                            'Creator & Admin')
+                                      : (p.role ??
+                                            (l?.peopleRoleMember ?? 'Member')),
                                   style: const TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
@@ -5300,7 +5541,9 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
                         ),
                       ),
                       child: Text(
-                        _isSubmitting ? 'Saving...' : 'Save Changes',
+                        _isSubmitting
+                            ? (l?.actionSaving ?? 'Saving...')
+                            : (l?.actionSaveChanges ?? 'Save Changes'),
                         style: const TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800,
@@ -5324,9 +5567,9 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'GROUP CURRENCY',
-          style: TextStyle(
+        Text(
+          _l10n?.splitGroupCurrencyUpper ?? 'GROUP CURRENCY',
+          style: const TextStyle(
             fontSize: 10.5,
             fontWeight: FontWeight.w700,
             color: Color(0xFF475569),
@@ -5356,12 +5599,13 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
   }
 
   Widget _descField() {
+    final l = _l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'DESCRIPTION',
-          style: TextStyle(
+        Text(
+          l?.splitDescriptionUpper ?? 'DESCRIPTION',
+          style: const TextStyle(
             fontSize: 10.5,
             fontWeight: FontWeight.w700,
             color: Color(0xFF475569),
@@ -5371,7 +5615,9 @@ class _EditSplitTicketDialogState extends State<_EditSplitTicketDialog> {
         TextField(
           controller: _descCtrl,
           enabled: !_isSubmitting,
-          decoration: _deco(hint: 'Optional details'),
+          decoration: _deco(
+            hint: l?.splitOptionalDetails ?? 'Optional details',
+          ),
         ),
       ],
     );
@@ -5432,16 +5678,27 @@ class _DownloadDocumentDialogState extends State<_DownloadDocumentDialog> {
     super.dispose();
   }
 
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   Future<void> _handleDownload() async {
+    final l = _l10n;
     if (_passwordProtected) {
       final p1 = _passCtrl.text;
       final p2 = _confirmCtrl.text;
       if (p1.length < 4) {
-        setState(() => _err = 'Password must be at least 4 characters.');
+        setState(
+          () => _err =
+              l?.splitErrPasswordMin4 ??
+              'Password must be at least 4 characters.',
+        );
         return;
       }
       if (p1 != p2) {
-        setState(() => _err = 'Passwords do not match.');
+        setState(
+          () => _err =
+              l?.splitErrPasswordsMismatch ?? 'Passwords do not match.',
+        );
         return;
       }
     }
@@ -5456,7 +5713,7 @@ class _DownloadDocumentDialogState extends State<_DownloadDocumentDialog> {
       if (mounted) {
         setState(() {
           _isBusy = false;
-          _err = 'Failed to download PDF.';
+          _err = l?.splitErrDownloadPdf ?? 'Failed to download PDF.';
         });
       }
     }
@@ -5464,6 +5721,7 @@ class _DownloadDocumentDialogState extends State<_DownloadDocumentDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = _l10n;
     final maxHeight =
         (MediaQuery.sizeOf(context).height -
                 MediaQuery.viewInsetsOf(context).bottom -
@@ -5502,9 +5760,9 @@ class _DownloadDocumentDialogState extends State<_DownloadDocumentDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Download Document',
-                          style: TextStyle(
+                        Text(
+                          l?.splitDownloadDocument ?? 'Download Document',
+                          style: const TextStyle(
                             fontSize: 16.5,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF14532D),
@@ -5545,8 +5803,10 @@ class _DownloadDocumentDialogState extends State<_DownloadDocumentDialog> {
               _optionTile(
                 selected: !_passwordProtected,
                 icon: LucideIcons.download,
-                title: 'Normal Download',
-                subtitle: 'Download the original document.',
+                title: l?.splitNormalDownload ?? 'Normal Download',
+                subtitle:
+                    l?.splitNormalDownloadSub ??
+                    'Download the original document.',
                 onTap: () => setState(() {
                   _passwordProtected = false;
                   _err = null;
@@ -5556,8 +5816,11 @@ class _DownloadDocumentDialogState extends State<_DownloadDocumentDialog> {
               _optionTile(
                 selected: _passwordProtected,
                 icon: LucideIcons.lock,
-                title: 'Password Protected Download',
+                title:
+                    l?.splitPasswordProtectedDownload ??
+                    'Password Protected Download',
                 subtitle:
+                    l?.splitPasswordProtectedSub ??
                     'Encrypt locally in your browser. Requires this password to open.',
                 onTap: () => setState(() => _passwordProtected = true),
               ),
@@ -5574,9 +5837,9 @@ class _DownloadDocumentDialogState extends State<_DownloadDocumentDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'SET PASSWORD *',
-                        style: TextStyle(
+                      Text(
+                        l?.splitSetPasswordUpper ?? 'SET PASSWORD *',
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF475569),
@@ -5587,7 +5850,9 @@ class _DownloadDocumentDialogState extends State<_DownloadDocumentDialog> {
                         controller: _passCtrl,
                         obscureText: _obscurePass,
                         decoration: InputDecoration(
-                          hintText: 'Enter at least 4 characters',
+                          hintText:
+                              l?.splitHintMin4Chars ??
+                              'Enter at least 4 characters',
                           filled: true,
                           fillColor: Colors.white,
                           isDense: true,
@@ -5610,9 +5875,9 @@ class _DownloadDocumentDialogState extends State<_DownloadDocumentDialog> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'CONFIRM PASSWORD *',
-                        style: TextStyle(
+                      Text(
+                        l?.splitConfirmPasswordUpper ?? 'CONFIRM PASSWORD *',
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF475569),
@@ -5623,7 +5888,8 @@ class _DownloadDocumentDialogState extends State<_DownloadDocumentDialog> {
                         controller: _confirmCtrl,
                         obscureText: _obscureConfirm,
                         decoration: InputDecoration(
-                          hintText: 'Re-enter password',
+                          hintText:
+                              l?.splitHintReenterPass ?? 'Re-enter password',
                           filled: true,
                           fillColor: Colors.white,
                           isDense: true,
@@ -5647,18 +5913,19 @@ class _DownloadDocumentDialogState extends State<_DownloadDocumentDialog> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      const Row(
+                      Row(
                         children: [
-                          Icon(
+                          const Icon(
                             LucideIcons.shieldCheck,
                             size: 14,
                             color: Color(0xFF17633D),
                           ),
-                          SizedBox(width: 6),
+                          const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'Encrypted locally with AES-256. Passwords are never saved or sent to any server.',
-                              style: TextStyle(
+                              l?.splitAesNote ??
+                                  'Encrypted locally with AES-256. Passwords are never saved or sent to any server.',
+                              style: const TextStyle(
                                 fontSize: 11,
                                 color: Color(0xFF14532D),
                               ),
@@ -5698,9 +5965,9 @@ class _DownloadDocumentDialogState extends State<_DownloadDocumentDialog> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: const Text(
-                      'Cancel',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                    child: Text(
+                      l?.actionCancel ?? 'Cancel',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -5714,10 +5981,10 @@ class _DownloadDocumentDialogState extends State<_DownloadDocumentDialog> {
                     ),
                     label: Text(
                       _isBusy
-                          ? 'Preparing...'
+                          ? (l?.splitPreparing ?? 'Preparing...')
                           : _passwordProtected
-                          ? 'Secure Download'
-                          : 'Download PDF',
+                          ? (l?.splitSecureDownload ?? 'Secure Download')
+                          : (l?.actionDownloadPdf ?? 'Download PDF'),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     style: ElevatedButton.styleFrom(
@@ -5833,6 +6100,7 @@ class _ShareStatementDialog extends StatelessWidget {
                 MediaQuery.viewInsetsOf(context).bottom -
                 40)
             .clamp(240.0, 640.0);
+    final l = Localizations.of<AppLocalizations>(context, AppLocalizations);
 
     return Dialog(
       backgroundColor: Colors.white,
@@ -5855,10 +6123,10 @@ class _ShareStatementDialog extends StatelessWidget {
                     color: Color(0xFF14532D),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Share Statement',
-                      style: TextStyle(
+                      l?.splitShareStatement ?? 'Share Statement',
+                      style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF14532D),
@@ -5887,7 +6155,7 @@ class _ShareStatementDialog extends StatelessWidget {
               const SizedBox(height: 16),
               _shareTile(
                 icon: LucideIcons.messageCircle,
-                label: 'Share via WhatsApp',
+                label: l?.splitShareWhatsApp ?? 'Share via WhatsApp',
                 onTap: () async {
                   Navigator.of(context).pop();
                   final uri = Uri.parse(
@@ -5899,7 +6167,7 @@ class _ShareStatementDialog extends StatelessWidget {
               const SizedBox(height: 10),
               _shareTile(
                 icon: LucideIcons.mail,
-                label: 'Share via Email',
+                label: l?.splitShareEmail ?? 'Share via Email',
                 onTap: () async {
                   Navigator.of(context).pop();
                   final uri = Uri(
@@ -5915,7 +6183,7 @@ class _ShareStatementDialog extends StatelessWidget {
               const SizedBox(height: 10),
               _shareTile(
                 icon: LucideIcons.copy,
-                label: 'Copy Statement Summary',
+                label: l?.splitCopyStatementSummary ?? 'Copy Statement Summary',
                 onTap: () async {
                   await Clipboard.setData(ClipboardData(text: summaryText));
                   if (context.mounted) Navigator.of(context).pop();
@@ -5925,7 +6193,7 @@ class _ShareStatementDialog extends StatelessWidget {
               const SizedBox(height: 10),
               _shareTile(
                 icon: LucideIcons.ellipsis,
-                label: 'More Sharing Options',
+                label: l?.splitMoreSharingOptions ?? 'More Sharing Options',
                 onTap: () async {
                   Navigator.of(context).pop();
                   await onMoreOptions();
@@ -6068,23 +6336,38 @@ class _CustomSettlementDialogState extends State<_CustomSettlementDialog> {
     });
   }
 
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   Future<void> _submit() async {
+    final l = _l10n;
     if (widget.ref.read(transactionAccountContextProvider).userAccountKey !=
         widget.accountKey) {
       setState(
         () => _err =
+            l?.peopleErrAccountChanged ??
             'The active account changed. Reopen this form to continue.',
       );
       return;
     }
     final paise = MoneyAmount.tryParseInputToPaise(_amountCtrl.text);
     if (paise == null || paise <= 0) {
-      setState(() => _err = 'Enter a valid settlement amount > ₹0.');
+      setState(
+        () => _err =
+            l?.splitErrSettlementPositive ??
+            'Enter a valid settlement amount > ₹0.',
+      );
       return;
     }
     if (paise > widget.debt.amountPaise) {
       setState(
         () => _err =
+            l?.splitErrExceedsDebt(
+              MoneyAmount.formatRupees(
+                widget.debt.amountPaise,
+                withSpace: false,
+              ),
+            ) ??
             'Amount cannot exceed outstanding debt (${MoneyAmount.formatRupees(widget.debt.amountPaise, withSpace: false)}).',
       );
       return;
@@ -6131,7 +6414,9 @@ class _CustomSettlementDialogState extends State<_CustomSettlementDialog> {
     } catch (_) {
       if (mounted) {
         setState(() {
-          _err = 'Could not record settlement. Please try again.';
+          _err =
+              l?.splitErrRecordSettlement ??
+              'Could not record settlement. Please try again.';
           _isSubmitting = false;
         });
       }
@@ -6140,6 +6425,7 @@ class _CustomSettlementDialogState extends State<_CustomSettlementDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = _l10n;
     final debtFormatted = MoneyAmount.formatRupees(
       widget.debt.amountPaise,
       withSpace: false,
@@ -6159,21 +6445,23 @@ class _CustomSettlementDialogState extends State<_CustomSettlementDialog> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Custom Expense Settlement',
-                          style: TextStyle(
+                          l?.splitCustomSettlementTitle ??
+                              'Custom Expense Settlement',
+                          style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF0F172A),
                           ),
                         ),
-                        SizedBox(height: 3),
+                        const SizedBox(height: 3),
                         Text(
-                          'Settle debt linked to a specific purchase',
+                          l?.splitCustomSettlementSub ??
+                              'Settle debt linked to a specific purchase',
                           style: TextStyle(
                             fontSize: 12,
                             color: Color(0xFF64748B),
@@ -6218,9 +6506,9 @@ class _CustomSettlementDialogState extends State<_CustomSettlementDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'SETTLEMENT FLOW',
-                            style: TextStyle(
+                          Text(
+                            l?.splitSettlementFlowUpper ?? 'SETTLEMENT FLOW',
+                            style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF64748B),
@@ -6260,9 +6548,9 @@ class _CustomSettlementDialogState extends State<_CustomSettlementDialog> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        const Text(
-                          'OUTSTANDING DEBT',
-                          style: TextStyle(
+                        Text(
+                          l?.splitOutstandingDebtUpper ?? 'OUTSTANDING DEBT',
+                          style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF64748B),
@@ -6285,7 +6573,10 @@ class _CustomSettlementDialogState extends State<_CustomSettlementDialog> {
               if (_candidateExpenses.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Text(
-                  'SELECT EXPENSE PAID BY ${widget.debt.to.name.toUpperCase()}',
+                  l?.splitSelectExpensePaidByUpper(
+                        widget.debt.to.name.toUpperCase(),
+                      ) ??
+                      'SELECT EXPENSE PAID BY ${widget.debt.to.name.toUpperCase()}',
                   style: const TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
@@ -6349,7 +6640,14 @@ class _CustomSettlementDialogState extends State<_CustomSettlementDialog> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Total: ${MoneyAmount.formatRupees(e.amountPaise, withSpace: false)} • ${e.date ?? '-'}',
+                                  l?.splitTotalWithDate(
+                                        MoneyAmount.formatRupees(
+                                          e.amountPaise,
+                                          withSpace: false,
+                                        ),
+                                        e.date ?? '-',
+                                      ) ??
+                                      'Total: ${MoneyAmount.formatRupees(e.amountPaise, withSpace: false)} • ${e.date ?? '-'}',
                                   style: const TextStyle(
                                     fontSize: 11,
                                     color: Color(0xFF64748B),
@@ -6361,9 +6659,9 @@ class _CustomSettlementDialogState extends State<_CustomSettlementDialog> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              const Text(
-                                'MEMBER SHARE',
-                                style: TextStyle(
+                              Text(
+                                l?.splitMemberShareUpper ?? 'MEMBER SHARE',
+                                style: const TextStyle(
                                   fontSize: 9.5,
                                   fontWeight: FontWeight.w700,
                                   color: Color(0xFF15803D),
@@ -6393,9 +6691,9 @@ class _CustomSettlementDialogState extends State<_CustomSettlementDialog> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'SETTLEMENT AMOUNT (₹)',
-                    style: TextStyle(
+                  Text(
+                    l?.splitSettlementAmountUpper ?? 'SETTLEMENT AMOUNT (₹)',
+                    style: const TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.4,
@@ -6404,9 +6702,9 @@ class _CustomSettlementDialogState extends State<_CustomSettlementDialog> {
                   ),
                   InkWell(
                     onTap: _fillShareAmount,
-                    child: const Text(
-                      'Fill Share Amount',
-                      style: TextStyle(
+                    child: Text(
+                      l?.splitFillShareAmount ?? 'Fill Share Amount',
+                      style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF059669),
@@ -6460,7 +6758,8 @@ class _CustomSettlementDialogState extends State<_CustomSettlementDialog> {
               ),
               const SizedBox(height: 6),
               Text(
-                "Capped at debtor's net outstanding debt ($debtFormatted)",
+                l?.splitCappedAtDebt(debtFormatted) ??
+                    "Capped at debtor's net outstanding debt ($debtFormatted)",
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -6498,7 +6797,7 @@ class _CustomSettlementDialogState extends State<_CustomSettlementDialog> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      child: const Text('Cancel'),
+                      child: Text(l?.actionCancel ?? 'Cancel'),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -6538,7 +6837,10 @@ class _CustomSettlementDialogState extends State<_CustomSettlementDialog> {
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Text('Record Settlement'),
+                              : Text(
+                                  l?.splitRecordSettlement ??
+                                      'Record Settlement',
+                                ),
                         );
                       },
                     ),
@@ -6604,14 +6906,24 @@ class _PairCombineDialogState extends State<_PairCombineDialog> {
     });
   }
 
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   void _save() {
+    final l = _l10n;
     if (_selectedKeys.length < 2) {
-      setState(() => _err = 'Select 2 or more members to combine.');
+      setState(
+        () => _err =
+            l?.splitErrSelect2Members ??
+            'Select 2 or more members to combine.',
+      );
       return;
     }
     final handler = _handlerKey;
     if (handler == null || !_selectedKeys.contains(handler)) {
-      setState(() => _err = 'Select a payment handler.');
+      setState(
+        () => _err = l?.splitErrSelectHandler ?? 'Select a payment handler.',
+      );
       return;
     }
     Navigator.of(context).pop(
@@ -6625,6 +6937,7 @@ class _PairCombineDialogState extends State<_PairCombineDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = _l10n;
     final selectedParticipants = widget.group.participants
         .where((p) => _selectedKeys.contains(widget.group.participantKey(p)))
         .toList();
@@ -6644,22 +6957,24 @@ class _PairCombineDialogState extends State<_PairCombineDialog> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Pair / Combine Members',
-                          style: TextStyle(
+                          l?.splitPairCombineMembersTitle ??
+                              'Pair / Combine Members',
+                          style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF064E3B),
                           ),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          'One person handles payments for 2+ members; final split divides equally among them.',
-                          style: TextStyle(
+                          l?.splitPairCombineDesc ??
+                              'One person handles payments for 2+ members; final split divides equally among them.',
+                          style: const TextStyle(
                             fontSize: 12,
                             color: Color(0xFF64748B),
                             height: 1.35,
@@ -6689,9 +7004,10 @@ class _PairCombineDialogState extends State<_PairCombineDialog> {
                 ],
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Pair / Combine Name (Optional)',
-                style: TextStyle(
+              Text(
+                l?.splitPairCombineNameOptional ??
+                    'Pair / Combine Name (Optional)',
+                style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF1E293B),
@@ -6701,7 +7017,9 @@ class _PairCombineDialogState extends State<_PairCombineDialog> {
               TextField(
                 controller: _nameCtrl,
                 decoration: InputDecoration(
-                  hintText: 'e.g. Family, Couple, Roommates',
+                  hintText:
+                      l?.splitHintFamilyCouple ??
+                      'e.g. Family, Couple, Roommates',
                   hintStyle: const TextStyle(
                     fontSize: 12.5,
                     color: Color(0xFF94A3B8),
@@ -6731,9 +7049,10 @@ class _PairCombineDialogState extends State<_PairCombineDialog> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'Select 2 or more members to combine *',
-                style: TextStyle(
+              Text(
+                l?.splitSelect2MoreMembers ??
+                    'Select 2 or more members to combine *',
+                style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF1E293B),
@@ -6796,9 +7115,10 @@ class _PairCombineDialogState extends State<_PairCombineDialog> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'Payment Handler (Handles combined payments) *',
-                style: TextStyle(
+              Text(
+                l?.splitPaymentHandlerRequired ??
+                    'Payment Handler (Handles combined payments) *',
+                style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF1E293B),
@@ -6811,9 +7131,12 @@ class _PairCombineDialogState extends State<_PairCombineDialog> {
                       )
                     ? _handlerKey
                     : null,
-                hint: const Text(
-                  'Select members first',
-                  style: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                hint: Text(
+                  l?.splitSelectMembersFirst ?? 'Select members first',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xFF94A3B8),
+                  ),
                 ),
                 decoration: InputDecoration(
                   filled: true,
@@ -6892,7 +7215,7 @@ class _PairCombineDialogState extends State<_PairCombineDialog> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    child: const Text('Cancel'),
+                    child: Text(l?.actionCancel ?? 'Cancel'),
                   ),
                   const SizedBox(width: 10),
                   ElevatedButton(
@@ -6913,7 +7236,9 @@ class _PairCombineDialogState extends State<_PairCombineDialog> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    child: const Text('Save Pair / Combine'),
+                    child: Text(
+                      l?.splitSavePairCombine ?? 'Save Pair / Combine',
+                    ),
                   ),
                 ],
               ),

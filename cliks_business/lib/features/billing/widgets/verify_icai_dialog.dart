@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../widgets/app_inline_dropdown.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -90,18 +91,19 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
         ? _regNoController.text.trim()
         : '508219';
 
+    final l10n = context.l10n;
     Navigator.of(context).pop();
     widget.onVerified?.call(name, firm, regNo, _selectedDesignation, _selectedChapter);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Row(
+        content: Row(
           children: [
-            Icon(LucideIcons.shieldCheck, color: Colors.white, size: 18),
-            SizedBox(width: 10),
+            const Icon(LucideIcons.shieldCheck, color: Colors.white, size: 18),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'ICAI credentials submitted successfully for institutional verification.',
-                style: TextStyle(fontWeight: FontWeight.w600),
+                l10n.finProIcaiSubmittedMsg,
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -170,6 +172,7 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
     required String value,
     required List<String> items,
     required ValueChanged<String?> onChanged,
+    String Function(String)? labelBuilder,
   }) {
     return AppInlineDropdown<String>(
       value: value,
@@ -180,7 +183,7 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
         return DropdownMenuItem<String>(
           value: item,
           child: Text(
-            item,
+            labelBuilder != null ? labelBuilder(item) : item,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
@@ -197,6 +200,7 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final screenSize = MediaQuery.sizeOf(context);
     final screenWidth = screenSize.width;
     final isMobile = screenWidth < 600;
@@ -257,23 +261,23 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
                       ),
                     ),
                     const SizedBox(width: 14),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Verify ICAI Member Credentials',
-                            style: TextStyle(
+                            l10n.finProIcaiTitle,
+                            style: const TextStyle(
                               fontSize: 17.5,
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
                               letterSpacing: -0.2,
                             ),
                           ),
-                          SizedBox(height: 3),
+                          const SizedBox(height: 3),
                           Text(
-                            'Submit your official membership records for institutional CA accreditation.',
-                            style: TextStyle(
+                            l10n.finProIcaiSubtitle,
+                            style: const TextStyle(
                               fontSize: 12.5,
                               color: Color(0xFFD1FAE5),
                               fontWeight: FontWeight.w400,
@@ -320,11 +324,11 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildFieldLabel('CA Full Name', isRequired: true),
+                              _buildFieldLabel(l10n.finProIcaiFullName, isRequired: true),
                               TextField(
                                 controller: _nameController,
                                 style: const TextStyle(fontSize: 13, color: Color(0xFF111827)),
-                                decoration: _buildInputDecoration(hintText: 'e.g. CA Rajesh Sharma'),
+                                decoration: _buildInputDecoration(hintText: l10n.finProIcaiFullNameHint),
                               ),
                             ],
                           ),
@@ -334,11 +338,11 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildFieldLabel('Firm / Practice Name', isRequired: true),
+                              _buildFieldLabel(l10n.finProIcaiFirmName, isRequired: true),
                               TextField(
                                 controller: _firmController,
                                 style: const TextStyle(fontSize: 13, color: Color(0xFF111827)),
-                                decoration: _buildInputDecoration(hintText: 'e.g. Sharma & Associates LLP'),
+                                decoration: _buildInputDecoration(hintText: l10n.finProIcaiFirmNameHint),
                               ),
                             ],
                           ),
@@ -356,7 +360,7 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildFieldLabel('ICAI Membership / Reg No.', isRequired: true),
+                              _buildFieldLabel(l10n.finProIcaiMembershipNo, isRequired: true),
                               TextField(
                                 controller: _regNoController,
                                 style: const TextStyle(
@@ -378,7 +382,7 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildFieldLabel('Professional Email', isRequired: true),
+                              _buildFieldLabel(l10n.finProIcaiEmail, isRequired: true),
                               TextField(
                                 controller: _emailController,
                                 style: const TextStyle(
@@ -404,10 +408,17 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildFieldLabel('Certificate of Practice (COP)'),
+                              _buildFieldLabel(l10n.finProIcaiCopLabel),
                               _buildDropdownContainer(
                                 value: _selectedCop,
                                 items: _copOptions,
+                                labelBuilder: (v) => switch (v) {
+                                  'Active' => l10n.finProCopActive,
+                                  'Inactive' => l10n.finProCopInactive,
+                                  'Applied' => l10n.finProCopApplied,
+                                  'Under Renewal' => l10n.finProCopUnderRenewal,
+                                  _ => v,
+                                },
                                 onChanged: (val) {
                                   if (val != null) setState(() => _selectedCop = val);
                                 },
@@ -420,10 +431,15 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildFieldLabel('Member Designation'),
+                              _buildFieldLabel(l10n.finProIcaiDesignationLabel),
                               _buildDropdownContainer(
                                 value: _selectedDesignation,
                                 items: _designationOptions,
+                                labelBuilder: (v) => switch (v) {
+                                  'Associate Member (ACA)' => l10n.finProDesigAca,
+                                  'Fellow Member (FCA)' => l10n.finProDesigFca,
+                                  _ => v,
+                                },
                                 onChanged: (val) {
                                   if (val != null) setState(() => _selectedDesignation = val);
                                 },
@@ -437,7 +453,7 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
                     const SizedBox(height: 16),
 
                     // ROW 4: ICAI Regional Council Chapter
-                    _buildFieldLabel('ICAI Regional Council Chapter'),
+                    _buildFieldLabel(l10n.finProIcaiChapterLabel),
                     _buildDropdownContainer(
                       value: _selectedChapter,
                       items: _chapterOptions,
@@ -449,7 +465,7 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
                     const SizedBox(height: 16),
 
                     // ROW 5: Professional Office Address
-                    _buildFieldLabel('Professional Office Address'),
+                    _buildFieldLabel(l10n.finProIcaiAddressLabel),
                     Stack(
                       children: [
                         TextField(
@@ -458,7 +474,7 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
                           maxLines: 4,
                           style: const TextStyle(fontSize: 13, color: Color(0xFF111827), height: 1.4),
                           decoration: InputDecoration(
-                            hintText: 'Enter registered practice address, city, state, and pincode...',
+                            hintText: l10n.finProIcaiAddressHint,
                             hintStyle: const TextStyle(
                               color: Color(0xFF9CA3AF),
                               fontSize: 13,
@@ -513,11 +529,11 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(color: const Color(0xFFCBD5E1), width: 1),
                                 ),
-                                child: const Text(
-                                  'Cancel',
+                                child: Text(
+                                  l10n.finProCancel,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
+                                  style: const TextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w600,
                                     color: Color(0xFF334155),
@@ -547,7 +563,7 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
                                   ],
                                 ),
                                 child: Text(
-                                  screenWidth < 360 ? 'Submit Verification' : 'Submit for ICAI Verification',
+                                  screenWidth < 360 ? l10n.finProIcaiSubmitShort : l10n.finProIcaiSubmitFull,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   textAlign: TextAlign.center,
@@ -575,9 +591,9 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(color: const Color(0xFFCBD5E1), width: 1),
                               ),
-                              child: const Text(
-                                'Cancel',
-                                style: TextStyle(
+                              child: Text(
+                                l10n.finProCancel,
+                                style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
                                   color: Color(0xFF334155),
@@ -602,9 +618,9 @@ class _VerifyIcaiDialogState extends State<VerifyIcaiDialog> {
                                   ),
                                 ],
                               ),
-                              child: const Text(
-                                'Submit for ICAI Verification',
-                                style: TextStyle(
+                              child: Text(
+                                l10n.finProIcaiSubmitFull,
+                                style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w700,
                                   color: Colors.white,

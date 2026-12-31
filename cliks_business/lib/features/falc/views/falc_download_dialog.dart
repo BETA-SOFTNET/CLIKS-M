@@ -56,11 +56,11 @@ class _FalcDownloadDocumentDialogState
       final p1 = _passCtrl.text;
       final p2 = _confirmCtrl.text;
       if (p1.length < 4) {
-        setState(() => _err = 'Password must be at least 4 characters.');
+        setState(() => _err = context.l10n.splitErrPasswordMin4);
         return;
       }
       if (p1 != p2) {
-        setState(() => _err = 'Passwords do not match.');
+        setState(() => _err = context.l10n.splitErrPasswordsMismatch);
         return;
       }
       password = p1;
@@ -77,7 +77,7 @@ class _FalcDownloadDocumentDialogState
       if (mounted) {
         setState(() {
           _isBusy = false;
-          _err = 'Failed to download PDF.';
+          _err = context.l10n.splitErrDownloadPdf;
         });
       }
     }
@@ -216,11 +216,7 @@ class _FalcDownloadDocumentDialogState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          Localizations.of<AppLocalizations>(
-                                context,
-                                AppLocalizations,
-                              )?.falcDownloadDocument ??
-                              'Download Document',
+                          context.l10n.falcDownloadDocument,
                           style: const TextStyle(
                             fontSize: 16.5,
                             fontWeight: FontWeight.w800,
@@ -262,8 +258,8 @@ class _FalcDownloadDocumentDialogState
               _optionTile(
                 selected: !_passwordProtected,
                 icon: LucideIcons.download,
-                title: 'Normal Download',
-                subtitle: 'Download the original document.',
+                title: context.l10n.splitNormalDownload,
+                subtitle: context.l10n.splitNormalDownloadSub,
                 onTap: () => setState(() {
                   _passwordProtected = false;
                   _err = null;
@@ -273,9 +269,8 @@ class _FalcDownloadDocumentDialogState
               _optionTile(
                 selected: _passwordProtected,
                 icon: LucideIcons.lock,
-                title: 'Password Protected Download',
-                subtitle:
-                    'Encrypt locally in your browser. Requires this password to open.',
+                title: context.l10n.splitPasswordProtectedDownload,
+                subtitle: context.l10n.splitPasswordProtectedSub,
                 onTap: () => setState(() => _passwordProtected = true),
               ),
               if (_passwordProtected) ...[
@@ -291,9 +286,9 @@ class _FalcDownloadDocumentDialogState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'SET PASSWORD *',
-                        style: TextStyle(
+                      Text(
+                        context.l10n.splitSetPasswordUpper,
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF475569),
@@ -304,7 +299,7 @@ class _FalcDownloadDocumentDialogState
                         controller: _passCtrl,
                         obscureText: _obscurePass,
                         decoration: InputDecoration(
-                          hintText: 'Enter at least 4 characters',
+                          hintText: context.l10n.splitHintMin4Chars,
                           filled: true,
                           fillColor: Colors.white,
                           isDense: true,
@@ -327,9 +322,9 @@ class _FalcDownloadDocumentDialogState
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'CONFIRM PASSWORD *',
-                        style: TextStyle(
+                      Text(
+                        context.l10n.splitConfirmPasswordUpper,
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF475569),
@@ -340,7 +335,7 @@ class _FalcDownloadDocumentDialogState
                         controller: _confirmCtrl,
                         obscureText: _obscureConfirm,
                         decoration: InputDecoration(
-                          hintText: 'Re-enter password',
+                          hintText: context.l10n.splitHintReenterPass,
                           filled: true,
                           fillColor: Colors.white,
                           isDense: true,
@@ -364,18 +359,18 @@ class _FalcDownloadDocumentDialogState
                         ),
                       ),
                       const SizedBox(height: 10),
-                      const Row(
+                      Row(
                         children: [
-                          Icon(
+                          const Icon(
                             LucideIcons.shieldCheck,
                             size: 14,
                             color: Color(0xFF17633D),
                           ),
-                          SizedBox(width: 6),
+                          const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'Encrypted locally with AES-256. Passwords are never saved or sent to any server.',
-                              style: TextStyle(
+                              context.l10n.splitAesNote,
+                              style: const TextStyle(
                                 fontSize: 11,
                                 color: Color(0xFF14532D),
                               ),
@@ -415,9 +410,9 @@ class _FalcDownloadDocumentDialogState
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: const Text(
-                      'Cancel',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                    child: Text(
+                      context.l10n.actionCancel,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -431,10 +426,10 @@ class _FalcDownloadDocumentDialogState
                     ),
                     label: Text(
                       _isBusy
-                          ? 'Preparing...'
+                          ? context.l10n.splitPreparing
                           : _passwordProtected
-                          ? 'Secure Download'
-                          : 'Download PDF',
+                          ? context.l10n.splitSecureDownload
+                          : context.l10n.actionDownloadPdf,
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     style: ElevatedButton.styleFrom(

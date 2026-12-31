@@ -6,6 +6,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/modals/add_transaction_modal.dart';
 import '../models/transaction_models.dart';
@@ -21,6 +22,9 @@ class TransactionPage extends ConsumerStatefulWidget {
 }
 
 class _TransactionPageState extends ConsumerState<TransactionPage> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   int _activeTab = 0; // 0: Receivables, 1: Payables, 2: Registers, 3: Overdue
   final TextEditingController _searchController = TextEditingController();
   bool _isSearchOpen = false;
@@ -73,13 +77,16 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 20, 20, 8),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Add transaction',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  _l10n?.txnAddTransactionLower ?? 'Add transaction',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
@@ -88,8 +95,11 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                 LucideIcons.arrowDownLeft,
                 color: Color(0xFF17633D),
               ),
-              title: const Text('Receive payment'),
-              subtitle: const Text('Record money received from a customer'),
+              title: Text(_l10n?.txnReceivePayment ?? 'Receive payment'),
+              subtitle: Text(
+                _l10n?.txnReceivePaymentDesc ??
+                    'Record money received from a customer',
+              ),
               onTap: () => Navigator.of(sheetContext).pop(false),
             ),
             ListTile(
@@ -97,8 +107,11 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                 LucideIcons.arrowUpRight,
                 color: Color(0xFF17633D),
               ),
-              title: const Text('Pay supplier'),
-              subtitle: const Text('Record a payment made to a supplier'),
+              title: Text(_l10n?.txnPaySupplier ?? 'Pay supplier'),
+              subtitle: Text(
+                _l10n?.txnPaySupplierDesc ??
+                    'Record a payment made to a supplier',
+              ),
               onTap: () => Navigator.of(sheetContext).pop(true),
             ),
             const SizedBox(height: 8),
@@ -184,8 +197,8 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
 
     final payments = ref.watch(recordedPaymentsProvider);
     if (payments.isLoading) {
-      return const LinearProgressIndicator(
-        semanticsLabel: 'Loading transactions',
+      return LinearProgressIndicator(
+        semanticsLabel: _l10n?.txnLoadingSemantics ?? 'Loading transactions',
       );
     }
     if (payments.hasError) {
@@ -196,12 +209,13 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
             child: Text(
               error is PaymentSubmissionException
                   ? error.message
-                  : 'Could not load recorded transactions.',
+                  : (_l10n?.txnCouldNotLoadRecorded ??
+                      'Could not load recorded transactions.'),
             ),
           ),
           TextButton(
             onPressed: () => ref.invalidate(recordedPaymentsProvider),
-            child: const Text('Retry transactions'),
+            child: Text(_l10n?.txnRetryTransactions ?? 'Retry transactions'),
           ),
         ],
       );
@@ -218,18 +232,22 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
   }) {
     switch (reportState.status) {
       case PaymentsCapabilityStatus.noAccountSelected:
-        return 'Select account';
+        return _l10n?.txnSelectAccountShort ?? 'Select account';
       case PaymentsCapabilityStatus.loading:
-        return 'Loading...';
+        return _l10n?.purchaseLoading ?? 'Loading...';
       case PaymentsCapabilityStatus.error:
-        return 'Failed';
+        return _l10n?.txnFailed ?? 'Failed';
       case PaymentsCapabilityStatus.unavailable:
-        return 'Unavailable';
+        return _l10n?.purchaseUnavailable ?? 'Unavailable';
       case PaymentsCapabilityStatus.loaded:
         final summary = reportState.summary;
-        if (summary == null) return 'Unavailable';
+        if (summary == null) {
+          return _l10n?.purchaseUnavailable ?? 'Unavailable';
+        }
         final paise = selector(summary);
-        if (paise == null) return 'Unavailable';
+        if (paise == null) {
+          return _l10n?.purchaseUnavailable ?? 'Unavailable';
+        }
         return MoneyAmount.formatRupees(paise);
     }
   }
@@ -317,7 +335,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     final addButton = ElevatedButton.icon(
       onPressed: accountContext.isAccountSelected ? _showAddTransaction : null,
       icon: const Icon(LucideIcons.plus, size: 18),
-      label: const Text('Add Transaction'),
+      label: Text(_l10n?.txnAddTransaction ?? 'Add Transaction'),
       style: ElevatedButton.styleFrom(
         backgroundColor: const Color(0xFF17633D),
         foregroundColor: Colors.white,
@@ -359,23 +377,24 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                 ),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Transactions',
-                      style: TextStyle(
+                      _l10n?.txnTitle ?? 'Transactions',
+                      style: const TextStyle(
                         color: Color(0xFF07543D),
                         fontSize: 30,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.7,
                       ),
                     ),
-                    SizedBox(height: 3),
+                    const SizedBox(height: 3),
                     Text(
-                      'Record and track all your money entries, income, expenses, and accounts.',
-                      style: TextStyle(
+                      _l10n?.txnSubtitle ??
+                          'Record and track all your money entries, income, expenses, and accounts.',
+                      style: const TextStyle(
                         color: Color(0xFF475569),
                         fontSize: 14,
                       ),
@@ -392,7 +411,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
             children: [
               Expanded(
                 child: _buildHeroChip(
-                  'TOTAL INFLOW (INCOME)',
+                  _l10n?.txnTotalInflowUpper ?? 'TOTAL INFLOW (INCOME)',
                   inflowStr,
                   LucideIcons.arrowDownLeft,
                   const Color(0xFFDCFCE7),
@@ -402,7 +421,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
               const SizedBox(width: 14),
               Expanded(
                 child: _buildHeroChip(
-                  'TOTAL OUTFLOW (EXPENSE)',
+                  _l10n?.txnTotalOutflowUpper ?? 'TOTAL OUTFLOW (EXPENSE)',
                   outflowStr,
                   LucideIcons.arrowUpRight,
                   const Color(0xFFFEE2E2),
@@ -412,7 +431,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
               const SizedBox(width: 14),
               Expanded(
                 child: _buildHeroChip(
-                  'AVAILABLE BALANCES',
+                  _l10n?.txnAvailableBalancesUpper ?? 'AVAILABLE BALANCES',
                   availableBalanceStr,
                   LucideIcons.wallet,
                   const Color(0xFFDBEAFE),
@@ -422,7 +441,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
               const SizedBox(width: 14),
               Expanded(
                 child: _buildHeroChip(
-                  'NET CASH BALANCE',
+                  _l10n?.txnNetCashBalanceUpper ?? 'NET CASH BALANCE',
                   netCashBalanceStr,
                   LucideIcons.circleCheck,
                   const Color(0xFFCCFBF1),
@@ -442,14 +461,19 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xFFFCD34D)),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(LucideIcons.userX, size: 16, color: Color(0xFF92400E)),
-                SizedBox(width: 8),
+                const Icon(
+                  LucideIcons.userX,
+                  size: 16,
+                  color: Color(0xFF92400E),
+                ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Select an account to load payment reports and record transactions.',
-                    style: TextStyle(
+                    _l10n?.txnSelectAccountBanner ??
+                        'Select an account to load payment reports and record transactions.',
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: Color(0xFF92400E),
@@ -475,12 +499,25 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     required String availableBalanceStr,
     required String netCashBalanceStr,
   }) {
+    final l = _l10n;
     final tiles = [
-      (label: 'Inflow', value: inflowStr, icon: LucideIcons.trendingUp),
-      (label: 'Outflow', value: outflowStr, icon: LucideIcons.trendingDown),
-      (label: 'Available', value: availableBalanceStr, icon: LucideIcons.wallet),
       (
-        label: 'Net Balance',
+        label: l?.txnInflow ?? 'Inflow',
+        value: inflowStr,
+        icon: LucideIcons.trendingUp,
+      ),
+      (
+        label: l?.txnOutflow ?? 'Outflow',
+        value: outflowStr,
+        icon: LucideIcons.trendingDown,
+      ),
+      (
+        label: l?.txnAvailable ?? 'Available',
+        value: availableBalanceStr,
+        icon: LucideIcons.wallet,
+      ),
+      (
+        label: l?.dashboardNetBalance ?? 'Net Balance',
         value: netCashBalanceStr,
         icon: LucideIcons.circleCheck,
       ),
@@ -581,7 +618,8 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'PAYMENTS & CASH FLOW ENGINE',
+                    _l10n?.txnEngineBannerUpper ??
+                        'PAYMENTS & CASH FLOW ENGINE',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -612,7 +650,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'LIVE',
+                        _l10n?.txnLiveUpper ?? 'LIVE',
                         style: TextStyle(
                           fontSize: isMobile ? 9 : 10,
                           fontWeight: FontWeight.w700,
@@ -659,7 +697,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              message ?? 'Failed to load payment reports.',
+              message ??
+                  (_l10n?.txnFailedLoadReports ??
+                      'Failed to load payment reports.'),
               style: const TextStyle(
                 color: Color(0xFF9B1C1C),
                 fontSize: 12,
@@ -669,7 +709,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
           ),
           TextButton(
             onPressed: () => ref.read(paymentReportProvider.notifier).refresh(),
-            child: const Text('Retry'),
+            child: Text(_l10n?.actionRetry ?? 'Retry'),
           ),
         ],
       ),
@@ -799,11 +839,24 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
   }
 
   Widget _buildTabsRow(bool isMobile) {
+    final l = _l10n;
     final tabs = [
-      {'title': 'Income (Inflow)', 'icon': LucideIcons.arrowDownLeft},
-      {'title': 'Expenses (Outflow)', 'icon': LucideIcons.arrowUpRight},
-      {'title': 'Bank & Cash Registers', 'icon': LucideIcons.landmark},
-      {'title': 'Overdue Reminders', 'icon': LucideIcons.clock},
+      {
+        'title': l?.txnTabIncomeInflow ?? 'Income (Inflow)',
+        'icon': LucideIcons.arrowDownLeft,
+      },
+      {
+        'title': l?.txnTabExpensesOutflow ?? 'Expenses (Outflow)',
+        'icon': LucideIcons.arrowUpRight,
+      },
+      {
+        'title': l?.txnTabBankCashRegisters ?? 'Bank & Cash Registers',
+        'icon': LucideIcons.landmark,
+      },
+      {
+        'title': l?.txnTabOverdueReminders ?? 'Overdue Reminders',
+        'icon': LucideIcons.clock,
+      },
     ];
 
     Widget buildTabPill(int index, {bool expand = false}) {
@@ -874,7 +927,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
           autofocus: !fullWidth,
           onChanged: (value) => setState(() => _searchQuery = value),
           decoration: InputDecoration(
-            hintText: 'Search records',
+            hintText: _l10n?.txnSearchRecordsHint ?? 'Search records',
             prefixIcon: fullWidth
                 ? const Icon(
                     LucideIcons.search,
@@ -891,7 +944,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
             ),
             suffixIcon: (!fullWidth || _searchQuery.isNotEmpty)
                 ? IconButton(
-                    tooltip: fullWidth ? 'Clear search' : 'Close search',
+                    tooltip: fullWidth
+                        ? (_l10n?.txnClearSearchTooltip ?? 'Clear search')
+                        : (_l10n?.txnCloseSearchTooltip ?? 'Close search'),
                     onPressed: () {
                       setState(() {
                         _searchController.clear();
@@ -981,7 +1036,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                   width: 44,
                   height: 44,
                   child: IconButton(
-                    tooltip: 'Search transactions',
+                    tooltip:
+                        _l10n?.txnSearchTransactionsTooltip ??
+                        'Search transactions',
                     onPressed: () => setState(() => _isSearchOpen = true),
                     style: IconButton.styleFrom(
                       foregroundColor: const Color(0xFF64748B),
@@ -1009,25 +1066,59 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
       return _buildBankRegistersView(isMobile);
     }
 
+    final l = _l10n;
     if (_activeTab == 3) {
       final overdueState = ref.watch(overdueCollectionsProvider);
       return _buildLedgerSection(
         isMobile: isMobile,
         state: overdueState,
-        cardTitle: 'Overdue Customer Accounts Reminders (myBillBook flow)',
-        columns: const [
-          _LedgerColumn('CUSTOMER NAME', 2.0, showFilter: true),
-          _LedgerColumn('INVOICE LINKED ID', 1.7, showFilter: true),
-          _LedgerColumn('OVERDUE BALANCE', 1.6, showFilter: true),
-          _LedgerColumn('DUE DATE', 1.3, showFilter: true),
-          _LedgerColumn('OVERDUE PERIOD', 1.5, showFilter: true),
-          _LedgerColumn('REMINDER STATUS', 1.6, showFilter: true),
-          _LedgerColumn('ACTIONS', 1.1, showFilter: false),
+        cardTitle:
+            l?.txnOverdueCardTitle ??
+            'Overdue Customer Accounts Reminders (myBillBook flow)',
+        columns: [
+          _LedgerColumn(
+            l?.txnColCustomerName ?? 'CUSTOMER NAME',
+            2.0,
+            showFilter: true,
+          ),
+          _LedgerColumn(
+            l?.txnColInvoiceLinkedId ?? 'INVOICE LINKED ID',
+            1.7,
+            showFilter: true,
+          ),
+          _LedgerColumn(
+            l?.txnColOverdueBalance ?? 'OVERDUE BALANCE',
+            1.6,
+            showFilter: true,
+          ),
+          _LedgerColumn(
+            l?.txnColDueDate ?? 'DUE DATE',
+            1.3,
+            showFilter: true,
+          ),
+          _LedgerColumn(
+            l?.txnColOverduePeriod ?? 'OVERDUE PERIOD',
+            1.5,
+            showFilter: true,
+          ),
+          _LedgerColumn(
+            l?.txnColReminderStatus ?? 'REMINDER STATUS',
+            1.6,
+            showFilter: true,
+          ),
+          _LedgerColumn(
+            l?.txnColActions ?? 'ACTIONS',
+            1.1,
+            showFilter: false,
+          ),
         ],
         isOverdueLayout: true,
-        unavailableTitle: 'Overdue Reminders Unavailable',
-        emptyTitle: 'No overdue reminders found.',
-        emptySubtitle: 'No overdue receivables were returned for this account.',
+        unavailableTitle:
+            l?.txnOverdueUnavailableTitle ?? 'Overdue Reminders Unavailable',
+        emptyTitle: l?.txnNoOverdueReminders ?? 'No overdue reminders found.',
+        emptySubtitle:
+            l?.txnNoOverdueReceivablesDesc ??
+            'No overdue receivables were returned for this account.',
         onRetry: () => ref.read(paymentReportProvider.notifier).refresh(),
       );
     }
@@ -1046,19 +1137,48 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
       return _buildLedgerSection(
         isMobile: isMobile,
         state: payablesState,
-        columns: const [
-          _LedgerColumn('RECEIPT ID', 1.4, showFilter: true),
-          _LedgerColumn('DATE', 1.1, showFilter: true),
-          _LedgerColumn('SUPPLIER', 1.7, showFilter: true),
-          _LedgerColumn('INVOICE LINKED', 1.5, showFilter: true),
-          _LedgerColumn('ORIGINAL AMOUNT', 1.6, showFilter: true, alignEnd: true),
-          _LedgerColumn('PAID AMOUNT', 1.4, showFilter: true, alignEnd: true),
-          _LedgerColumn('MODE', 1.1, showFilter: true),
-          _LedgerColumn('REFERENCE', 1.4, showFilter: true),
+        columns: [
+          _LedgerColumn(
+            l?.txnColReceiptId ?? 'RECEIPT ID',
+            1.4,
+            showFilter: true,
+          ),
+          _LedgerColumn(l?.txnColDate ?? 'DATE', 1.1, showFilter: true),
+          _LedgerColumn(
+            l?.txnColSupplier ?? 'SUPPLIER',
+            1.7,
+            showFilter: true,
+          ),
+          _LedgerColumn(
+            l?.txnColInvoiceLinked ?? 'INVOICE LINKED',
+            1.5,
+            showFilter: true,
+          ),
+          _LedgerColumn(
+            l?.txnColOriginalAmount ?? 'ORIGINAL AMOUNT',
+            1.6,
+            showFilter: true,
+            alignEnd: true,
+          ),
+          _LedgerColumn(
+            l?.txnColPaidAmount ?? 'PAID AMOUNT',
+            1.4,
+            showFilter: true,
+            alignEnd: true,
+          ),
+          _LedgerColumn(l?.txnColMode ?? 'MODE', 1.1, showFilter: true),
+          _LedgerColumn(
+            l?.txnColReference ?? 'REFERENCE',
+            1.4,
+            showFilter: true,
+          ),
         ],
-        unavailableTitle: 'Supplier Expense Records Unavailable',
-        emptyTitle: 'No supplier payments found.',
+        unavailableTitle:
+            l?.txnSupplierRecordsUnavailable ??
+            'Supplier Expense Records Unavailable',
+        emptyTitle: l?.txnNoSupplierPayments ?? 'No supplier payments found.',
         emptySubtitle:
+            l?.txnNoSupplierPaymentsDesc ??
             'No supplier payment records were returned for this account.',
         onRetry: () => ref.read(paymentReportProvider.notifier).refresh(),
       );
@@ -1073,19 +1193,45 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     return _buildLedgerSection(
       isMobile: isMobile,
       state: receivablesState,
-      columns: const [
-        _LedgerColumn('RECEIPT ID', 1.4, showFilter: true),
-        _LedgerColumn('DATE', 1.1, showFilter: true),
-        _LedgerColumn('CUSTOMER', 1.7, showFilter: true),
-        _LedgerColumn('INVOICE LINKED', 1.5, showFilter: true),
-        _LedgerColumn('ORIGINAL AMOUNT', 1.6, showFilter: true, alignEnd: true),
-        _LedgerColumn('PAID AMOUNT', 1.4, showFilter: true, alignEnd: true),
-        _LedgerColumn('MODE', 1.1, showFilter: true),
-        _LedgerColumn('RECONCILIATION', 1.6, showFilter: true),
+      columns: [
+        _LedgerColumn(
+          l?.txnColReceiptId ?? 'RECEIPT ID',
+          1.4,
+          showFilter: true,
+        ),
+        _LedgerColumn(l?.txnColDate ?? 'DATE', 1.1, showFilter: true),
+        _LedgerColumn(l?.txnColCustomer ?? 'CUSTOMER', 1.7, showFilter: true),
+        _LedgerColumn(
+          l?.txnColInvoiceLinked ?? 'INVOICE LINKED',
+          1.5,
+          showFilter: true,
+        ),
+        _LedgerColumn(
+          l?.txnColOriginalAmount ?? 'ORIGINAL AMOUNT',
+          1.6,
+          showFilter: true,
+          alignEnd: true,
+        ),
+        _LedgerColumn(
+          l?.txnColPaidAmount ?? 'PAID AMOUNT',
+          1.4,
+          showFilter: true,
+          alignEnd: true,
+        ),
+        _LedgerColumn(l?.txnColMode ?? 'MODE', 1.1, showFilter: true),
+        _LedgerColumn(
+          l?.txnColReconciliation ?? 'RECONCILIATION',
+          1.6,
+          showFilter: true,
+        ),
       ],
-      unavailableTitle: 'Customer Income Records Unavailable',
-      emptyTitle: 'No customer payment receipts found.',
+      unavailableTitle:
+          l?.txnCustomerRecordsUnavailable ??
+          'Customer Income Records Unavailable',
+      emptyTitle:
+          l?.txnNoCustomerReceipts ?? 'No customer payment receipts found.',
       emptySubtitle:
+          l?.txnNoCustomerReceiptsDesc ??
           'No customer payment receipts were returned for this account.',
       onRetry: () => ref.read(paymentReportProvider.notifier).refresh(),
     );
@@ -1164,10 +1310,11 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
         : state;
     final visibleEmptyTitle = query.isEmpty
         ? emptyTitle
-        : 'No matching records';
+        : (_l10n?.txnNoMatchingRecords ?? 'No matching records');
     final visibleEmptySubtitle = query.isEmpty
         ? emptySubtitle
-        : 'No transactions match "$_searchQuery".';
+        : (_l10n?.txnNoTxMatchQuery(_searchQuery) ??
+            'No transactions match "$_searchQuery".');
 
     if (isMobile) {
       return _buildMobileLedgerContent(
@@ -1330,7 +1477,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     final paidText = tx.paidAmountPaise != null
         ? MoneyAmount.formatRupees(tx.paidAmountPaise!)
         : '—';
-    final statusText = tx.reconciliationStatus ?? 'Unavailable';
+    final statusText =
+        tx.reconciliationStatus ??
+        (_l10n?.purchaseUnavailable ?? 'Unavailable');
     final isReconciled = statusText.toLowerCase() == 'reconciled';
 
     if (isOverdueLayout) {
@@ -1345,13 +1494,18 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
           _tableValueCell(tx.date ?? '—'),
           _tableValueCell('—', muted: true),
           _statusPillCell(statusText, isReconciled),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
             child: Tooltip(
-              message: 'Reminder actions are not available in backend contract',
+              message:
+                  _l10n?.txnReadOnlyTooltip ??
+                  'Reminder actions are not available in backend contract',
               child: Text(
-                'Read-only',
-                style: TextStyle(fontSize: 12, color: AppColors.secondaryText),
+                _l10n?.txnReadOnly ?? 'Read-only',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.secondaryText,
+                ),
               ),
             ),
           ),
@@ -1474,8 +1628,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
       case PaymentsCapabilityStatus.noAccountSelected:
         return _buildCapabilityBannerCard(
           icon: LucideIcons.userX,
-          title: 'Select an account',
+          title: _l10n?.incomeSelectAccountTitle ?? 'Select an account',
           subtitle:
+              _l10n?.txnSelectAccountViewRecords ??
               'Select or sign in to an account before viewing payment records.',
         );
       case PaymentsCapabilityStatus.loading:
@@ -1486,9 +1641,11 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
       case PaymentsCapabilityStatus.error:
         return _buildCapabilityBannerCard(
           icon: LucideIcons.alertTriangle,
-          title: 'Unable to Load Records',
-          subtitle: state.errorMessage ?? 'Request failed.',
-          actionLabel: 'Retry',
+          title: _l10n?.txnUnableLoadRecords ?? 'Unable to Load Records',
+          subtitle:
+              state.errorMessage ??
+              (_l10n?.txnRequestFailed ?? 'Request failed.'),
+          actionLabel: _l10n?.actionRetry ?? 'Retry',
           onAction: onRetry,
           isError: true,
         );
@@ -1498,7 +1655,8 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
           title: unavailableTitle,
           subtitle:
               state.unavailableReason ??
-              'Backend endpoint is not available for this section.',
+              (_l10n?.txnEndpointUnavailable ??
+                  'Backend endpoint is not available for this section.'),
           contractNote: state.requiredContract,
         );
       case PaymentsCapabilityStatus.loaded:
@@ -1559,12 +1717,14 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
 
     return Column(
       children: state.items.map((tx) {
-        final mode = tx.mode ?? 'Payment';
+        final mode = tx.mode ?? (_l10n?.txnPaymentFallback ?? 'Payment');
         final lower = mode.toLowerCase();
         final isUPI = lower.contains('upi');
         final isBank = lower.contains('bank');
         final isCash = lower.contains('cash');
-        final statusText = tx.reconciliationStatus ?? 'Unavailable';
+        final statusText =
+            tx.reconciliationStatus ??
+            (_l10n?.purchaseUnavailable ?? 'Unavailable');
         final isReconciled = statusText.toLowerCase() == 'reconciled';
 
         final iconColor = isUPI
@@ -1660,7 +1820,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                           tx.totalOriginalPaise != tx.paidAmountPaise) ...[
                         const SizedBox(height: 1),
                         Text(
-                          'of $totalStr',
+                          _l10n?.txnOfTotal(totalStr) ?? 'of $totalStr',
                           style: const TextStyle(
                             fontSize: 10.5,
                             color: Color(0xFF94A3B8),
@@ -1775,8 +1935,10 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
         ),
         child: _buildCapabilityBannerCard(
           icon: LucideIcons.userX,
-          title: 'Select an account',
-          subtitle: 'Select an account to view bank and cash registers.',
+          title: _l10n?.incomeSelectAccountTitle ?? 'Select an account',
+          subtitle:
+              _l10n?.txnSelectAccountViewRegisters ??
+              'Select an account to view bank and cash registers.',
         ),
       );
     }
@@ -1797,8 +1959,10 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     if (registersState.status == PaymentsCapabilityStatus.error) {
       return _buildCapabilityBannerCard(
         icon: LucideIcons.landmark,
-        title: 'No bank or cash registers',
-        subtitle: 'The payment report contains no registers for this account.',
+        title: _l10n?.txnNoRegistersTitle ?? 'No bank or cash registers',
+        subtitle:
+            _l10n?.txnNoRegistersDesc ??
+            'The payment report contains no registers for this account.',
       );
     }
 
@@ -1806,8 +1970,10 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
         registersState.items.isEmpty) {
       return _buildCapabilityBannerCard(
         icon: LucideIcons.landmark,
-        title: 'No bank or cash registers',
-        subtitle: 'The payment report contains no registers for this account.',
+        title: _l10n?.txnNoRegistersTitle ?? 'No bank or cash registers',
+        subtitle:
+            _l10n?.txnNoRegistersDesc ??
+            'The payment report contains no registers for this account.',
       );
     }
 
@@ -1815,7 +1981,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
       final registerCards = registersState.items.map((reg) {
         final balanceStr = reg.currentBalancePaise != null
             ? MoneyAmount.formatRupees(reg.currentBalancePaise!)
-            : 'Unavailable';
+            : (_l10n?.purchaseUnavailable ?? 'Unavailable');
         return Container(
           padding: EdgeInsets.all(isMobile ? 14 : 24),
           decoration: BoxDecoration(
@@ -1878,7 +2044,8 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Account No: ${reg.accountNumber ?? '—'}',
+                _l10n?.txnAccountNo(reg.accountNumber ?? '—') ??
+                    'Account No: ${reg.accountNumber ?? '—'}',
                 style: const TextStyle(
                   color: AppColors.secondaryText,
                   fontSize: 13,
@@ -1888,9 +2055,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Current Balance:',
-                    style: TextStyle(
+                  Text(
+                    _l10n?.txnCurrentBalance ?? 'Current Balance:',
+                    style: const TextStyle(
                       color: AppColors.secondaryText,
                       fontSize: 13,
                     ),
@@ -1956,9 +2123,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
               color: const Color(0xFFEFF6FF),
               borderRadius: BorderRadius.circular(6),
             ),
-            child: const Text(
-              'CASH',
-              style: TextStyle(
+            child: Text(
+              _l10n?.txnCashUpper ?? 'CASH',
+              style: const TextStyle(
                 color: Color(0xFF2563EB),
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
@@ -1968,10 +2135,13 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
           const SizedBox(height: 16),
           _buildCapabilityBannerCard(
             icon: LucideIcons.landmark,
-            title: 'Bank & Cash Registers Unavailable',
+            title:
+                _l10n?.txnRegistersUnavailableTitle ??
+                'Bank & Cash Registers Unavailable',
             subtitle:
                 registersState.unavailableReason ??
-                'No backend endpoint is available to load bank or cash register balances.',
+                (_l10n?.txnRegistersUnavailableDesc ??
+                    'No backend endpoint is available to load bank or cash register balances.'),
             contractNote: registersState.requiredContract,
             compact: true,
           ),
@@ -2052,7 +2222,8 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                     border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
                   child: Text(
-                    'Missing backend contract: $contractNote',
+                    _l10n?.txnMissingBackendContract(contractNote) ??
+                        'Missing backend contract: $contractNote',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 11,

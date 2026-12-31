@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../models/transaction_models.dart';
@@ -25,6 +26,9 @@ class PaymentActionSheet extends ConsumerStatefulWidget {
 }
 
 class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   final _amountController = TextEditingController();
   final _partyIdController = TextEditingController();
 
@@ -86,7 +90,7 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
 
     if (!accountContext.isAccountSelected) {
       setState(() {
-        _submitError = 'Select an account';
+        _submitError = _l10n?.incomeSelectAccountTitle ?? 'Select an account';
         _fieldErrors = const {};
       });
       return;
@@ -107,19 +111,24 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
             ));
 
     if (!validParty) {
-      final party = widget.isSupplier ? 'supplier' : 'customer';
       validationErrors[_partyFieldKey] = enterPartyId
-          ? 'Enter a valid $party ID.'
-          : 'Select a valid $party.';
+          ? (widget.isSupplier
+              ? (_l10n?.txnErrEnterValidSupplierId ?? 'Enter a valid supplier ID.')
+              : (_l10n?.txnErrEnterValidCustomerId ?? 'Enter a valid customer ID.'))
+          : (widget.isSupplier
+              ? (_l10n?.txnErrSelectValidSupplier ?? 'Select a valid supplier.')
+              : (_l10n?.txnErrSelectValidCustomer ?? 'Select a valid customer.'));
     }
 
     final amountPaise = MoneyAmount.tryParseInputToPaise(
       _amountController.text,
     );
     if (amountPaise == null || amountPaise <= 0) {
-      validationErrors['amount'] = 'Enter a valid positive amount.';
+      validationErrors['amount'] =
+          _l10n?.txnErrValidPositiveAmount ?? 'Enter a valid positive amount.';
     } else if (amountPaise > MoneyAmount.maxAllowedPaise) {
       validationErrors['amount'] =
+          _l10n?.txnErrAmountExceedsMax(kMaxAllowedAmountText) ??
           'Amount cannot exceed $kMaxAllowedAmountText';
     }
 
@@ -127,13 +136,17 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
         ? SupportedPaymentModes.isValidSupplierMode(_paymentMode)
         : SupportedPaymentModes.isValidReceiveMode(_paymentMode);
     if (!isModeValid) {
-      validationErrors['payment_mode'] = 'Select a supported payment mode.';
+      validationErrors['payment_mode'] =
+          _l10n?.txnErrSelectSupportedMode ??
+          'Select a supported payment mode.';
     }
 
     if (validationErrors.isNotEmpty) {
       setState(() {
         _fieldErrors = validationErrors;
-        _submitError = 'Please fix the highlighted fields.';
+        _submitError =
+            _l10n?.txnErrFixHighlightedFields ??
+            'Please fix the highlighted fields.';
       });
       return;
     }
@@ -174,9 +187,12 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
         return;
       }
 
+      final formattedAmt = MoneyAmount.formatRupees(amountPaise);
       final successMessage = widget.isSupplier
-          ? 'Supplier payment recorded (${MoneyAmount.formatRupees(amountPaise)}).'
-          : 'Customer payment recorded (${MoneyAmount.formatRupees(amountPaise)}).';
+          ? (_l10n?.txnSupplierPaymentRecorded(formattedAmt) ??
+              'Supplier payment recorded ($formattedAmt).')
+          : (_l10n?.txnCustomerPaymentRecorded(formattedAmt) ??
+              'Customer payment recorded ($formattedAmt).');
 
       _resetForm();
       widget.onCompleted?.call();
@@ -202,7 +218,9 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _submitError = 'Unable to submit payment right now. Please try again.';
+        _submitError =
+            _l10n?.txnErrSubmitPayment ??
+            'Unable to submit payment right now. Please try again.';
       });
     }
   }
@@ -249,18 +267,26 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
     final isMobile = screenWidth < 600;
     final keyboardInset = MediaQuery.of(context).viewInsets.bottom;
 
+    final l = _l10n;
     final title = widget.isSupplier
-        ? 'Record Supplier Disbursement'
-        : 'Record Customer Payment';
-    final partyName = widget.isSupplier ? 'Supplier' : 'Customer';
-    final partyLabel = enterPartyId ? '$partyName ID' : 'Select $partyName';
+        ? (l?.txnRecordSupplierDisbursement ?? 'Record Supplier Disbursement')
+        : (l?.txnRecordCustomerPayment ?? 'Record Customer Payment');
+    final partyLabel = enterPartyId
+        ? (widget.isSupplier
+            ? (l?.txnSupplierIdLabel ?? 'Supplier ID')
+            : (l?.txnCustomerIdLabel ?? 'Customer ID'))
+        : (widget.isSupplier
+            ? (l?.txnSelectSupplierLabel ?? 'Select Supplier')
+            : (l?.txnSelectCustomerLabel ?? 'Select Customer'));
     final amountLabel = widget.isSupplier
-        ? 'Paid Amount (Outflow, ₹)'
-        : 'Paid Amount (Receipt, ₹)';
-    final modeLabel = widget.isSupplier ? 'Disbursement Mode' : 'Payment Mode';
+        ? (l?.txnPaidAmountOutflowLabel ?? 'Paid Amount (Outflow, ₹)')
+        : (l?.txnPaidAmountReceiptLabel ?? 'Paid Amount (Receipt, ₹)');
+    final modeLabel = widget.isSupplier
+        ? (l?.txnDisbursementModeLabel ?? 'Disbursement Mode')
+        : (l?.txnPaymentModeLabel ?? 'Payment Mode');
     final submitLabel = widget.isSupplier
-        ? 'Disburse Supplier Funds'
-        : 'Finalize Payment Collection';
+        ? (l?.txnDisburseSupplierFunds ?? 'Disburse Supplier Funds')
+        : (l?.txnFinalizePaymentCollection ?? 'Finalize Payment Collection');
 
     final screenHeight = MediaQuery.of(context).size.height;
     final availableHeight = (screenHeight - keyboardInset).clamp(
@@ -396,11 +422,11 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: _isSubmitting
-                                ? const Row(
+                                ? Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      SizedBox(
+                                      const SizedBox(
                                         width: 18,
                                         height: 18,
                                         child: CircularProgressIndicator(
@@ -408,10 +434,10 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
                                           color: Colors.white,
                                         ),
                                       ),
-                                      SizedBox(width: 10),
+                                      const SizedBox(width: 10),
                                       Text(
-                                        'Submitting...',
-                                        style: TextStyle(
+                                        _l10n?.txnSubmitting ?? 'Submitting...',
+                                        style: const TextStyle(
                                           fontSize: 15,
                                           fontWeight: FontWeight.bold,
                                         ),
@@ -443,7 +469,9 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
   Widget _buildAccountBanner(TransactionAccountContext ctx) {
     if (!ctx.isAccountSelected) {
       return _buildAlertBanner(
-        message: 'Select an account to record a payment.',
+        message:
+            _l10n?.txnSelectAccountToRecord ??
+            'Select an account to record a payment.',
         icon: LucideIcons.userX,
         background: const Color(0xFFFFFBEB),
         border: const Color(0xFFFCD34D),
@@ -451,6 +479,9 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
       );
     }
 
+    final accountLabel = ctx.accountEmail.isNotEmpty
+        ? ctx.accountEmail
+        : ctx.accountDisplayName;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -469,7 +500,7 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Account: ${ctx.accountEmail.isNotEmpty ? ctx.accountEmail : ctx.accountDisplayName}',
+              _l10n?.txnAccountPrefix(accountLabel) ?? 'Account: $accountLabel',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -492,7 +523,9 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
   }) {
     if (!accountContext.isAccountSelected ||
         partyState.status == PaymentsCapabilityStatus.noAccountSelected) {
-      return _buildDisabledBox('Select an account');
+      return _buildDisabledBox(
+        _l10n?.incomeSelectAccountTitle ?? 'Select an account',
+      );
     }
 
     if (partyState.status == PaymentsCapabilityStatus.loading) {
@@ -504,20 +537,20 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: const Color(0xFFE5EAF4)),
         ),
-        child: const Row(
+        child: Row(
           children: [
-            SizedBox(
+            const SizedBox(
               width: 16,
               height: 16,
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
-            SizedBox(width: 10),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Loading verified directory...',
+                _l10n?.txnLoadingDirectory ?? 'Loading verified directory...',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
               ),
             ),
           ],
@@ -527,7 +560,9 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
 
     if (partyState.status == PaymentsCapabilityStatus.error) {
       return _buildAlertBanner(
-        message: partyState.errorMessage ?? 'Failed to load directory.',
+        message:
+            partyState.errorMessage ??
+            (_l10n?.txnFailedLoadDirectory ?? 'Failed to load directory.'),
         icon: LucideIcons.alertTriangle,
         background: const Color(0xFFFFF1F2),
         border: const Color(0xFFFCA5A5),
@@ -543,7 +578,7 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
                 )
                 .refresh();
           },
-          child: const Text('Retry'),
+          child: Text(_l10n?.actionRetry ?? 'Retry'),
         ),
       );
     }
@@ -554,10 +589,12 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
         enabled: !_isSubmitting,
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        decoration: const InputDecoration(
-          border: OutlineInputBorder(),
-          hintText: 'Enter the ID from your records',
+        decoration: InputDecoration(
+          border: const OutlineInputBorder(),
+          hintText:
+              _l10n?.txnEnterIdHint ?? 'Enter the ID from your records',
           helperText:
+              _l10n?.txnDirectoryUnavailableHelper ??
               'Directory lookup is unavailable. Verify the ID before submitting.',
           helperMaxLines: 2,
         ),
@@ -567,8 +604,10 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
     if (verifiedParties.isEmpty) {
       return _buildDisabledBox(
         widget.isSupplier
-            ? 'No suppliers found for this account'
-            : 'No customers found for this account',
+            ? (_l10n?.txnNoSuppliersForAccount ??
+                'No suppliers found for this account')
+            : (_l10n?.txnNoCustomersForAccount ??
+                'No customers found for this account'),
       );
     }
 
@@ -589,7 +628,9 @@ class _PaymentActionSheetState extends ConsumerState<PaymentActionSheet> {
           value: dropdownValue,
           isExpanded: true,
           hint: Text(
-            widget.isSupplier ? 'Choose supplier' : 'Choose customer',
+            widget.isSupplier
+                ? (_l10n?.txnChooseSupplierHint ?? 'Choose supplier')
+                : (_l10n?.txnChooseCustomerHint ?? 'Choose customer'),
             style: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
           ),
           icon: const Icon(

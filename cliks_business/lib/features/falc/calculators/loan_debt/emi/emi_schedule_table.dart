@@ -3,7 +3,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../../core/localization/l10n_ext.dart';
 import '../../core/calculators_definition.dart';
+import '../../core/falc_l10n.dart';
 import 'emi_schedule_service.dart';
 
 const _green = Color(0xFF166534);
@@ -20,19 +22,21 @@ class EmiScheduleTable extends StatelessWidget {
 
   final Map<String, String> inputs;
 
-  String _money(double value) {
-    return formatCalcValue(
+  String _money(AppLocalizations l10n, double value) {
+    return FalcL10n.formatValue(
+      l10n,
       CalcValue('', value),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final pText = inputs['principal']?.trim() ?? '';
     final rText = inputs['apr']?.trim() ?? '';
     final tText = inputs['tenure']?.trim() ?? '';
     if (pText.isEmpty || rText.isEmpty || tText.isEmpty) {
-      return _emptyScheduleTable();
+      return _emptyScheduleTable(l10n);
     }
 
     EmiSchedule schedule;
@@ -42,10 +46,10 @@ class EmiScheduleTable extends StatelessWidget {
       schedule = const EmiScheduleService()
           .fromInputs(inputs);
     } on EmiScheduleException catch (error) {
-      return _errorMessage(error.message);
+      return _errorMessage(FalcL10n.text(l10n, error.message));
     } catch (_) {
       return _errorMessage(
-        'Unable to generate the EMI repayment schedule.',
+        l10n.falcEmiScheduleError,
       );
     }
 
@@ -67,10 +71,10 @@ class EmiScheduleTable extends StatelessWidget {
             padding: const EdgeInsets.all(18),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'EMI Repayment Schedule',
-                    style: TextStyle(
+                    l10n.falcEmiScheduleTitle,
+                    style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
                       color: _darkGreen,
@@ -78,7 +82,7 @@ class EmiScheduleTable extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${schedule.months} Months',
+                  l10n.falcMonthsUnit('${schedule.months}'),
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
@@ -116,11 +120,11 @@ class EmiScheduleTable extends StatelessWidget {
                       _mint,
                     ),
 
-                    columns: const [
+                    columns: [
                       DataColumn(
                         label: Text(
-                          'MONTH',
-                          style: TextStyle(
+                          l10n.falcMonthUpper,
+                          style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             color: _darkGreen,
                           ),
@@ -129,8 +133,8 @@ class EmiScheduleTable extends StatelessWidget {
                       DataColumn(
                         numeric: true,
                         label: Text(
-                          'EMI',
-                          style: TextStyle(
+                          l10n.falcEmiUpper,
+                          style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             color: _darkGreen,
                           ),
@@ -139,8 +143,8 @@ class EmiScheduleTable extends StatelessWidget {
                       DataColumn(
                         numeric: true,
                         label: Text(
-                          'PRINCIPAL PAID',
-                          style: TextStyle(
+                          l10n.falcPrincipalPaidUpper,
+                          style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             color: _darkGreen,
                           ),
@@ -149,8 +153,8 @@ class EmiScheduleTable extends StatelessWidget {
                       DataColumn(
                         numeric: true,
                         label: Text(
-                          'INTEREST PAID',
-                          style: TextStyle(
+                          l10n.falcInterestPaidUpper,
+                          style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             color: _darkGreen,
                           ),
@@ -159,8 +163,8 @@ class EmiScheduleTable extends StatelessWidget {
                       DataColumn(
                         numeric: true,
                         label: Text(
-                          'BALANCE',
-                          style: TextStyle(
+                          l10n.falcBalanceUpper,
+                          style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             color: _darkGreen,
                           ),
@@ -176,7 +180,7 @@ class EmiScheduleTable extends StatelessWidget {
                           cells: [
                             DataCell(
                               Text(
-                                'Month ${row.month}',
+                                l10n.falcMonthN(row.month),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
                                   color: _darkGreen,
@@ -185,7 +189,7 @@ class EmiScheduleTable extends StatelessWidget {
                             ),
                             DataCell(
                               Text(
-                                _money(row.emi),
+                                _money(l10n, row.emi),
                                 style: const TextStyle(
                                   color: _darkGreen,
                                   fontWeight: FontWeight.w500,
@@ -194,7 +198,7 @@ class EmiScheduleTable extends StatelessWidget {
                             ),
                             DataCell(
                               Text(
-                                _money(row.principalPaid),
+                                _money(l10n, row.principalPaid),
                                 style: const TextStyle(
                                   color: _green,
                                   fontWeight: FontWeight.w600,
@@ -203,7 +207,7 @@ class EmiScheduleTable extends StatelessWidget {
                             ),
                             DataCell(
                               Text(
-                                _money(row.interestPaid),
+                                _money(l10n, row.interestPaid),
                                 style: const TextStyle(
                                   color: _orange,
                                   fontWeight: FontWeight.w600,
@@ -212,7 +216,7 @@ class EmiScheduleTable extends StatelessWidget {
                             ),
                             DataCell(
                               Text(
-                                _money(row.remainingBalance),
+                                _money(l10n, row.remainingBalance),
                                 style: const TextStyle(
                                   color: _darkGreen,
                                   fontWeight: FontWeight.w600,
@@ -245,20 +249,20 @@ class EmiScheduleTable extends StatelessWidget {
               runSpacing: 12,
               children: [
                 _summaryItem(
-                  'TOTAL MONTHS',
+                  l10n.falcTotalMonthsUpper,
                   '${schedule.rows.length}',
                 ),
                 _summaryItem(
-                  'MONTHLY EMI',
-                  _money(schedule.monthlyEmi),
+                  l10n.falcMonthlyEmiUpper,
+                  _money(l10n, schedule.monthlyEmi),
                 ),
                 _summaryItem(
-                  'TOTAL INTEREST',
-                  _money(schedule.totalInterest),
+                  l10n.falcTotalInterestUpper,
+                  _money(l10n, schedule.totalInterest),
                 ),
                 _summaryItem(
-                  'TOTAL REPAYMENT',
-                  _money(schedule.totalRepayment),
+                  l10n.falcTotalRepaymentUpper,
+                  _money(l10n, schedule.totalRepayment),
                 ),
               ],
             ),
@@ -299,7 +303,7 @@ class EmiScheduleTable extends StatelessWidget {
     );
   }
 
-  Widget _emptyScheduleTable() {
+  Widget _emptyScheduleTable(AppLocalizations l10n) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -326,12 +330,12 @@ class EmiScheduleTable extends StatelessWidget {
                     topRight: Radius.circular(14),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Expanded(
                       child: Text(
-                        'MONTH',
-                        style: TextStyle(
+                        l10n.falcMonthUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -341,8 +345,8 @@ class EmiScheduleTable extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'EMI',
-                        style: TextStyle(
+                        l10n.falcEmiUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -352,8 +356,8 @@ class EmiScheduleTable extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'PRINCIPAL PAID',
-                        style: TextStyle(
+                        l10n.falcPrincipalPaidUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -363,8 +367,8 @@ class EmiScheduleTable extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'INTEREST PAID',
-                        style: TextStyle(
+                        l10n.falcInterestPaidUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -374,8 +378,8 @@ class EmiScheduleTable extends StatelessWidget {
                     ),
                     Expanded(
                       child: Text(
-                        'BALANCE',
-                        style: TextStyle(
+                        l10n.falcBalanceUpper,
+                        style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
@@ -386,11 +390,11 @@ class EmiScheduleTable extends StatelessWidget {
                   ],
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
                 child: Text(
-                  'No repayments to display.',
-                  style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  l10n.falcNoRepayments,
+                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
                 ),
               ),
             ],

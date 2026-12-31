@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/bento/bento.dart';
 import '../../navigation/shell_layout.dart';
@@ -20,7 +21,7 @@ class TradingDocsPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: isMacOS ? const Color(0xFFF8F9FB) : null,
       body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
+        padding: EdgeInsetsDirectional.fromSTEB(
           paddingVal,
           paddingVal,
           paddingVal,
@@ -31,60 +32,67 @@ class TradingDocsPage extends StatelessWidget {
           children: [
             // Header Banner
             if (isMacOS)
-              _buildMacOsBentoHero(isMobile)
+              _buildMacOsBentoHero(context, isMobile)
             else
-              _buildHeaderBanner(context, isMobile).animate().fadeIn(duration: 450.ms).slideY(begin: -0.05, end: 0),
+              _buildHeaderBanner(context, isMobile)
+                  .animate()
+                  .fadeIn(duration: 450.ms)
+                  .slideY(begin: -0.05, end: 0),
             SizedBox(height: isMacOS ? 24 : 36),
 
             // Courses Wrap Layout (Zero Overflow)
-            _buildCoursesGrid(context, isMobile).animate().fadeIn(duration: 500.ms, delay: 150.ms),
+            _buildCoursesGrid(context, isMobile)
+                .animate()
+                .fadeIn(duration: 500.ms, delay: 150.ms),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMacOsBentoHero(bool isMobile) {
+  Widget _buildMacOsBentoHero(BuildContext context, bool isMobile) {
+    final l10n = context.l10n;
     return MacOsSoftUiBentoHero(
       margin: EdgeInsets.zero,
-      title: 'Social Trading & Wealth Academy',
-      mainValue: '4 Mastery Academies',
-      subtitle: 'Master stock trading, automated investments, mutual funds, or safe sovereign gold bonds',
-      badgeText: 'INTEGRATED WEALTH CAMPUS',
+      title: l10n.tradingDocsHeroTitle,
+      mainValue: l10n.tradingDocsHeroMainValue,
+      subtitle: l10n.tradingDocsHeroSubtitle,
+      badgeText: l10n.tradingDocsBadgeCampus,
       badgeIcon: LucideIcons.graduationCap,
       isMobile: isMobile,
-      chips: const [
+      chips: [
         MacOsBentoHeroChip(
-          label: 'Course Modules',
-          value: '25 Lessons',
+          label: l10n.tradingDocsChipModulesLabel,
+          value: l10n.tradingDocsChipModulesValue,
           icon: LucideIcons.bookOpen,
-          accentColor: Color(0xFF166534),
+          accentColor: const Color(0xFF166534),
         ),
         MacOsBentoHeroChip(
-          label: 'Trading Sandbox',
-          value: 'Realtime Paper',
+          label: l10n.tradingDocsChipSandboxLabel,
+          value: l10n.tradingDocsChipSandboxValue,
           icon: LucideIcons.trendingUp,
-          accentColor: Color(0xFF2563EB),
+          accentColor: const Color(0xFF2563EB),
         ),
         MacOsBentoHeroChip(
-          label: 'Certification',
-          value: 'SEBI Aligned',
+          label: l10n.tradingDocsChipCertLabel,
+          value: l10n.tradingDocsChipCertValue,
           icon: LucideIcons.award,
-          accentColor: Color(0xFFD97706),
+          accentColor: const Color(0xFFD97706),
         ),
       ],
     );
   }
 
   Widget _buildHeaderBanner(BuildContext context, bool isMobile) {
+    final l10n = context.l10n;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(isMobile ? 20 : 32),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [Color(0xFF2E1C6A), Color(0xFF19133D)], // Dark violet/indigo gradient
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
         ),
         borderRadius: BorderRadius.circular(24),
       ),
@@ -98,30 +106,46 @@ class TradingDocsPage extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(LucideIcons.graduationCap, color: AppColors.yellow, size: 12),
-                SizedBox(width: 6),
+                const Icon(LucideIcons.graduationCap, color: AppColors.yellow, size: 12),
+                const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    'INTEGRATED WEALTH CAMPUS',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                    l10n.tradingDocsBadgeCampus,
+                    softWrap: true,
+                    textAlign: TextAlign.start,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Social Trading & Finance Academies',
-            style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+          Text(
+            l10n.tradingDocsBannerTitle,
+            textAlign: TextAlign.start,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Start your financial learning journey today. Select a course below to master stock trading, automated investments, mutual funds, or safe gold bonds with simple, step-by-step lessons.',
-            style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
+          Text(
+            l10n.tradingDocsBannerSubtitle,
+            textAlign: TextAlign.start,
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 13,
+              height: 1.5,
+            ),
           ),
         ],
       ),
@@ -129,46 +153,47 @@ class TradingDocsPage extends StatelessWidget {
   }
 
   Widget _buildCoursesGrid(BuildContext context, bool isMobile) {
+    final l10n = context.l10n;
     final courses = [
       {
-        'title': 'Enterprise Trading Academy',
-        'badge': 'STOCK TRADING',
-        'desc': 'A complete 25-lesson course to master reading stock charts, analyzing company financials, and learning easy trading strategies.',
+        'title': l10n.tradingDocsCourse1Title,
+        'badge': l10n.tradingDocsCourse1Badge,
+        'desc': l10n.tradingDocsCourse1Desc,
         'icon': LucideIcons.trendingUp,
         'color': AppColors.primaryGreen,
       },
       {
-        'title': 'SIP Wealth Builder',
-        'badge': 'SIP & COMPOUNDING',
-        'desc': 'Discover how to set up systematic plans, automatically increase your savings monthly, and use compounding to reach your goals.',
+        'title': l10n.tradingDocsCourse2Title,
+        'badge': l10n.tradingDocsCourse2Badge,
+        'desc': l10n.tradingDocsCourse2Desc,
         'icon': LucideIcons.activity,
         'color': AppColors.blue,
       },
       {
-        'title': 'Mutual Funds Masterclass',
-        'badge': 'MUTUAL FUNDS',
-        'desc': 'An easy-to-follow masterclass on picking top-performing funds, understanding index funds, and reducing investment fees.',
+        'title': l10n.tradingDocsCourse3Title,
+        'badge': l10n.tradingDocsCourse3Badge,
+        'desc': l10n.tradingDocsCourse3Desc,
         'icon': LucideIcons.pieChart,
         'color': AppColors.purpleAccent,
       },
       {
-        'title': 'Alternative Assets & Debt',
-        'badge': 'GOLD & SAFE BONDS',
-        'desc': 'A professional guide to earning stable returns from secure government schemes, gold bonds, and rental real estate.',
+        'title': l10n.tradingDocsCourse4Title,
+        'badge': l10n.tradingDocsCourse4Badge,
+        'desc': l10n.tradingDocsCourse4Desc,
         'icon': LucideIcons.diamond,
         'color': Colors.orange,
       },
       {
-        'title': 'Crypto & Web3 Essentials',
-        'badge': 'CRYPTO & WEB3',
-        'desc': 'An actionable 25-lesson course explaining Smart Contracts, Decentralized Exchanges, and Indian crypto tax rules.',
+        'title': l10n.tradingDocsCourse5Title,
+        'badge': l10n.tradingDocsCourse5Badge,
+        'desc': l10n.tradingDocsCourse5Desc,
         'icon': LucideIcons.zap,
         'color': Colors.indigo,
       },
       {
-        'title': 'Bitcoin Masterclass',
-        'badge': 'BITCOIN HARD MONEY',
-        'desc': 'A professional 25-lesson curriculum detailing Bitcoin Mining, the 21M Hard Cap, and cold storage wallets.',
+        'title': l10n.tradingDocsCourse6Title,
+        'badge': l10n.tradingDocsCourse6Badge,
+        'desc': l10n.tradingDocsCourse6Desc,
         'icon': LucideIcons.coins,
         'color': Colors.deepOrange,
       },
@@ -187,6 +212,8 @@ class TradingDocsPage extends StatelessWidget {
   }
 
   Widget _buildCourseCard(BuildContext context, Map<String, dynamic> course) {
+    final l10n = context.l10n;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     final Color iconColor = course['color'] as Color;
     return Container(
       padding: const EdgeInsets.all(24),
@@ -209,16 +236,28 @@ class TradingDocsPage extends StatelessWidget {
                 ),
                 child: Icon(course['icon'] as IconData, color: iconColor, size: 18),
               ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.hoverBackground,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  course['badge'] as String,
-                  style: const TextStyle(color: AppColors.secondaryText, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 0.2),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.hoverBackground,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      course['badge'] as String,
+                      textAlign: TextAlign.end,
+                      softWrap: true,
+                      style: const TextStyle(
+                        color: AppColors.secondaryText,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -226,14 +265,22 @@ class TradingDocsPage extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             course['title'] as String,
-            style: const TextStyle(color: AppColors.darkText, fontSize: 16, fontWeight: FontWeight.bold),
+            textAlign: TextAlign.start,
+            style: const TextStyle(
+              color: AppColors.darkText,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             course['desc'] as String,
-            style: const TextStyle(color: AppColors.secondaryText, fontSize: 12, height: 1.4),
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.start,
+            style: const TextStyle(
+              color: AppColors.secondaryText,
+              fontSize: 12,
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: 20),
           InkWell(
@@ -244,16 +291,23 @@ class TradingDocsPage extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'Launch Learning Track',
-                    style: TextStyle(
-                      color: iconColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                  Flexible(
+                    child: Text(
+                      l10n.tradingDocsLaunchTrack,
+                      softWrap: true,
+                      style: TextStyle(
+                        color: iconColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Icon(LucideIcons.arrowRight, color: iconColor, size: 14),
+                  Icon(
+                    isRtl ? LucideIcons.arrowLeft : LucideIcons.arrowRight,
+                    color: iconColor,
+                    size: 14,
+                  ),
                 ],
               ),
             ),
@@ -264,6 +318,7 @@ class TradingDocsPage extends StatelessWidget {
   }
 
   void _openCourseTrack(BuildContext context, Map<String, dynamic> course) {
+    final l10n = context.l10n;
     final Color iconColor = course['color'] as Color;
     showDialog<void>(
       context: context,
@@ -273,7 +328,7 @@ class TradingDocsPage extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(22),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -300,6 +355,7 @@ class TradingDocsPage extends StatelessWidget {
                         children: [
                           Text(
                             course['badge'] as String,
+                            textAlign: TextAlign.start,
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
@@ -310,6 +366,7 @@ class TradingDocsPage extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             course['title'] as String,
+                            textAlign: TextAlign.start,
                             style: const TextStyle(
                               fontSize: 16.5,
                               fontWeight: FontWeight.w800,
@@ -328,6 +385,7 @@ class TradingDocsPage extends StatelessWidget {
                 const SizedBox(height: 14),
                 Text(
                   course['desc'] as String,
+                  textAlign: TextAlign.start,
                   style: const TextStyle(
                     fontSize: 13,
                     color: AppColors.secondaryText,
@@ -336,7 +394,7 @@ class TradingDocsPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerEnd,
                   child: ElevatedButton(
                     onPressed: () => Navigator.of(ctx).pop(),
                     style: ElevatedButton.styleFrom(
@@ -347,7 +405,7 @@ class TradingDocsPage extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: const Text('Close'),
+                    child: Text(l10n.actionClose),
                   ),
                 ),
               ],

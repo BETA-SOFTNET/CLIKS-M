@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../widgets/app_inline_dropdown.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../../payments/models/transaction_models.dart';
@@ -42,6 +43,9 @@ class GroupLedgerView extends ConsumerStatefulWidget {
 }
 
 class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   int _activeSubTab = 0; // 0: Overview, 1: Transactions, 2: Members
 
   @override
@@ -123,9 +127,9 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                                   color: Colors.white.withValues(alpha: 0.18),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: const Text(
-                                  'SYNDICATE',
-                                  style: TextStyle(
+                                child: Text(
+                                  _l10n?.peopleSyndicateUpper ?? 'SYNDICATE',
+                                  style: const TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
                                     color: Colors.white,
@@ -159,7 +163,7 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                     ElevatedButton.icon(
                       onPressed: widget.onRecordEntry,
                       icon: const Icon(LucideIcons.plus, size: 14),
-                      label: const Text('Record Entry'),
+                      label: Text(_l10n?.peopleRecordEntry ?? 'Record Entry'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF10B981),
                         foregroundColor: Colors.white,
@@ -180,7 +184,7 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                     OutlinedButton.icon(
                       onPressed: widget.onInviteMember,
                       icon: const Icon(LucideIcons.userPlus, size: 14),
-                      label: const Text('Invite Member'),
+                      label: Text(_l10n?.peopleInviteMember ?? 'Invite Member'),
                       style: OutlinedButton.styleFrom(
                         backgroundColor: Colors.white.withValues(alpha: 0.12),
                         foregroundColor: Colors.white,
@@ -235,17 +239,25 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                   _subTab(
                     index: 0,
                     icon: LucideIcons.pieChart,
-                    label: 'Net Balances & Overview',
+                    label:
+                        _l10n?.peopleNetBalancesOverview ??
+                        'Net Balances & Overview',
                   ),
                   _subTab(
                     index: 1,
                     icon: LucideIcons.arrowLeftRight,
-                    label: 'Transactions (${detail.transactions.length})',
+                    label:
+                        _l10n?.peopleTransactionsCount(
+                          detail.transactions.length,
+                        ) ??
+                        'Transactions (${detail.transactions.length})',
                   ),
                   _subTab(
                     index: 2,
                     icon: LucideIcons.users,
-                    label: 'Members (${detail.members.length})',
+                    label:
+                        _l10n?.peopleMembersCount(detail.members.length) ??
+                        'Members (${detail.members.length})',
                   ),
                 ],
               ),
@@ -336,7 +348,8 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
               children: [
                 _metricTile(
                   width: cardW,
-                  label: 'TOTAL CONTRIBUTED',
+                  label:
+                      _l10n?.peopleTotalContributedUpper ?? 'TOTAL CONTRIBUTED',
                   value: MoneyAmount.formatRupees(
                     totalContributed,
                     withSpace: false,
@@ -347,7 +360,7 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                 ),
                 _metricTile(
                   width: cardW,
-                  label: 'TOTAL EXPENSES',
+                  label: _l10n?.peopleTotalExpensesUpper ?? 'TOTAL EXPENSES',
                   value: MoneyAmount.formatRupees(
                     totalExpenses,
                     withSpace: false,
@@ -358,7 +371,8 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                 ),
                 _metricTile(
                   width: cardW,
-                  label: 'NET FUND IN HAND',
+                  label:
+                      _l10n?.peopleNetFundInHandUpper ?? 'NET FUND IN HAND',
                   value: MoneyAmount.formatRupees(
                     netFundInHand,
                     withSpace: false,
@@ -369,14 +383,14 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                 ),
                 _metricTile(
                   width: cardW,
-                  label: 'TARGET POOL',
+                  label: _l10n?.peopleTargetPoolUpper ?? 'TARGET POOL',
                   value: detail.totalPoolPaise != null &&
                           detail.totalPoolPaise! > 0
                       ? MoneyAmount.formatRupees(
                           detail.totalPoolPaise!,
                           withSpace: false,
                         )
-                      : 'Open Pool',
+                      : (_l10n?.peopleOpenPool ?? 'Open Pool'),
                   bg: const Color(0xFFF8FAFC),
                   labelColor: const Color(0xFF475569),
                   valueColor: const Color(0xFF0F172A),
@@ -394,25 +408,29 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFFBBF7D0)),
           ),
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Text(
-                    'TO GIVE (PRIVATE)',
-                    style: TextStyle(
+                    _l10n?.peopleToGivePrivateUpper ?? 'TO GIVE (PRIVATE)',
+                    style: const TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,
                       color: Color(0xFF17633D),
                     ),
                   ),
-                  SizedBox(width: 8),
-                  Icon(LucideIcons.lock, size: 11, color: Color(0xFF17633D)),
-                  SizedBox(width: 3),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    LucideIcons.lock,
+                    size: 11,
+                    color: Color(0xFF17633D),
+                  ),
+                  const SizedBox(width: 3),
                   Text(
-                    'Only You',
-                    style: TextStyle(
+                    _l10n?.peopleOnlyYou ?? 'Only You',
+                    style: const TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF17633D),
@@ -420,8 +438,8 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                   ),
                 ],
               ),
-              SizedBox(height: 6),
-              Text(
+              const SizedBox(height: 6),
+              const Text(
                 '₹0',
                 style: TextStyle(
                   fontSize: 18,
@@ -433,14 +451,19 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
           ),
         ),
         const SizedBox(height: 20),
-        const Row(
+        Row(
           children: [
-            Icon(LucideIcons.shieldCheck, size: 16, color: Color(0xFF17633D)),
-            SizedBox(width: 8),
+            const Icon(
+              LucideIcons.shieldCheck,
+              size: 16,
+              color: Color(0xFF17633D),
+            ),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Member Financial Positions & Net Dues',
-                style: TextStyle(
+                _l10n?.peopleMemberPositionsTitle ??
+                    'Member Financial Positions & Net Dues',
+                style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF0F172A),
@@ -451,9 +474,10 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
         ),
         const SizedBox(height: 12),
         if (detail.members.isEmpty)
-          const Text(
-            'No members yet. Invite partners using @bnxmail.com.',
-            style: TextStyle(color: Color(0xFF64748B)),
+          Text(
+            _l10n?.peopleNoMembersInvite ??
+                'No members yet. Invite partners using @bnxmail.com.',
+            style: const TextStyle(color: Color(0xFF64748B)),
           )
         else
           SingleChildScrollView(
@@ -478,13 +502,13 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                           top: Radius.circular(12),
                         ),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
                           SizedBox(
                             width: 170,
                             child: Text(
-                              'Member',
-                              style: TextStyle(
+                              _l10n?.peopleColMember ?? 'Member',
+                              style: const TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF475569),
@@ -494,8 +518,8 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                           SizedBox(
                             width: 120,
                             child: Text(
-                              'Role / Status',
-                              style: TextStyle(
+                              _l10n?.peopleColRoleStatus ?? 'Role / Status',
+                              style: const TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF475569),
@@ -505,8 +529,8 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                           SizedBox(
                             width: 90,
                             child: Text(
-                              'Total Paid',
-                              style: TextStyle(
+                              _l10n?.peopleColTotalPaid ?? 'Total Paid',
+                              style: const TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF475569),
@@ -516,8 +540,8 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                           SizedBox(
                             width: 90,
                             child: Text(
-                              'Contributed',
-                              style: TextStyle(
+                              _l10n?.peopleColContributed ?? 'Contributed',
+                              style: const TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF475569),
@@ -527,8 +551,8 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                           SizedBox(
                             width: 75,
                             child: Text(
-                              'Owed',
-                              style: TextStyle(
+                              _l10n?.peopleColOwed ?? 'Owed',
+                              style: const TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF475569),
@@ -538,8 +562,8 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                           SizedBox(
                             width: 95,
                             child: Text(
-                              'Net Balance',
-                              style: TextStyle(
+                              _l10n?.peopleColNetBalance ?? 'Net Balance',
+                              style: const TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF475569),
@@ -549,8 +573,8 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                           SizedBox(
                             width: 120,
                             child: Text(
-                              'Money to Give',
-                              style: TextStyle(
+                              _l10n?.peopleColMoneyToGive ?? 'Money to Give',
+                              style: const TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF17633D),
@@ -660,8 +684,9 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                                 icon: const Icon(LucideIcons.lock, size: 12),
                                 label: Text(
                                   (m.note ?? '').isNotEmpty
-                                      ? 'Edit Note'
-                                      : '+ Note to Give',
+                                      ? (_l10n?.peopleEditNote ?? 'Edit Note')
+                                      : (_l10n?.peopleAddNoteToGive ??
+                                          '+ Note to Give'),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 style: OutlinedButton.styleFrom(
@@ -704,12 +729,12 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Shared Financial Entries',
+                _l10n?.peopleSharedEntriesTitle ?? 'Shared Financial Entries',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF0F172A),
@@ -720,7 +745,7 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
             ElevatedButton.icon(
               onPressed: widget.onRecordEntry,
               icon: const Icon(LucideIcons.plus, size: 14),
-              label: const Text('Record Entry'),
+              label: Text(_l10n?.peopleRecordEntry ?? 'Record Entry'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF17633D),
                 foregroundColor: Colors.white,
@@ -746,11 +771,15 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
-            child: const Center(
+            child: Center(
               child: Text(
-                'No financial transactions logged yet. Click "Record Entry" to log contributions, expenditures, or settlements.',
+                _l10n?.peopleNoGroupTxYet ??
+                    'No financial transactions logged yet. Click "Record Entry" to log contributions, expenditures, or settlements.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: Color(0xFF64748B),
+                ),
               ),
             ),
           )
@@ -869,7 +898,7 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    tx.description ?? 'Group Entry',
+                    tx.description ?? (_l10n?.peopleGroupEntry ?? 'Group Entry'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -908,9 +937,10 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
           spacing: 12,
           runSpacing: 10,
           children: [
-            const Text(
-              'Group Governance & Participants',
-              style: TextStyle(
+            Text(
+              _l10n?.peopleGroupGovernanceTitle ??
+                  'Group Governance & Participants',
+              style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFF0F172A),
@@ -919,7 +949,7 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
             ElevatedButton.icon(
               onPressed: widget.onInviteMember,
               icon: const Icon(LucideIcons.userPlus, size: 14),
-              label: const Text('Invite Partner'),
+              label: Text(_l10n?.peopleInvitePartner ?? 'Invite Partner'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF14532D),
                 foregroundColor: Colors.white,
@@ -1036,10 +1066,11 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                                     color: Color(0xFF17633D),
                                   ),
                                   const SizedBox(width: 6),
-                                  const Expanded(
+                                  Expanded(
                                     child: Text(
-                                      'My Private Note (Only for me)',
-                                      style: TextStyle(
+                                      _l10n?.peopleMyPrivateNote ??
+                                          'My Private Note (Only for me)',
+                                      style: const TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w800,
                                         color: Color(0xFF14532D),
@@ -1049,7 +1080,10 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                                   InkWell(
                                     onTap: () => _openNoteDialog(m),
                                     child: Text(
-                                      hasNote ? 'Edit' : '+ Note to Give',
+                                      hasNote
+                                          ? (_l10n?.actionEdit ?? 'Edit')
+                                          : (_l10n?.peopleAddNoteToGive ??
+                                              '+ Note to Give'),
                                       style: const TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w800,
@@ -1084,7 +1118,8 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                                 Text(
                                   noteMemo.isNotEmpty
                                       ? noteMemo
-                                      : 'No private commitment set yet',
+                                      : (_l10n?.peopleNoPrivateCommitment ??
+                                          'No private commitment set yet'),
                                   style: const TextStyle(
                                     fontSize: 11.5,
                                     color: Color(0xFF17633D),
@@ -1116,8 +1151,10 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                             const SizedBox(width: 5),
                             Text(
                               isPendingInvite
-                                  ? 'Pending Invite'
-                                  : 'Active Member',
+                                  ? (_l10n?.peoplePendingInvite ??
+                                      'Pending Invite')
+                                  : (_l10n?.peopleActiveMember ??
+                                      'Active Member'),
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
@@ -1132,14 +1169,14 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                           InkWell(
                             onTap: () => widget.onRemoveMember(m),
                             borderRadius: BorderRadius.circular(6),
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
                                 horizontal: 4,
                                 vertical: 2,
                               ),
                               child: Text(
-                                'Remove',
-                                style: TextStyle(
+                                _l10n?.peopleRemove ?? 'Remove',
+                                style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: Color(0xFFEF4444),
@@ -1264,6 +1301,21 @@ class RecordGroupTransactionDialog extends StatefulWidget {
 
 class _RecordGroupTransactionDialogState
     extends State<RecordGroupTransactionDialog> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
+  String _localizedEntryType(String t) {
+    final l = _l10n;
+    if (l == null) return t;
+    return switch (t) {
+      'Group Expense' => l.peopleEntryGroupExpense,
+      'Member Deposit' => l.peopleEntryMemberDeposit,
+      'Member Loan' => l.peopleEntryMemberLoan,
+      'Settlement' => l.peopleEntrySettlement,
+      _ => t,
+    };
+  }
+
   final TextEditingController _amountCtrl = TextEditingController();
   final TextEditingController _descCtrl = TextEditingController();
   final TextEditingController _catCtrl = TextEditingController(text: 'General');
@@ -1301,16 +1353,24 @@ class _RecordGroupTransactionDialogState
         widget.accountKey) {
       setState(
         () => _err =
+            _l10n?.peopleErrAccountChanged ??
             'The active account changed. Reopen this form to continue.',
       );
       return;
     }
     if (paise == null || paise <= 0) {
-      setState(() => _err = 'Enter a valid amount > ₹0.');
+      setState(
+        () => _err =
+            _l10n?.peopleErrAmountPositive ?? 'Enter a valid amount > ₹0.',
+      );
       return;
     }
     if (desc.isEmpty) {
-      setState(() => _err = 'Title / Description is required.');
+      setState(
+        () => _err =
+            _l10n?.peopleErrTitleDescRequired ??
+            'Title / Description is required.',
+      );
       return;
     }
     final firstMember =
@@ -1356,7 +1416,7 @@ class _RecordGroupTransactionDialogState
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _err = 'Failed to save entry.';
+        _err = _l10n?.peopleErrSaveEntry ?? 'Failed to save entry.';
       });
     }
   }
@@ -1386,10 +1446,11 @@ class _RecordGroupTransactionDialogState
                 children: [
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Record Group Transaction',
-                          style: TextStyle(
+                          _l10n?.peopleRecordGroupTx ??
+                              'Record Group Transaction',
+                          style: const TextStyle(
                             fontSize: 17.5,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF0F172A),
@@ -1444,9 +1505,9 @@ class _RecordGroupTransactionDialogState
                     _amountField(),
                   ],
                   const SizedBox(height: 14),
-                  const Text(
-                    'Title / Description *',
-                    style: TextStyle(
+                  Text(
+                    _l10n?.peopleTitleDescRequired ?? 'Title / Description *',
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF0F172A),
@@ -1457,7 +1518,9 @@ class _RecordGroupTransactionDialogState
                     controller: _descCtrl,
                     enabled: !_isSubmitting,
                     decoration: _deco(
-                      hint: 'e.g. Supplier Batch Payment or Initial Capital',
+                      hint:
+                          _l10n?.peopleHintSupplierBatch ??
+                          'e.g. Supplier Batch Payment or Initial Capital',
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -1492,9 +1555,9 @@ class _RecordGroupTransactionDialogState
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                          child: const Text(
-                            'Cancel',
-                            style: TextStyle(fontWeight: FontWeight.w700),
+                          child: Text(
+                            _l10n?.actionCancel ?? 'Cancel',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                       ),
@@ -1513,7 +1576,9 @@ class _RecordGroupTransactionDialogState
                             ),
                           ),
                           child: Text(
-                            _isSubmitting ? 'Saving...' : 'Save Entry',
+                            _isSubmitting
+                                ? (_l10n?.actionSaving ?? 'Saving...')
+                                : (_l10n?.peopleSaveEntry ?? 'Save Entry'),
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -1533,9 +1598,9 @@ class _RecordGroupTransactionDialogState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Entry Type',
-          style: TextStyle(
+        Text(
+          _l10n?.peopleEntryType ?? 'Entry Type',
+          style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: Color(0xFF0F172A),
@@ -1546,7 +1611,12 @@ class _RecordGroupTransactionDialogState
           value: _entryType,
           height: 44,
           items: _entryTypes
-              .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+              .map(
+                (t) => DropdownMenuItem(
+                  value: t,
+                  child: Text(_localizedEntryType(t)),
+                ),
+              )
               .toList(),
           onChanged: _isSubmitting
               ? null
@@ -1588,9 +1658,9 @@ class _RecordGroupTransactionDialogState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Category',
-          style: TextStyle(
+        Text(
+          _l10n?.incomeCategoryLabel ?? 'Category',
+          style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: Color(0xFF0F172A),
@@ -1610,9 +1680,9 @@ class _RecordGroupTransactionDialogState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Date',
-          style: TextStyle(
+        Text(
+          _l10n?.incomeFieldDate ?? 'Date',
+          style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: Color(0xFF0F172A),
@@ -1686,6 +1756,17 @@ class InvitePartnerGroupDialog extends StatefulWidget {
 }
 
 class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
+  String _localizedRole(String r) {
+    final l = _l10n;
+    if (l == null) return r;
+    if (r.startsWith('Manager')) return l.peopleRoleManagerDesc;
+    if (r.startsWith('Auditor')) return l.peopleRoleAuditorDesc;
+    return l.peopleRoleMemberDesc;
+  }
+
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _emailCtrl = TextEditingController();
   String _role = 'Member (Can view ledger & contribute)';
@@ -1708,7 +1789,10 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
     final email = _emailCtrl.text.trim();
     final name = _nameCtrl.text.trim();
     if (!email.contains('@')) {
-      setState(() => _err = 'Enter a valid @bnxmail.com email.');
+      setState(
+        () => _err =
+            _l10n?.peopleErrValidBnx ?? 'Enter a valid @bnxmail.com email.',
+      );
       return;
     }
     final normalizedRole = switch (_role) {
@@ -1747,10 +1831,11 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Invite Partner to Group',
-                      style: TextStyle(
+                      _l10n?.peopleInvitePartnerToGroup ??
+                          'Invite Partner to Group',
+                      style: const TextStyle(
                         fontSize: 17.5,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF0F172A),
@@ -1777,9 +1862,9 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
                 ],
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Partner Name',
-                style: TextStyle(
+              Text(
+                _l10n?.peoplePartnerName ?? 'Partner Name',
+                style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF0F172A),
@@ -1788,12 +1873,15 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
               const SizedBox(height: 6),
               TextField(
                 controller: _nameCtrl,
-                decoration: _deco(hint: 'e.g. Ramesh Patel'),
+                decoration: _deco(
+                  hint: _l10n?.peopleHintRamesh ?? 'e.g. Ramesh Patel',
+                ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'Partner @bnxmail.com Email *',
-                style: TextStyle(
+              Text(
+                _l10n?.peoplePartnerBnxEmailRequired ??
+                    'Partner @bnxmail.com Email *',
+                style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF0F172A),
@@ -1806,14 +1894,15 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
                 decoration: _deco(hint: 'partner@bnxmail.com', error: _err),
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Only official @bnxmail.com accounts can receive financial invitations',
-                style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+              Text(
+                _l10n?.peopleOnlyOfficialBnx ??
+                    'Only official @bnxmail.com accounts can receive financial invitations',
+                style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'Assigned Access Role',
-                style: TextStyle(
+              Text(
+                _l10n?.peopleAssignedAccessRole ?? 'Assigned Access Role',
+                style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF0F172A),
@@ -1828,7 +1917,7 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
                       (r) => DropdownMenuItem(
                         value: r,
                         child: Text(
-                          r,
+                          _localizedRole(r),
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12.5),
                         ),
@@ -1854,9 +1943,9 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: const Text(
-                        'Cancel',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      child: Text(
+                        _l10n?.actionCancel ?? 'Cancel',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
@@ -1874,9 +1963,10 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: const Text(
-                        'Dispatch Invitation',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      child: Text(
+                        _l10n?.peopleDispatchInvitation ??
+                            'Dispatch Invitation',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),
@@ -1929,6 +2019,9 @@ class _PrivateMemberNoteDialog extends StatefulWidget {
 }
 
 class _PrivateMemberNoteDialogState extends State<_PrivateMemberNoteDialog> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _amountCtrl;
   late final TextEditingController _memoCtrl;
@@ -1995,22 +2088,24 @@ class _PrivateMemberNoteDialogState extends State<_PrivateMemberNoteDialog> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Private Member Note',
-                            style: TextStyle(
+                            _l10n?.peoplePrivateMemberNote ??
+                                'Private Member Note',
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF0F172A),
                             ),
                           ),
-                          SizedBox(height: 1),
+                          const SizedBox(height: 1),
                           Text(
-                            'Only visible to you',
-                            style: TextStyle(
+                            _l10n?.peopleOnlyVisibleToYou ??
+                                'Only visible to you',
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: Color(0xFF15803D),
@@ -2051,9 +2146,9 @@ class _PrivateMemberNoteDialogState extends State<_PrivateMemberNoteDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'TARGET MEMBER',
-                        style: TextStyle(
+                      Text(
+                        _l10n?.peopleTargetMemberUpper ?? 'TARGET MEMBER',
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF64748B),
@@ -2083,15 +2178,16 @@ class _PrivateMemberNoteDialogState extends State<_PrivateMemberNoteDialog> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text.rich(
+                Text.rich(
                   TextSpan(
-                    text: 'How much money will you give? ',
-                    style: TextStyle(
+                    text:
+                        '${_l10n?.peopleHowMuchGive ?? 'How much money will you give?'} ',
+                    style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF334155),
                     ),
-                    children: [
+                    children: const [
                       TextSpan(
                         text: '*',
                         style: TextStyle(color: Color(0xFFEF4444)),
@@ -2147,9 +2243,10 @@ class _PrivateMemberNoteDialogState extends State<_PrivateMemberNoteDialog> {
                   },
                 ),
                 const SizedBox(height: 14),
-                const Text(
-                  'Private Memo / Reason (Optional)',
-                  style: TextStyle(
+                Text(
+                  _l10n?.peoplePrivateMemoOptional ??
+                      'Private Memo / Reason (Optional)',
+                  style: const TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF334155),
@@ -2165,6 +2262,7 @@ class _PrivateMemberNoteDialogState extends State<_PrivateMemberNoteDialog> {
                   ),
                   decoration: InputDecoration(
                     hintText:
+                        _l10n?.peopleHintRawMaterials ??
                         'e.g. For raw materials share, to be settled next Tuesday...',
                     hintStyle: const TextStyle(
                       fontSize: 12.5,
@@ -2199,18 +2297,19 @@ class _PrivateMemberNoteDialogState extends State<_PrivateMemberNoteDialog> {
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: const Color(0xFFBBF7D0)),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(
+                      const Icon(
                         LucideIcons.lock,
                         size: 14,
                         color: Color(0xFF15803D),
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'This note and amount will NEVER be visible to any other group member or admin.',
-                          style: TextStyle(
+                          _l10n?.peoplePrivateNotePrivacy ??
+                              'This note and amount will NEVER be visible to any other group member or admin.',
+                          style: const TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
                             color: Color(0xFF14532D),
@@ -2234,9 +2333,9 @@ class _PrivateMemberNoteDialogState extends State<_PrivateMemberNoteDialog> {
                           foregroundColor: const Color(0xFFDC2626),
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                         ),
-                        child: const Text(
-                          'Delete',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                        child: Text(
+                          _l10n?.actionDelete ?? 'Delete',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -2252,9 +2351,9 @@ class _PrivateMemberNoteDialogState extends State<_PrivateMemberNoteDialog> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        child: const Text(
-                          'Cancel',
-                          style: TextStyle(
+                        child: Text(
+                          _l10n?.actionCancel ?? 'Cancel',
+                          style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -2286,9 +2385,9 @@ class _PrivateMemberNoteDialogState extends State<_PrivateMemberNoteDialog> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        child: const Text(
-                          'Save Private Note',
-                          style: TextStyle(
+                        child: Text(
+                          _l10n?.peopleSavePrivateNote ?? 'Save Private Note',
+                          style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                           ),

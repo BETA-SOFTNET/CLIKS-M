@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../models/segregation_models.dart';
 import '../models/transaction_models.dart';
@@ -17,6 +18,9 @@ class SegregationPage extends ConsumerStatefulWidget {
 }
 
 class _SegregationPageState extends ConsumerState<SegregationPage> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   String _searchQuery = '';
   bool _searchOpen = false;
   String _selectedFilter = 'all'; // 'all', 'growing', 'met', 'claimed'
@@ -45,7 +49,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
     if (!accountCtx.isAccountSelected) {
       AppSnackbar.show(
         context,
-        'Select an account first.',
+        _l10n?.peopleSelectAccountFirst ?? 'Select an account first.',
         type: SnackType.warning,
       );
       return;
@@ -59,7 +63,8 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
     if (created != null && mounted) {
       AppSnackbar.show(
         context,
-        "Wallet '${created.name}' created.",
+        _l10n?.segWalletCreated(created.name) ??
+            "Wallet '${created.name}' created.",
         type: SnackType.success,
       );
     }
@@ -83,7 +88,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
     if (ok == true && mounted) {
       AppSnackbar.show(
         context,
-        'Funds added to ${wallet.name}.',
+        _l10n?.segFundsAddedTo(wallet.name) ?? 'Funds added to ${wallet.name}.',
         type: SnackType.success,
       );
     }
@@ -94,7 +99,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
     if (wallet.currentAmountPaise <= 0) {
       AppSnackbar.show(
         context,
-        'No allocated funds to claim.',
+        _l10n?.segNoAllocatedFunds ?? 'No allocated funds to claim.',
         type: SnackType.warning,
       );
       return;
@@ -102,17 +107,22 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
     final accountKey = ref
         .read(transactionAccountContextProvider)
         .userAccountKey;
+    final formattedAmt = MoneyAmount.formatRupees(
+      wallet.currentAmountPaise,
+      withSpace: false,
+    );
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Claim Goal Funds?'),
+        title: Text(_l10n?.segClaimGoalTitle ?? 'Claim Goal Funds?'),
         content: Text(
-          'Claim ${MoneyAmount.formatRupees(wallet.currentAmountPaise, withSpace: false)} from "${wallet.name}" back to your standard balance?',
+          _l10n?.segClaimGoalConfirm(formattedAmt, wallet.name) ??
+              'Claim $formattedAmt from "${wallet.name}" back to your standard balance?',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(_l10n?.actionCancel ?? 'Cancel'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(dialogCtx).pop(true),
@@ -120,7 +130,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
               backgroundColor: const Color(0xFFC25E00),
               foregroundColor: Colors.white,
             ),
-            child: const Text('Claim Goal!'),
+            child: Text(_l10n?.segClaimGoalBtn ?? 'Claim Goal!'),
           ),
         ],
       ),
@@ -139,7 +149,8 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         setState(() => _claimedWalletIds.add(wallet.id));
         AppSnackbar.show(
           context,
-          'Claimed ${MoneyAmount.formatRupees(wallet.currentAmountPaise, withSpace: false)} from ${wallet.name}.',
+          _l10n?.segClaimedFromSuccess(formattedAmt, wallet.name) ??
+              'Claimed $formattedAmt from ${wallet.name}.',
           type: SnackType.success,
         );
       }
@@ -151,7 +162,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
       if (mounted) {
         AppSnackbar.show(
           context,
-          'Failed to claim goal. Please try again.',
+          _l10n?.segClaimGoalFailed ?? 'Failed to claim goal. Please try again.',
           type: SnackType.error,
         );
       }
@@ -178,7 +189,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
     if (ok == true && mounted) {
       AppSnackbar.show(
         context,
-        'Wallet updated.',
+        _l10n?.segWalletUpdated ?? 'Wallet updated.',
         type: SnackType.success,
       );
     }
@@ -186,7 +197,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
 
   String _formatLedgerTimestamp(String raw) {
     final dt = DateTime.tryParse(raw);
-    if (dt == null) return raw.isEmpty ? 'Recorded' : raw;
+    if (dt == null) return raw.isEmpty ? (_l10n?.segRecorded ?? 'Recorded') : raw;
     const months = [
       'Jan',
       'Feb',
@@ -257,10 +268,10 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                           color: Color(0xFF14532D),
                         ),
                         const SizedBox(width: 8),
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Allocation Ledger',
-                            style: TextStyle(
+                            _l10n?.segAllocationLedger ?? 'Allocation Ledger',
+                            style: const TextStyle(
                               fontSize: 16.5,
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF14532D),
@@ -297,9 +308,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'SELECTED WALLET',
-                            style: TextStyle(
+                          Text(
+                            _l10n?.segSelectedWalletUpper ?? 'SELECTED WALLET',
+                            style: const TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -319,9 +330,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'Total Isolated',
-                                style: TextStyle(
+                              Text(
+                                _l10n?.segTotalIsolated ?? 'Total Isolated',
+                                style: const TextStyle(
                                   fontSize: 12,
                                   color: Color(0xFF64748B),
                                 ),
@@ -343,9 +354,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'ALLOCATION HISTORY',
-                      style: TextStyle(
+                    Text(
+                      _l10n?.segAllocationHistoryUpper ?? 'ALLOCATION HISTORY',
+                      style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.5,
@@ -379,9 +390,10 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: const Color(0xFFFECACA)),
                         ),
-                        child: const Text(
-                          'Unable to load allocation history.',
-                          style: TextStyle(
+                        child: Text(
+                          _l10n?.segUnableLoadHistory ??
+                              'Unable to load allocation history.',
+                          style: const TextStyle(
                             fontSize: 12,
                             color: Color(0xFFB91C1C),
                           ),
@@ -396,8 +408,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: const Color(0xFFE2E8F0)),
                         ),
-                        child: const Text(
-                          'No allocations recorded yet.',
+                        child: Text(
+                          _l10n?.segNoAllocationsYet ??
+                              'No allocations recorded yet.',
                           style: TextStyle(
                             fontSize: 12,
                             color: Color(0xFF64748B),
@@ -504,16 +517,19 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete goal wallet?'),
-        content: Text('Delete "${wallet.name}"? This action cannot be undone.'),
+        title: Text(_l10n?.segDeleteWalletTitle ?? 'Delete goal wallet?'),
+        content: Text(
+          _l10n?.segDeleteWalletConfirm(wallet.name) ??
+              'Delete "${wallet.name}"? This action cannot be undone.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(_l10n?.actionCancel ?? 'Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete'),
+            child: Text(_l10n?.actionDelete ?? 'Delete'),
           ),
         ],
       ),
@@ -531,7 +547,8 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
       if (mounted) {
         AppSnackbar.show(
           context,
-          "Wallet '${wallet.name}' deleted.",
+          _l10n?.segWalletDeleted(wallet.name) ??
+              "Wallet '${wallet.name}' deleted.",
           type: SnackType.info,
         );
       }
@@ -543,7 +560,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
       if (mounted) {
         AppSnackbar.show(
           context,
-          'Failed to delete wallet.',
+          _l10n?.segFailedDeleteWallet ?? 'Failed to delete wallet.',
           type: SnackType.error,
         );
       }
@@ -643,7 +660,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                         setState(() => _searchQuery = value.trim()),
                     style: const TextStyle(fontSize: 13),
                     decoration: InputDecoration(
-                      hintText: 'Search purpose wallets',
+                      hintText:
+                          _l10n?.segSearchWalletsHint ??
+                          'Search purpose wallets',
                       hintStyle: const TextStyle(
                         fontSize: 12.5,
                         color: Color(0xFF94A3B8),
@@ -687,7 +706,8 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                 else if (walletsState.status == SegregationDataStatus.error)
                   _buildErrorCard(
                     walletsState.errorMessage ??
-                        'Failed to load segregated wallets.',
+                        (_l10n?.segFailedLoadWallets ??
+                            'Failed to load segregated wallets.'),
                   )
                 else if (filtered.isEmpty)
                   _buildEmptyStateCard(
@@ -726,7 +746,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
             const SizedBox(width: 12),
             Flexible(
               child: Text(
-                'Segregation Wallets',
+                _l10n?.segTitle ?? 'Segregation Wallets',
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: isMobile ? 20 : 22,
@@ -738,7 +758,10 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
             ),
             const SizedBox(width: 4),
             IconButton(
-              tooltip: _searchOpen ? 'Close wallet search' : 'Search wallets',
+              tooltip: _searchOpen
+                  ? (_l10n?.segCloseWalletSearchTooltip ??
+                      'Close wallet search')
+                  : (_l10n?.segSearchWalletsTooltip ?? 'Search wallets'),
               onPressed: () => setState(() {
                 _searchOpen = !_searchOpen;
                 if (!_searchOpen) _searchQuery = '';
@@ -754,9 +777,10 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         ),
         if (!isMobile) ...[
           const SizedBox(height: 6),
-          const Text(
-            'Create target-based wallets to isolate and secure funds for specific business needs.',
-            style: TextStyle(
+          Text(
+            _l10n?.segSubtitle ??
+                'Create target-based wallets to isolate and secure funds for specific business needs.',
+            style: const TextStyle(
               fontSize: 12.5,
               height: 1.4,
               color: Color(0xFF64748B),
@@ -768,9 +792,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
     final button = ElevatedButton.icon(
       onPressed: hasAccount ? _showSetupWallet : null,
       icon: const Icon(LucideIcons.plus, size: 15),
-      label: const Text(
-        'Setup Purpose Wallet',
-        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+      label: Text(
+        _l10n?.segSetupPurposeWallet ?? 'Setup Purpose Wallet',
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
       ),
       style: ElevatedButton.styleFrom(
         backgroundColor: const Color(0xFF17633D),
@@ -792,7 +816,10 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
               border: Border.all(color: const Color(0xFFE5ECE7)),
             ),
             child: IconButton(
-              tooltip: _searchOpen ? 'Close wallet search' : 'Search wallets',
+              tooltip: _searchOpen
+                  ? (_l10n?.segCloseWalletSearchTooltip ??
+                      'Close wallet search')
+                  : (_l10n?.segSearchWalletsTooltip ?? 'Search wallets'),
               onPressed: () => setState(() {
                 _searchOpen = !_searchOpen;
                 if (!_searchOpen) _searchQuery = '';
@@ -838,18 +865,20 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         ? ((savedPaise / targetPaise).clamp(0.0, 1.0) * 100).round()
         : 0;
 
+    final l = _l10n;
     final tiles = [
       (
-        label: 'Target Wallets Active',
+        label: l?.segTargetWalletsActive ?? 'Target Wallets Active',
         value: isLoading
             ? '...'
             : hasError
             ? '-'
-            : '${activeWallets.length} Wallets',
+            : (l?.segWalletsCount(activeWallets.length) ??
+                '${activeWallets.length} Wallets'),
         icon: LucideIcons.wallet,
       ),
       (
-        label: 'Total Isolated Funds',
+        label: l?.segTotalIsolatedFunds ?? 'Total Isolated Funds',
         value: isLoading
             ? '...'
             : hasError
@@ -858,7 +887,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         icon: LucideIcons.shieldCheck,
       ),
       (
-        label: 'Goal Completion Target',
+        label: l?.segGoalCompletionTarget ?? 'Goal Completion Target',
         value: isLoading
             ? '...'
             : hasError
@@ -867,7 +896,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         icon: LucideIcons.target,
       ),
       (
-        label: 'Target Accomplishment',
+        label: l?.segTargetAccomplishment ?? 'Target Accomplishment',
         value: isLoading
             ? '...'
             : hasError
@@ -967,7 +996,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'PURPOSE WALLETS & RESERVES',
+                    _l10n?.segEngineBannerUpper ?? 'PURPOSE WALLETS & RESERVES',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -998,7 +1027,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'TREASURY ACTIVE',
+                        _l10n?.segTreasuryActiveUpper ?? 'TREASURY ACTIVE',
                         style: TextStyle(
                           fontSize: isMobile ? 9 : 10,
                           fontWeight: FontWeight.w700,
@@ -1043,9 +1072,10 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         ? ((savedPaise / targetPaise).clamp(0.0, 1.0) * 100).round()
         : 0;
 
+    final l = _l10n;
     final stats = <(String, String, IconData, Color, Color)>[
       (
-        'TARGET WALLETS ACTIVE',
+        l?.segTargetWalletsActiveUpper ?? 'TARGET WALLETS ACTIVE',
         isLoading
             ? '...'
             : hasError
@@ -1056,7 +1086,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         const Color(0xFFE8F7EE),
       ),
       (
-        'TOTAL ISOLATED FUNDS',
+        l?.segTotalIsolatedFundsUpper ?? 'TOTAL ISOLATED FUNDS',
         isLoading
             ? '...'
             : hasError
@@ -1067,7 +1097,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         const Color(0xFFDCFCE7),
       ),
       (
-        'GOAL COMPLETION TARGET',
+        l?.segGoalCompletionTargetUpper ?? 'GOAL COMPLETION TARGET',
         isLoading
             ? '...'
             : hasError
@@ -1078,7 +1108,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         const Color(0xFFEFF6FF),
       ),
       (
-        'TARGET ACCOMPLISHMENT',
+        l?.segTargetAccomplishmentUpper ?? 'TARGET ACCOMPLISHMENT',
         isLoading
             ? '...'
             : hasError
@@ -1162,11 +1192,28 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
     final metCount = wallets.where((w) => w.isTargetMet && !_isClaimed(w)).length;
     final claimedCount = wallets.where((w) => _isClaimed(w)).length;
 
+    final l = _l10n;
     final filters = [
-      {'id': 'all', 'label': 'All Containers', 'count': wallets.length},
-      {'id': 'growing', 'label': 'In Progress', 'count': growingCount},
-      {'id': 'met', 'label': 'Target Met', 'count': metCount},
-      {'id': 'claimed', 'label': 'Claimed', 'count': claimedCount},
+      {
+        'id': 'all',
+        'label': l?.segFilterAllContainers ?? 'All Containers',
+        'count': wallets.length,
+      },
+      {
+        'id': 'growing',
+        'label': l?.segFilterInProgress ?? 'In Progress',
+        'count': growingCount,
+      },
+      {
+        'id': 'met',
+        'label': l?.segFilterTargetMet ?? 'Target Met',
+        'count': metCount,
+      },
+      {
+        'id': 'claimed',
+        'label': l?.segFilterClaimed ?? 'Claimed',
+        'count': claimedCount,
+      },
     ];
 
     return SingleChildScrollView(
@@ -1210,13 +1257,18 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
   }
 
   String _formatWalletTargetText(GoalWallet w) {
+    final l = _l10n;
     final raw = (w.targetDate ?? '').trim();
     if (raw.isEmpty) {
-      return w.isTargetMet ? 'Target Met' : 'In Progress';
+      return w.isTargetMet
+          ? (l?.segFilterTargetMet ?? 'Target Met')
+          : (l?.segFilterInProgress ?? 'In Progress');
     }
     final parsed = DateTime.tryParse(raw);
     if (parsed == null) {
-      return w.isTargetMet ? 'Target Date: $raw · Target Met' : 'Target Date: $raw';
+      return w.isTargetMet
+          ? (l?.segTargetDateMet(raw) ?? 'Target Date: $raw · Target Met')
+          : (l?.segTargetDateLabel(raw) ?? 'Target Date: $raw');
     }
     const months = [
       'Jan',
@@ -1234,18 +1286,21 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
     ];
     final dateStr = '${months[parsed.month - 1]} ${parsed.day}, ${parsed.year}';
     if (w.isTargetMet) {
-      return 'Target Date: $dateStr · Target Met';
+      return l?.segTargetDateMet(dateStr) ??
+          'Target Date: $dateStr · Target Met';
     }
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final targetDay = DateTime(parsed.year, parsed.month, parsed.day);
     final days = targetDay.difference(today).inDays;
     if (days > 0) {
-      return 'Target Date: $dateStr · $days days remaining';
+      return l?.segTargetDateDaysRemaining(dateStr, days) ??
+          'Target Date: $dateStr · $days days remaining';
     } else if (days == 0) {
-      return 'Target Date: $dateStr · Due today';
+      return l?.segTargetDateDueToday(dateStr) ??
+          'Target Date: $dateStr · Due today';
     }
-    return 'Target Date: $dateStr';
+    return l?.segTargetDateLabel(dateStr) ?? 'Target Date: $dateStr';
   }
 
   String _formatShortTargetDate(GoalWallet w) {
@@ -1290,10 +1345,10 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                 ? const Color(0xFF17633D)
                 : const Color(0xFFCBD5E1);
             final badgeText = isClaimed
-                ? 'CLAIMED'
+                ? (_l10n?.segBadgeClaimedUpper ?? 'CLAIMED')
                 : isMet
-                ? '🎯 TARGET MET'
-                : '🌱 GROWING';
+                ? (_l10n?.segBadgeTargetMetUpper ?? '🎯 TARGET MET')
+                : (_l10n?.segBadgeGrowingUpper ?? '🌱 GROWING');
 
             if (isMobile) {
               final shortDate = _formatShortTargetDate(w);
@@ -1398,20 +1453,20 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                               _deleteWallet(w);
                             }
                           },
-                          itemBuilder: (_) => const [
+                          itemBuilder: (_) => [
                             PopupMenuItem(
                               value: 'edit',
                               child: Row(
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     LucideIcons.pencil,
                                     size: 14,
                                     color: Color(0xFF17633D),
                                   ),
-                                  SizedBox(width: 10),
+                                  const SizedBox(width: 10),
                                   Text(
-                                    'Edit Wallet',
-                                    style: TextStyle(fontSize: 13),
+                                    _l10n?.segEditWallet ?? 'Edit Wallet',
+                                    style: const TextStyle(fontSize: 13),
                                   ),
                                 ],
                               ),
@@ -1420,15 +1475,15 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                               value: 'delete',
                               child: Row(
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     LucideIcons.trash2,
                                     size: 14,
                                     color: Color(0xFFDC2626),
                                   ),
-                                  SizedBox(width: 10),
+                                  const SizedBox(width: 10),
                                   Text(
-                                    'Delete',
-                                    style: TextStyle(
+                                    _l10n?.actionDelete ?? 'Delete',
+                                    style: const TextStyle(
                                       fontSize: 13,
                                       color: Color(0xFFDC2626),
                                     ),
@@ -1454,7 +1509,8 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                     ],
                     const SizedBox(height: 5),
                     Text(
-                      'Saved: $savedStr / $targetStr',
+                      _l10n?.segSavedProgress(savedStr, targetStr) ??
+                          'Saved: $savedStr / $targetStr',
                       style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
@@ -1497,7 +1553,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                                   ? null
                                   : () => _openFundSegregationDialog(w),
                               icon: const Icon(LucideIcons.plus, size: 13),
-                              label: const Text('Add Cash'),
+                              label: Text(_l10n?.segAddCash ?? 'Add Cash'),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFFF0FDF4),
                                 foregroundColor: const Color(0xFF17633D),
@@ -1547,7 +1603,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                                         fontWeight: FontWeight.w800,
                                       ),
                                     ),
-                                    child: const Text('Claim Goal!'),
+                                    child: Text(
+                                      _l10n?.segClaimGoalBtn ?? 'Claim Goal!',
+                                    ),
                                   )
                                 : OutlinedButton.icon(
                                     onPressed: null,
@@ -1561,7 +1619,10 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                                           : null,
                                     ),
                                     label: Text(
-                                      isClaimed ? 'Claimed' : 'Locked',
+                                      isClaimed
+                                          ? (_l10n?.segFilterClaimed ??
+                                              'Claimed')
+                                          : (_l10n?.segLocked ?? 'Locked'),
                                     ),
                                     style: OutlinedButton.styleFrom(
                                       disabledBackgroundColor: const Color(
@@ -1648,7 +1709,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Wallet Details',
+                              tooltip:
+                                  _l10n?.segWalletDetailsTooltip ??
+                                  'Wallet Details',
                               onPressed: () => _showWalletHistoryDialog(w),
                               icon: const Icon(
                                 LucideIcons.history,
@@ -1679,20 +1742,20 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                                   _deleteWallet(w);
                                 }
                               },
-                              itemBuilder: (_) => const [
+                              itemBuilder: (_) => [
                                 PopupMenuItem(
                                   value: 'edit',
                                   child: Row(
                                     children: [
-                                      Icon(
+                                      const Icon(
                                         LucideIcons.pencil,
                                         size: 14,
                                         color: Color(0xFF17633D),
                                       ),
-                                      SizedBox(width: 10),
+                                      const SizedBox(width: 10),
                                       Text(
-                                        'Edit Wallet',
-                                        style: TextStyle(fontSize: 13),
+                                        _l10n?.segEditWallet ?? 'Edit Wallet',
+                                        style: const TextStyle(fontSize: 13),
                                       ),
                                     ],
                                   ),
@@ -1701,15 +1764,15 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                                   value: 'delete',
                                   child: Row(
                                     children: [
-                                      Icon(
+                                      const Icon(
                                         LucideIcons.trash2,
                                         size: 14,
                                         color: Color(0xFFDC2626),
                                       ),
-                                      SizedBox(width: 10),
+                                      const SizedBox(width: 10),
                                       Text(
-                                        'Delete',
-                                        style: TextStyle(
+                                        _l10n?.actionDelete ?? 'Delete',
+                                        style: const TextStyle(
                                           fontSize: 13,
                                           color: Color(0xFFDC2626),
                                         ),
@@ -1750,9 +1813,10 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text(
-                                    'Saved Allocated',
-                                    style: TextStyle(
+                                  Text(
+                                    _l10n?.segSavedAllocated ??
+                                        'Saved Allocated',
+                                    style: const TextStyle(
                                       fontSize: 12,
                                       color: Color(0xFF64748B),
                                     ),
@@ -1775,8 +1839,8 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text(
-                                    'Target Ceiling',
+                                  Text(
+                                    _l10n?.segTargetCeiling ?? 'Target Ceiling',
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: Color(0xFF64748B),
@@ -1843,7 +1907,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                                     ? null
                                     : () => _openFundSegregationDialog(w),
                                 icon: const Icon(LucideIcons.plus, size: 14),
-                                label: const Text('Add Cash'),
+                                label: Text(_l10n?.segAddCash ?? 'Add Cash'),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFFECFDF5),
                                   foregroundColor: const Color(0xFF17633D),
@@ -1898,7 +1962,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                                           fontWeight: FontWeight.w800,
                                         ),
                                       ),
-                                      child: const Text('Claim Goal!'),
+                                      child: Text(
+                                      _l10n?.segClaimGoalBtn ?? 'Claim Goal!',
+                                    ),
                                     )
                                   : ElevatedButton.icon(
                                       onPressed: null,
@@ -1982,7 +2048,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
           ),
           const SizedBox(height: 16),
           Text(
-            hasAnyWallets ? 'No Matching Wallets' : 'No Segregated Wallets',
+            hasAnyWallets
+                ? (_l10n?.segNoMatchingWallets ?? 'No Matching Wallets')
+                : (_l10n?.segNoSegregatedWallets ?? 'No Segregated Wallets'),
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 16,
@@ -1995,8 +2063,10 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
             constraints: const BoxConstraints(maxWidth: 420),
             child: Text(
               hasAnyWallets
-                  ? 'No segregated wallets match this filter.'
-                  : 'Setup isolated purpose-driven buckets! For example, reserve money sequentially to buy future equipment, specialized stationery, or tax deposits.',
+                  ? (_l10n?.segNoWalletsMatchFilter ??
+                      'No segregated wallets match this filter.')
+                  : (_l10n?.segEmptyWalletsDesc ??
+                      'Setup isolated purpose-driven buckets! For example, reserve money sequentially to buy future equipment, specialized stationery, or tax deposits.'),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 12.5,
@@ -2030,7 +2100,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
           OutlinedButton.icon(
             onPressed: () => ref.read(goalWalletsProvider.notifier).refresh(),
             icon: const Icon(LucideIcons.refreshCw, size: 14),
-            label: const Text('Retry'),
+            label: Text(_l10n?.actionRetry ?? 'Retry'),
           ),
         ],
       ),
@@ -2046,23 +2116,28 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFE5ECE7)),
       ),
-      child: const Column(
+      child: Column(
         children: [
-          Icon(LucideIcons.shieldAlert, size: 28, color: Color(0xFF17633D)),
-          SizedBox(height: 12),
+          const Icon(
+            LucideIcons.shieldAlert,
+            size: 28,
+            color: Color(0xFF17633D),
+          ),
+          const SizedBox(height: 12),
           Text(
-            'Select an account',
-            style: TextStyle(
+            _l10n?.incomeSelectAccountTitle ?? 'Select an account',
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: Color(0xFF0F172A),
             ),
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
-            'Choose an active account in the top bar to load and manage segregated goal wallets.',
+            _l10n?.segSelectAccountBody ??
+                'Choose an active account in the top bar to load and manage segregated goal wallets.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
           ),
         ],
       ),
@@ -2086,6 +2161,9 @@ class _FundSegregationDialog extends StatefulWidget {
 }
 
 class _FundSegregationDialogState extends State<_FundSegregationDialog> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   final TextEditingController _amountCtrl = TextEditingController();
   String? _err;
   bool _isSubmitting = false;
@@ -2110,12 +2188,16 @@ class _FundSegregationDialogState extends State<_FundSegregationDialog> {
         widget.accountKey) {
       setState(
         () => _err =
+            _l10n?.peopleErrAccountChanged ??
             'The active account changed. Reopen this form to continue.',
       );
       return;
     }
     if (paise == null || paise <= 0) {
-      setState(() => _err = 'Enter a valid amount > ₹0');
+      setState(
+        () => _err =
+            _l10n?.segErrValidAmountPositive ?? 'Enter a valid amount > ₹0',
+      );
       return;
     }
 
@@ -2145,7 +2227,9 @@ class _FundSegregationDialogState extends State<_FundSegregationDialog> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _err = 'Transaction failed. Please try again.';
+        _err =
+            _l10n?.segTransactionFailed ??
+            'Transaction failed. Please try again.';
       });
     }
   }
@@ -2174,10 +2258,10 @@ class _FundSegregationDialogState extends State<_FundSegregationDialog> {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Fund Segregation',
-                      style: TextStyle(
+                      _l10n?.segFundSegregationTitle ?? 'Fund Segregation',
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF14532D),
@@ -2233,9 +2317,10 @@ class _FundSegregationDialogState extends State<_FundSegregationDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'TARGETING WALLET',
-                            style: TextStyle(
+                          Text(
+                            _l10n?.segTargetingWalletUpper ??
+                                'TARGETING WALLET',
+                            style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.4,
@@ -2270,9 +2355,9 @@ class _FundSegregationDialogState extends State<_FundSegregationDialog> {
                 ),
               ],
               const SizedBox(height: 16),
-              const Text(
-                'ALLOCATION VALUE (INR)',
-                style: TextStyle(
+              Text(
+                _l10n?.segAllocationValueUpper ?? 'ALLOCATION VALUE (INR)',
+                style: const TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF475569),
@@ -2330,18 +2415,22 @@ class _FundSegregationDialogState extends State<_FundSegregationDialog> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Row(
+              Row(
                 children: [
-                  Icon(
+                  const Icon(
                     LucideIcons.circleAlert,
                     size: 13,
                     color: Color(0xFF64748B),
                   ),
-                  SizedBox(width: 6),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Money is transferred from standard balances.',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                      _l10n?.segTransferredFromStandard ??
+                          'Money is transferred from standard balances.',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF64748B),
+                      ),
                     ),
                   ),
                 ],
@@ -2364,7 +2453,9 @@ class _FundSegregationDialogState extends State<_FundSegregationDialog> {
                       : const Icon(LucideIcons.arrowRight, size: 16),
                   iconAlignment: IconAlignment.end,
                   label: Text(
-                    _isSubmitting ? 'Processing...' : 'Execute Push',
+                    _isSubmitting
+                        ? (_l10n?.segProcessing ?? 'Processing...')
+                        : (_l10n?.segExecutePush ?? 'Execute Push'),
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
@@ -2406,6 +2497,9 @@ class _EditWalletDialog extends StatefulWidget {
 }
 
 class _EditWalletDialogState extends State<_EditWalletDialog> {
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
   late final TextEditingController _nameCtrl;
   late final TextEditingController _targetCtrl;
   late final TextEditingController _descCtrl;
@@ -2434,17 +2528,24 @@ class _EditWalletDialogState extends State<_EditWalletDialog> {
     final name = _nameCtrl.text.trim();
     final targetPaise = MoneyAmount.tryParseInputToPaise(_targetCtrl.text);
     if (name.isEmpty) {
-      setState(() => _err = 'Enter a wallet name.');
+      setState(
+        () => _err = _l10n?.segErrEnterWalletName ?? 'Enter a wallet name.',
+      );
       return;
     }
     if (targetPaise == null || targetPaise <= 0) {
-      setState(() => _err = 'Enter a valid target amount > ₹0.');
+      setState(
+        () => _err =
+            _l10n?.segErrValidTargetAmount ??
+            'Enter a valid target amount > ₹0.',
+      );
       return;
     }
     if (widget.ref.read(transactionAccountContextProvider).userAccountKey !=
         widget.accountKey) {
       setState(
         () => _err =
+            _l10n?.peopleErrAccountChanged ??
             'The active account changed. Reopen this form to continue.',
       );
       return;
@@ -2476,7 +2577,7 @@ class _EditWalletDialogState extends State<_EditWalletDialog> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _err = 'Failed to update wallet.';
+        _err = _l10n?.segFailedUpdateWallet ?? 'Failed to update wallet.';
       });
     }
   }
@@ -2503,10 +2604,10 @@ class _EditWalletDialogState extends State<_EditWalletDialog> {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Edit Goal Wallet',
-                      style: TextStyle(
+                      _l10n?.segEditGoalWallet ?? 'Edit Goal Wallet',
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF14532D),
@@ -2546,9 +2647,9 @@ class _EditWalletDialogState extends State<_EditWalletDialog> {
                 ),
               ],
               const SizedBox(height: 16),
-              const Text(
-                'WALLET NAME',
-                style: TextStyle(
+              Text(
+                _l10n?.segWalletNameUpper ?? 'WALLET NAME',
+                style: const TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF475569),
@@ -2570,9 +2671,9 @@ class _EditWalletDialogState extends State<_EditWalletDialog> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'TARGET AMOUNT (₹)',
-                style: TextStyle(
+              Text(
+                _l10n?.segTargetAmountUpper ?? 'TARGET AMOUNT (₹)',
+                style: const TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF475569),
@@ -2601,9 +2702,9 @@ class _EditWalletDialogState extends State<_EditWalletDialog> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'DESCRIPTION (OPTIONAL)',
-                style: TextStyle(
+              Text(
+                _l10n?.segDescriptionOptionalUpper ?? 'DESCRIPTION (OPTIONAL)',
+                style: const TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF475569),
@@ -2633,7 +2734,7 @@ class _EditWalletDialogState extends State<_EditWalletDialog> {
                     onPressed: _isSubmitting
                         ? null
                         : () => Navigator.of(context).pop(false),
-                    child: const Text('Cancel'),
+                    child: Text(_l10n?.actionCancel ?? 'Cancel'),
                   ),
                   const SizedBox(width: 10),
                   ElevatedButton(
@@ -2647,7 +2748,9 @@ class _EditWalletDialogState extends State<_EditWalletDialog> {
                       ),
                     ),
                     child: Text(
-                      _isSubmitting ? 'Saving...' : 'Save Changes',
+                      _isSubmitting
+                          ? (_l10n?.actionSaving ?? 'Saving...')
+                          : (_l10n?.actionSaveChanges ?? 'Save Changes'),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),

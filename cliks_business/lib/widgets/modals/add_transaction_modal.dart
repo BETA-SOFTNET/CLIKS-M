@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/localization/l10n_ext.dart';
 import '../../core/sync/app_data_sync_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../app_inline_dropdown.dart';
@@ -178,6 +179,53 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
     }
   }
 
+  AppLocalizations? get _l10n =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
+
+  String _localizedCategory(String raw) {
+    final l = _l10n;
+    if (l == null) return raw;
+    switch (raw) {
+      case 'Office Rent':
+        return l.expenseCatOfficeRent;
+      case 'Utilities & Bills':
+        return l.expenseCatUtilitiesBills;
+      case 'Supplies & Hardware':
+        return l.expenseCatSuppliesHardware;
+      case 'Staff & Payroll':
+        return l.expenseCatStaffPayroll;
+      case 'Travel & Fuel':
+        return l.expenseCatTravelFuel;
+      case 'Food & Refreshments':
+        return l.expenseCatFoodRefreshments;
+      case 'Other Expense':
+        return l.expenseCatOther;
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedPaymentMode(String raw) {
+    final l = _l10n;
+    if (l == null) return raw;
+    switch (raw) {
+      case 'UPI':
+        return l.incomePayUpi;
+      case 'Bank Transfer':
+        return l.incomePayBankTransfer;
+      case 'Cash':
+        return l.incomePayCash;
+      case 'Card':
+        return l.incomePayCard;
+      case 'Cheque':
+        return l.incomePayCheque;
+      case 'Other':
+        return l.incomeCatOther;
+      default:
+        return raw;
+    }
+  }
+
   Future<void> _saveEntry() async {
     if (_savingExpense || _transactionOutcomeUnknown) return;
     final title = _titleController.text.trim();
@@ -187,16 +235,25 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
 
     if ((_currentType == TransactionType.income || widget.isTransactionEntry) &&
         title.isEmpty) {
-      setState(() => _saveError = 'Please enter a description');
+      setState(
+        () => _saveError =
+            _l10n?.expenseValidationEnterDesc ?? 'Please enter a description',
+      );
       return;
     }
 
     if (!amount.isFinite || amount <= 0) {
-      setState(() => _saveError = 'Please enter a valid amount');
+      setState(
+        () => _saveError =
+            _l10n?.expenseValidationEnterAmount ?? 'Please enter a valid amount',
+      );
       return;
     }
     if (category == null) {
-      setState(() => _saveError = 'Please select a category');
+      setState(
+        () => _saveError =
+            _l10n?.expenseValidationSelectCategory ?? 'Please select a category',
+      );
       return;
     }
 
@@ -286,6 +343,7 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
           !identical(_editingRepository, repository)) {
         setState(
           () => _saveError =
+              _l10n?.expenseAccountChangedReopen ??
               'The active account changed. Reopen the expense to edit it.',
         );
         return;
@@ -310,8 +368,8 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
         SnackBar(
           content: Text(
             widget.expenseToEdit == null
-                ? 'Expense added.'
-                : 'Expense updated.',
+                ? (_l10n?.expenseAddedSuccess ?? 'Expense added.')
+                : (_l10n?.expenseUpdatedSuccess ?? 'Expense updated.'),
           ),
         ),
       );
@@ -321,7 +379,7 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
         setState(
           () => _saveError = expenseErrorMessage(
             error,
-            'Could not save the expense.',
+            _l10n?.expenseSaveError ?? 'Could not save the expense.',
           ),
         );
       }
@@ -367,7 +425,11 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
         );
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(isIncome ? 'Income recorded.' : 'Expense recorded.'),
+            content: Text(
+              isIncome
+                  ? 'Income recorded.'
+                  : (_l10n?.expenseRecordedSuccess ?? 'Expense recorded.'),
+            ),
           ),
         );
       }
@@ -476,10 +538,10 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
     final title = isTransactionEntry
         ? 'Add Transaction'
         : isEditing
-        ? 'Edit Expense'
+        ? (_l10n?.expenseEditTitle ?? 'Edit Expense')
         : isIncome
         ? 'Add Income'
-        : 'Add Expense';
+        : (_l10n?.actionAddExpense ?? 'Add Expense');
 
     final dateStr = [
       _selectedDate.day.toString().padLeft(2, '0'),
@@ -553,7 +615,7 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                     ),
                   ),
                   Tooltip(
-                    message: 'Close dialog',
+                    message: _l10n?.expenseCloseDialogTooltip ?? 'Close dialog',
                     child: InkWell(
                       onTap: _savingExpense
                           ? null
@@ -602,8 +664,9 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                       _buildTypeTab(
                         type: TransactionType.expense,
                         label: isTransactionEntry
-                            ? 'Expense (Money Out)'
-                            : 'Expense',
+                            ? (_l10n?.expenseTabMoneyOut ??
+                                  'Expense (Money Out)')
+                            : (_l10n?.navExpense ?? 'Expense'),
                         icon: LucideIcons.arrowUpRight,
                         activeColor: const Color(0xFFDC2626),
                       ),
@@ -619,10 +682,12 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                 isTransactionEntry
                     ? (isIncome
                           ? 'Received From / Description'
-                          : 'Paid To / Description')
+                          : (_l10n?.expenseFieldPaidToDesc ??
+                                'Paid To / Description'))
                     : (isIncome
                           ? 'Income Source / Received From *'
-                          : 'Source Name *'),
+                          : (_l10n?.expenseFieldSourceNameRequired ??
+                                'Source Name *')),
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -668,7 +733,10 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          isTransactionEntry ? 'Amount (₹)' : 'Amount (₹) *',
+                          isTransactionEntry
+                              ? (_l10n?.incomeFieldAmount ?? 'Amount (₹)')
+                              : (_l10n?.incomeFieldAmountRequired ??
+                                    'Amount (₹) *'),
                           style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
@@ -719,7 +787,9 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          isTransactionEntry ? 'Date' : 'Date *',
+                          isTransactionEntry
+                              ? (_l10n?.incomeFieldDate ?? 'Date')
+                              : '${_l10n?.incomeFieldDate ?? 'Date'} *',
                           style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
@@ -782,9 +852,9 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Category',
-                          style: TextStyle(
+                        Text(
+                          _l10n?.incomeCategoryLabel ?? 'Category',
+                          style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                             color: AppColors.darkText,
@@ -799,7 +869,7 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                             return DropdownMenuItem<String>(
                               value: cat,
                               child: Text(
-                                cat,
+                                _localizedCategory(cat),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             );
@@ -822,9 +892,9 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Payment Mode',
-                          style: TextStyle(
+                        Text(
+                          _l10n?.incomeFieldPaymentMode ?? 'Payment Mode',
+                          style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                             color: AppColors.darkText,
@@ -838,7 +908,7 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                             return DropdownMenuItem<String>(
                               value: mode,
                               child: Text(
-                                mode,
+                                _localizedPaymentMode(mode),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             );
@@ -857,9 +927,9 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
               const SizedBox(height: 14),
 
               // 6. Field 4: Notes / Reference
-              const Text(
-                'Notes / Reference (Optional)',
-                style: TextStyle(
+              Text(
+                _l10n?.expenseNotesRefLabel ?? 'Notes / Reference (Optional)',
+                style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: AppColors.darkText,
@@ -870,7 +940,9 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                 controller: _notesController,
                 style: const TextStyle(fontSize: 13.5),
                 decoration: InputDecoration(
-                  hintText: 'e.g. Transaction ID, receipt #, or remark',
+                  hintText:
+                      _l10n?.expenseNotesRefHint ??
+                      'e.g. Transaction ID, receipt #, or remark',
                   hintStyle: TextStyle(
                     fontSize: 13,
                     color: Colors.grey.shade400,
@@ -909,9 +981,9 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        child: const Text(
-                          'Cancel',
-                          style: TextStyle(
+                        child: Text(
+                          _l10n?.actionCancel ?? 'Cancel',
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
@@ -942,10 +1014,11 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                           : null,
                       label: Text(
                         _savingExpense
-                            ? 'Saving…'
+                            ? (_l10n?.actionSaving ?? 'Saving…')
                             : (isIncome
                                   ? 'Save Income Entry'
-                                  : 'Save Expense Entry'),
+                                  : (_l10n?.expenseSaveEntryButton ??
+                                        'Save Expense Entry')),
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../dashboard/analytics/dashboard_analytics_aggregator.dart';
 import 'reports_aggregator.dart';
@@ -34,14 +35,22 @@ class InteractiveAnalyticsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(LucideIcons.trendingUp, size: 17, color: Color(0xFF7C3AED)),
-              SizedBox(width: 8),
+              const Icon(
+                LucideIcons.trendingUp,
+                size: 17,
+                color: Color(0xFF7C3AED),
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Interactive Analytics',
-                  style: TextStyle(
+                  Localizations.of<AppLocalizations>(
+                        context,
+                        AppLocalizations,
+                      )?.reportInteractiveAnalytics ??
+                      'Interactive Analytics',
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: AppColors.darkText,
@@ -116,18 +125,22 @@ class _IncomeVsExpenseMiniPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(
+              const Icon(
                 LucideIcons.barChart2,
                 size: 14.5,
                 color: AppColors.secondaryText,
               ),
-              SizedBox(width: 6),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Income vs Expense',
-                  style: TextStyle(
+                  Localizations.of<AppLocalizations>(
+                        context,
+                        AppLocalizations,
+                      )?.reportIncomeVsExpenseTitle ??
+                      'Income vs Expense',
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: AppColors.darkText,
@@ -142,13 +155,23 @@ class _IncomeVsExpenseMiniPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               _barColumn(
-                label: 'Income',
+                label:
+                    Localizations.of<AppLocalizations>(
+                      context,
+                      AppLocalizations,
+                    )?.navIncome ??
+                    'Income',
                 valueText: formatInrCurrency(income),
                 height: incHeight,
                 color: const Color(0xFF059669),
               ),
               _barColumn(
-                label: 'Expense',
+                label:
+                    Localizations.of<AppLocalizations>(
+                      context,
+                      AppLocalizations,
+                    )?.navExpense ??
+                    'Expense',
                 valueText: formatInrCurrency(expense),
                 height: expHeight,
                 color: const Color(0xFFEF4444),
@@ -229,18 +252,22 @@ class _CategoryBreakdownMiniPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(
+              const Icon(
                 LucideIcons.pieChart,
                 size: 14.5,
                 color: AppColors.secondaryText,
               ),
-              SizedBox(width: 6),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Category Breakdown',
-                  style: TextStyle(
+                  Localizations.of<AppLocalizations>(
+                        context,
+                        AppLocalizations,
+                      )?.reportCategoryBreakdown ??
+                      'Category Breakdown',
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: AppColors.darkText,
@@ -251,11 +278,18 @@ class _CategoryBreakdownMiniPanel extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           if (visible.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
               child: Text(
-                'No category entries recorded for selected year.',
-                style: TextStyle(fontSize: 12, color: AppColors.secondaryText),
+                Localizations.of<AppLocalizations>(
+                      context,
+                      AppLocalizations,
+                    )?.reportNoCatEntriesYear ??
+                    'No category entries recorded for selected year.',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.secondaryText,
+                ),
               ),
             )
           else
@@ -345,18 +379,22 @@ class _MonthlySavingsGrowthPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(
+              const Icon(
                 LucideIcons.activity,
                 size: 14.5,
                 color: AppColors.secondaryText,
               ),
-              SizedBox(width: 6),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Monthly Savings Growth',
-                  style: TextStyle(
+                  Localizations.of<AppLocalizations>(
+                        context,
+                        AppLocalizations,
+                      )?.reportMonthlySavingsGrowth ??
+                      'Monthly Savings Growth',
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: AppColors.darkText,
@@ -367,9 +405,16 @@ class _MonthlySavingsGrowthPanel extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (months.isEmpty)
-            const Text(
-              'No monthly inflow or expense records found for selected year.',
-              style: TextStyle(fontSize: 12, color: AppColors.secondaryText),
+            Text(
+              Localizations.of<AppLocalizations>(
+                    context,
+                    AppLocalizations,
+                  )?.reportNoMonthlyRecordsYear ??
+                  'No monthly inflow or expense records found for selected year.',
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.secondaryText,
+              ),
             )
           else
             LayoutBuilder(
@@ -453,7 +498,8 @@ class ReportsEngineCard extends StatelessWidget {
   });
 
   void _openExportDialog(BuildContext context, String mode) {
-    final csv = snapshot.toCsvString();
+    final l = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final csv = snapshot.toCsvString(l10n: l);
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -485,7 +531,8 @@ class ReportsEngineCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Generated locally from CLIKS Books records (UI-only export preview).',
+                  l?.reportLocalPreviewNote ??
+                      'Generated locally from CLIKS Books records (UI-only export preview).',
                   style: const TextStyle(
                     fontSize: 12,
                     color: AppColors.secondaryText,
@@ -519,13 +566,16 @@ class ReportsEngineCard extends StatelessWidget {
               Navigator.of(ctx).pop();
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('$mode summary copied to clipboard.'),
+                  content: Text(
+                    l?.reportSummaryCopied(mode) ??
+                        '$mode summary copied to clipboard.',
+                  ),
                   behavior: SnackBarBehavior.floating,
                   backgroundColor: AppColors.primaryGreen,
                 ),
               );
             },
-            child: const Text('Copy Summary'),
+            child: Text(l?.reportCopySummary ?? 'Copy Summary'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -533,7 +583,7 @@ class ReportsEngineCard extends StatelessWidget {
               backgroundColor: AppColors.primaryGreen,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Close'),
+            child: Text(l?.actionClose ?? 'Close'),
           ),
         ],
       ),
@@ -542,10 +592,14 @@ class ReportsEngineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final summaryHeading = switch (snapshot.statementType) {
-      ReportStatementType.monthly => 'Monthly Statement Summary',
-      ReportStatementType.quarterly => 'Quarterly Statement Summary',
-      ReportStatementType.annual => 'Annual Statement Summary',
+      ReportStatementType.monthly =>
+        l?.reportMonthlyStmtSummary ?? 'Monthly Statement Summary',
+      ReportStatementType.quarterly =>
+        l?.reportQuarterlyStmtSummary ?? 'Quarterly Statement Summary',
+      ReportStatementType.annual =>
+        l?.reportAnnualStmtSummary ?? 'Annual Statement Summary',
     };
 
     return Container(
@@ -569,20 +623,20 @@ class ReportsEngineCard extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               final narrow = constraints.maxWidth < 560;
-              const titleWidget = Row(
+              final titleWidget = Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
+                  const Icon(
                     LucideIcons.fileText,
                     size: 17,
                     color: Color(0xFF7C3AED),
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Flexible(
                     child: Text(
-                      'Reports Engine',
+                      l?.reportReportsEngine ?? 'Reports Engine',
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                         color: AppColors.darkText,
@@ -602,7 +656,14 @@ class ReportsEngineCard extends StatelessWidget {
                         .map(
                           (t) => DropdownMenuItem<ReportStatementType>(
                             value: t,
-                            child: Text(t.label),
+                            child: Text(switch (t) {
+                              ReportStatementType.monthly =>
+                                l?.reportMonthlyReport ?? t.label,
+                              ReportStatementType.quarterly =>
+                                l?.reportQuarterlyReport ?? t.label,
+                              ReportStatementType.annual =>
+                                l?.reportAnnualReport ?? t.label,
+                            }),
                           ),
                         )
                         .toList(),
@@ -716,9 +777,10 @@ class ReportsEngineCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const Text(
-                      'Generated dynamically via CLIKS Books',
-                      style: TextStyle(
+                    Text(
+                      l?.reportGeneratedDynamic ??
+                          'Generated dynamically via CLIKS Books',
+                      style: const TextStyle(
                         fontSize: 11.5,
                         color: AppColors.secondaryText,
                       ),
@@ -744,22 +806,24 @@ class ReportsEngineCard extends StatelessWidget {
 
                     final boxes = [
                       _summaryBox(
-                        label: 'INCOME SUMMARY',
+                        label: l?.reportIncomeSummaryUpper ?? 'INCOME SUMMARY',
                         value: formatInrCurrency(snapshot.statementIncome),
                         color: const Color(0xFF059669),
                       ),
                       _summaryBox(
-                        label: 'EXPENSE SUMMARY',
+                        label:
+                            l?.reportExpenseSummaryUpper ?? 'EXPENSE SUMMARY',
                         value: formatInrCurrency(snapshot.statementExpense),
                         color: const Color(0xFFEF4444),
                       ),
                       _summaryBox(
-                        label: 'SAVINGS SUMMARY',
+                        label:
+                            l?.reportSavingsSummaryUpper ?? 'SAVINGS SUMMARY',
                         value: formatInrCurrency(snapshot.statementSavings),
                         color: const Color(0xFF7C3AED),
                       ),
                       _summaryBox(
-                        label: 'BUDGET SUMMARY',
+                        label: l?.reportBudgetSummaryUpper ?? 'BUDGET SUMMARY',
                         value: formatInrCurrency(snapshot.statementBudget),
                         color: AppColors.darkText,
                       ),
@@ -777,13 +841,14 @@ class ReportsEngineCard extends StatelessWidget {
                 const SizedBox(height: 18),
 
                 if (snapshot.statementTransactions.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Center(
                       child: Text(
-                        'No transaction history found for selected timeframe.',
+                        l?.reportNoTxnHistory ??
+                            'No transaction history found for selected timeframe.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 12.5,
                           color: AppColors.secondaryText,
                         ),
@@ -864,11 +929,14 @@ class ReportsEngineCard extends StatelessWidget {
               alignment: WrapAlignment.end,
               children: [
                 OutlinedButton.icon(
-                  onPressed: () => _openExportDialog(context, 'Export CSV'),
+                  onPressed: () => _openExportDialog(
+                    context,
+                    l?.reportExportCsv ?? 'Export CSV',
+                  ),
                   icon: const Icon(LucideIcons.download, size: 14),
-                  label: const Text(
-                    'Export CSV',
-                    style: TextStyle(
+                  label: Text(
+                    l?.reportExportCsv ?? 'Export CSV',
+                    style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                     ),
@@ -886,11 +954,14 @@ class ReportsEngineCard extends StatelessWidget {
                   ),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () => _openExportDialog(context, 'Export Excel'),
+                  onPressed: () => _openExportDialog(
+                    context,
+                    l?.reportExportExcel ?? 'Export Excel',
+                  ),
                   icon: const Icon(LucideIcons.download, size: 14),
-                  label: const Text(
-                    'Export Excel',
-                    style: TextStyle(
+                  label: Text(
+                    l?.reportExportExcel ?? 'Export Excel',
+                    style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                     ),
@@ -908,12 +979,14 @@ class ReportsEngineCard extends StatelessWidget {
                   ),
                 ),
                 ElevatedButton.icon(
-                  onPressed: () =>
-                      _openExportDialog(context, 'Export PDF / Print'),
+                  onPressed: () => _openExportDialog(
+                    context,
+                    l?.reportExportPdfPrint ?? 'Export PDF / Print',
+                  ),
                   icon: const Icon(LucideIcons.printer, size: 14),
-                  label: const Text(
-                    'Export PDF / Print',
-                    style: TextStyle(
+                  label: Text(
+                    l?.reportExportPdfPrint ?? 'Export PDF / Print',
+                    style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                     ),

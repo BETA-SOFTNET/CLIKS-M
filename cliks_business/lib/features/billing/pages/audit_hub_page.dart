@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../providers/fin_pro_provider.dart';
 import '../repositories/fin_pro_repository.dart';
@@ -366,28 +367,29 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
   // MACOS SOFT UI BENTO HERO
   // ═══════════════════════════════════════════════════════════════
   Widget _buildMacOsBentoHero(bool isMobile) {
+    final l10n = context.l10n;
     return MacOsSoftUiBentoHero(
-      title: 'Auditor & Advisory Workspace',
+      title: l10n.finProHeroTitle,
       mainValue: 'FIN-PRO Compliance Hub',
-      subtitle: 'Statutory & tax audit modules, and ICAI digital workpapers',
-      badgeText: _isIcaiVerified ? 'ICAI VERIFIED' : 'ACTIVE PRACTICE',
+      subtitle: l10n.finProHeroSubtitle,
+      badgeText: _isIcaiVerified ? l10n.finProBadgeIcaiVerified : l10n.finProBadgeActivePractice,
       badgeIcon: LucideIcons.shieldCheck,
       isMobile: isMobile,
       chips: [
         MacOsBentoHeroChip(
-          label: 'Compliance Score',
+          label: l10n.finProComplianceScore,
           value: '98.5%',
           icon: LucideIcons.award,
           accentColor: const Color(0xFF166534),
         ),
         MacOsBentoHeroChip(
-          label: 'Statutory Trackers',
+          label: l10n.finProStatutoryTrackers,
           value: '12 Active',
           icon: LucideIcons.fileCheck,
           accentColor: const Color(0xFF2563EB),
         ),
         MacOsBentoHeroChip(
-          label: 'Client Portfolios',
+          label: l10n.finProClientPortfolios,
           value: '${_taxpayerClients.length} Taxpayers',
           icon: LucideIcons.building2,
           accentColor: const Color(0xFF7C3AED),
@@ -400,7 +402,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
             onPressed: () => _showVerifyIcaDialog(context),
             icon: const Icon(LucideIcons.shieldCheck, size: 13),
             label: Text(
-              _isIcaiVerified ? 'ICAI Details' : 'Verify ICAI',
+              _isIcaiVerified ? l10n.finProIcaiDetailsBtn : l10n.finProVerifyIcaiBtn,
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
             ),
             style: OutlinedButton.styleFrom(
@@ -419,9 +421,9 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
               builder: (_) => const RegisterClientDialog(),
             ),
             icon: const Icon(LucideIcons.userPlus, size: 13),
-            label: const Text(
-              'Add Client',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            label: Text(
+              l10n.finProAddClientBtn,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF166534),
@@ -442,6 +444,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
   // HERO SUMMARY CARD WITH INTEGRATED 2 BUTTONS & ESSENTIAL STATS
   // ═══════════════════════════════════════════════════════════════
   Widget _buildHeroSummary(bool isMobile, bool isMacOS) {
+    final l10n = context.l10n;
     return Container(
       margin: EdgeInsets.fromLTRB(
         isMobile ? 14 : 24,
@@ -559,7 +562,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'FIN-PRO Firm Advisory Workspace',
+                    l10n.finProHeroBanner,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -578,9 +581,9 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
           // Essential Necessary Stat Chips Only
           Row(
             children: [
-              _buildHeroChip('Active Compliance Audits', '12 Active', isMobile),
+              _buildHeroChip(l10n.finProActiveAuditsLabel, '12 Active', isMobile),
               const SizedBox(width: 8),
-              _buildHeroChip('Compliance Score', '98.5%', isMobile),
+              _buildHeroChip(l10n.finProComplianceScore, '98.5%', isMobile),
             ],
           ),
         ],
@@ -637,6 +640,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
   // TOP AUDITOR ROLE CARDS & ICAI VERIFICATION (macOS)
   // ═══════════════════════════════════════════════════════════════
   Widget _buildTopAuditorCard(bool isMobile) {
+    final l10n = context.l10n;
     if (Theme.of(context).platform != TargetPlatform.macOS) {
       return _buildAuditorRoleSelector(isMobile);
     }
@@ -722,7 +726,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                                     Text(
                                       _isIcaiVerified
                                           ? '$_caFullName ($_memberDesignationShort)'
-                                          : 'Signing Partner / Auditor',
+                                          : l10n.finProSigningPartner,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
@@ -750,8 +754,8 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                                       ),
                                       child: Text(
                                         _isIcaiVerified
-                                            ? 'ICAI ACCREDITED'
-                                            : 'VERIFICATION REQUIRED',
+                                            ? l10n.finProIcaiAccreditedBadge
+                                            : l10n.finProVerificationRequiredBadge,
                                         style: TextStyle(
                                           fontSize: 9.5,
                                           fontWeight: FontWeight.w800,
@@ -768,7 +772,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                                 Text(
                                   _isIcaiVerified
                                       ? 'M.No: $_icaiMembershipNo • Active COP • $_firmPracticeName • $_icaiChapterShort'
-                                      : 'Verify ICAI membership & COP to enable automated UDIN generation & statutory e-filing.',
+                                      : l10n.finProVerifyIcaiPrompt,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -808,21 +812,21 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                                 ),
                               ],
                             ),
-                            child: const FittedBox(
+                            child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     LucideIcons.shieldCheck,
                                     size: 15,
                                     color: Colors.white,
                                   ),
-                                  SizedBox(width: 7),
+                                  const SizedBox(width: 7),
                                   Text(
-                                    'Verify ICAI Credentials',
-                                    style: TextStyle(
+                                    l10n.finProVerifyIcaiCredsBtn,
+                                    style: const TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.w700,
                                       fontSize: 12,
@@ -852,28 +856,28 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                                 width: 1.2,
                               ),
                             ),
-                            child: const FittedBox(
+                            child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     LucideIcons.checkCheck,
                                     size: 14,
                                     color: Color(0xFF166534),
                                   ),
-                                  SizedBox(width: 6),
+                                  const SizedBox(width: 6),
                                   Text(
-                                    'Credentials Verified',
-                                    style: TextStyle(
+                                    l10n.finProCredsVerifiedBtn,
+                                    style: const TextStyle(
                                       color: Color(0xFF166534),
                                       fontWeight: FontWeight.w700,
                                       fontSize: 11.5,
                                     ),
                                   ),
-                                  SizedBox(width: 6),
-                                  Icon(
+                                  const SizedBox(width: 6),
+                                  const Icon(
                                     LucideIcons.pencil,
                                     size: 11,
                                     color: Color(0xFF166534),
@@ -926,7 +930,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                                   child: Text(
                                     _isIcaiVerified
                                         ? '$_caFullName ($_memberDesignationShort)'
-                                        : 'Signing Partner / Auditor',
+                                        : l10n.finProSigningPartner,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -956,8 +960,8 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                                   ),
                                   child: Text(
                                     _isIcaiVerified
-                                        ? 'ICAI ACCREDITED'
-                                        : 'VERIFICATION REQUIRED',
+                                        ? l10n.finProIcaiAccreditedBadge
+                                        : l10n.finProVerificationRequiredBadge,
                                     style: TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w800,
@@ -974,7 +978,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                             Text(
                               _isIcaiVerified
                                   ? 'M.No: $_icaiMembershipNo • Active COP • $_firmPracticeName • $_icaiChapterShort'
-                                  : 'Verify ICAI membership & COP to enable automated UDIN generation & statutory e-filing.',
+                                  : l10n.finProVerifyIcaiPrompt,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -1013,18 +1017,18 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                                 ),
                               ],
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                const Icon(
                                   LucideIcons.shieldCheck,
                                   size: 15,
                                   color: Colors.white,
                                 ),
-                                SizedBox(width: 7),
+                                const SizedBox(width: 7),
                                 Text(
-                                  'Verify ICAI Credentials',
-                                  style: TextStyle(
+                                  l10n.finProVerifyIcaiCredsBtn,
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 12,
@@ -1052,25 +1056,25 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                                 width: 1.2,
                               ),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                const Icon(
                                   LucideIcons.checkCheck,
                                   size: 14,
                                   color: Color(0xFF166534),
                                 ),
-                                SizedBox(width: 6),
+                                const SizedBox(width: 6),
                                 Text(
-                                  'Credentials Verified',
-                                  style: TextStyle(
+                                  l10n.finProCredsVerifiedBtn,
+                                  style: const TextStyle(
                                     color: Color(0xFF166534),
                                     fontWeight: FontWeight.w700,
                                     fontSize: 11.5,
                                   ),
                                 ),
-                                SizedBox(width: 6),
-                                Icon(
+                                const SizedBox(width: 6),
+                                const Icon(
                                   LucideIcons.pencil,
                                   size: 11,
                                   color: Color(0xFF166534),
@@ -7518,6 +7522,26 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
   // ═══════════════════════════════════════════════════════════════
   // ADVISORY CHOICE TABS (Accounting Style)
   // ═══════════════════════════════════════════════════════════════
+  String _advisoryTabLabel(BuildContext context, int index) {
+    final l10n = context.l10n;
+    return switch (index) {
+      0 => l10n.finProTabHome,
+      1 => l10n.finProTabClients,
+      2 => l10n.finProTabTasks,
+      3 => l10n.finProTabTeams,
+      4 => l10n.finProTabTimeTracking,
+      5 => l10n.finProTabWorkpaper,
+      6 => l10n.finProTabSmartVouching,
+      7 => l10n.finProTabFixedAsset,
+      8 => l10n.finProTabDirectBrs,
+      9 => _selectedAuditorIndex == 1 ? l10n.finProTabTaxAuditor : l10n.finProTabRuleBook,
+      10 => l10n.finProTabConsult,
+      11 => l10n.finProTabReports,
+      12 => l10n.finProTabSeniorCa,
+      _ => _advisoryTabs[index].label,
+    };
+  }
+
   Widget _buildAdvisoryTabsBar(bool isMobile) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -7573,7 +7597,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        _advisoryTabs[index].label,
+                        _advisoryTabLabel(context, index),
                         style: TextStyle(
                           fontSize: isMobile ? 11.5 : 12.5,
                           fontWeight: isSelected
@@ -8197,6 +8221,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
   }
 
   Widget _buildAdvisoryHomeTab(bool isMobile) {
+    final l10n = context.l10n;
     final finProState = ref.watch(finProProvider);
     final apiClients = finProState.bundle.clients;
     final extraLocalClients = _taxpayerClients.where((c) {
@@ -8221,16 +8246,16 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
               Row(
                 children: [
                   _buildPracticeStatCard(
-                    'Total Practice Clients',
+                    l10n.finProStatTotalClients,
                     '$totalClientsCount',
-                    'Active Taxpayers Portal',
+                    l10n.finProStatActiveTaxpayers,
                     const Color(0xFF15803D),
                   ),
                   const SizedBox(width: 10),
                   _buildPracticeStatCard(
-                    'Awaiting Client Uploads',
+                    l10n.finProStatAwaitingUploads,
                     '$awaitingUploadsCount',
-                    'Outbound requests pending',
+                    l10n.finProStatOutboundPending,
                     const Color(0xFFD97706),
                   ),
                 ],
@@ -8239,16 +8264,16 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
               Row(
                 children: [
                   _buildPracticeStatCard(
-                    'Open Compliance Tasks',
+                    l10n.finProStatOpenTasks,
                     '$openTasksCount',
-                    'Filing checklist items',
+                    l10n.finProStatChecklistItems,
                     const Color(0xFFDC2626),
                   ),
                   const SizedBox(width: 10),
                   _buildPracticeStatCard(
-                    'Timesheet Records',
+                    l10n.finProStatTimesheetRecords,
                     '$_timesheetRecordsCount',
-                    'Logged consulting blocks',
+                    l10n.finProStatLoggedBlocks,
                     const Color(0xFF2563EB),
                   ),
                 ],
@@ -8259,30 +8284,30 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
           Row(
             children: [
               _buildPracticeStatCard(
-                'Total Practice Clients',
+                l10n.finProStatTotalClients,
                 '$totalClientsCount',
-                'Active Taxpayers Portal',
+                l10n.finProStatActiveTaxpayers,
                 const Color(0xFF15803D),
               ),
               const SizedBox(width: 12),
               _buildPracticeStatCard(
-                'Awaiting Client Uploads',
+                l10n.finProStatAwaitingUploads,
                 '$awaitingUploadsCount',
-                'Outbound requests pending',
+                l10n.finProStatOutboundPending,
                 const Color(0xFFD97706),
               ),
               const SizedBox(width: 12),
               _buildPracticeStatCard(
-                'Open Compliance Tasks',
+                l10n.finProStatOpenTasks,
                 '$openTasksCount',
-                'Filing checklist items',
+                l10n.finProStatChecklistItems,
                 const Color(0xFFDC2626),
               ),
               const SizedBox(width: 12),
               _buildPracticeStatCard(
-                'Timesheet Records',
+                l10n.finProStatTimesheetRecords,
                 '$_timesheetRecordsCount',
-                'Logged consulting blocks',
+                l10n.finProStatLoggedBlocks,
                 const Color(0xFF2563EB),
               ),
             ],
@@ -9754,6 +9779,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
   }
 
   Widget _buildQuickPracticeActionsCard() {
+    final l10n = context.l10n;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -9764,16 +9790,16 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(LucideIcons.zap, color: Color(0xFFD97706), size: 16),
-              SizedBox(width: 8),
+              const Icon(LucideIcons.zap, color: Color(0xFFD97706), size: 16),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Quick Practice Actions',
+                  l10n.finProQuickActionsTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.bold,
                     color: AppColors.darkText,
@@ -9784,7 +9810,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
           ),
           const SizedBox(height: 16),
           _buildActionButton(
-            label: 'Add New Practice Client',
+            label: l10n.finProQuickAddClient,
             icon: LucideIcons.userPlus,
             onPressed: () => showDialog(
               context: context,
@@ -9793,7 +9819,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
           ),
           const SizedBox(height: 10),
           _buildActionButton(
-            label: 'Request Client Document',
+            label: l10n.finProQuickRequestDoc,
             icon: LucideIcons.helpCircle,
             onPressed: () => showDialog(
               context: context,
@@ -9802,7 +9828,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
           ),
           const SizedBox(height: 10),
           _buildActionButton(
-            label: 'Create Operations Task',
+            label: l10n.finProQuickCreateTask,
             icon: LucideIcons.checkSquare,
             onPressed: () => showDialog(
               context: context,
@@ -9849,19 +9875,20 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
   }
 
   Future<void> _activateFinProPlan() async {
+    final l10n = context.l10n;
     String selectedPlan = 'Fin-Pro Solo';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Activate FIN-PRO'),
+          title: Text(l10n.finProActivateFinPro),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Select a FIN-PRO subscription plan to activate:',
-                style: TextStyle(fontSize: 13, color: Color(0xFF475569)),
+              Text(
+                l10n.finProSelectPlanPrompt,
+                style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
@@ -9889,7 +9916,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.finProCancel),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
@@ -9897,7 +9924,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                 backgroundColor: const Color(0xFF166534),
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Activate'),
+              child: Text(l10n.finProActivateBtn),
             ),
           ],
         ),
@@ -9931,11 +9958,12 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
   }
 
   Future<void> _showComplianceScanDialog() async {
+    final l10n = context.l10n;
     final clients = ref.read(finProProvider).bundle.clients;
     if (clients.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No connected clients found to run compliance scan.'),
+        SnackBar(
+          content: Text(l10n.finProNoClientsScan),
         ),
       );
       return;
@@ -9945,7 +9973,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Run Compliance Scan'),
+          title: Text(l10n.finProRunComplianceScan),
           content: SizedBox(
             width: 360,
             child: DropdownButtonFormField<String>(
@@ -9965,9 +9993,9 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
               onChanged: (v) {
                 if (v != null) setDialogState(() => selectedClientId = v);
               },
-              decoration: const InputDecoration(
-                labelText: 'Select Client',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.finProSelectClientPlaceholder,
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
             ),
@@ -9975,7 +10003,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.finProCancel),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
@@ -9983,7 +10011,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                 backgroundColor: const Color(0xFF166534),
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Run Scan'),
+              child: Text(l10n.finProRunScanBtn),
             ),
           ],
         ),
@@ -10025,7 +10053,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
               ),
               const SizedBox(height: 10),
               if (result.issues.isEmpty)
-                const Text('No compliance issues detected.')
+                Text(l10n.finProNoIssuesDetected)
               else
                 ...result.issues.map(
                   (issue) => Padding(
@@ -10038,7 +10066,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Close'),
+              child: Text(l10n.finProCloseBtn),
             ),
           ],
         ),
@@ -10510,6 +10538,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
   }
 
   Widget _buildTeamRequestsView(bool isMobile) {
+    final l10n = context.l10n;
     final finProState = ref.watch(finProProvider);
     final incoming = finProState.bundle.incomingInvitations;
     final outgoing = finProState.bundle.outgoingInvitations;
@@ -10533,9 +10562,9 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                   size: 13,
                   color: Color(0xFF334155),
                 ),
-                label: const Text(
-                  'Back to Teams',
-                  style: TextStyle(
+                label: Text(
+                  l10n.finProBackToTeams,
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFF334155),
@@ -10554,15 +10583,15 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                 ),
               ),
               const SizedBox(height: 12),
-              const Row(
+              Row(
                 children: [
-                  Text('✉️ ', style: TextStyle(fontSize: 16)),
+                  const Text('✉️ ', style: TextStyle(fontSize: 16)),
                   Expanded(
                     child: Text(
-                      'Team Invitations & Requests',
+                      l10n.finProTeamInvitationsTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF0F172A),
@@ -10572,9 +10601,9 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                 ],
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Approve join requests or track pending invitations.',
-                style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+              Text(
+                l10n.finProTeamInvitationsSub,
+                style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
               ),
             ],
           )
@@ -10593,9 +10622,9 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                   size: 14,
                   color: Color(0xFF334155),
                 ),
-                label: const Text(
-                  'Back to Teams',
-                  style: TextStyle(
+                label: Text(
+                  l10n.finProBackToTeams,
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFF334155),
@@ -10614,15 +10643,15 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                 ),
               ),
               const SizedBox(width: 16),
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Text('✉️ ', style: TextStyle(fontSize: 16)),
+                      const Text('✉️ ', style: TextStyle(fontSize: 16)),
                       Text(
-                        'Team Invitations & Requests',
-                        style: TextStyle(
+                        l10n.finProTeamInvitationsTitle,
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF0F172A),
@@ -10630,10 +10659,10 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                       ),
                     ],
                   ),
-                  SizedBox(height: 3),
+                  const SizedBox(height: 3),
                   Text(
-                    'Approve join requests or track pending invitations.',
-                    style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                    l10n.finProTeamInvitationsSub,
+                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
                   ),
                 ],
               ),
@@ -10676,18 +10705,18 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'No Pending Requests',
-                  style: TextStyle(
+                Text(
+                  l10n.finProNoPendingRequests,
+                  style: const TextStyle(
                     fontSize: 15.5,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF0F172A),
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'All team invitations and member requests have been fully processed.',
-                  style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                Text(
+                  l10n.finProNoPendingRequestsSub,
+                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -10695,9 +10724,9 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
           )
         else ...[
           if (incoming.isNotEmpty) ...[
-            const Text(
-              'Incoming Invitations',
-              style: TextStyle(
+            Text(
+              l10n.finProIncomingInvitations,
+              style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF0F172A),
@@ -10710,9 +10739,9 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
             const SizedBox(height: 18),
           ],
           if (outgoing.isNotEmpty) ...[
-            const Text(
-              'Outgoing Invitations',
-              style: TextStyle(
+            Text(
+              l10n.finProOutgoingInvitations,
+              style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF0F172A),
@@ -10733,6 +10762,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
     required bool isIncoming,
     required bool isMutating,
   }) {
+    final l10n = context.l10n;
     final normalizedStatus = inv.status.trim().toLowerCase();
     final isPending = !const {
       'accepted',
@@ -10827,9 +10857,9 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                             .acceptInvitation(inv.id);
                         if (!mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Invitation accepted'),
-                            backgroundColor: Color(0xFF15803D),
+                          SnackBar(
+                            content: Text(l10n.finProInvitationAccepted),
+                            backgroundColor: const Color(0xFF15803D),
                           ),
                         );
                       } catch (e) {
@@ -10851,9 +10881,9 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
-              child: const Text(
-                'Accept',
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+              child: Text(
+                l10n.finProAcceptBtn,
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
               ),
             ),
             const SizedBox(width: 8),
@@ -10870,7 +10900,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            isIncoming ? 'Invitation declined' : 'Invitation revoked',
+                            isIncoming ? l10n.finProInvitationDeclined : l10n.finProInvitationRevoked,
                           ),
                         ),
                       );
@@ -10890,7 +10920,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
               ),
             ),
             child: Text(
-              isIncoming ? 'Decline' : 'Revoke',
+              isIncoming ? l10n.finProDeclineBtn : l10n.finProRevokeBtn,
               style: const TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
@@ -13950,6 +13980,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
   }
 
   Widget _buildAdvisoryReportsTab(bool isMobile) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -13958,9 +13989,9 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                '📊 Filing Compliance & Master Sheets',
-                style: TextStyle(
+              Text(
+                '📊 ${l10n.finProReportsTitle}',
+                style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
                   color: AppColors.darkText,
@@ -13970,9 +14001,9 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
               ElevatedButton.icon(
                 onPressed: () {},
                 icon: const Icon(LucideIcons.fileSpreadsheet, size: 14),
-                label: const Text(
-                  'Compile Master Audit Sheet',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                label: Text(
+                  l10n.finProCompileMasterBtn,
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF166534),
@@ -13992,10 +14023,10 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  '📊 Filing Compliance & Master Sheets',
-                  style: TextStyle(
+                  '📊 ${l10n.finProReportsTitle}',
+                  style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
                     color: AppColors.darkText,
@@ -14005,9 +14036,9 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
               ElevatedButton.icon(
                 onPressed: () {},
                 icon: const Icon(LucideIcons.fileSpreadsheet, size: 14),
-                label: const Text(
-                  'Compile Master Audit Sheet',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                label: Text(
+                  l10n.finProCompileMasterBtn,
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF166534),
@@ -14049,12 +14080,12 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                 ),
               ),
               const Divider(height: 24, color: Color(0xFFE2E8F0)),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 36),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 36),
                 child: Center(
                   child: Text(
-                    'No practice clients registered in workspace database.',
-                    style: TextStyle(
+                    l10n.finProNoClientsInDb,
+                    style: const TextStyle(
                       fontSize: 11,
                       color: AppColors.secondaryText,
                       fontStyle: FontStyle.italic,
