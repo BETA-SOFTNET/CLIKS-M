@@ -7670,4 +7670,510 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get finProNoClientsInDb =>
       'No practice clients registered in workspace database.';
+
+  @override
+  String get subHeaderTitle => 'Subscription & Billing';
+
+  @override
+  String get subHeaderSubtitle =>
+      'Manage your subscription, features and billing history.';
+
+  @override
+  String get subAnnualBillingCycle => 'Annual Billing Cycle';
+
+  @override
+  String get subMonthlyBillingCycle => 'Monthly Billing Cycle';
+
+  @override
+  String get subActiveUpper => 'ACTIVE';
+
+  @override
+  String get subLoading => 'Loading...';
+
+  @override
+  String get subFreePlan => 'Free Plan';
+
+  @override
+  String get subConnectAccountPrompt =>
+      'Connect your account to view your active subscription details.';
+
+  @override
+  String subIncludedViaBundle(String plan, String email) {
+    return 'Included via $plan bundle ($email).';
+  }
+
+  @override
+  String subActiveForUser(String user, String tier) {
+    return 'Active for $user ($tier).';
+  }
+
+  @override
+  String get subNextRenewalUpper => 'NEXT RENEWAL';
+
+  @override
+  String get subSubscriptionUpper => 'SUBSCRIPTION';
+
+  @override
+  String get subActivePlanPrefix => 'ACTIVE PLAN:  ';
+
+  @override
+  String get subPaymentNotConfirmedTitle => 'Payment not confirmed';
+
+  @override
+  String get subOrderNotFoundDefault =>
+      'Cliks could not find this order or its verification endpoint (HTTP 404). Keep your order reference and contact support before paying again.';
+
+  @override
+  String get subRecheckStatus => 'Recheck status';
+
+  @override
+  String subPlanActivated(String plan) {
+    return 'Plan activated: $plan';
+  }
+
+  @override
+  String subPaymentStatusPendingMsg(String orderId, String status) {
+    return 'Payment for order $orderId is currently \"$status\". Tap Recheck status to verify again without creating a new charge.';
+  }
+
+  @override
+  String subCouldNotConfirmOrder(String orderId, String statusSuffix) {
+    return 'Cliks could not confirm order $orderId$statusSuffix. Tap Recheck status to retry verification without paying again.';
+  }
+
+  @override
+  String subIncompleteCashfreeSession(String orderId) {
+    return 'Server returned an incomplete Cashfree session for order $orderId.';
+  }
+
+  @override
+  String get subPaymentCancelled => 'Payment cancelled.';
+
+  @override
+  String subCashfreeConnectFailed(String orderId) {
+    return 'Cliks could not connect to Cashfree checkout for order $orderId. Keep your order reference and contact support before paying again.';
+  }
+
+  @override
+  String subUpgradePlanTitle(String plan) {
+    return 'Upgrade Plan — $plan';
+  }
+
+  @override
+  String subMonthlyAmountChip(int amount) {
+    return 'Monthly (₹$amount)';
+  }
+
+  @override
+  String subAnnualAmountChip(int amount) {
+    return 'Annual (₹$amount)';
+  }
+
+  @override
+  String get subCustomerNameLabel => 'Customer Name';
+
+  @override
+  String get subCustomerEmailLabel => 'Customer Email';
+
+  @override
+  String get subCustomerPhoneLabel => 'Customer Phone (10 digits)';
+
+  @override
+  String subOrderCreated(String orderId) {
+    return 'Order Created: $orderId';
+  }
+
+  @override
+  String subEnvironmentLabel(String env, String mode) {
+    return 'Environment: $env ($mode)';
+  }
+
+  @override
+  String get subOpenCashfreePayment => 'Open Cashfree Payment';
+
+  @override
+  String get subErrFieldsRequired => 'Name, email, and phone are required.';
+
+  @override
+  String subCreateOrderAmount(int amount) {
+    return 'Create Order (₹$amount)';
+  }
+
+  @override
+  String subPlanVerifiedMsg(String status, String tier) {
+    return 'Plan verified ($status): $tier';
+  }
+
+  @override
+  String get subVerifyActivatePlan => 'Verify & Activate Plan';
+
+  @override
+  String get subAllPlansComparison => 'All Plans Comparison';
+
+  @override
+  String get subAllPlansComparisonSub =>
+      'Click to expand or collapse full 10-category feature comparison.';
+
+  @override
+  String get subAnnualToggle => 'Annual';
+
+  @override
+  String get subSave20 => 'Save 20%';
+
+  @override
+  String get subMonthlyToggle => 'Monthly';
+
+  @override
+  String get subPerMonthSlash => ' / month';
+
+  @override
+  String get subPerYearSlash => ' / year';
+
+  @override
+  String get subFreeForever => 'Free forever';
+
+  @override
+  String subBilledMonthly(String price) {
+    return 'Billed monthly ($price/month)';
+  }
+
+  @override
+  String get subProcessing => 'Processing...';
+
+  @override
+  String get subYourCurrentPlan => 'Your current plan';
+
+  @override
+  String get subYourActivePlan => 'Your Active Plan';
+
+  @override
+  String get subSwitchToFree => 'Switch to Free';
+
+  @override
+  String get subUpgradeYourPlan => 'Upgrade your plan';
+
+  @override
+  String get subUpgradePlanBtn => 'Upgrade Plan';
+
+  @override
+  String get subDowngradeToFreeMsg =>
+      'Contact support or cancel renewal to downgrade to Free.';
+
+  @override
+  String get subWhatsIncludedUpper => 'WHAT\'S INCLUDED';
+
+  @override
+  String get subBackToSubscription => 'Back to Subscription';
+
+  @override
+  String get subPlatformFeatures => 'Platform Features';
+
+  @override
+  String get subCompareQuotas => 'Compare exact quotas & parameters';
+
+  @override
+  String get subBillingHistoryTitle => 'Billing & Statement History';
+
+  @override
+  String get subInvoiceIdUpper => 'INVOICE ID';
+
+  @override
+  String get subBillingDateUpper => 'BILLING DATE';
+
+  @override
+  String get subTierDetailsUpper => 'TIER DETAILS';
+
+  @override
+  String get subStatusUpper => 'STATUS';
+
+  @override
+  String get subAmountPaidUpper => 'AMOUNT PAID';
+
+  @override
+  String get subStatusPaid => 'Paid';
+
+  @override
+  String subSaveAmount(String amount) {
+    return 'Save ₹$amount';
+  }
+
+  @override
+  String subEquivalentPerMonth(int amount) {
+    return '(Equivalent to ₹$amount per month)';
+  }
+
+  @override
+  String get subPlanFree => 'Free';
+
+  @override
+  String get subPlanStandard => 'Standard';
+
+  @override
+  String get subPlanGrowth => 'Growth';
+
+  @override
+  String get subPlanElite => 'Elite';
+
+  @override
+  String get subPlanFreeWho =>
+      'For everyday shoppers and casual expense trackers.';
+
+  @override
+  String get subPlanStandardWho =>
+      'For active budgeters, households and frequent bill-splitters.';
+
+  @override
+  String get subPlanGrowthWho =>
+      'For growing investors, power budgeters and active deal explorers.';
+
+  @override
+  String get subPlanEliteWho =>
+      'For wealth planners, active investors and SME deal participants.';
+
+  @override
+  String get subAnnualBillStandard => '₹1,188 billed annually. Save ₹600/yr.';
+
+  @override
+  String get subAnnualBillGrowth => '₹2,388 billed annually. Save ₹3,600/yr.';
+
+  @override
+  String get subAnnualBillElite => '₹3,588 billed annually. Save ₹4,800/yr.';
+
+  @override
+  String get subHeroWatchYour => 'Watch your ';
+
+  @override
+  String get subHeroMoneyWorld => 'money world';
+
+  @override
+  String get subHeroGrow => ' grow';
+
+  @override
+  String subShowCalcsLabel(String tier) {
+    return 'Show $tier calculators';
+  }
+
+  @override
+  String subHideCalcsLabel(String tier) {
+    return 'Hide $tier calculators';
+  }
+
+  @override
+  String get subCompareSubtitle =>
+      'Compare 10 categories and 60 features across Free, Standard, Growth and Elite.';
+
+  @override
+  String subBilledAnnuallyAt(String price) {
+    return 'Billed annually at $price / yr';
+  }
+
+  @override
+  String get subCellAvailable => 'Available';
+
+  @override
+  String get subCellLocked => 'Locked';
+
+  @override
+  String get subCellBasic => 'Basic';
+
+  @override
+  String get subCellAdvanced => 'Advanced';
+
+  @override
+  String get subCellFullAccess => 'Full Access';
+
+  @override
+  String get subCellNotListed => 'Not listed';
+
+  @override
+  String get subCatDashboardTracking => 'Dashboard and tracking';
+
+  @override
+  String get subCatInvestments => 'Investments';
+
+  @override
+  String get subCatLoansDebt => 'Loans and debt';
+
+  @override
+  String get subCatBillsRenewals => 'Bills and renewals';
+
+  @override
+  String get subCatReports => 'Reports';
+
+  @override
+  String get subCatBanking => 'Banking';
+
+  @override
+  String get subCatGroupsSplits => 'Groups and splits';
+
+  @override
+  String get subCatPlannerWallets => 'Planner and wallets';
+
+  @override
+  String get subCatStoreRewards => 'Store links and rewards';
+
+  @override
+  String get subCatAnalyticsExtras => 'Analytics and extras';
+
+  @override
+  String get subCatSecuritySupport => 'Security and support';
+
+  @override
+  String get subFeatDashFree =>
+      'Dashboard, Budget Planner, Basic Income/Expense Tracking';
+
+  @override
+  String get subFeatDashStandard =>
+      'Dashboard, Budget Planner, Full Income/Expense Management';
+
+  @override
+  String get subFeatDashGrowth =>
+      'Financial Dashboard, Budget Planner, Income, Expenses, Segregation Goals';
+
+  @override
+  String get subFeatDashElite =>
+      'Complete Financial Dashboard, Budget Planner, Full Income and Expense Management';
+
+  @override
+  String get subFeatInvFree => 'Investment Portfolio (excluding rebalancing)';
+
+  @override
+  String get subFeatInvStandard => '5 Investment Comparisons';
+
+  @override
+  String get subFeatInvGrowth => '10 Investment Comparisons';
+
+  @override
+  String get subFeatInvElite =>
+      'Unlimited Investment Comparisons and Segregation Goals';
+
+  @override
+  String get subFeatLoanFree => 'Basic Loan Map';
+
+  @override
+  String get subFeatLoanStandard => 'Debt Snowball Analysis';
+
+  @override
+  String get subFeatLoanGrowth =>
+      'Advanced Loan Map, Debt Snowball and Avalanche';
+
+  @override
+  String get subFeatLoanElite => 'Full Loan Management and Debt Payoff Planner';
+
+  @override
+  String get subFeatBillsFree => 'Manual Bills and Renewals';
+
+  @override
+  String get subFeatBillsStandard =>
+      'Manual Bills, Renewals, Point History, Warranty Vault';
+
+  @override
+  String get subFeatBillsGrowth =>
+      'Automatic Bills, Renewals, Warranty Vault, SpendWise (up to 3 products)';
+
+  @override
+  String get subFeatBillsElite =>
+      'Automatic Bills, Renewals, Warranty Vault, Full SpendWise';
+
+  @override
+  String get subFeatRepFree => 'Monthly Financial Reports';
+
+  @override
+  String get subFeatRepStandard => 'Custom Reports, Data Export';
+
+  @override
+  String get subFeatRepGrowth =>
+      'Advanced Reports, CA Tax Pack, Point History Export';
+
+  @override
+  String get subFeatRepElite => 'Advanced Reports, CA Tax Pack, Data Export';
+
+  @override
+  String get subFeatBankFree => 'Unlimited Transactions';
+
+  @override
+  String get subFeatBankStandard => '2 Bank Accounts';
+
+  @override
+  String get subFeatBankGrowth =>
+      'Manual Reconciliation, 5 Bank Accounts, Low-Balance Alerts';
+
+  @override
+  String get subFeatBankElite =>
+      'Auto-Reconciliation, Bulk Voucher Audit, 10 Bank Accounts';
+
+  @override
+  String get subFeatGroupFree => '2 Financial Groups, 15 Bill Splits';
+
+  @override
+  String get subFeatGroupStandard =>
+      '15 Financial Groups, Unlimited Bill Splits';
+
+  @override
+  String get subFeatGroupGrowth =>
+      'Connected People Network, Unlimited Groups and Bill Splits';
+
+  @override
+  String get subFeatGroupElite =>
+      'Full People Network, Unlimited Groups, Split and Collect with Document Upload and Reminders';
+
+  @override
+  String get subFeatPlanFree => 'Financial Planner, 5 Segregation Wallets';
+
+  @override
+  String get subFeatPlanStandard => 'Financial Planner, 15 Segregation Wallets';
+
+  @override
+  String get subFeatPlanGrowth =>
+      'Financial Planner, Unlimited Segregation Wallets';
+
+  @override
+  String get subFeatFinProStandard =>
+      'FIN-PRO Preview, Financial Tools, Auditor Invites';
+
+  @override
+  String get subFeatFinProGrowth =>
+      'Full FIN-PRO, Financial Tools, Auditor Invites';
+
+  @override
+  String get subFeatFinProElite =>
+      'Full FIN-PRO, Financial Tools, Document Download, Auditor Invites';
+
+  @override
+  String get subFeatStoreFree => '5 Store Links, Standard Referral Rewards';
+
+  @override
+  String get subFeatStoreStandard => '10 Store Links, 1.5× Referral Rewards';
+
+  @override
+  String get subFeatStoreGrowth =>
+      '20 Store Links, 2× Referral Rewards with Deal Credits';
+
+  @override
+  String get subFeatStoreElite =>
+      'Unlimited Store Links, 3× Referral Rewards with Deal Credits';
+
+  @override
+  String get subFeatAnaFree =>
+      'Basic Analytics, Point History, Calendar, Notes';
+
+  @override
+  String get subFeatAnaStandard =>
+      'Standard Analytics, Calendar, Notes, Ad-Free';
+
+  @override
+  String get subFeatAnaGrowth => 'Advanced Analytics, Calendar, Notes, Ad-Free';
+
+  @override
+  String get subFeatAnaElite =>
+      'All Analytics Cards, Point History, Calendar, Notes, Ad-Free';
+
+  @override
+  String get subFeatSecFree => 'SSL/TLS, Basic Support';
+
+  @override
+  String get subFeatSecStandard => 'SSL/TLS, Priority Support';
+
+  @override
+  String get subFeatSecGrowthElite => 'SSL/TLS, Dedicated Support';
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 
 class PricingCard extends StatefulWidget {
@@ -31,6 +32,7 @@ class _PricingCardState extends State<PricingCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
@@ -74,7 +76,10 @@ class _PricingCardState extends State<PricingCard> {
               style: const TextStyle(fontSize: 14, color: AppColors.secondaryText, height: 1.5),
             ),
             const SizedBox(height: 32),
-            Row(
+            Wrap(
+              spacing: 12,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   '₹${widget.originalPrice}',
@@ -84,7 +89,6 @@ class _PricingCardState extends State<PricingCard> {
                     decoration: TextDecoration.lineThrough,
                   ),
                 ),
-                const SizedBox(width: 12),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
@@ -92,7 +96,7 @@ class _PricingCardState extends State<PricingCard> {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    'Save ₹${widget.saveAmount}',
+                    l10n.subSaveAmount(widget.saveAmount),
                     style: const TextStyle(color: AppColors.success, fontSize: 12, fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -107,14 +111,16 @@ class _PricingCardState extends State<PricingCard> {
                   '₹${widget.price}',
                   style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: AppColors.darkText),
                 ),
-                const Text(
-                  ' / year',
-                  style: TextStyle(fontSize: 16, color: AppColors.secondaryText),
+                Flexible(
+                  child: Text(
+                    l10n.subPerYearSlash,
+                    style: const TextStyle(fontSize: 16, color: AppColors.secondaryText),
+                  ),
                 ),
               ],
             ),
             Text(
-              '(Equivalent to ₹${(int.parse(widget.price.replaceAll(',', '')) / 12).round()} per month)',
+              l10n.subEquivalentPerMonth((int.parse(widget.price.replaceAll(',', '')) / 12).round()),
               style: const TextStyle(fontSize: 12, color: AppColors.secondaryText),
             ),
             const SizedBox(height: 40),
@@ -124,12 +130,13 @@ class _PricingCardState extends State<PricingCard> {
                 onPressed: () {},
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: AppColors.primaryGreen),
-                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-                child: const Text(
-                  'Upgrade Plan',
-                  style: TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold),
+                child: Text(
+                  l10n.subUpgradePlanBtn,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.primaryGreen, fontWeight: FontWeight.bold),
                 ),
               ),
             ),

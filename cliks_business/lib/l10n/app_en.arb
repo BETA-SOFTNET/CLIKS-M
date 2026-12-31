@@ -4391,5 +4391,699 @@
     "finProNoClientsInDb": "No practice clients registered in workspace database.",
     "@finProNoClientsInDb": {
         "description": "FinPro: No practice clients registered in workspace database."
+    },
+    "subHeaderTitle": "Subscription & Billing",
+    "@subHeaderTitle": {
+        "description": "FinPro: Subscription & Billing"
+    },
+    "subHeaderSubtitle": "Manage your subscription, features and billing history.",
+    "@subHeaderSubtitle": {
+        "description": "FinPro: Manage your subscription, features and billing history."
+    },
+    "subAnnualBillingCycle": "Annual Billing Cycle",
+    "@subAnnualBillingCycle": {
+        "description": "FinPro: Annual Billing Cycle"
+    },
+    "subMonthlyBillingCycle": "Monthly Billing Cycle",
+    "@subMonthlyBillingCycle": {
+        "description": "FinPro: Monthly Billing Cycle"
+    },
+    "subActiveUpper": "ACTIVE",
+    "@subActiveUpper": {
+        "description": "FinPro: ACTIVE"
+    },
+    "subLoading": "Loading...",
+    "@subLoading": {
+        "description": "FinPro: Loading..."
+    },
+    "subFreePlan": "Free Plan",
+    "@subFreePlan": {
+        "description": "FinPro: Free Plan"
+    },
+    "subConnectAccountPrompt": "Connect your account to view your active subscription details.",
+    "@subConnectAccountPrompt": {
+        "description": "FinPro: Connect your account to view your active subscription details."
+    },
+    "subIncludedViaBundle": "Included via {plan} bundle ({email}).",
+    "@subIncludedViaBundle": {
+        "description": "FinPro: Included via {plan} bundle ({email}).",
+        "placeholders": {
+            "plan": {
+                "type": "String"
+            },
+            "email": {
+                "type": "String"
+            }
+        }
+    },
+    "subActiveForUser": "Active for {user} ({tier}).",
+    "@subActiveForUser": {
+        "description": "FinPro: Active for {user} ({tier}).",
+        "placeholders": {
+            "user": {
+                "type": "String"
+            },
+            "tier": {
+                "type": "String"
+            }
+        }
+    },
+    "subNextRenewalUpper": "NEXT RENEWAL",
+    "@subNextRenewalUpper": {
+        "description": "FinPro: NEXT RENEWAL"
+    },
+    "subSubscriptionUpper": "SUBSCRIPTION",
+    "@subSubscriptionUpper": {
+        "description": "FinPro: SUBSCRIPTION"
+    },
+    "subActivePlanPrefix": "ACTIVE PLAN:  ",
+    "@subActivePlanPrefix": {
+        "description": "FinPro: ACTIVE PLAN:  "
+    },
+    "subPaymentNotConfirmedTitle": "Payment not confirmed",
+    "@subPaymentNotConfirmedTitle": {
+        "description": "FinPro: Payment not confirmed"
+    },
+    "subOrderNotFoundDefault": "Cliks could not find this order or its verification endpoint (HTTP 404). Keep your order reference and contact support before paying again.",
+    "@subOrderNotFoundDefault": {
+        "description": "FinPro: Cliks could not find this order or its verification endpoint (HTTP 404). Keep your order reference and contact support before paying again."
+    },
+    "subRecheckStatus": "Recheck status",
+    "@subRecheckStatus": {
+        "description": "FinPro: Recheck status"
+    },
+    "subPlanActivated": "Plan activated: {plan}",
+    "@subPlanActivated": {
+        "description": "FinPro: Plan activated: {plan}",
+        "placeholders": {
+            "plan": {
+                "type": "String"
+            }
+        }
+    },
+    "subPaymentStatusPendingMsg": "Payment for order {orderId} is currently \"{status}\". Tap Recheck status to verify again without creating a new charge.",
+    "@subPaymentStatusPendingMsg": {
+        "description": "FinPro: Payment for order {orderId} is currently \"{status}\". Tap Recheck status to verify again without creating a new charge.",
+        "placeholders": {
+            "orderId": {
+                "type": "String"
+            },
+            "status": {
+                "type": "String"
+            }
+        }
+    },
+    "subCouldNotConfirmOrder": "Cliks could not confirm order {orderId}{statusSuffix}. Tap Recheck status to retry verification without paying again.",
+    "@subCouldNotConfirmOrder": {
+        "description": "FinPro: Cliks could not confirm order {orderId}{statusSuffix}. Tap Recheck status to retry verification without paying again.",
+        "placeholders": {
+            "orderId": {
+                "type": "String"
+            },
+            "statusSuffix": {
+                "type": "String"
+            }
+        }
+    },
+    "subIncompleteCashfreeSession": "Server returned an incomplete Cashfree session for order {orderId}.",
+    "@subIncompleteCashfreeSession": {
+        "description": "FinPro: Server returned an incomplete Cashfree session for order {orderId}.",
+        "placeholders": {
+            "orderId": {
+                "type": "String"
+            }
+        }
+    },
+    "subPaymentCancelled": "Payment cancelled.",
+    "@subPaymentCancelled": {
+        "description": "FinPro: Payment cancelled."
+    },
+    "subCashfreeConnectFailed": "Cliks could not connect to Cashfree checkout for order {orderId}. Keep your order reference and contact support before paying again.",
+    "@subCashfreeConnectFailed": {
+        "description": "FinPro: Cliks could not connect to Cashfree checkout for order {orderId}. Keep your order reference and contact support before paying again.",
+        "placeholders": {
+            "orderId": {
+                "type": "String"
+            }
+        }
+    },
+    "subUpgradePlanTitle": "Upgrade Plan — {plan}",
+    "@subUpgradePlanTitle": {
+        "description": "FinPro: Upgrade Plan — {plan}",
+        "placeholders": {
+            "plan": {
+                "type": "String"
+            }
+        }
+    },
+    "subMonthlyAmountChip": "Monthly (₹{amount})",
+    "@subMonthlyAmountChip": {
+        "description": "FinPro: Monthly (₹{amount})",
+        "placeholders": {
+            "amount": {
+                "type": "int"
+            }
+        }
+    },
+    "subAnnualAmountChip": "Annual (₹{amount})",
+    "@subAnnualAmountChip": {
+        "description": "FinPro: Annual (₹{amount})",
+        "placeholders": {
+            "amount": {
+                "type": "int"
+            }
+        }
+    },
+    "subCustomerNameLabel": "Customer Name",
+    "@subCustomerNameLabel": {
+        "description": "FinPro: Customer Name"
+    },
+    "subCustomerEmailLabel": "Customer Email",
+    "@subCustomerEmailLabel": {
+        "description": "FinPro: Customer Email"
+    },
+    "subCustomerPhoneLabel": "Customer Phone (10 digits)",
+    "@subCustomerPhoneLabel": {
+        "description": "FinPro: Customer Phone (10 digits)"
+    },
+    "subOrderCreated": "Order Created: {orderId}",
+    "@subOrderCreated": {
+        "description": "FinPro: Order Created: {orderId}",
+        "placeholders": {
+            "orderId": {
+                "type": "String"
+            }
+        }
+    },
+    "subEnvironmentLabel": "Environment: {env} ({mode})",
+    "@subEnvironmentLabel": {
+        "description": "FinPro: Environment: {env} ({mode})",
+        "placeholders": {
+            "env": {
+                "type": "String"
+            },
+            "mode": {
+                "type": "String"
+            }
+        }
+    },
+    "subOpenCashfreePayment": "Open Cashfree Payment",
+    "@subOpenCashfreePayment": {
+        "description": "FinPro: Open Cashfree Payment"
+    },
+    "subErrFieldsRequired": "Name, email, and phone are required.",
+    "@subErrFieldsRequired": {
+        "description": "FinPro: Name, email, and phone are required."
+    },
+    "subCreateOrderAmount": "Create Order (₹{amount})",
+    "@subCreateOrderAmount": {
+        "description": "FinPro: Create Order (₹{amount})",
+        "placeholders": {
+            "amount": {
+                "type": "int"
+            }
+        }
+    },
+    "subPlanVerifiedMsg": "Plan verified ({status}): {tier}",
+    "@subPlanVerifiedMsg": {
+        "description": "FinPro: Plan verified ({status}): {tier}",
+        "placeholders": {
+            "status": {
+                "type": "String"
+            },
+            "tier": {
+                "type": "String"
+            }
+        }
+    },
+    "subVerifyActivatePlan": "Verify & Activate Plan",
+    "@subVerifyActivatePlan": {
+        "description": "FinPro: Verify & Activate Plan"
+    },
+    "subAllPlansComparison": "All Plans Comparison",
+    "@subAllPlansComparison": {
+        "description": "FinPro: All Plans Comparison"
+    },
+    "subAllPlansComparisonSub": "Click to expand or collapse full 10-category feature comparison.",
+    "@subAllPlansComparisonSub": {
+        "description": "FinPro: Click to expand or collapse full 10-category feature comparison."
+    },
+    "subAnnualToggle": "Annual",
+    "@subAnnualToggle": {
+        "description": "FinPro: Annual"
+    },
+    "subSave20": "Save 20%",
+    "@subSave20": {
+        "description": "FinPro: Save 20%"
+    },
+    "subMonthlyToggle": "Monthly",
+    "@subMonthlyToggle": {
+        "description": "FinPro: Monthly"
+    },
+    "subPerMonthSlash": " / month",
+    "@subPerMonthSlash": {
+        "description": "FinPro:  / month"
+    },
+    "subPerYearSlash": " / year",
+    "@subPerYearSlash": {
+        "description": "FinPro:  / year"
+    },
+    "subFreeForever": "Free forever",
+    "@subFreeForever": {
+        "description": "FinPro: Free forever"
+    },
+    "subBilledMonthly": "Billed monthly ({price}/month)",
+    "@subBilledMonthly": {
+        "description": "FinPro: Billed monthly ({price}/month)",
+        "placeholders": {
+            "price": {
+                "type": "String"
+            }
+        }
+    },
+    "subProcessing": "Processing...",
+    "@subProcessing": {
+        "description": "FinPro: Processing..."
+    },
+    "subYourCurrentPlan": "Your current plan",
+    "@subYourCurrentPlan": {
+        "description": "FinPro: Your current plan"
+    },
+    "subYourActivePlan": "Your Active Plan",
+    "@subYourActivePlan": {
+        "description": "FinPro: Your Active Plan"
+    },
+    "subSwitchToFree": "Switch to Free",
+    "@subSwitchToFree": {
+        "description": "FinPro: Switch to Free"
+    },
+    "subUpgradeYourPlan": "Upgrade your plan",
+    "@subUpgradeYourPlan": {
+        "description": "FinPro: Upgrade your plan"
+    },
+    "subUpgradePlanBtn": "Upgrade Plan",
+    "@subUpgradePlanBtn": {
+        "description": "FinPro: Upgrade Plan"
+    },
+    "subDowngradeToFreeMsg": "Contact support or cancel renewal to downgrade to Free.",
+    "@subDowngradeToFreeMsg": {
+        "description": "FinPro: Contact support or cancel renewal to downgrade to Free."
+    },
+    "subWhatsIncludedUpper": "WHAT'S INCLUDED",
+    "@subWhatsIncludedUpper": {
+        "description": "FinPro: WHAT'S INCLUDED"
+    },
+    "subBackToSubscription": "Back to Subscription",
+    "@subBackToSubscription": {
+        "description": "FinPro: Back to Subscription"
+    },
+    "subPlatformFeatures": "Platform Features",
+    "@subPlatformFeatures": {
+        "description": "FinPro: Platform Features"
+    },
+    "subCompareQuotas": "Compare exact quotas & parameters",
+    "@subCompareQuotas": {
+        "description": "FinPro: Compare exact quotas & parameters"
+    },
+    "subBillingHistoryTitle": "Billing & Statement History",
+    "@subBillingHistoryTitle": {
+        "description": "FinPro: Billing & Statement History"
+    },
+    "subInvoiceIdUpper": "INVOICE ID",
+    "@subInvoiceIdUpper": {
+        "description": "FinPro: INVOICE ID"
+    },
+    "subBillingDateUpper": "BILLING DATE",
+    "@subBillingDateUpper": {
+        "description": "FinPro: BILLING DATE"
+    },
+    "subTierDetailsUpper": "TIER DETAILS",
+    "@subTierDetailsUpper": {
+        "description": "FinPro: TIER DETAILS"
+    },
+    "subStatusUpper": "STATUS",
+    "@subStatusUpper": {
+        "description": "FinPro: STATUS"
+    },
+    "subAmountPaidUpper": "AMOUNT PAID",
+    "@subAmountPaidUpper": {
+        "description": "FinPro: AMOUNT PAID"
+    },
+    "subStatusPaid": "Paid",
+    "@subStatusPaid": {
+        "description": "FinPro: Paid"
+    },
+    "subSaveAmount": "Save ₹{amount}",
+    "@subSaveAmount": {
+        "description": "FinPro: Save ₹{amount}",
+        "placeholders": {
+            "amount": {
+                "type": "String"
+            }
+        }
+    },
+    "subEquivalentPerMonth": "(Equivalent to ₹{amount} per month)",
+    "@subEquivalentPerMonth": {
+        "description": "FinPro: (Equivalent to ₹{amount} per month)",
+        "placeholders": {
+            "amount": {
+                "type": "int"
+            }
+        }
+    },
+    "subPlanFree": "Free",
+    "@subPlanFree": {
+        "description": "FinPro: Free"
+    },
+    "subPlanStandard": "Standard",
+    "@subPlanStandard": {
+        "description": "FinPro: Standard"
+    },
+    "subPlanGrowth": "Growth",
+    "@subPlanGrowth": {
+        "description": "FinPro: Growth"
+    },
+    "subPlanElite": "Elite",
+    "@subPlanElite": {
+        "description": "FinPro: Elite"
+    },
+    "subPlanFreeWho": "For everyday shoppers and casual expense trackers.",
+    "@subPlanFreeWho": {
+        "description": "FinPro: For everyday shoppers and casual expense trackers."
+    },
+    "subPlanStandardWho": "For active budgeters, households and frequent bill-splitters.",
+    "@subPlanStandardWho": {
+        "description": "FinPro: For active budgeters, households and frequent bill-splitters."
+    },
+    "subPlanGrowthWho": "For growing investors, power budgeters and active deal explorers.",
+    "@subPlanGrowthWho": {
+        "description": "FinPro: For growing investors, power budgeters and active deal explorers."
+    },
+    "subPlanEliteWho": "For wealth planners, active investors and SME deal participants.",
+    "@subPlanEliteWho": {
+        "description": "FinPro: For wealth planners, active investors and SME deal participants."
+    },
+    "subAnnualBillStandard": "₹1,188 billed annually. Save ₹600/yr.",
+    "@subAnnualBillStandard": {
+        "description": "FinPro: ₹1,188 billed annually. Save ₹600/yr."
+    },
+    "subAnnualBillGrowth": "₹2,388 billed annually. Save ₹3,600/yr.",
+    "@subAnnualBillGrowth": {
+        "description": "FinPro: ₹2,388 billed annually. Save ₹3,600/yr."
+    },
+    "subAnnualBillElite": "₹3,588 billed annually. Save ₹4,800/yr.",
+    "@subAnnualBillElite": {
+        "description": "FinPro: ₹3,588 billed annually. Save ₹4,800/yr."
+    },
+    "subHeroWatchYour": "Watch your ",
+    "@subHeroWatchYour": {
+        "description": "FinPro: Watch your "
+    },
+    "subHeroMoneyWorld": "money world",
+    "@subHeroMoneyWorld": {
+        "description": "FinPro: money world"
+    },
+    "subHeroGrow": " grow",
+    "@subHeroGrow": {
+        "description": "FinPro:  grow"
+    },
+    "subShowCalcsLabel": "Show {tier} calculators",
+    "@subShowCalcsLabel": {
+        "description": "FinPro: Show {tier} calculators",
+        "placeholders": {
+            "tier": {
+                "type": "String"
+            }
+        }
+    },
+    "subHideCalcsLabel": "Hide {tier} calculators",
+    "@subHideCalcsLabel": {
+        "description": "FinPro: Hide {tier} calculators",
+        "placeholders": {
+            "tier": {
+                "type": "String"
+            }
+        }
+    },
+    "subCompareSubtitle": "Compare 10 categories and 60 features across Free, Standard, Growth and Elite.",
+    "@subCompareSubtitle": {
+        "description": "FinPro: Compare 10 categories and 60 features across Free, Standard, Growth and Elite."
+    },
+    "subBilledAnnuallyAt": "Billed annually at {price} / yr",
+    "@subBilledAnnuallyAt": {
+        "description": "FinPro: Billed annually at {price} / yr",
+        "placeholders": {
+            "price": {
+                "type": "String"
+            }
+        }
+    },
+    "subCellAvailable": "Available",
+    "@subCellAvailable": {
+        "description": "FinPro: Available"
+    },
+    "subCellLocked": "Locked",
+    "@subCellLocked": {
+        "description": "FinPro: Locked"
+    },
+    "subCellBasic": "Basic",
+    "@subCellBasic": {
+        "description": "FinPro: Basic"
+    },
+    "subCellAdvanced": "Advanced",
+    "@subCellAdvanced": {
+        "description": "FinPro: Advanced"
+    },
+    "subCellFullAccess": "Full Access",
+    "@subCellFullAccess": {
+        "description": "FinPro: Full Access"
+    },
+    "subCellNotListed": "Not listed",
+    "@subCellNotListed": {
+        "description": "FinPro: Not listed"
+    },
+    "subCatDashboardTracking": "Dashboard and tracking",
+    "@subCatDashboardTracking": {
+        "description": "FinPro: Dashboard and tracking"
+    },
+    "subCatInvestments": "Investments",
+    "@subCatInvestments": {
+        "description": "FinPro: Investments"
+    },
+    "subCatLoansDebt": "Loans and debt",
+    "@subCatLoansDebt": {
+        "description": "FinPro: Loans and debt"
+    },
+    "subCatBillsRenewals": "Bills and renewals",
+    "@subCatBillsRenewals": {
+        "description": "FinPro: Bills and renewals"
+    },
+    "subCatReports": "Reports",
+    "@subCatReports": {
+        "description": "FinPro: Reports"
+    },
+    "subCatBanking": "Banking",
+    "@subCatBanking": {
+        "description": "FinPro: Banking"
+    },
+    "subCatGroupsSplits": "Groups and splits",
+    "@subCatGroupsSplits": {
+        "description": "FinPro: Groups and splits"
+    },
+    "subCatPlannerWallets": "Planner and wallets",
+    "@subCatPlannerWallets": {
+        "description": "FinPro: Planner and wallets"
+    },
+    "subCatStoreRewards": "Store links and rewards",
+    "@subCatStoreRewards": {
+        "description": "FinPro: Store links and rewards"
+    },
+    "subCatAnalyticsExtras": "Analytics and extras",
+    "@subCatAnalyticsExtras": {
+        "description": "FinPro: Analytics and extras"
+    },
+    "subCatSecuritySupport": "Security and support",
+    "@subCatSecuritySupport": {
+        "description": "FinPro: Security and support"
+    },
+    "subFeatDashFree": "Dashboard, Budget Planner, Basic Income/Expense Tracking",
+    "@subFeatDashFree": {
+        "description": "FinPro: Dashboard, Budget Planner, Basic Income/Expense Tracking"
+    },
+    "subFeatDashStandard": "Dashboard, Budget Planner, Full Income/Expense Management",
+    "@subFeatDashStandard": {
+        "description": "FinPro: Dashboard, Budget Planner, Full Income/Expense Management"
+    },
+    "subFeatDashGrowth": "Financial Dashboard, Budget Planner, Income, Expenses, Segregation Goals",
+    "@subFeatDashGrowth": {
+        "description": "FinPro: Financial Dashboard, Budget Planner, Income, Expenses, Segregation Goals"
+    },
+    "subFeatDashElite": "Complete Financial Dashboard, Budget Planner, Full Income and Expense Management",
+    "@subFeatDashElite": {
+        "description": "FinPro: Complete Financial Dashboard, Budget Planner, Full Income and Expense Management"
+    },
+    "subFeatInvFree": "Investment Portfolio (excluding rebalancing)",
+    "@subFeatInvFree": {
+        "description": "FinPro: Investment Portfolio (excluding rebalancing)"
+    },
+    "subFeatInvStandard": "5 Investment Comparisons",
+    "@subFeatInvStandard": {
+        "description": "FinPro: 5 Investment Comparisons"
+    },
+    "subFeatInvGrowth": "10 Investment Comparisons",
+    "@subFeatInvGrowth": {
+        "description": "FinPro: 10 Investment Comparisons"
+    },
+    "subFeatInvElite": "Unlimited Investment Comparisons and Segregation Goals",
+    "@subFeatInvElite": {
+        "description": "FinPro: Unlimited Investment Comparisons and Segregation Goals"
+    },
+    "subFeatLoanFree": "Basic Loan Map",
+    "@subFeatLoanFree": {
+        "description": "FinPro: Basic Loan Map"
+    },
+    "subFeatLoanStandard": "Debt Snowball Analysis",
+    "@subFeatLoanStandard": {
+        "description": "FinPro: Debt Snowball Analysis"
+    },
+    "subFeatLoanGrowth": "Advanced Loan Map, Debt Snowball and Avalanche",
+    "@subFeatLoanGrowth": {
+        "description": "FinPro: Advanced Loan Map, Debt Snowball and Avalanche"
+    },
+    "subFeatLoanElite": "Full Loan Management and Debt Payoff Planner",
+    "@subFeatLoanElite": {
+        "description": "FinPro: Full Loan Management and Debt Payoff Planner"
+    },
+    "subFeatBillsFree": "Manual Bills and Renewals",
+    "@subFeatBillsFree": {
+        "description": "FinPro: Manual Bills and Renewals"
+    },
+    "subFeatBillsStandard": "Manual Bills, Renewals, Point History, Warranty Vault",
+    "@subFeatBillsStandard": {
+        "description": "FinPro: Manual Bills, Renewals, Point History, Warranty Vault"
+    },
+    "subFeatBillsGrowth": "Automatic Bills, Renewals, Warranty Vault, SpendWise (up to 3 products)",
+    "@subFeatBillsGrowth": {
+        "description": "FinPro: Automatic Bills, Renewals, Warranty Vault, SpendWise (up to 3 products)"
+    },
+    "subFeatBillsElite": "Automatic Bills, Renewals, Warranty Vault, Full SpendWise",
+    "@subFeatBillsElite": {
+        "description": "FinPro: Automatic Bills, Renewals, Warranty Vault, Full SpendWise"
+    },
+    "subFeatRepFree": "Monthly Financial Reports",
+    "@subFeatRepFree": {
+        "description": "FinPro: Monthly Financial Reports"
+    },
+    "subFeatRepStandard": "Custom Reports, Data Export",
+    "@subFeatRepStandard": {
+        "description": "FinPro: Custom Reports, Data Export"
+    },
+    "subFeatRepGrowth": "Advanced Reports, CA Tax Pack, Point History Export",
+    "@subFeatRepGrowth": {
+        "description": "FinPro: Advanced Reports, CA Tax Pack, Point History Export"
+    },
+    "subFeatRepElite": "Advanced Reports, CA Tax Pack, Data Export",
+    "@subFeatRepElite": {
+        "description": "FinPro: Advanced Reports, CA Tax Pack, Data Export"
+    },
+    "subFeatBankFree": "Unlimited Transactions",
+    "@subFeatBankFree": {
+        "description": "FinPro: Unlimited Transactions"
+    },
+    "subFeatBankStandard": "2 Bank Accounts",
+    "@subFeatBankStandard": {
+        "description": "FinPro: 2 Bank Accounts"
+    },
+    "subFeatBankGrowth": "Manual Reconciliation, 5 Bank Accounts, Low-Balance Alerts",
+    "@subFeatBankGrowth": {
+        "description": "FinPro: Manual Reconciliation, 5 Bank Accounts, Low-Balance Alerts"
+    },
+    "subFeatBankElite": "Auto-Reconciliation, Bulk Voucher Audit, 10 Bank Accounts",
+    "@subFeatBankElite": {
+        "description": "FinPro: Auto-Reconciliation, Bulk Voucher Audit, 10 Bank Accounts"
+    },
+    "subFeatGroupFree": "2 Financial Groups, 15 Bill Splits",
+    "@subFeatGroupFree": {
+        "description": "FinPro: 2 Financial Groups, 15 Bill Splits"
+    },
+    "subFeatGroupStandard": "15 Financial Groups, Unlimited Bill Splits",
+    "@subFeatGroupStandard": {
+        "description": "FinPro: 15 Financial Groups, Unlimited Bill Splits"
+    },
+    "subFeatGroupGrowth": "Connected People Network, Unlimited Groups and Bill Splits",
+    "@subFeatGroupGrowth": {
+        "description": "FinPro: Connected People Network, Unlimited Groups and Bill Splits"
+    },
+    "subFeatGroupElite": "Full People Network, Unlimited Groups, Split and Collect with Document Upload and Reminders",
+    "@subFeatGroupElite": {
+        "description": "FinPro: Full People Network, Unlimited Groups, Split and Collect with Document Upload and Reminders"
+    },
+    "subFeatPlanFree": "Financial Planner, 5 Segregation Wallets",
+    "@subFeatPlanFree": {
+        "description": "FinPro: Financial Planner, 5 Segregation Wallets"
+    },
+    "subFeatPlanStandard": "Financial Planner, 15 Segregation Wallets",
+    "@subFeatPlanStandard": {
+        "description": "FinPro: Financial Planner, 15 Segregation Wallets"
+    },
+    "subFeatPlanGrowth": "Financial Planner, Unlimited Segregation Wallets",
+    "@subFeatPlanGrowth": {
+        "description": "FinPro: Financial Planner, Unlimited Segregation Wallets"
+    },
+    "subFeatFinProStandard": "FIN-PRO Preview, Financial Tools, Auditor Invites",
+    "@subFeatFinProStandard": {
+        "description": "FinPro: FIN-PRO Preview, Financial Tools, Auditor Invites"
+    },
+    "subFeatFinProGrowth": "Full FIN-PRO, Financial Tools, Auditor Invites",
+    "@subFeatFinProGrowth": {
+        "description": "FinPro: Full FIN-PRO, Financial Tools, Auditor Invites"
+    },
+    "subFeatFinProElite": "Full FIN-PRO, Financial Tools, Document Download, Auditor Invites",
+    "@subFeatFinProElite": {
+        "description": "FinPro: Full FIN-PRO, Financial Tools, Document Download, Auditor Invites"
+    },
+    "subFeatStoreFree": "5 Store Links, Standard Referral Rewards",
+    "@subFeatStoreFree": {
+        "description": "FinPro: 5 Store Links, Standard Referral Rewards"
+    },
+    "subFeatStoreStandard": "10 Store Links, 1.5× Referral Rewards",
+    "@subFeatStoreStandard": {
+        "description": "FinPro: 10 Store Links, 1.5× Referral Rewards"
+    },
+    "subFeatStoreGrowth": "20 Store Links, 2× Referral Rewards with Deal Credits",
+    "@subFeatStoreGrowth": {
+        "description": "FinPro: 20 Store Links, 2× Referral Rewards with Deal Credits"
+    },
+    "subFeatStoreElite": "Unlimited Store Links, 3× Referral Rewards with Deal Credits",
+    "@subFeatStoreElite": {
+        "description": "FinPro: Unlimited Store Links, 3× Referral Rewards with Deal Credits"
+    },
+    "subFeatAnaFree": "Basic Analytics, Point History, Calendar, Notes",
+    "@subFeatAnaFree": {
+        "description": "FinPro: Basic Analytics, Point History, Calendar, Notes"
+    },
+    "subFeatAnaStandard": "Standard Analytics, Calendar, Notes, Ad-Free",
+    "@subFeatAnaStandard": {
+        "description": "FinPro: Standard Analytics, Calendar, Notes, Ad-Free"
+    },
+    "subFeatAnaGrowth": "Advanced Analytics, Calendar, Notes, Ad-Free",
+    "@subFeatAnaGrowth": {
+        "description": "FinPro: Advanced Analytics, Calendar, Notes, Ad-Free"
+    },
+    "subFeatAnaElite": "All Analytics Cards, Point History, Calendar, Notes, Ad-Free",
+    "@subFeatAnaElite": {
+        "description": "FinPro: All Analytics Cards, Point History, Calendar, Notes, Ad-Free"
+    },
+    "subFeatSecFree": "SSL/TLS, Basic Support",
+    "@subFeatSecFree": {
+        "description": "FinPro: SSL/TLS, Basic Support"
+    },
+    "subFeatSecStandard": "SSL/TLS, Priority Support",
+    "@subFeatSecStandard": {
+        "description": "FinPro: SSL/TLS, Priority Support"
+    },
+    "subFeatSecGrowthElite": "SSL/TLS, Dedicated Support",
+    "@subFeatSecGrowthElite": {
+        "description": "FinPro: SSL/TLS, Dedicated Support"
     }
 }

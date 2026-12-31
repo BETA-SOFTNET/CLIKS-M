@@ -7784,4 +7784,518 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get finProNoClientsInDb =>
       'பணியிட தரவுத்தளத்தில் பயிற்சி வாடிக்கையாளர்கள் யாரும் பதிவு செய்யப்படவில்லை.';
+
+  @override
+  String get subHeaderTitle => 'சந்தா & பில்லிங்';
+
+  @override
+  String get subHeaderSubtitle =>
+      'உங்கள் சந்தா, அம்சங்கள் மற்றும் பில்லிங் வரலாற்றை நிர்வகிக்கவும்.';
+
+  @override
+  String get subAnnualBillingCycle => 'ஆண்டு பில்லிங் சுழற்சி';
+
+  @override
+  String get subMonthlyBillingCycle => 'மாதாந்திர பில்லிங் சுழற்சி';
+
+  @override
+  String get subActiveUpper => 'செயலில்';
+
+  @override
+  String get subLoading => 'ஏற்றுகிறது...';
+
+  @override
+  String get subFreePlan => 'இலவசத் திட்டம்';
+
+  @override
+  String get subConnectAccountPrompt =>
+      'உங்கள் செயலில் உள்ள சந்தா விவரங்களைப் பார்க்க உங்கள் கணக்கை இணைக்கவும்.';
+
+  @override
+  String subIncludedViaBundle(String plan, String email) {
+    return '$plan தொகுப்பு வழியாக சேர்க்கப்பட்டது ($email).';
+  }
+
+  @override
+  String subActiveForUser(String user, String tier) {
+    return '$user ($tier) க்கு செயலில் உள்ளது.';
+  }
+
+  @override
+  String get subNextRenewalUpper => 'அடுத்த புதுப்பித்தல்';
+
+  @override
+  String get subSubscriptionUpper => 'சந்தா';
+
+  @override
+  String get subActivePlanPrefix => 'செயலில் உள்ள திட்டம்:  ';
+
+  @override
+  String get subPaymentNotConfirmedTitle => 'கட்டணம் உறுதிப்படுத்தப்படவில்லை';
+
+  @override
+  String get subOrderNotFoundDefault =>
+      'Cliks ஆல் இந்த ஆர்டர் அல்லது அதன் சரிபார்ப்பு முனையத்தைக் கண்டறிய முடியவில்லை (HTTP 404). மீண்டும் பணம் செலுத்தும் முன் உங்கள் ஆர்டர் குறிப்பை வைத்து ஆதரவைத் தொடர்பு கொள்ளவும்.';
+
+  @override
+  String get subRecheckStatus => 'நிலையை மீண்டும் சரிபார்';
+
+  @override
+  String subPlanActivated(String plan) {
+    return 'திட்டம் இயக்கப்பட்டது: $plan';
+  }
+
+  @override
+  String subPaymentStatusPendingMsg(String orderId, String status) {
+    return 'ஆர்டர் $orderId க்கான கட்டணம் தற்போது \"$status\" நிலையில் உள்ளது. புதிய கட்டணம் இல்லாமல் மீண்டும் சரிபார்க்க நிலையை மீண்டும் சரிபார் என்பதைத் தட்டவும்.';
+  }
+
+  @override
+  String subCouldNotConfirmOrder(String orderId, String statusSuffix) {
+    return 'Cliks ஆல் ஆர்டர் $orderId$statusSuffix ஐ உறுதிப்படுத்த முடியவில்லை. மீண்டும் பணம் செலுத்தாமல் சரிபார்ப்பை மீண்டும் முயற்சிக்க நிலையை மீண்டும் சரிபார் என்பதைத் தட்டவும்.';
+  }
+
+  @override
+  String subIncompleteCashfreeSession(String orderId) {
+    return 'ஆர்டர் $orderId க்கு சேவையகம் முழுமையற்ற Cashfree அமர்வைத் திருப்பியது.';
+  }
+
+  @override
+  String get subPaymentCancelled => 'கட்டணம் ரத்து செய்யப்பட்டது.';
+
+  @override
+  String subCashfreeConnectFailed(String orderId) {
+    return 'ஆர்டர் $orderId க்கு Cliks ஆல் Cashfree செக்அவுட்டுடன் இணைக்க முடியவில்லை. மீண்டும் பணம் செலுத்தும் முன் உங்கள் ஆர்டர் குறிப்பை வைத்து ஆதரவைத் தொடர்பு கொள்ளவும்.';
+  }
+
+  @override
+  String subUpgradePlanTitle(String plan) {
+    return 'திட்டத்தை மேம்படுத்து — $plan';
+  }
+
+  @override
+  String subMonthlyAmountChip(int amount) {
+    return 'மாதாந்திரம் (₹$amount)';
+  }
+
+  @override
+  String subAnnualAmountChip(int amount) {
+    return 'ஆண்டு (₹$amount)';
+  }
+
+  @override
+  String get subCustomerNameLabel => 'வாடிக்கையாளர் பெயர்';
+
+  @override
+  String get subCustomerEmailLabel => 'வாடிக்கையாளர் மின்னஞ்சல்';
+
+  @override
+  String get subCustomerPhoneLabel => 'வாடிக்கையாளர் தொலைபேசி (10 இலக்கங்கள்)';
+
+  @override
+  String subOrderCreated(String orderId) {
+    return 'ஆர்டர் உருவாக்கப்பட்டது: $orderId';
+  }
+
+  @override
+  String subEnvironmentLabel(String env, String mode) {
+    return 'சூழல்: $env ($mode)';
+  }
+
+  @override
+  String get subOpenCashfreePayment => 'Cashfree கட்டணத்தைத் திற';
+
+  @override
+  String get subErrFieldsRequired => 'பெயர், மின்னஞ்சல் மற்றும் தொலைபேசி தேவை.';
+
+  @override
+  String subCreateOrderAmount(int amount) {
+    return 'ஆர்டர் உருவாக்கு (₹$amount)';
+  }
+
+  @override
+  String subPlanVerifiedMsg(String status, String tier) {
+    return 'திட்டம் சரிபார்க்கப்பட்டது ($status): $tier';
+  }
+
+  @override
+  String get subVerifyActivatePlan => 'திட்டத்தைச் சரிபார்த்து இயக்கு';
+
+  @override
+  String get subAllPlansComparison => 'அனைத்து திட்டங்களின் ஒப்பீடு';
+
+  @override
+  String get subAllPlansComparisonSub =>
+      'முழு 10-வகை அம்ச ஒப்பீட்டை விரிக்க அல்லது சுருக்க கிளிக் செய்யவும்.';
+
+  @override
+  String get subAnnualToggle => 'ஆண்டு';
+
+  @override
+  String get subSave20 => '20% சேமிப்பு';
+
+  @override
+  String get subMonthlyToggle => 'மாதாந்திரம்';
+
+  @override
+  String get subPerMonthSlash => ' / மாதம்';
+
+  @override
+  String get subPerYearSlash => ' / ஆண்டு';
+
+  @override
+  String get subFreeForever => 'என்றென்றும் இலவசம்';
+
+  @override
+  String subBilledMonthly(String price) {
+    return 'மாதாந்திர கட்டணம் ($price/மாதம்)';
+  }
+
+  @override
+  String get subProcessing => 'செயலாக்கப்படுகிறது...';
+
+  @override
+  String get subYourCurrentPlan => 'உங்கள் தற்போதைய திட்டம்';
+
+  @override
+  String get subYourActivePlan => 'உங்கள் செயலில் உள்ள திட்டம்';
+
+  @override
+  String get subSwitchToFree => 'இலவசத்திற்கு மாறு';
+
+  @override
+  String get subUpgradeYourPlan => 'உங்கள் திட்டத்தை மேம்படுத்துங்கள்';
+
+  @override
+  String get subUpgradePlanBtn => 'திட்டத்தை மேம்படுத்து';
+
+  @override
+  String get subDowngradeToFreeMsg =>
+      'இலவசத்திற்குக் குறைக்க ஆதரவைத் தொடர்பு கொள்ளவும் அல்லது புதுப்பித்தலை ரத்து செய்யவும்.';
+
+  @override
+  String get subWhatsIncludedUpper => 'என்ன சேர்க்கப்பட்டுள்ளது';
+
+  @override
+  String get subBackToSubscription => 'சந்தாவுக்குத் திரும்பு';
+
+  @override
+  String get subPlatformFeatures => 'தள அம்சங்கள்';
+
+  @override
+  String get subCompareQuotas =>
+      'சரியான ஒதுக்கீடுகள் & அளவுருக்களை ஒப்பிடுங்கள்';
+
+  @override
+  String get subBillingHistoryTitle => 'பில்லிங் & அறிக்கை வரலாறு';
+
+  @override
+  String get subInvoiceIdUpper => 'விலைப்பட்டியல் ஐடி';
+
+  @override
+  String get subBillingDateUpper => 'பில்லிங் தேதி';
+
+  @override
+  String get subTierDetailsUpper => 'அடுக்கு விவரங்கள்';
+
+  @override
+  String get subStatusUpper => 'நிலை';
+
+  @override
+  String get subAmountPaidUpper => 'செலுத்திய தொகை';
+
+  @override
+  String get subStatusPaid => 'செலுத்தப்பட்டது';
+
+  @override
+  String subSaveAmount(String amount) {
+    return '₹$amount சேமிப்பு';
+  }
+
+  @override
+  String subEquivalentPerMonth(int amount) {
+    return '(மாதத்திற்கு ₹$amount க்குச் சமம்)';
+  }
+
+  @override
+  String get subPlanFree => 'இலவசம்';
+
+  @override
+  String get subPlanStandard => 'ஸ்டாண்டர்ட்';
+
+  @override
+  String get subPlanGrowth => 'குரோத்';
+
+  @override
+  String get subPlanElite => 'எலைட்';
+
+  @override
+  String get subPlanFreeWho =>
+      'தினசரி வாங்குபவர்கள் மற்றும் சாதாரண செலவு கண்காணிப்பாளர்களுக்கு.';
+
+  @override
+  String get subPlanStandardWho =>
+      'சுறுசுறுப்பான பட்ஜெட்டர்கள், குடும்பங்கள் மற்றும் அடிக்கடி பில் பிரிப்பவர்களுக்கு.';
+
+  @override
+  String get subPlanGrowthWho =>
+      'வளரும் முதலீட்டாளர்கள், பவர் பட்ஜெட்டர்கள் மற்றும் டீல் தேடுபவர்களுக்கு.';
+
+  @override
+  String get subPlanEliteWho =>
+      'செல்வத் திட்டமிடுபவர்கள், செயலில் உள்ள முதலீட்டாளர்கள் மற்றும் SME ஒப்பந்தப் பங்கேற்பாளர்களுக்கு.';
+
+  @override
+  String get subAnnualBillStandard =>
+      'ஆண்டுக்கு ₹1,188 கட்டணம். ஆண்டுக்கு ₹600 சேமிக்கவும்.';
+
+  @override
+  String get subAnnualBillGrowth =>
+      'ஆண்டுக்கு ₹2,388 கட்டணம். ஆண்டுக்கு ₹3,600 சேமிக்கவும்.';
+
+  @override
+  String get subAnnualBillElite =>
+      'ஆண்டுக்கு ₹3,588 கட்டணம். ஆண்டுக்கு ₹4,800 சேமிக்கவும்.';
+
+  @override
+  String get subHeroWatchYour => 'உங்கள் ';
+
+  @override
+  String get subHeroMoneyWorld => 'பண உலகம்';
+
+  @override
+  String get subHeroGrow => ' வளர்வதைப் பாருங்கள்';
+
+  @override
+  String subShowCalcsLabel(String tier) {
+    return '$tier கால்குலேட்டர்களைக் காட்டு';
+  }
+
+  @override
+  String subHideCalcsLabel(String tier) {
+    return '$tier கால்குலேட்டர்களை மறை';
+  }
+
+  @override
+  String get subCompareSubtitle =>
+      'Free, Standard, Growth மற்றும் Elite ஆகியவற்றில் 10 வகைகள் & 60 அம்சங்களை ஒப்பிடுங்கள்.';
+
+  @override
+  String subBilledAnnuallyAt(String price) {
+    return 'ஆண்டுக் கட்டணம் $price / ஆண்டு';
+  }
+
+  @override
+  String get subCellAvailable => 'கிடைக்கிறது';
+
+  @override
+  String get subCellLocked => 'பூட்டப்பட்டது';
+
+  @override
+  String get subCellBasic => 'அடிப்படை';
+
+  @override
+  String get subCellAdvanced => 'மேம்பட்ட';
+
+  @override
+  String get subCellFullAccess => 'முழு அணுகல்';
+
+  @override
+  String get subCellNotListed => 'பட்டியலிடப்படவில்லை';
+
+  @override
+  String get subCatDashboardTracking => 'டாஷ்போர்டு & கண்காணிப்பு';
+
+  @override
+  String get subCatInvestments => 'முதலீடுகள்';
+
+  @override
+  String get subCatLoansDebt => 'கடன்கள் & கடன்';
+
+  @override
+  String get subCatBillsRenewals => 'பில்கள் & புதுப்பித்தல்கள்';
+
+  @override
+  String get subCatReports => 'அறிக்கைகள்';
+
+  @override
+  String get subCatBanking => 'வங்கிச் சேவை';
+
+  @override
+  String get subCatGroupsSplits => 'குழுக்கள் & பிரிவுகள்';
+
+  @override
+  String get subCatPlannerWallets => 'திட்டமிடுபவர் & பணப்பைகள்';
+
+  @override
+  String get subCatStoreRewards => 'ஸ்டோர் இணைப்புகள் & வெகுமதிகள்';
+
+  @override
+  String get subCatAnalyticsExtras => 'பகுப்பாய்வு & கூடுதல்';
+
+  @override
+  String get subCatSecuritySupport => 'பாதுகாப்பு & ஆதரவு';
+
+  @override
+  String get subFeatDashFree =>
+      'டாஷ்போர்டு, பட்ஜெட் திட்டமிடுபவர், அடிப்படை வருமானம்/செலவு கண்காணிப்பு';
+
+  @override
+  String get subFeatDashStandard =>
+      'டாஷ்போர்டு, பட்ஜெட் திட்டமிடுபவர், முழு வருமானம்/செலவு மேலாண்மை';
+
+  @override
+  String get subFeatDashGrowth =>
+      'நிதி டாஷ்போர்டு, பட்ஜெட் திட்டமிடுபவர், வருமானம், செலவுகள், பிரிப்பு இலக்குகள்';
+
+  @override
+  String get subFeatDashElite =>
+      'முழுமையான நிதி டாஷ்போர்டு, பட்ஜெட் திட்டமிடுபவர், முழு வருமானம் & செலவு மேலாண்மை';
+
+  @override
+  String get subFeatInvFree => 'முதலீட்டு போர்ட்ஃபோலியோ (மறுசீரமைப்பு தவிர)';
+
+  @override
+  String get subFeatInvStandard => '5 முதலீட்டு ஒப்பீடுகள்';
+
+  @override
+  String get subFeatInvGrowth => '10 முதலீட்டு ஒப்பீடுகள்';
+
+  @override
+  String get subFeatInvElite =>
+      'வரம்பற்ற முதலீட்டு ஒப்பீடுகள் & பிரிப்பு இலக்குகள்';
+
+  @override
+  String get subFeatLoanFree => 'அடிப்படை கடன் வரைபடம்';
+
+  @override
+  String get subFeatLoanStandard => 'கடன் ஸ்னோபால் பகுப்பாய்வு';
+
+  @override
+  String get subFeatLoanGrowth => 'மேம்பட்ட கடன் வரைபடம், ஸ்னோபால் & அவலாஞ்ச்';
+
+  @override
+  String get subFeatLoanElite =>
+      'முழு கடன் மேலாண்மை & கடன் அடைப்பு திட்டமிடுபவர்';
+
+  @override
+  String get subFeatBillsFree => 'கைமுறை பில்கள் & புதுப்பித்தல்கள்';
+
+  @override
+  String get subFeatBillsStandard =>
+      'கைமுறை பில்கள், புதுப்பித்தல்கள், புள்ளி வரலாறு, வாரண்டி வால்ட்';
+
+  @override
+  String get subFeatBillsGrowth =>
+      'தானியங்கி பில்கள், புதுப்பித்தல்கள், வாரண்டி வால்ட், SpendWise (3 பொருட்கள் வரை)';
+
+  @override
+  String get subFeatBillsElite =>
+      'தானியங்கி பில்கள், புதுப்பித்தல்கள், வாரண்டி வால்ட், முழு SpendWise';
+
+  @override
+  String get subFeatRepFree => 'மாதாந்திர நிதி அறிக்கைகள்';
+
+  @override
+  String get subFeatRepStandard => 'தனிப்பயன் அறிக்கைகள், தரவு ஏற்றுமதி';
+
+  @override
+  String get subFeatRepGrowth =>
+      'மேம்பட்ட அறிக்கைகள், CA வரி தொகுப்பு, புள்ளி வரலாறு ஏற்றுமதி';
+
+  @override
+  String get subFeatRepElite =>
+      'மேம்பட்ட அறிக்கைகள், CA வரி தொகுப்பு, தரவு ஏற்றுமதி';
+
+  @override
+  String get subFeatBankFree => 'வரம்பற்ற பரிவர்த்தனைகள்';
+
+  @override
+  String get subFeatBankStandard => '2 வங்கிக் கணக்குகள்';
+
+  @override
+  String get subFeatBankGrowth =>
+      'கைமுறை சமரசம், 5 வங்கிக் கணக்குகள், குறைந்த இருப்பு எச்சரிக்கைகள்';
+
+  @override
+  String get subFeatBankElite =>
+      'தானியங்கி சமரசம், மொத்த வவுச்சர் தணிக்கை, 10 வங்கிக் கணக்குகள்';
+
+  @override
+  String get subFeatGroupFree => '2 நிதி குழுக்கள், 15 பில் பிரிவுகள்';
+
+  @override
+  String get subFeatGroupStandard =>
+      '15 நிதி குழுக்கள், வரம்பற்ற பில் பிரிவுகள்';
+
+  @override
+  String get subFeatGroupGrowth =>
+      'இணைக்கப்பட்ட மக்கள் நெட்வொர்க், வரம்பற்ற குழுக்கள் & பில் பிரிவுகள்';
+
+  @override
+  String get subFeatGroupElite =>
+      'முழு மக்கள் நெட்வொர்க், வரம்பற்ற குழுக்கள், ஆவணப் பதிவேற்றம் & நினைவூட்டல்களுடன் பிரித்து வசூலி';
+
+  @override
+  String get subFeatPlanFree => 'நிதி திட்டமிடுபவர், 5 பிரிப்பு பணப்பைகள்';
+
+  @override
+  String get subFeatPlanStandard => 'நிதி திட்டமிடுபவர், 15 பிரிப்பு பணப்பைகள்';
+
+  @override
+  String get subFeatPlanGrowth =>
+      'நிதி திட்டமிடுபவர், வரம்பற்ற பிரிப்பு பணப்பைகள்';
+
+  @override
+  String get subFeatFinProStandard =>
+      'FIN-PRO முன்னோட்டம், நிதி கருவிகள், தணிக்கையாளர் அழைப்புகள்';
+
+  @override
+  String get subFeatFinProGrowth =>
+      'முழு FIN-PRO, நிதி கருவிகள், தணிக்கையாளர் அழைப்புகள்';
+
+  @override
+  String get subFeatFinProElite =>
+      'முழு FIN-PRO, நிதி கருவிகள், ஆவணப் பதிவிறக்கம், தணிக்கையாளர் அழைப்புகள்';
+
+  @override
+  String get subFeatStoreFree =>
+      '5 ஸ்டோர் இணைப்புகள், நிலையான பரிந்துரை வெகுமதிகள்';
+
+  @override
+  String get subFeatStoreStandard =>
+      '10 ஸ்டோர் இணைப்புகள், 1.5× பரிந்துரை வெகுமதிகள்';
+
+  @override
+  String get subFeatStoreGrowth =>
+      '20 ஸ்டோர் இணைப்புகள், டீல் கிரெடிட்களுடன் 2× பரிந்துரை வெகுமதிகள்';
+
+  @override
+  String get subFeatStoreElite =>
+      'வரம்பற்ற ஸ்டோர் இணைப்புகள், டீல் கிரெடிட்களுடன் 3× பரிந்துரை வெகுமதிகள்';
+
+  @override
+  String get subFeatAnaFree =>
+      'அடிப்படை பகுப்பாய்வு, புள்ளி வரலாறு, நாட்காட்டி, குறிப்புகள்';
+
+  @override
+  String get subFeatAnaStandard =>
+      'நிலையான பகுப்பாய்வு, நாட்காட்டி, குறிப்புகள், விளம்பரமில்லா';
+
+  @override
+  String get subFeatAnaGrowth =>
+      'மேம்பட்ட பகுப்பாய்வு, நாட்காட்டி, குறிப்புகள், விளம்பரமில்லா';
+
+  @override
+  String get subFeatAnaElite =>
+      'அனைத்து பகுப்பாய்வு அட்டைகள், புள்ளி வரலாறு, நாட்காட்டி, குறிப்புகள், விளம்பரமில்லா';
+
+  @override
+  String get subFeatSecFree => 'SSL/TLS, அடிப்படை ஆதரவு';
+
+  @override
+  String get subFeatSecStandard => 'SSL/TLS, முன்னுரிமை ஆதரவு';
+
+  @override
+  String get subFeatSecGrowthElite => 'SSL/TLS, பிரத்யேக ஆதரவு';
 }

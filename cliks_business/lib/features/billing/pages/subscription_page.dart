@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../navigation/shell_layout.dart';
@@ -139,6 +140,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     String? planName,
     String? planTitle,
   }) {
+    final l10n = context.l10n;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -146,17 +148,16 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
         ),
-        title: const Text(
-          'Payment not confirmed',
-          style: TextStyle(
+        title: Text(
+          l10n.subPaymentNotConfirmedTitle,
+          style: const TextStyle(
             fontSize: 19,
             fontWeight: FontWeight.w800,
             color: Color(0xFF0F172A),
           ),
         ),
         content: Text(
-          details ??
-              'Cliks could not find this order or its verification endpoint (HTTP 404). Keep your order reference and contact support before paying again.',
+          details ?? l10n.subOrderNotFoundDefault,
           style: const TextStyle(
             fontSize: 14,
             height: 1.45,
@@ -185,7 +186,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                   fontSize: 14,
                 ),
               ),
-              child: const Text('Recheck status'),
+              child: Text(l10n.subRecheckStatus),
             ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -196,7 +197,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                 fontSize: 14,
               ),
             ),
-            child: const Text('Close'),
+            child: Text(l10n.actionClose),
           ),
         ],
       ),
@@ -209,6 +210,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     required String planName,
     required String planTitle,
   }) async {
+    final l10n = context.l10n;
     try {
       final verified = await ref
           .read(subscriptionProvider.notifier)
@@ -219,7 +221,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
             verified.tier.isNotEmpty ? verified.tier : planTitle;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Plan activated: $activeLabel'),
+            content: Text(l10n.subPlanActivated(activeLabel)),
             backgroundColor: const Color(0xFF15803D),
           ),
         );
@@ -229,8 +231,10 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
           orderId: orderId,
           planName: planName,
           planTitle: planTitle,
-          details:
-              'Payment for order $orderId is currently "${verified.status.isNotEmpty ? verified.status : 'PENDING'}". Tap Recheck status to verify again without creating a new charge.',
+          details: l10n.subPaymentStatusPendingMsg(
+            orderId,
+            verified.status.isNotEmpty ? verified.status : 'PENDING',
+          ),
         );
       }
     } catch (e) {
@@ -242,8 +246,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
         orderId: orderId,
         planName: planName,
         planTitle: planTitle,
-        details:
-            'Cliks could not confirm order $orderId$statusSuffix. Tap Recheck status to retry verification without paying again.',
+        details: l10n.subCouldNotConfirmOrder(orderId, statusSuffix),
       );
     }
   }
@@ -256,6 +259,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     if (_isCheckoutInProgress || ref.read(subscriptionProvider).isMutating) {
       return;
     }
+    final l10n = context.l10n;
     setState(() => _isCheckoutInProgress = true);
     final resolvedPlan = userPlan ?? ref.read(subscriptionProvider).userPlan;
     final planName = _backendPlanName(planTitle);
@@ -282,8 +286,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
             orderId: order.orderId,
             planName: planName,
             planTitle: planTitle,
-            details:
-                'Server returned an incomplete Cashfree session for order ${order.orderId}.',
+            details: l10n.subIncompleteCashfreeSession(order.orderId),
           );
         }
         return;
@@ -306,7 +309,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
           break;
         case CashfreeCheckoutStatus.cancelled:
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Payment cancelled.')),
+            SnackBar(content: Text(l10n.subPaymentCancelled)),
           );
           break;
         case CashfreeCheckoutStatus.missingSession:
@@ -317,7 +320,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
             planName: planName,
             planTitle: planTitle,
             details: outcome.message ??
-                'Cliks could not connect to Cashfree checkout for order ${order.orderId}. Keep your order reference and contact support before paying again.',
+                l10n.subCashfreeConnectFailed(order.orderId),
           );
           break;
       }
@@ -327,8 +330,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
           e is ApiException ? ' (HTTP ${e.statusCode})' : '';
       _showPaymentNotConfirmedDialog(
         context,
-        details:
-            'Cliks could not find this order or its verification endpoint$statusSuffix. Keep your order reference and contact support before paying again.',
+        details: l10n.subCouldNotConfirmOrder('', statusSuffix),
       );
     } finally {
       if (mounted) {
@@ -342,6 +344,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     String planTitle, [
     SubscriptionMeData? userPlan,
   ]) {
+    final l10n = context.l10n;
     final resolvedPlan = userPlan ?? ref.read(subscriptionProvider).userPlan;
     final nameController = TextEditingController(
       text: resolvedPlan?.name ?? '',
@@ -369,7 +372,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
               borderRadius: BorderRadius.circular(16),
             ),
             title: Text(
-              'Upgrade Plan — $planTitle',
+              l10n.subUpgradePlanTitle(planTitle),
               style: const TextStyle(
                 fontWeight: FontWeight.w800,
                 color: Color(0xFF075C38),
@@ -386,7 +389,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                       children: [
                         Expanded(
                           child: ChoiceChip(
-                            label: Text('Monthly (₹$monthlyAmt)'),
+                            label: Text(l10n.subMonthlyAmountChip(monthlyAmt)),
                             selected: billingCycle == 'monthly',
                             onSelected: createdOrder != null
                                 ? null
@@ -398,7 +401,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: ChoiceChip(
-                            label: Text('Annual (₹$annualAmt)'),
+                            label: Text(l10n.subAnnualAmountChip(annualAmt)),
                             selected: billingCycle == 'annual',
                             onSelected: createdOrder != null
                                 ? null
@@ -413,9 +416,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                     TextField(
                       controller: nameController,
                       enabled: createdOrder == null,
-                      decoration: const InputDecoration(
-                        labelText: 'Customer Name',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: l10n.subCustomerNameLabel,
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                     ),
@@ -424,9 +427,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                       controller: emailController,
                       enabled: createdOrder == null,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Customer Email',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: l10n.subCustomerEmailLabel,
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                     ),
@@ -435,9 +438,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                       controller: phoneController,
                       enabled: createdOrder == null,
                       keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(
-                        labelText: 'Customer Phone (10 digits)',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: l10n.subCustomerPhoneLabel,
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                     ),
@@ -455,7 +458,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Order Created: ${createdOrder!.orderId}',
+                              l10n.subOrderCreated(createdOrder!.orderId),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12.5,
@@ -464,7 +467,10 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Environment: ${createdOrder!.cfEnvironment} (${createdOrder!.mode})',
+                              l10n.subEnvironmentLabel(
+                                createdOrder!.cfEnvironment,
+                                createdOrder!.mode,
+                              ),
                               style: const TextStyle(
                                 fontSize: 11.5,
                                 color: Color(0xFF166534),
@@ -485,9 +491,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                                   size: 14,
                                   color: Color(0xFF14532D),
                                 ),
-                                label: const Text(
-                                  'Open Cashfree Payment',
-                                  style: TextStyle(
+                                label: Text(
+                                  l10n.subOpenCashfreePayment,
+                                  style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                     color: Color(0xFF14532D),
@@ -521,7 +527,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
             actions: [
               TextButton(
                 onPressed: isSubmitting ? null : () => Navigator.of(ctx).pop(),
-                child: const Text('Cancel'),
+                child: Text(l10n.actionCancel),
               ),
               if (createdOrder == null)
                 ElevatedButton(
@@ -537,8 +543,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                           final phone = phoneController.text.trim();
                           if (name.isEmpty || email.isEmpty || phone.isEmpty) {
                             setDialogState(
-                              () => errorMsg =
-                                  'Name, email, and phone are required.',
+                              () => errorMsg = l10n.subErrFieldsRequired,
                             );
                             return;
                           }
@@ -579,7 +584,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                                 planName: planTitle,
                                 planTitle: planTitle,
                                 details: outcome.message ??
-                                    'Cliks could not connect to Cashfree checkout for order ${order.orderId}. Keep your order reference and contact support before paying again.',
+                                    l10n.subCashfreeConnectFailed(order.orderId),
                               );
                             }
                           } catch (e) {
@@ -598,8 +603,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                                       : '';
                               _showPaymentNotConfirmedDialog(
                                 context,
-                                details:
-                                    'Cliks could not find this order or its verification endpoint$statusSuffix. Keep your order reference and contact support before paying again.',
+                                details: l10n.subCouldNotConfirmOrder('', statusSuffix),
                               );
                             }
                           }
@@ -613,7 +617,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                             color: Colors.white,
                           ),
                         )
-                      : Text('Create Order (₹$amount)'),
+                      : Text(l10n.subCreateOrderAmount(amount)),
                 )
               else
                 ElevatedButton(
@@ -640,7 +644,12 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                  'Plan verified (${verified.status}): ${verified.tier.isNotEmpty ? verified.tier : planTitle}',
+                                    l10n.subPlanVerifiedMsg(
+                                      verified.status,
+                                      verified.tier.isNotEmpty
+                                          ? verified.tier
+                                          : planTitle,
+                                    ),
                                   ),
                                 ),
                               );
@@ -661,8 +670,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                                       : '';
                               _showPaymentNotConfirmedDialog(
                                 context,
-                                details:
-                                    'Cliks could not find this order or its verification endpoint$statusSuffix. Keep your order reference and contact support before paying again.',
+                                details: l10n.subCouldNotConfirmOrder('', statusSuffix),
                               );
                             }
                           }
@@ -676,7 +684,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                             color: Colors.white,
                           ),
                         )
-                      : const Text('Verify & Activate Plan'),
+                      : Text(l10n.subVerifyActivatePlan),
                 ),
             ],
           );
@@ -763,6 +771,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
   }
 
   Widget _buildComparisonHeader(bool isMobile) {
+    final l10n = context.l10n;
     final title = Row(
       children: [
         Container(
@@ -778,23 +787,23 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
           ),
         ),
         const SizedBox(width: 12),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Subscription & Billing',
-                style: TextStyle(
+                l10n.subHeaderTitle,
+                style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF075C38),
                   height: 1.15,
                 ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
-                'Manage your subscription, features and billing history.',
-                style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                l10n.subHeaderSubtitle,
+                style: const TextStyle(fontSize: 13, color: AppColors.secondaryText),
               ),
             ],
           ),
@@ -818,8 +827,8 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
           children: [
             Text(
               _billingCycle == 'annual'
-                  ? 'Annual Billing Cycle'
-                  : 'Monthly Billing Cycle',
+                  ? l10n.subAnnualBillingCycle
+                  : l10n.subMonthlyBillingCycle,
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -832,9 +841,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                 color: const Color(0xFF15803D),
                 borderRadius: BorderRadius.circular(7),
               ),
-              child: const Text(
-                'ACTIVE',
-                style: TextStyle(
+              child: Text(
+                l10n.subActiveUpper,
+                style: const TextStyle(
                   fontSize: 9,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
@@ -862,19 +871,23 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
   }
 
   Widget _buildTrialBanner(bool isMobile, SubscriptionState subState) {
+    final l10n = context.l10n;
     final userPlan = subState.userPlan;
     final activePlanName = userPlan != null
         ? userPlan.displayPlanName
-        : (subState.isLoading ? 'Loading...' : 'Free Plan');
+        : (subState.isLoading ? l10n.subLoading : l10n.subFreePlan);
     final nextRenewalStr = _formatDate(userPlan?.effectiveExpiry);
     final subtitleText = userPlan == null
-        ? 'Connect your account to view your active subscription details.'
+        ? l10n.subConnectAccountPrompt
         : (userPlan.personalPlanSource == 'bundled' &&
                 userPlan.business.plan != null)
-            ? 'Included via ${userPlan.business.plan} bundle (${userPlan.email}).'
-            : 'Active for ${userPlan.email.isNotEmpty ? userPlan.email : userPlan.name} (${userPlan.tier}).';
+            ? l10n.subIncludedViaBundle(userPlan.business.plan!, userPlan.email)
+            : l10n.subActiveForUser(
+                userPlan.email.isNotEmpty ? userPlan.email : userPlan.name,
+                userPlan.tier,
+              );
     final renewalAmtStr = userPlan?.business.active == true
-        ? (userPlan!.business.plan ?? 'Active')
+        ? (userPlan!.business.plan ?? l10n.acctActive)
         : '—';
 
     final renewalDetails = Container(
@@ -887,12 +900,12 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _RenewalValue(label: 'NEXT RENEWAL', value: nextRenewalStr),
+          _RenewalValue(label: l10n.subNextRenewalUpper, value: nextRenewalStr),
           const SizedBox(
             height: 34,
             child: VerticalDivider(color: Colors.white30, width: 28),
           ),
-          _RenewalValue(label: 'SUBSCRIPTION', value: renewalAmtStr),
+          _RenewalValue(label: l10n.subSubscriptionUpper, value: renewalAmtStr),
         ],
       ),
     );
@@ -919,9 +932,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
               Text.rich(
                 TextSpan(
                   children: [
-                    const TextSpan(
-                      text: 'ACTIVE PLAN:  ',
-                      style: TextStyle(
+                    TextSpan(
+                      text: l10n.subActivePlanPrefix,
+                      style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
@@ -978,6 +991,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
   }
 
   Widget _buildAllPlansComparisonSection(bool isMobile) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1029,23 +1043,23 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'All Plans Comparison',
-                          style: TextStyle(
+                          l10n.subAllPlansComparison,
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF0F172A),
                             letterSpacing: -0.3,
                           ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
-                          'Click to expand or collapse full 10-category feature comparison.',
-                          style: TextStyle(
+                          l10n.subAllPlansComparisonSub,
+                          style: const TextStyle(
                             fontSize: 12.5,
                             color: Color(0xFF64748B),
                           ),
@@ -1100,121 +1114,126 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     double availableWidth,
     SubscriptionState subState,
   ) {
-    const planSpecs = [
+    final l10n = context.l10n;
+    final planSpecs = [
       (
-        name: 'Free',
-        who: 'For everyday shoppers and casual expense trackers.',
+        backendName: 'Free',
+        name: l10n.subPlanFree,
+        who: l10n.subPlanFreeWho,
         priceMonthly: '₹0',
-        annualBill: 'Free forever',
-        ink: Color(0xFF15803D),
+        annualBill: l10n.subFreeForever,
+        ink: const Color(0xFF15803D),
       ),
       (
-        name: 'Standard',
-        who: 'For active budgeters, households and frequent bill-splitters.',
+        backendName: 'Standard',
+        name: l10n.subPlanStandard,
+        who: l10n.subPlanStandardWho,
         priceMonthly: '₹99',
-        annualBill: '₹1,188 billed annually. Save ₹600/yr.',
-        ink: Color(0xFF15532E),
+        annualBill: l10n.subAnnualBillStandard,
+        ink: const Color(0xFF15532E),
       ),
       (
-        name: 'Growth',
-        who: 'For growing investors, power budgeters and active deal explorers.',
+        backendName: 'Growth',
+        name: l10n.subPlanGrowth,
+        who: l10n.subPlanGrowthWho,
         priceMonthly: '₹199',
-        annualBill: '₹2,388 billed annually. Save ₹3,600/yr.',
-        ink: Color(0xFF1D4ED8),
+        annualBill: l10n.subAnnualBillGrowth,
+        ink: const Color(0xFF1D4ED8),
       ),
       (
-        name: 'Elite',
-        who: 'For wealth planners, active investors and SME deal participants.',
+        backendName: 'Elite',
+        name: l10n.subPlanElite,
+        who: l10n.subPlanEliteWho,
         priceMonthly: '₹299',
-        annualBill: '₹3,588 billed annually. Save ₹4,800/yr.',
-        ink: Color(0xFF8A6100),
+        annualBill: l10n.subAnnualBillElite,
+        ink: const Color(0xFF8A6100),
       ),
     ];
 
-    const features = <List<String>>[
+    final features = <List<String>>[
       [
-        'Dashboard and tracking',
-        'Dashboard, Budget Planner, Basic Income/Expense Tracking',
-        'Dashboard, Budget Planner, Full Income/Expense Management',
-        'Financial Dashboard, Budget Planner, Income, Expenses, Segregation Goals',
-        'Complete Financial Dashboard, Budget Planner, Full Income and Expense Management',
+        l10n.subCatDashboardTracking,
+        l10n.subFeatDashFree,
+        l10n.subFeatDashStandard,
+        l10n.subFeatDashGrowth,
+        l10n.subFeatDashElite,
       ],
       [
-        'Investments',
-        'Investment Portfolio (excluding rebalancing)',
-        '5 Investment Comparisons',
-        '10 Investment Comparisons',
-        'Unlimited Investment Comparisons and Segregation Goals',
+        l10n.subCatInvestments,
+        l10n.subFeatInvFree,
+        l10n.subFeatInvStandard,
+        l10n.subFeatInvGrowth,
+        l10n.subFeatInvElite,
       ],
       [
-        'Loans and debt',
-        'Basic Loan Map',
-        'Debt Snowball Analysis',
-        'Advanced Loan Map, Debt Snowball and Avalanche',
-        'Full Loan Management and Debt Payoff Planner',
+        l10n.subCatLoansDebt,
+        l10n.subFeatLoanFree,
+        l10n.subFeatLoanStandard,
+        l10n.subFeatLoanGrowth,
+        l10n.subFeatLoanElite,
       ],
       [
-        'Bills and renewals',
-        'Manual Bills and Renewals',
-        'Manual Bills, Renewals, Point History, Warranty Vault',
-        'Automatic Bills, Renewals, Warranty Vault, SpendWise (up to 3 products)',
-        'Automatic Bills, Renewals, Warranty Vault, Full SpendWise',
+        l10n.subCatBillsRenewals,
+        l10n.subFeatBillsFree,
+        l10n.subFeatBillsStandard,
+        l10n.subFeatBillsGrowth,
+        l10n.subFeatBillsElite,
       ],
       [
-        'Reports',
-        'Monthly Financial Reports',
-        'Custom Reports, Data Export',
-        'Advanced Reports, CA Tax Pack, Point History Export',
-        'Advanced Reports, CA Tax Pack, Data Export',
+        l10n.subCatReports,
+        l10n.subFeatRepFree,
+        l10n.subFeatRepStandard,
+        l10n.subFeatRepGrowth,
+        l10n.subFeatRepElite,
       ],
       [
-        'Banking',
-        'Unlimited Transactions',
-        '2 Bank Accounts',
-        'Manual Reconciliation, 5 Bank Accounts, Low-Balance Alerts',
-        'Auto-Reconciliation, Bulk Voucher Audit, 10 Bank Accounts',
+        l10n.subCatBanking,
+        l10n.subFeatBankFree,
+        l10n.subFeatBankStandard,
+        l10n.subFeatBankGrowth,
+        l10n.subFeatBankElite,
       ],
       [
-        'Groups and splits',
-        '2 Financial Groups, 15 Bill Splits',
-        '15 Financial Groups, Unlimited Bill Splits',
-        'Connected People Network, Unlimited Groups and Bill Splits',
-        'Full People Network, Unlimited Groups, Split and Collect with Document Upload and Reminders',
+        l10n.subCatGroupsSplits,
+        l10n.subFeatGroupFree,
+        l10n.subFeatGroupStandard,
+        l10n.subFeatGroupGrowth,
+        l10n.subFeatGroupElite,
       ],
       [
-        'Planner and wallets',
-        'Financial Planner, 5 Segregation Wallets',
-        'Financial Planner, 15 Segregation Wallets',
-        'Financial Planner, Unlimited Segregation Wallets',
-        'Financial Planner, Unlimited Segregation Wallets',
+        l10n.subCatPlannerWallets,
+        l10n.subFeatPlanFree,
+        l10n.subFeatPlanStandard,
+        l10n.subFeatPlanGrowth,
+        l10n.subFeatPlanGrowth,
       ],
       [
-        'FIN-PRO',
-        'Not listed',
-        'FIN-PRO Preview, Financial Tools, Auditor Invites',
-        'Full FIN-PRO, Financial Tools, Auditor Invites',
-        'Full FIN-PRO, Financial Tools, Document Download, Auditor Invites',
+        l10n.navFinPro,
+        l10n.subCellNotListed,
+        l10n.subFeatFinProStandard,
+        l10n.subFeatFinProGrowth,
+        l10n.subFeatFinProElite,
       ],
       [
-        'Store links and rewards',
-        '5 Store Links, Standard Referral Rewards',
-        '10 Store Links, 1.5× Referral Rewards',
-        '20 Store Links, 2× Referral Rewards with Deal Credits',
-        'Unlimited Store Links, 3× Referral Rewards with Deal Credits',
+        l10n.subCatStoreRewards,
+        l10n.subFeatStoreFree,
+        l10n.subFeatStoreStandard,
+        l10n.subFeatStoreGrowth,
+        l10n.subFeatStoreElite,
       ],
       [
-        'Analytics and extras',
-        'Basic Analytics, Point History, Calendar, Notes',
-        'Standard Analytics, Calendar, Notes, Ad-Free',
-        'Advanced Analytics, Calendar, Notes, Ad-Free',
-        'All Analytics Cards, Point History, Calendar, Notes, Ad-Free',
+        l10n.subCatAnalyticsExtras,
+        l10n.subFeatAnaFree,
+        l10n.subFeatAnaStandard,
+        l10n.subFeatAnaGrowth,
+        l10n.subFeatAnaElite,
       ],
       [
-        'Security and support',
-        'SSL/TLS, Basic Support',
-        'SSL/TLS, Priority Support',
-        'SSL/TLS, Dedicated Support',
-        'SSL/TLS, Dedicated Support',
+        l10n.subCatSecuritySupport,
+        l10n.subFeatSecFree,
+        l10n.subFeatSecStandard,
+        l10n.subFeatSecGrowthElite,
+        l10n.subFeatSecGrowthElite,
       ],
     ];
 
@@ -1307,7 +1326,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
 
     final l = _selectedPlanLevel.clamp(0, 3);
     final selected = planSpecs[l];
-    final isCurrent = _isPlanActive(selected.name, subState.userPlan);
+    final isCurrent = _isPlanActive(selected.backendName, subState.userPlan);
     final isDesktop = availableWidth >= 860;
     final ringScale = (availableWidth < 360 ? availableWidth / 360 : 1.0);
     final ringContainerSize = 340.0 * ringScale;
@@ -1316,80 +1335,80 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     final calcs = calcGroups[l];
 
     final billingText = l == 0
-        ? 'Free forever'
+        ? l10n.subFreeForever
         : _billingCycle == 'annual'
         ? selected.annualBill
-        : 'Billed monthly (${selected.priceMonthly}/month)';
+        : l10n.subBilledMonthly(selected.priceMonthly);
 
     String ctaLabel() {
       if (_isCheckoutInProgress || subState.isMutating) {
-        return 'Processing...';
+        return l10n.subProcessing;
       }
-      if (isCurrent) return 'Your current plan';
-      if (l == 0) return 'Switch to Free';
-      return 'Upgrade your plan';
+      if (isCurrent) return l10n.subYourCurrentPlan;
+      if (l == 0) return l10n.subSwitchToFree;
+      return l10n.subUpgradeYourPlan;
     }
 
-    const featureVisuals = <String, (IconData, Color, Color)>{
-      'Dashboard and tracking': (
+    final featureVisuals = <String, (IconData, Color, Color)>{
+      l10n.subCatDashboardTracking: (
         LucideIcons.layoutDashboard,
-        Color(0xFFECFDF5),
-        Color(0xFF15803D),
+        const Color(0xFFECFDF5),
+        const Color(0xFF15803D),
       ),
-      'Investments': (
+      l10n.subCatInvestments: (
         LucideIcons.trendingUp,
-        Color(0xFFEFF6FF),
-        Color(0xFF2563EB),
+        const Color(0xFFEFF6FF),
+        const Color(0xFF2563EB),
       ),
-      'Loans and debt': (
+      l10n.subCatLoansDebt: (
         LucideIcons.landmark,
-        Color(0xFFFEF3C7),
-        Color(0xFFD97706),
+        const Color(0xFFFEF3C7),
+        const Color(0xFFD97706),
       ),
-      'Bills and renewals': (
+      l10n.subCatBillsRenewals: (
         LucideIcons.receipt,
-        Color(0xFFF3E8FF),
-        Color(0xFF7C3AED),
+        const Color(0xFFF3E8FF),
+        const Color(0xFF7C3AED),
       ),
-      'Reports': (
+      l10n.subCatReports: (
         LucideIcons.fileSpreadsheet,
-        Color(0xFFECFDF5),
-        Color(0xFF0F766E),
+        const Color(0xFFECFDF5),
+        const Color(0xFF0F766E),
       ),
-      'Banking': (
+      l10n.subCatBanking: (
         LucideIcons.creditCard,
-        Color(0xFFECFDF5),
-        Color(0xFF059669),
+        const Color(0xFFECFDF5),
+        const Color(0xFF059669),
       ),
-      'Groups and splits': (
+      l10n.subCatGroupsSplits: (
         LucideIcons.users,
-        Color(0xFFF3E8FF),
-        Color(0xFF7C3AED),
+        const Color(0xFFF3E8FF),
+        const Color(0xFF7C3AED),
       ),
-      'Planner and wallets': (
+      l10n.subCatPlannerWallets: (
         LucideIcons.wallet,
-        Color(0xFFEFF6FF),
-        Color(0xFF2563EB),
+        const Color(0xFFEFF6FF),
+        const Color(0xFF2563EB),
       ),
-      'FIN-PRO': (
+      l10n.navFinPro: (
         LucideIcons.shieldCheck,
-        Color(0xFFFEF2F2),
-        Color(0xFFDC2626),
+        const Color(0xFFFEF2F2),
+        const Color(0xFFDC2626),
       ),
-      'Store links and rewards': (
+      l10n.subCatStoreRewards: (
         LucideIcons.gift,
-        Color(0xFFFEF3C7),
-        Color(0xFFD97706),
+        const Color(0xFFFEF3C7),
+        const Color(0xFFD97706),
       ),
-      'Analytics and extras': (
+      l10n.subCatAnalyticsExtras: (
         LucideIcons.sparkles,
-        Color(0xFFEFF6FF),
-        Color(0xFF2563EB),
+        const Color(0xFFEFF6FF),
+        const Color(0xFF2563EB),
       ),
-      'Security and support': (
+      l10n.subCatSecuritySupport: (
         LucideIcons.lock,
-        Color(0xFFECFDF5),
-        Color(0xFF15803D),
+        const Color(0xFFECFDF5),
+        const Color(0xFF15803D),
       ),
     };
 
@@ -1463,12 +1482,12 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
               height: 1.15,
             ),
             children: [
-              const TextSpan(text: 'Watch your '),
+              TextSpan(text: l10n.subHeroWatchYour),
               TextSpan(
-                text: 'money world',
+                text: l10n.subHeroMoneyWorld,
                 style: TextStyle(color: selected.ink),
               ),
-              const TextSpan(text: ' grow'),
+              TextSpan(text: l10n.subHeroGrow),
             ],
           ),
         ),
@@ -1501,7 +1520,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Annual',
+                        l10n.subAnnualToggle,
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -1522,9 +1541,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                               : const Color(0xFFE2E8F0),
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: const Text(
-                          'Save 20%',
-                          style: TextStyle(
+                        child: Text(
+                          l10n.subSave20,
+                          style: const TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF15803D),
@@ -1550,7 +1569,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    'Monthly',
+                    l10n.subMonthlyToggle,
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -1620,9 +1639,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const TextSpan(
-                text: ' / month',
-                style: TextStyle(
+              TextSpan(
+                text: l10n.subPerMonthSlash,
+                style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFF475569),
@@ -1675,17 +1694,15 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                 : () {
                     if (l == 0) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Contact support or cancel renewal to downgrade to Free.',
-                          ),
+                        SnackBar(
+                          content: Text(l10n.subDowngradeToFreeMsg),
                         ),
                       );
                       return;
                     }
                     _startDirectUpgradeCheckout(
                       context,
-                      selected.name,
+                      selected.backendName,
                       subState.userPlan,
                     );
                   },
@@ -1711,7 +1728,13 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                   const Icon(LucideIcons.circleCheck, size: 16),
                   const SizedBox(width: 8),
                 ],
-                Text(isCurrent ? 'Your Active Plan' : ctaLabel()),
+                Flexible(
+                  child: Text(
+                    isCurrent ? l10n.subYourActivePlan : ctaLabel(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
           ),
@@ -1739,7 +1762,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                 spacing: 14,
                 runSpacing: 12,
                 children: features.map((f) {
-                  final isNotListed = f[l + 1].trim().toLowerCase() == 'not listed';
+                  final isNotListed = f[l + 1] == l10n.subCellNotListed;
                   final visual = featureVisuals[f[0]] ??
                       (
                         LucideIcons.check,
@@ -1817,7 +1840,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
             ),
             iconAlignment: IconAlignment.end,
             label: Text(
-              '${_showCalcs ? 'Hide' : 'Show'} ${calcTierNames[l]} calculators',
+              _showCalcs
+                  ? l10n.subHideCalcsLabel(calcTierNames[l])
+                  : l10n.subShowCalcsLabel(calcTierNames[l]),
             ),
             style: OutlinedButton.styleFrom(
               backgroundColor: Colors.white,
@@ -1836,7 +1861,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
           if (_showCalcs) ...[
             const SizedBox(height: 14),
             Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -1892,6 +1917,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
   }
 
   Widget _buildPlanMobileIncludedSection(int planLevel) {
+    final l10n = context.l10n;
     final config = switch (planLevel) {
       1 => (
         accentColor: const Color(0xFF15532E),
@@ -2081,9 +2107,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
         children: [
           const Divider(color: Color(0xFFE2E8F0), height: 1),
           const SizedBox(height: 16),
-          const Text(
-            "WHAT'S INCLUDED",
-            style: TextStyle(
+          Text(
+            l10n.subWhatsIncludedUpper,
+            style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               color: Color(0xFF0F172A),
@@ -2188,6 +2214,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     double availableWidth,
     SubscriptionState subState,
   ) {
+    final l10n = context.l10n;
     const plans = <_ComparisonPlan>[
       _ComparisonPlan(
         badge: 'GET STARTED',
@@ -2393,23 +2420,23 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'All Plans Comparison',
-                          style: TextStyle(
+                          l10n.subAllPlansComparison,
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF0F172A),
                             letterSpacing: -0.3,
                           ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
-                          'Click to expand or collapse full 10-category feature comparison.',
-                          style: TextStyle(
+                          l10n.subAllPlansComparisonSub,
+                          style: const TextStyle(
                             fontSize: 12.5,
                             color: Color(0xFF64748B),
                           ),
@@ -4958,6 +4985,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
   // 5. Billing & Statement History Section (Screenshots 1 & 4)
   // ---------------------------------------------------------------------------
   Widget _buildBillingHistorySection(bool isMobile) {
+    final l10n = context.l10n;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
@@ -4975,14 +5003,14 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(LucideIcons.history, color: Color(0xFF059669), size: 20),
-              SizedBox(width: 8),
+              const Icon(LucideIcons.history, color: Color(0xFF059669), size: 20),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Billing & Statement History',
-                  style: TextStyle(
+                  l10n.subBillingHistoryTitle,
+                  style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: AppColors.darkText,
@@ -5012,13 +5040,13 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                     ),
                     child: Row(
                       children: [
-                        _buildTableHeaderCell('INVOICE ID', flex: 2),
-                        _buildTableHeaderCell('BILLING DATE', flex: 2),
-                        _buildTableHeaderCell('TIER DETAILS', flex: 2),
-                        _buildTableHeaderCell('PAYMENT MODE', flex: 2),
-                        _buildTableHeaderCell('STATUS', flex: 2),
+                        _buildTableHeaderCell(l10n.subInvoiceIdUpper, flex: 2),
+                        _buildTableHeaderCell(l10n.subBillingDateUpper, flex: 2),
+                        _buildTableHeaderCell(l10n.subTierDetailsUpper, flex: 2),
+                        _buildTableHeaderCell(l10n.reportColPaymentMethod, flex: 2),
+                        _buildTableHeaderCell(l10n.subStatusUpper, flex: 2),
                         _buildTableHeaderCell(
-                          'AMOUNT PAID',
+                          l10n.subAmountPaidUpper,
                           flex: 2,
                           alignRight: true,
                         ),
@@ -5032,9 +5060,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                   _buildStatementRow(
                     invoiceId: 'INV-2026-041',
                     date: '2026-05-01',
-                    tier: 'Growth Plan',
+                    tier: l10n.subPlanGrowth,
                     mode: 'UPI (Razorpay)',
-                    status: 'Paid',
+                    status: l10n.subStatusPaid,
                     amount: '₹6,999',
                   ),
 
@@ -5044,9 +5072,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                   _buildStatementRow(
                     invoiceId: 'INV-2026-029',
                     date: '2025-05-01',
-                    tier: 'Growth Plan',
+                    tier: l10n.subPlanGrowth,
                     mode: 'Bank Transfer',
-                    status: 'Paid',
+                    status: l10n.subStatusPaid,
                     amount: '₹6,999',
                   ),
                 ],
@@ -5443,29 +5471,30 @@ class _AllPlansComparisonDashboardState
   }
 
   Widget _buildHeader(bool isMobile) {
-    final title = const Column(
+    final l10n = context.l10n;
+    final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'All Plans Comparison',
-          style: TextStyle(
+          l10n.subAllPlansComparison,
+          style: const TextStyle(
             color: Color(0xFF075C38),
             fontSize: 26,
             fontWeight: FontWeight.w800,
             height: 1.15,
           ),
         ),
-        SizedBox(height: 5),
+        const SizedBox(height: 5),
         Text(
-          'Compare 10 categories and 60 features across Free, Standard, Growth and Elite.',
-          style: TextStyle(color: Color(0xFF475569), fontSize: 13),
+          l10n.subCompareSubtitle,
+          style: const TextStyle(color: Color(0xFF475569), fontSize: 13),
         ),
       ],
     );
     final backButton = OutlinedButton.icon(
       onPressed: widget.onBack,
       icon: const Icon(LucideIcons.arrowLeft, size: 16),
-      label: const Text('Back to Subscription'),
+      label: Text(l10n.subBackToSubscription),
       style: OutlinedButton.styleFrom(
         foregroundColor: const Color(0xFF334155),
         side: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -5489,27 +5518,28 @@ class _AllPlansComparisonDashboardState
   }
 
   Widget _buildPlanHeaders(double tableWidth) {
+    final l10n = context.l10n;
     const featureColumnWidth = 360.0;
     final planWidth = (tableWidth - featureColumnWidth) / 4;
-    const plans = [
-      (name: 'Free', oldPrice: '', price: '₹0', annual: '/ mo'),
+    final plans = [
+      (name: l10n.subPlanFree, oldPrice: '', price: '₹0', annual: '/ mo'),
       (
-        name: 'Standard',
+        name: l10n.subPlanStandard,
         oldPrice: '₹149/mo',
         price: '₹99',
-        annual: 'Billed annually at ₹1,188 / yr',
+        annual: l10n.subBilledAnnuallyAt('₹1,188'),
       ),
       (
-        name: 'Growth',
+        name: l10n.subPlanGrowth,
         oldPrice: '₹499/mo',
         price: '₹199',
-        annual: 'Billed annually at ₹2,388 / yr',
+        annual: l10n.subBilledAnnuallyAt('₹2,388'),
       ),
       (
-        name: 'Elite',
+        name: l10n.subPlanElite,
         oldPrice: '₹699/mo',
         price: '₹299',
-        annual: 'Billed annually at ₹3,588 / yr',
+        annual: l10n.subBilledAnnuallyAt('₹3,588'),
       ),
     ];
     const colors = [
@@ -5518,30 +5548,30 @@ class _AllPlansComparisonDashboardState
       Color(0xFF1D4ED8),
       Color(0xFFAD6800),
     ];
-    return SizedBox(
-      height: 120,
+    return IntrinsicHeight(
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
             width: featureColumnWidth,
-            child: const Padding(
-              padding: EdgeInsets.fromLTRB(18, 20, 12, 16),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 20, 12, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    'Platform Features',
-                    style: TextStyle(
+                    l10n.subPlatformFeatures,
+                    style: const TextStyle(
                       color: Color(0xFF075C38),
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  SizedBox(height: 3),
+                  const SizedBox(height: 3),
                   Text(
-                    'Compare exact quotas & parameters',
-                    style: TextStyle(
+                    l10n.subCompareQuotas,
+                    style: const TextStyle(
                       color: Color(0xFF64748B),
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -5554,7 +5584,7 @@ class _AllPlansComparisonDashboardState
           for (var index = 0; index < plans.length; index++)
             Container(
               width: planWidth,
-              height: 120,
+              constraints: const BoxConstraints(minHeight: 120),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
               color: colors[index],
               child: Column(
@@ -5591,9 +5621,9 @@ class _AllPlansComparisonDashboardState
                             fontWeight: FontWeight.w900,
                           ),
                         ),
-                        TextSpan(
+                        const TextSpan(
                           text: ' / mo',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: Colors.white,
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
@@ -5781,9 +5811,19 @@ class _FeatureValueCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isAvailable = value == 'Available';
     final isLocked = value == 'Locked';
     final isUnlimited = value == 'Unlimited';
+    final displayValue = switch (value) {
+      'Available' => l10n.subCellAvailable,
+      'Locked' => l10n.subCellLocked,
+      'Basic' => l10n.subCellBasic,
+      'Standard' => l10n.subPlanStandard,
+      'Advanced' => l10n.subCellAdvanced,
+      'Full Access' => l10n.subCellFullAccess,
+      _ => value,
+    };
     final color = isUnlimited
         ? Colors.white
         : isAvailable
@@ -5830,12 +5870,15 @@ class _FeatureValueCell extends StatelessWidget {
                 ),
               if (isUnlimited || isAvailable || isLocked)
                 const SizedBox(width: 4),
-              Text(
-                value,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
+              Flexible(
+                child: Text(
+                  displayValue,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],

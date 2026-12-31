@@ -7684,4 +7684,514 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get finProNoClientsInDb =>
       'ওয়ার্কস্পেস ডাটাবেসে কোনো প্র্যাকটিস ক্লায়েন্ট নিবন্ধিত নেই।';
+
+  @override
+  String get subHeaderTitle => 'সাবস্ক্রিপশন ও বিলিং';
+
+  @override
+  String get subHeaderSubtitle =>
+      'আপনার সাবস্ক্রিপশন, ফিচার এবং বিলিং ইতিহাস পরিচালনা করুন।';
+
+  @override
+  String get subAnnualBillingCycle => 'বার্ষিক বিলিং চক্র';
+
+  @override
+  String get subMonthlyBillingCycle => 'মাসিক বিলিং চক্র';
+
+  @override
+  String get subActiveUpper => 'সক্রিয়';
+
+  @override
+  String get subLoading => 'লোড হচ্ছে...';
+
+  @override
+  String get subFreePlan => 'ফ্রি প্ল্যান';
+
+  @override
+  String get subConnectAccountPrompt =>
+      'আপনার সক্রিয় সাবস্ক্রিপশনের বিবরণ দেখতে আপনার অ্যাকাউন্ট সংযুক্ত করুন।';
+
+  @override
+  String subIncludedViaBundle(String plan, String email) {
+    return '$plan বান্ডেলের মাধ্যমে অন্তর্ভুক্ত ($email)।';
+  }
+
+  @override
+  String subActiveForUser(String user, String tier) {
+    return '$user ($tier)-এর জন্য সক্রিয়।';
+  }
+
+  @override
+  String get subNextRenewalUpper => 'পরবর্তী নবায়ন';
+
+  @override
+  String get subSubscriptionUpper => 'সাবস্ক্রিপশন';
+
+  @override
+  String get subActivePlanPrefix => 'সক্রিয় প্ল্যান:  ';
+
+  @override
+  String get subPaymentNotConfirmedTitle => 'পেমেন্ট নিশ্চিত হয়নি';
+
+  @override
+  String get subOrderNotFoundDefault =>
+      'Cliks এই অর্ডার বা এর যাচাইকরণ এন্ডপয়েন্ট খুঁজে পায়নি (HTTP 404)। পুনরায় পেমেন্ট করার আগে আপনার অর্ডার রেফারেন্স সংরক্ষণ করুন এবং সহায়তার সাথে যোগাযোগ করুন।';
+
+  @override
+  String get subRecheckStatus => 'স্থিতি পুনরায় পরীক্ষা করুন';
+
+  @override
+  String subPlanActivated(String plan) {
+    return 'প্ল্যান সক্রিয় হয়েছে: $plan';
+  }
+
+  @override
+  String subPaymentStatusPendingMsg(String orderId, String status) {
+    return 'অর্ডার $orderId-এর পেমেন্ট বর্তমানে \"$status\"। নতুন চার্জ তৈরি না করে পুনরায় যাচাই করতে স্থিতি পুনরায় পরীক্ষা করুন-এ ট্যাপ করুন।';
+  }
+
+  @override
+  String subCouldNotConfirmOrder(String orderId, String statusSuffix) {
+    return 'Cliks অর্ডার $orderId$statusSuffix নিশ্চিত করতে পারেনি। পুনরায় পেমেন্ট না করে যাচাইকরণ পুনরায় চেষ্টা করতে স্থিতি পুনরায় পরীক্ষা করুন-এ ট্যাপ করুন।';
+  }
+
+  @override
+  String subIncompleteCashfreeSession(String orderId) {
+    return 'সার্ভার অর্ডার $orderId-এর জন্য একটি অসম্পূর্ণ Cashfree সেশন ফিরিয়ে দিয়েছে।';
+  }
+
+  @override
+  String get subPaymentCancelled => 'পেমেন্ট বাতিল করা হয়েছে।';
+
+  @override
+  String subCashfreeConnectFailed(String orderId) {
+    return 'Cliks অর্ডার $orderId-এর জন্য Cashfree চেকআউটের সাথে সংযোগ করতে পারেনি। পুনরায় পেমেন্ট করার আগে আপনার অর্ডার রেফারেন্স সংরক্ষণ করুন এবং সহায়তার সাথে যোগাযোগ করুন।';
+  }
+
+  @override
+  String subUpgradePlanTitle(String plan) {
+    return 'প্ল্যান আপগ্রেড করুন — $plan';
+  }
+
+  @override
+  String subMonthlyAmountChip(int amount) {
+    return 'মাসিক (₹$amount)';
+  }
+
+  @override
+  String subAnnualAmountChip(int amount) {
+    return 'বার্ষিক (₹$amount)';
+  }
+
+  @override
+  String get subCustomerNameLabel => 'গ্রাহকের নাম';
+
+  @override
+  String get subCustomerEmailLabel => 'গ্রাহকের ইমেল';
+
+  @override
+  String get subCustomerPhoneLabel => 'গ্রাহকের ফোন (১০ সংখ্যা)';
+
+  @override
+  String subOrderCreated(String orderId) {
+    return 'অর্ডার তৈরি হয়েছে: $orderId';
+  }
+
+  @override
+  String subEnvironmentLabel(String env, String mode) {
+    return 'পরিবেশ: $env ($mode)';
+  }
+
+  @override
+  String get subOpenCashfreePayment => 'Cashfree পেমেন্ট খুলুন';
+
+  @override
+  String get subErrFieldsRequired => 'নাম, ইমেল এবং ফোন প্রয়োজন।';
+
+  @override
+  String subCreateOrderAmount(int amount) {
+    return 'অর্ডার তৈরি করুন (₹$amount)';
+  }
+
+  @override
+  String subPlanVerifiedMsg(String status, String tier) {
+    return 'প্ল্যান যাচাইকৃত ($status): $tier';
+  }
+
+  @override
+  String get subVerifyActivatePlan => 'প্ল্যান যাচাই ও সক্রিয় করুন';
+
+  @override
+  String get subAllPlansComparison => 'সকল প্ল্যানের তুলনা';
+
+  @override
+  String get subAllPlansComparisonSub =>
+      'সম্পূর্ণ ১০-বিভাগের ফিচার তুলনা প্রসারিত বা সংকুচিত করতে ক্লিক করুন।';
+
+  @override
+  String get subAnnualToggle => 'বার্ষিক';
+
+  @override
+  String get subSave20 => '২০% সাশ্রয়';
+
+  @override
+  String get subMonthlyToggle => 'মাসিক';
+
+  @override
+  String get subPerMonthSlash => ' / মাস';
+
+  @override
+  String get subPerYearSlash => ' / বছর';
+
+  @override
+  String get subFreeForever => 'চিরকালের জন্য ফ্রি';
+
+  @override
+  String subBilledMonthly(String price) {
+    return 'মাসিক বিল ($price/মাস)';
+  }
+
+  @override
+  String get subProcessing => 'প্রক্রিয়াকরণ হচ্ছে...';
+
+  @override
+  String get subYourCurrentPlan => 'আপনার বর্তমান প্ল্যান';
+
+  @override
+  String get subYourActivePlan => 'আপনার সক্রিয় প্ল্যান';
+
+  @override
+  String get subSwitchToFree => 'ফ্রি-তে পরিবর্তন করুন';
+
+  @override
+  String get subUpgradeYourPlan => 'আপনার প্ল্যান আপগ্রেড করুন';
+
+  @override
+  String get subUpgradePlanBtn => 'প্ল্যান আপগ্রেড করুন';
+
+  @override
+  String get subDowngradeToFreeMsg =>
+      'ফ্রি-তে ডাউনগ্রেড করতে সহায়তার সাথে যোগাযোগ করুন বা নবায়ন বাতিল করুন।';
+
+  @override
+  String get subWhatsIncludedUpper => 'কী কী অন্তর্ভুক্ত';
+
+  @override
+  String get subBackToSubscription => 'সাবস্ক্রিপশনে ফিরে যান';
+
+  @override
+  String get subPlatformFeatures => 'প্ল্যাটফর্ম ফিচার';
+
+  @override
+  String get subCompareQuotas => 'সঠিক কোটা ও প্যারামিটার তুলনা করুন';
+
+  @override
+  String get subBillingHistoryTitle => 'বিলিং ও স্টেটমেন্ট ইতিহাস';
+
+  @override
+  String get subInvoiceIdUpper => 'চালান আইডি';
+
+  @override
+  String get subBillingDateUpper => 'বিলিং তারিখ';
+
+  @override
+  String get subTierDetailsUpper => 'টিয়ার বিবরণ';
+
+  @override
+  String get subStatusUpper => 'স্থিতি';
+
+  @override
+  String get subAmountPaidUpper => 'প্রদত্ত পরিমাণ';
+
+  @override
+  String get subStatusPaid => 'পরিশোধিত';
+
+  @override
+  String subSaveAmount(String amount) {
+    return '₹$amount সাশ্রয়';
+  }
+
+  @override
+  String subEquivalentPerMonth(int amount) {
+    return '(প্রতি মাসে ₹$amount-এর সমতুল্য)';
+  }
+
+  @override
+  String get subPlanFree => 'ফ্রি';
+
+  @override
+  String get subPlanStandard => 'স্ট্যান্ডার্ড';
+
+  @override
+  String get subPlanGrowth => 'গ্রোথ';
+
+  @override
+  String get subPlanElite => 'এলিট';
+
+  @override
+  String get subPlanFreeWho =>
+      'দৈনন্দিন ক্রেতা এবং সাধারণ খরচ ট্র্যাককারীদের জন্য।';
+
+  @override
+  String get subPlanStandardWho =>
+      'সক্রিয় বাজেটার, পরিবার এবং নিয়মিত বিল-বিভাজনকারীদের জন্য।';
+
+  @override
+  String get subPlanGrowthWho =>
+      'ক্রমবর্ধমান বিনিয়োগকারী, পাওয়ার বাজেটার এবং সক্রিয় ডিল অনুসন্ধানকারীদের জন্য।';
+
+  @override
+  String get subPlanEliteWho =>
+      'সম্পদ পরিকল্পনাকারী, সক্রিয় বিনিয়োগকারী এবং SME ডিল অংশগ্রহণকারীদের জন্য।';
+
+  @override
+  String get subAnnualBillStandard =>
+      'বার্ষিক ₹1,188 বিল। বছরে ₹600 সাশ্রয় করুন।';
+
+  @override
+  String get subAnnualBillGrowth =>
+      'বার্ষিক ₹2,388 বিল। বছরে ₹3,600 সাশ্রয় করুন।';
+
+  @override
+  String get subAnnualBillElite =>
+      'বার্ষিক ₹3,588 বিল। বছরে ₹4,800 সাশ্রয় করুন।';
+
+  @override
+  String get subHeroWatchYour => 'দেখুন আপনার ';
+
+  @override
+  String get subHeroMoneyWorld => 'অর্থের জগৎ';
+
+  @override
+  String get subHeroGrow => ' বেড়ে উঠতে';
+
+  @override
+  String subShowCalcsLabel(String tier) {
+    return '$tier ক্যালকুলেটর দেখুন';
+  }
+
+  @override
+  String subHideCalcsLabel(String tier) {
+    return '$tier ক্যালকুলেটর লুকান';
+  }
+
+  @override
+  String get subCompareSubtitle =>
+      'Free, Standard, Growth এবং Elite জুড়ে ১০টি বিভাগ ও ৬০টি ফিচার তুলনা করুন।';
+
+  @override
+  String subBilledAnnuallyAt(String price) {
+    return 'বার্ষিক বিল $price / বছর';
+  }
+
+  @override
+  String get subCellAvailable => 'উপলব্ধ';
+
+  @override
+  String get subCellLocked => 'লক করা';
+
+  @override
+  String get subCellBasic => 'বেসিক';
+
+  @override
+  String get subCellAdvanced => 'উন্নত';
+
+  @override
+  String get subCellFullAccess => 'সম্পূর্ণ অ্যাক্সেস';
+
+  @override
+  String get subCellNotListed => 'তালিকাভুক্ত নয়';
+
+  @override
+  String get subCatDashboardTracking => 'ড্যাশবোর্ড ও ট্র্যাকিং';
+
+  @override
+  String get subCatInvestments => 'বিনিয়োগ';
+
+  @override
+  String get subCatLoansDebt => 'ঋণ ও দেনা';
+
+  @override
+  String get subCatBillsRenewals => 'বিল ও নবায়ন';
+
+  @override
+  String get subCatReports => 'রিপোর্ট';
+
+  @override
+  String get subCatBanking => 'ব্যাংকিং';
+
+  @override
+  String get subCatGroupsSplits => 'গ্রুপ ও স্প্লিট';
+
+  @override
+  String get subCatPlannerWallets => 'প্ল্যানার ও ওয়ালেট';
+
+  @override
+  String get subCatStoreRewards => 'স্টোর লিঙ্ক ও পুরস্কার';
+
+  @override
+  String get subCatAnalyticsExtras => 'বিশ্লেষণ ও অতিরিক্ত';
+
+  @override
+  String get subCatSecuritySupport => 'নিরাপত্তা ও সহায়তা';
+
+  @override
+  String get subFeatDashFree =>
+      'ড্যাশবোর্ড, বাজেট প্ল্যানার, বেসিক আয়/ব্যয় ট্র্যাকিং';
+
+  @override
+  String get subFeatDashStandard =>
+      'ড্যাশবোর্ড, বাজেট প্ল্যানার, সম্পূর্ণ আয়/ব্যয় ব্যবস্থাপনা';
+
+  @override
+  String get subFeatDashGrowth =>
+      'আর্থিক ড্যাশবোর্ড, বাজেট প্ল্যানার, আয়, ব্যয়, সেগ্রিগেশন গোল';
+
+  @override
+  String get subFeatDashElite =>
+      'সম্পূর্ণ আর্থিক ড্যাশবোর্ড, বাজেট প্ল্যানার, সম্পূর্ণ আয় ও ব্যয় ব্যবস্থাপনা';
+
+  @override
+  String get subFeatInvFree => 'বিনিয়োগ পোর্টফোলিও (রিব্যালেন্সিং ব্যতীত)';
+
+  @override
+  String get subFeatInvStandard => '৫টি বিনিয়োগ তুলনা';
+
+  @override
+  String get subFeatInvGrowth => '১০টি বিনিয়োগ তুলনা';
+
+  @override
+  String get subFeatInvElite => 'সীমাহীন বিনিয়োগ তুলনা ও সেগ্রিগেশন গোল';
+
+  @override
+  String get subFeatLoanFree => 'বেসিক ঋণ ম্যাপ';
+
+  @override
+  String get subFeatLoanStandard => 'ডেট স্নোবল বিশ্লেষণ';
+
+  @override
+  String get subFeatLoanGrowth => 'উন্নত ঋণ ম্যাপ, ডেট স্নোবল ও অ্যাভালাঞ্চ';
+
+  @override
+  String get subFeatLoanElite =>
+      'সম্পূর্ণ ঋণ ব্যবস্থাপনা ও ঋণ পরিশোধ প্ল্যানার';
+
+  @override
+  String get subFeatBillsFree => 'ম্যানুয়াল বিল ও নবায়ন';
+
+  @override
+  String get subFeatBillsStandard =>
+      'ম্যানুয়াল বিল, নবায়ন, পয়েন্ট ইতিহাস, ওয়ারেন্টি ভল্ট';
+
+  @override
+  String get subFeatBillsGrowth =>
+      'স্বয়ংক্রিয় বিল, নবায়ন, ওয়ারেন্টি ভল্ট, SpendWise (৩টি পণ্য পর্যন্ত)';
+
+  @override
+  String get subFeatBillsElite =>
+      'স্বয়ংক্রিয় বিল, নবায়ন, ওয়ারেন্টি ভল্ট, সম্পূর্ণ SpendWise';
+
+  @override
+  String get subFeatRepFree => 'মাসিক আর্থিক রিপোর্ট';
+
+  @override
+  String get subFeatRepStandard => 'কাস্টম রিপোর্ট, ডেটা এক্সপোর্ট';
+
+  @override
+  String get subFeatRepGrowth =>
+      'উন্নত রিপোর্ট, CA ট্যাক্স প্যাক, পয়েন্ট ইতিহাস এক্সপোর্ট';
+
+  @override
+  String get subFeatRepElite =>
+      'উন্নত রিপোর্ট, CA ট্যাক্স প্যাক, ডেটা এক্সপোর্ট';
+
+  @override
+  String get subFeatBankFree => 'সীমাহীন লেনদেন';
+
+  @override
+  String get subFeatBankStandard => '২টি ব্যাংক অ্যাকাউন্ট';
+
+  @override
+  String get subFeatBankGrowth =>
+      'ম্যানুয়াল সমন্বয়, ৫টি ব্যাংক অ্যাকাউন্ট, লো-ব্যালেন্স সতর্কতা';
+
+  @override
+  String get subFeatBankElite =>
+      'স্বয়ংক্রিয় সমন্বয়, বাল্ক ভাউচার অডিট, ১০টি ব্যাংক অ্যাকাউন্ট';
+
+  @override
+  String get subFeatGroupFree => '২টি আর্থিক গ্রুপ, ১৫টি বিল বিভাজন';
+
+  @override
+  String get subFeatGroupStandard => '১৫টি আর্থিক গ্রুপ, সীমাহীন বিল বিভাজন';
+
+  @override
+  String get subFeatGroupGrowth =>
+      'সংযুক্ত পিপল নেটওয়ার্ক, সীমাহীন গ্রুপ ও বিল বিভাজন';
+
+  @override
+  String get subFeatGroupElite =>
+      'সম্পূর্ণ পিপল নেটওয়ার্ক, সীমাহীন গ্রুপ, নথি আপলোড ও রিমাইন্ডার সহ স্প্লিট ও কালেক্ট';
+
+  @override
+  String get subFeatPlanFree => 'আর্থিক প্ল্যানার, ৫টি সেগ্রিগেশন ওয়ালেট';
+
+  @override
+  String get subFeatPlanStandard => 'আর্থিক প্ল্যানার, ১৫টি সেগ্রিগেশন ওয়ালেট';
+
+  @override
+  String get subFeatPlanGrowth =>
+      'আর্থিক প্ল্যানার, সীমাহীন সেগ্রিগেশন ওয়ালেট';
+
+  @override
+  String get subFeatFinProStandard =>
+      'FIN-PRO প্রিভিউ, আর্থিক টুলস, অডিটর আমন্ত্রণ';
+
+  @override
+  String get subFeatFinProGrowth =>
+      'সম্পূর্ণ FIN-PRO, আর্থিক টুলস, অডিটর আমন্ত্রণ';
+
+  @override
+  String get subFeatFinProElite =>
+      'সম্পূর্ণ FIN-PRO, আর্থিক টুলস, নথি ডাউনলোড, অডিটর আমন্ত্রণ';
+
+  @override
+  String get subFeatStoreFree =>
+      '৫টি স্টোর লিঙ্ক, স্ট্যান্ডার্ড রেফারেল পুরস্কার';
+
+  @override
+  String get subFeatStoreStandard => '১০টি স্টোর লিঙ্ক, ১.৫× রেফারেল পুরস্কার';
+
+  @override
+  String get subFeatStoreGrowth =>
+      '২০টি স্টোর লিঙ্ক, ডিল ক্রেডিট সহ ২× রেফারেল পুরস্কার';
+
+  @override
+  String get subFeatStoreElite =>
+      'সীমাহীন স্টোর লিঙ্ক, ডিল ক্রেডিট সহ ৩× রেফারেল পুরস্কার';
+
+  @override
+  String get subFeatAnaFree =>
+      'বেসিক বিশ্লেষণ, পয়েন্ট ইতিহাস, ক্যালেন্ডার, নোটস';
+
+  @override
+  String get subFeatAnaStandard =>
+      'স্ট্যান্ডার্ড বিশ্লেষণ, ক্যালেন্ডার, নোটস, বিজ্ঞাপন-মুক্ত';
+
+  @override
+  String get subFeatAnaGrowth =>
+      'উন্নত বিশ্লেষণ, ক্যালেন্ডার, নোটস, বিজ্ঞাপন-মুক্ত';
+
+  @override
+  String get subFeatAnaElite =>
+      'সকল বিশ্লেষণ কার্ড, পয়েন্ট ইতিহাস, ক্যালেন্ডার, নোটস, বিজ্ঞাপন-মুক্ত';
+
+  @override
+  String get subFeatSecFree => 'SSL/TLS, বেসিক সহায়তা';
+
+  @override
+  String get subFeatSecStandard => 'SSL/TLS, অগ্রাধিকার সহায়তা';
+
+  @override
+  String get subFeatSecGrowthElite => 'SSL/TLS, ডেডিকেটেড সহায়তা';
 }

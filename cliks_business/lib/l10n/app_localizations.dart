@@ -14247,6 +14247,870 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No practice clients registered in workspace database.'**
   String get finProNoClientsInDb;
+
+  /// FinPro: Subscription & Billing
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription & Billing'**
+  String get subHeaderTitle;
+
+  /// FinPro: Manage your subscription, features and billing history.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your subscription, features and billing history.'**
+  String get subHeaderSubtitle;
+
+  /// FinPro: Annual Billing Cycle
+  ///
+  /// In en, this message translates to:
+  /// **'Annual Billing Cycle'**
+  String get subAnnualBillingCycle;
+
+  /// FinPro: Monthly Billing Cycle
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Billing Cycle'**
+  String get subMonthlyBillingCycle;
+
+  /// FinPro: ACTIVE
+  ///
+  /// In en, this message translates to:
+  /// **'ACTIVE'**
+  String get subActiveUpper;
+
+  /// FinPro: Loading...
+  ///
+  /// In en, this message translates to:
+  /// **'Loading...'**
+  String get subLoading;
+
+  /// FinPro: Free Plan
+  ///
+  /// In en, this message translates to:
+  /// **'Free Plan'**
+  String get subFreePlan;
+
+  /// FinPro: Connect your account to view your active subscription details.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your account to view your active subscription details.'**
+  String get subConnectAccountPrompt;
+
+  /// FinPro: Included via {plan} bundle ({email}).
+  ///
+  /// In en, this message translates to:
+  /// **'Included via {plan} bundle ({email}).'**
+  String subIncludedViaBundle(String plan, String email);
+
+  /// FinPro: Active for {user} ({tier}).
+  ///
+  /// In en, this message translates to:
+  /// **'Active for {user} ({tier}).'**
+  String subActiveForUser(String user, String tier);
+
+  /// FinPro: NEXT RENEWAL
+  ///
+  /// In en, this message translates to:
+  /// **'NEXT RENEWAL'**
+  String get subNextRenewalUpper;
+
+  /// FinPro: SUBSCRIPTION
+  ///
+  /// In en, this message translates to:
+  /// **'SUBSCRIPTION'**
+  String get subSubscriptionUpper;
+
+  /// FinPro: ACTIVE PLAN:
+  ///
+  /// In en, this message translates to:
+  /// **'ACTIVE PLAN:  '**
+  String get subActivePlanPrefix;
+
+  /// FinPro: Payment not confirmed
+  ///
+  /// In en, this message translates to:
+  /// **'Payment not confirmed'**
+  String get subPaymentNotConfirmedTitle;
+
+  /// FinPro: Cliks could not find this order or its verification endpoint (HTTP 404). Keep your order reference and contact support before paying again.
+  ///
+  /// In en, this message translates to:
+  /// **'Cliks could not find this order or its verification endpoint (HTTP 404). Keep your order reference and contact support before paying again.'**
+  String get subOrderNotFoundDefault;
+
+  /// FinPro: Recheck status
+  ///
+  /// In en, this message translates to:
+  /// **'Recheck status'**
+  String get subRecheckStatus;
+
+  /// FinPro: Plan activated: {plan}
+  ///
+  /// In en, this message translates to:
+  /// **'Plan activated: {plan}'**
+  String subPlanActivated(String plan);
+
+  /// FinPro: Payment for order {orderId} is currently "{status}". Tap Recheck status to verify again without creating a new charge.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment for order {orderId} is currently \"{status}\". Tap Recheck status to verify again without creating a new charge.'**
+  String subPaymentStatusPendingMsg(String orderId, String status);
+
+  /// FinPro: Cliks could not confirm order {orderId}{statusSuffix}. Tap Recheck status to retry verification without paying again.
+  ///
+  /// In en, this message translates to:
+  /// **'Cliks could not confirm order {orderId}{statusSuffix}. Tap Recheck status to retry verification without paying again.'**
+  String subCouldNotConfirmOrder(String orderId, String statusSuffix);
+
+  /// FinPro: Server returned an incomplete Cashfree session for order {orderId}.
+  ///
+  /// In en, this message translates to:
+  /// **'Server returned an incomplete Cashfree session for order {orderId}.'**
+  String subIncompleteCashfreeSession(String orderId);
+
+  /// FinPro: Payment cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment cancelled.'**
+  String get subPaymentCancelled;
+
+  /// FinPro: Cliks could not connect to Cashfree checkout for order {orderId}. Keep your order reference and contact support before paying again.
+  ///
+  /// In en, this message translates to:
+  /// **'Cliks could not connect to Cashfree checkout for order {orderId}. Keep your order reference and contact support before paying again.'**
+  String subCashfreeConnectFailed(String orderId);
+
+  /// FinPro: Upgrade Plan — {plan}
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade Plan — {plan}'**
+  String subUpgradePlanTitle(String plan);
+
+  /// FinPro: Monthly (₹{amount})
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly (₹{amount})'**
+  String subMonthlyAmountChip(int amount);
+
+  /// FinPro: Annual (₹{amount})
+  ///
+  /// In en, this message translates to:
+  /// **'Annual (₹{amount})'**
+  String subAnnualAmountChip(int amount);
+
+  /// FinPro: Customer Name
+  ///
+  /// In en, this message translates to:
+  /// **'Customer Name'**
+  String get subCustomerNameLabel;
+
+  /// FinPro: Customer Email
+  ///
+  /// In en, this message translates to:
+  /// **'Customer Email'**
+  String get subCustomerEmailLabel;
+
+  /// FinPro: Customer Phone (10 digits)
+  ///
+  /// In en, this message translates to:
+  /// **'Customer Phone (10 digits)'**
+  String get subCustomerPhoneLabel;
+
+  /// FinPro: Order Created: {orderId}
+  ///
+  /// In en, this message translates to:
+  /// **'Order Created: {orderId}'**
+  String subOrderCreated(String orderId);
+
+  /// FinPro: Environment: {env} ({mode})
+  ///
+  /// In en, this message translates to:
+  /// **'Environment: {env} ({mode})'**
+  String subEnvironmentLabel(String env, String mode);
+
+  /// FinPro: Open Cashfree Payment
+  ///
+  /// In en, this message translates to:
+  /// **'Open Cashfree Payment'**
+  String get subOpenCashfreePayment;
+
+  /// FinPro: Name, email, and phone are required.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, email, and phone are required.'**
+  String get subErrFieldsRequired;
+
+  /// FinPro: Create Order (₹{amount})
+  ///
+  /// In en, this message translates to:
+  /// **'Create Order (₹{amount})'**
+  String subCreateOrderAmount(int amount);
+
+  /// FinPro: Plan verified ({status}): {tier}
+  ///
+  /// In en, this message translates to:
+  /// **'Plan verified ({status}): {tier}'**
+  String subPlanVerifiedMsg(String status, String tier);
+
+  /// FinPro: Verify & Activate Plan
+  ///
+  /// In en, this message translates to:
+  /// **'Verify & Activate Plan'**
+  String get subVerifyActivatePlan;
+
+  /// FinPro: All Plans Comparison
+  ///
+  /// In en, this message translates to:
+  /// **'All Plans Comparison'**
+  String get subAllPlansComparison;
+
+  /// FinPro: Click to expand or collapse full 10-category feature comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Click to expand or collapse full 10-category feature comparison.'**
+  String get subAllPlansComparisonSub;
+
+  /// FinPro: Annual
+  ///
+  /// In en, this message translates to:
+  /// **'Annual'**
+  String get subAnnualToggle;
+
+  /// FinPro: Save 20%
+  ///
+  /// In en, this message translates to:
+  /// **'Save 20%'**
+  String get subSave20;
+
+  /// FinPro: Monthly
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get subMonthlyToggle;
+
+  /// FinPro:  / month
+  ///
+  /// In en, this message translates to:
+  /// **' / month'**
+  String get subPerMonthSlash;
+
+  /// FinPro:  / year
+  ///
+  /// In en, this message translates to:
+  /// **' / year'**
+  String get subPerYearSlash;
+
+  /// FinPro: Free forever
+  ///
+  /// In en, this message translates to:
+  /// **'Free forever'**
+  String get subFreeForever;
+
+  /// FinPro: Billed monthly ({price}/month)
+  ///
+  /// In en, this message translates to:
+  /// **'Billed monthly ({price}/month)'**
+  String subBilledMonthly(String price);
+
+  /// FinPro: Processing...
+  ///
+  /// In en, this message translates to:
+  /// **'Processing...'**
+  String get subProcessing;
+
+  /// FinPro: Your current plan
+  ///
+  /// In en, this message translates to:
+  /// **'Your current plan'**
+  String get subYourCurrentPlan;
+
+  /// FinPro: Your Active Plan
+  ///
+  /// In en, this message translates to:
+  /// **'Your Active Plan'**
+  String get subYourActivePlan;
+
+  /// FinPro: Switch to Free
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to Free'**
+  String get subSwitchToFree;
+
+  /// FinPro: Upgrade your plan
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade your plan'**
+  String get subUpgradeYourPlan;
+
+  /// FinPro: Upgrade Plan
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade Plan'**
+  String get subUpgradePlanBtn;
+
+  /// FinPro: Contact support or cancel renewal to downgrade to Free.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact support or cancel renewal to downgrade to Free.'**
+  String get subDowngradeToFreeMsg;
+
+  /// FinPro: WHAT'S INCLUDED
+  ///
+  /// In en, this message translates to:
+  /// **'WHAT\'S INCLUDED'**
+  String get subWhatsIncludedUpper;
+
+  /// FinPro: Back to Subscription
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Subscription'**
+  String get subBackToSubscription;
+
+  /// FinPro: Platform Features
+  ///
+  /// In en, this message translates to:
+  /// **'Platform Features'**
+  String get subPlatformFeatures;
+
+  /// FinPro: Compare exact quotas & parameters
+  ///
+  /// In en, this message translates to:
+  /// **'Compare exact quotas & parameters'**
+  String get subCompareQuotas;
+
+  /// FinPro: Billing & Statement History
+  ///
+  /// In en, this message translates to:
+  /// **'Billing & Statement History'**
+  String get subBillingHistoryTitle;
+
+  /// FinPro: INVOICE ID
+  ///
+  /// In en, this message translates to:
+  /// **'INVOICE ID'**
+  String get subInvoiceIdUpper;
+
+  /// FinPro: BILLING DATE
+  ///
+  /// In en, this message translates to:
+  /// **'BILLING DATE'**
+  String get subBillingDateUpper;
+
+  /// FinPro: TIER DETAILS
+  ///
+  /// In en, this message translates to:
+  /// **'TIER DETAILS'**
+  String get subTierDetailsUpper;
+
+  /// FinPro: STATUS
+  ///
+  /// In en, this message translates to:
+  /// **'STATUS'**
+  String get subStatusUpper;
+
+  /// FinPro: AMOUNT PAID
+  ///
+  /// In en, this message translates to:
+  /// **'AMOUNT PAID'**
+  String get subAmountPaidUpper;
+
+  /// FinPro: Paid
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get subStatusPaid;
+
+  /// FinPro: Save ₹{amount}
+  ///
+  /// In en, this message translates to:
+  /// **'Save ₹{amount}'**
+  String subSaveAmount(String amount);
+
+  /// FinPro: (Equivalent to ₹{amount} per month)
+  ///
+  /// In en, this message translates to:
+  /// **'(Equivalent to ₹{amount} per month)'**
+  String subEquivalentPerMonth(int amount);
+
+  /// FinPro: Free
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get subPlanFree;
+
+  /// FinPro: Standard
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get subPlanStandard;
+
+  /// FinPro: Growth
+  ///
+  /// In en, this message translates to:
+  /// **'Growth'**
+  String get subPlanGrowth;
+
+  /// FinPro: Elite
+  ///
+  /// In en, this message translates to:
+  /// **'Elite'**
+  String get subPlanElite;
+
+  /// FinPro: For everyday shoppers and casual expense trackers.
+  ///
+  /// In en, this message translates to:
+  /// **'For everyday shoppers and casual expense trackers.'**
+  String get subPlanFreeWho;
+
+  /// FinPro: For active budgeters, households and frequent bill-splitters.
+  ///
+  /// In en, this message translates to:
+  /// **'For active budgeters, households and frequent bill-splitters.'**
+  String get subPlanStandardWho;
+
+  /// FinPro: For growing investors, power budgeters and active deal explorers.
+  ///
+  /// In en, this message translates to:
+  /// **'For growing investors, power budgeters and active deal explorers.'**
+  String get subPlanGrowthWho;
+
+  /// FinPro: For wealth planners, active investors and SME deal participants.
+  ///
+  /// In en, this message translates to:
+  /// **'For wealth planners, active investors and SME deal participants.'**
+  String get subPlanEliteWho;
+
+  /// FinPro: ₹1,188 billed annually. Save ₹600/yr.
+  ///
+  /// In en, this message translates to:
+  /// **'₹1,188 billed annually. Save ₹600/yr.'**
+  String get subAnnualBillStandard;
+
+  /// FinPro: ₹2,388 billed annually. Save ₹3,600/yr.
+  ///
+  /// In en, this message translates to:
+  /// **'₹2,388 billed annually. Save ₹3,600/yr.'**
+  String get subAnnualBillGrowth;
+
+  /// FinPro: ₹3,588 billed annually. Save ₹4,800/yr.
+  ///
+  /// In en, this message translates to:
+  /// **'₹3,588 billed annually. Save ₹4,800/yr.'**
+  String get subAnnualBillElite;
+
+  /// FinPro: Watch your
+  ///
+  /// In en, this message translates to:
+  /// **'Watch your '**
+  String get subHeroWatchYour;
+
+  /// FinPro: money world
+  ///
+  /// In en, this message translates to:
+  /// **'money world'**
+  String get subHeroMoneyWorld;
+
+  /// FinPro:  grow
+  ///
+  /// In en, this message translates to:
+  /// **' grow'**
+  String get subHeroGrow;
+
+  /// FinPro: Show {tier} calculators
+  ///
+  /// In en, this message translates to:
+  /// **'Show {tier} calculators'**
+  String subShowCalcsLabel(String tier);
+
+  /// FinPro: Hide {tier} calculators
+  ///
+  /// In en, this message translates to:
+  /// **'Hide {tier} calculators'**
+  String subHideCalcsLabel(String tier);
+
+  /// FinPro: Compare 10 categories and 60 features across Free, Standard, Growth and Elite.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare 10 categories and 60 features across Free, Standard, Growth and Elite.'**
+  String get subCompareSubtitle;
+
+  /// FinPro: Billed annually at {price} / yr
+  ///
+  /// In en, this message translates to:
+  /// **'Billed annually at {price} / yr'**
+  String subBilledAnnuallyAt(String price);
+
+  /// FinPro: Available
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get subCellAvailable;
+
+  /// FinPro: Locked
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get subCellLocked;
+
+  /// FinPro: Basic
+  ///
+  /// In en, this message translates to:
+  /// **'Basic'**
+  String get subCellBasic;
+
+  /// FinPro: Advanced
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get subCellAdvanced;
+
+  /// FinPro: Full Access
+  ///
+  /// In en, this message translates to:
+  /// **'Full Access'**
+  String get subCellFullAccess;
+
+  /// FinPro: Not listed
+  ///
+  /// In en, this message translates to:
+  /// **'Not listed'**
+  String get subCellNotListed;
+
+  /// FinPro: Dashboard and tracking
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard and tracking'**
+  String get subCatDashboardTracking;
+
+  /// FinPro: Investments
+  ///
+  /// In en, this message translates to:
+  /// **'Investments'**
+  String get subCatInvestments;
+
+  /// FinPro: Loans and debt
+  ///
+  /// In en, this message translates to:
+  /// **'Loans and debt'**
+  String get subCatLoansDebt;
+
+  /// FinPro: Bills and renewals
+  ///
+  /// In en, this message translates to:
+  /// **'Bills and renewals'**
+  String get subCatBillsRenewals;
+
+  /// FinPro: Reports
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get subCatReports;
+
+  /// FinPro: Banking
+  ///
+  /// In en, this message translates to:
+  /// **'Banking'**
+  String get subCatBanking;
+
+  /// FinPro: Groups and splits
+  ///
+  /// In en, this message translates to:
+  /// **'Groups and splits'**
+  String get subCatGroupsSplits;
+
+  /// FinPro: Planner and wallets
+  ///
+  /// In en, this message translates to:
+  /// **'Planner and wallets'**
+  String get subCatPlannerWallets;
+
+  /// FinPro: Store links and rewards
+  ///
+  /// In en, this message translates to:
+  /// **'Store links and rewards'**
+  String get subCatStoreRewards;
+
+  /// FinPro: Analytics and extras
+  ///
+  /// In en, this message translates to:
+  /// **'Analytics and extras'**
+  String get subCatAnalyticsExtras;
+
+  /// FinPro: Security and support
+  ///
+  /// In en, this message translates to:
+  /// **'Security and support'**
+  String get subCatSecuritySupport;
+
+  /// FinPro: Dashboard, Budget Planner, Basic Income/Expense Tracking
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard, Budget Planner, Basic Income/Expense Tracking'**
+  String get subFeatDashFree;
+
+  /// FinPro: Dashboard, Budget Planner, Full Income/Expense Management
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard, Budget Planner, Full Income/Expense Management'**
+  String get subFeatDashStandard;
+
+  /// FinPro: Financial Dashboard, Budget Planner, Income, Expenses, Segregation Goals
+  ///
+  /// In en, this message translates to:
+  /// **'Financial Dashboard, Budget Planner, Income, Expenses, Segregation Goals'**
+  String get subFeatDashGrowth;
+
+  /// FinPro: Complete Financial Dashboard, Budget Planner, Full Income and Expense Management
+  ///
+  /// In en, this message translates to:
+  /// **'Complete Financial Dashboard, Budget Planner, Full Income and Expense Management'**
+  String get subFeatDashElite;
+
+  /// FinPro: Investment Portfolio (excluding rebalancing)
+  ///
+  /// In en, this message translates to:
+  /// **'Investment Portfolio (excluding rebalancing)'**
+  String get subFeatInvFree;
+
+  /// FinPro: 5 Investment Comparisons
+  ///
+  /// In en, this message translates to:
+  /// **'5 Investment Comparisons'**
+  String get subFeatInvStandard;
+
+  /// FinPro: 10 Investment Comparisons
+  ///
+  /// In en, this message translates to:
+  /// **'10 Investment Comparisons'**
+  String get subFeatInvGrowth;
+
+  /// FinPro: Unlimited Investment Comparisons and Segregation Goals
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited Investment Comparisons and Segregation Goals'**
+  String get subFeatInvElite;
+
+  /// FinPro: Basic Loan Map
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Loan Map'**
+  String get subFeatLoanFree;
+
+  /// FinPro: Debt Snowball Analysis
+  ///
+  /// In en, this message translates to:
+  /// **'Debt Snowball Analysis'**
+  String get subFeatLoanStandard;
+
+  /// FinPro: Advanced Loan Map, Debt Snowball and Avalanche
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced Loan Map, Debt Snowball and Avalanche'**
+  String get subFeatLoanGrowth;
+
+  /// FinPro: Full Loan Management and Debt Payoff Planner
+  ///
+  /// In en, this message translates to:
+  /// **'Full Loan Management and Debt Payoff Planner'**
+  String get subFeatLoanElite;
+
+  /// FinPro: Manual Bills and Renewals
+  ///
+  /// In en, this message translates to:
+  /// **'Manual Bills and Renewals'**
+  String get subFeatBillsFree;
+
+  /// FinPro: Manual Bills, Renewals, Point History, Warranty Vault
+  ///
+  /// In en, this message translates to:
+  /// **'Manual Bills, Renewals, Point History, Warranty Vault'**
+  String get subFeatBillsStandard;
+
+  /// FinPro: Automatic Bills, Renewals, Warranty Vault, SpendWise (up to 3 products)
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic Bills, Renewals, Warranty Vault, SpendWise (up to 3 products)'**
+  String get subFeatBillsGrowth;
+
+  /// FinPro: Automatic Bills, Renewals, Warranty Vault, Full SpendWise
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic Bills, Renewals, Warranty Vault, Full SpendWise'**
+  String get subFeatBillsElite;
+
+  /// FinPro: Monthly Financial Reports
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Financial Reports'**
+  String get subFeatRepFree;
+
+  /// FinPro: Custom Reports, Data Export
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Reports, Data Export'**
+  String get subFeatRepStandard;
+
+  /// FinPro: Advanced Reports, CA Tax Pack, Point History Export
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced Reports, CA Tax Pack, Point History Export'**
+  String get subFeatRepGrowth;
+
+  /// FinPro: Advanced Reports, CA Tax Pack, Data Export
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced Reports, CA Tax Pack, Data Export'**
+  String get subFeatRepElite;
+
+  /// FinPro: Unlimited Transactions
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited Transactions'**
+  String get subFeatBankFree;
+
+  /// FinPro: 2 Bank Accounts
+  ///
+  /// In en, this message translates to:
+  /// **'2 Bank Accounts'**
+  String get subFeatBankStandard;
+
+  /// FinPro: Manual Reconciliation, 5 Bank Accounts, Low-Balance Alerts
+  ///
+  /// In en, this message translates to:
+  /// **'Manual Reconciliation, 5 Bank Accounts, Low-Balance Alerts'**
+  String get subFeatBankGrowth;
+
+  /// FinPro: Auto-Reconciliation, Bulk Voucher Audit, 10 Bank Accounts
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-Reconciliation, Bulk Voucher Audit, 10 Bank Accounts'**
+  String get subFeatBankElite;
+
+  /// FinPro: 2 Financial Groups, 15 Bill Splits
+  ///
+  /// In en, this message translates to:
+  /// **'2 Financial Groups, 15 Bill Splits'**
+  String get subFeatGroupFree;
+
+  /// FinPro: 15 Financial Groups, Unlimited Bill Splits
+  ///
+  /// In en, this message translates to:
+  /// **'15 Financial Groups, Unlimited Bill Splits'**
+  String get subFeatGroupStandard;
+
+  /// FinPro: Connected People Network, Unlimited Groups and Bill Splits
+  ///
+  /// In en, this message translates to:
+  /// **'Connected People Network, Unlimited Groups and Bill Splits'**
+  String get subFeatGroupGrowth;
+
+  /// FinPro: Full People Network, Unlimited Groups, Split and Collect with Document Upload and Reminders
+  ///
+  /// In en, this message translates to:
+  /// **'Full People Network, Unlimited Groups, Split and Collect with Document Upload and Reminders'**
+  String get subFeatGroupElite;
+
+  /// FinPro: Financial Planner, 5 Segregation Wallets
+  ///
+  /// In en, this message translates to:
+  /// **'Financial Planner, 5 Segregation Wallets'**
+  String get subFeatPlanFree;
+
+  /// FinPro: Financial Planner, 15 Segregation Wallets
+  ///
+  /// In en, this message translates to:
+  /// **'Financial Planner, 15 Segregation Wallets'**
+  String get subFeatPlanStandard;
+
+  /// FinPro: Financial Planner, Unlimited Segregation Wallets
+  ///
+  /// In en, this message translates to:
+  /// **'Financial Planner, Unlimited Segregation Wallets'**
+  String get subFeatPlanGrowth;
+
+  /// FinPro: FIN-PRO Preview, Financial Tools, Auditor Invites
+  ///
+  /// In en, this message translates to:
+  /// **'FIN-PRO Preview, Financial Tools, Auditor Invites'**
+  String get subFeatFinProStandard;
+
+  /// FinPro: Full FIN-PRO, Financial Tools, Auditor Invites
+  ///
+  /// In en, this message translates to:
+  /// **'Full FIN-PRO, Financial Tools, Auditor Invites'**
+  String get subFeatFinProGrowth;
+
+  /// FinPro: Full FIN-PRO, Financial Tools, Document Download, Auditor Invites
+  ///
+  /// In en, this message translates to:
+  /// **'Full FIN-PRO, Financial Tools, Document Download, Auditor Invites'**
+  String get subFeatFinProElite;
+
+  /// FinPro: 5 Store Links, Standard Referral Rewards
+  ///
+  /// In en, this message translates to:
+  /// **'5 Store Links, Standard Referral Rewards'**
+  String get subFeatStoreFree;
+
+  /// FinPro: 10 Store Links, 1.5× Referral Rewards
+  ///
+  /// In en, this message translates to:
+  /// **'10 Store Links, 1.5× Referral Rewards'**
+  String get subFeatStoreStandard;
+
+  /// FinPro: 20 Store Links, 2× Referral Rewards with Deal Credits
+  ///
+  /// In en, this message translates to:
+  /// **'20 Store Links, 2× Referral Rewards with Deal Credits'**
+  String get subFeatStoreGrowth;
+
+  /// FinPro: Unlimited Store Links, 3× Referral Rewards with Deal Credits
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited Store Links, 3× Referral Rewards with Deal Credits'**
+  String get subFeatStoreElite;
+
+  /// FinPro: Basic Analytics, Point History, Calendar, Notes
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Analytics, Point History, Calendar, Notes'**
+  String get subFeatAnaFree;
+
+  /// FinPro: Standard Analytics, Calendar, Notes, Ad-Free
+  ///
+  /// In en, this message translates to:
+  /// **'Standard Analytics, Calendar, Notes, Ad-Free'**
+  String get subFeatAnaStandard;
+
+  /// FinPro: Advanced Analytics, Calendar, Notes, Ad-Free
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced Analytics, Calendar, Notes, Ad-Free'**
+  String get subFeatAnaGrowth;
+
+  /// FinPro: All Analytics Cards, Point History, Calendar, Notes, Ad-Free
+  ///
+  /// In en, this message translates to:
+  /// **'All Analytics Cards, Point History, Calendar, Notes, Ad-Free'**
+  String get subFeatAnaElite;
+
+  /// FinPro: SSL/TLS, Basic Support
+  ///
+  /// In en, this message translates to:
+  /// **'SSL/TLS, Basic Support'**
+  String get subFeatSecFree;
+
+  /// FinPro: SSL/TLS, Priority Support
+  ///
+  /// In en, this message translates to:
+  /// **'SSL/TLS, Priority Support'**
+  String get subFeatSecStandard;
+
+  /// FinPro: SSL/TLS, Dedicated Support
+  ///
+  /// In en, this message translates to:
+  /// **'SSL/TLS, Dedicated Support'**
+  String get subFeatSecGrowthElite;
 }
 
 class _AppLocalizationsDelegate
