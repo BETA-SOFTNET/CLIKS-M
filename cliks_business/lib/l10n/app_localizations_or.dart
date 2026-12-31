@@ -9205,4 +9205,235 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get dashMonthDecShort => 'ଡିସେ';
+
+  @override
+  String get subMobIndividualPlans => 'ବ୍ୟକ୍ତିଗତ ପ୍ଲାନ୍';
+
+  @override
+  String get subMobTransparentPricingSub =>
+      'ସ୍ୱଚ୍ଛ ବାର୍ଷିକ ମୂଲ୍ୟ — ଅନ୍ତର୍ଭୁକ୍ତ ବୈଶିଷ୍ଟ୍ୟ ଦେଖିବାକୁ ଯେକୌଣସି ପ୍ଲାନ୍ କ୍ଲିକ୍ କରନ୍ତୁ।';
+
+  @override
+  String get subMobBadgeGetStarted => 'ଆରମ୍ଭ କରନ୍ତୁ';
+
+  @override
+  String get subMobBadgeEveryday => 'ଦୈନନ୍ଦିନ ଅର୍ଥ';
+
+  @override
+  String get subMobBadgeSmartInv => 'ସ୍ମାର୍ଟ ନିବେଶ';
+
+  @override
+  String get subMobBadgePremium => 'ପ୍ରିମିୟମ୍ ଆକ୍ସେସ୍';
+
+  @override
+  String get subMobPerMoShort => '/ ମାସ';
+
+  @override
+  String get subMobSave600 => 'ବାର୍ଷିକ ₹600 ସଞ୍ଚୟ';
+
+  @override
+  String get subMobSave3600 => 'ବାର୍ଷିକ ₹3,600 ସଞ୍ଚୟ';
+
+  @override
+  String get subMobSave4800 => 'ବାର୍ଷିକ ₹4,800 ସଞ୍ଚୟ';
+
+  @override
+  String get subMobCalcBasicTitle => 'ମୌଳିକ ଆର୍ଥିକ କ୍ୟାଲକୁଲେଟର୍';
+
+  @override
+  String get subMobCalcStdTitle => 'ମାନକ ଆର୍ଥିକ କ୍ୟାଲକୁଲେଟର୍';
+
+  @override
+  String get subMobCalcAdvTitle => 'ଉନ୍ନତ ଆର୍ଥିକ କ୍ୟାଲକୁଲେଟର୍';
+
+  @override
+  String get subMobCalcFullTitle =>
+      'ଆର୍ଥିକ କ୍ୟାଲକୁଲେଟର୍ ପାଇଁ ସମ୍ପୂର୍ଣ୍ଣ ଆକ୍ସେସ୍';
+
+  @override
+  String get subMobFree1 =>
+      'ଡ୍ୟାଶବୋର୍ଡ, ବଜେଟ୍ ପ୍ଲାନର୍ ଏବଂ ମୌଳିକ ଆୟ/ଖର୍ଚ୍ଚ ଟ୍ରାକିଂ';
+
+  @override
+  String get subMobFree2 => 'ନିବେଶ ପୋର୍ଟଫୋଲିଓ ଏବଂ ମୌଳିକ ଋଣ ମ୍ୟାପ୍';
+
+  @override
+  String get subMobFree3 => 'ମାନୁଆଲ୍ ବିଲ୍, ନବୀକରଣ ଏବଂ ମାସିକ ଆର୍ଥିକ ରିପୋର୍ଟ୍';
+
+  @override
+  String get subMobFree4 =>
+      'ଅସୀମିତ କାରବାର, ୨ଟି ଆର୍ଥିକ ଗୋଷ୍ଠୀ ଏବଂ ୧୫ଟି ବିଲ୍ ବିଭାଜନ';
+
+  @override
+  String get subMobFree6 => 'ଆର୍ଥିକ ପ୍ଲାନର୍ ଏବଂ ୫ଟି ବିଭାଜନ ୱାଲେଟ୍';
+
+  @override
+  String get subMobFree7 => '୫ଟି ଷ୍ଟୋର୍ ଲିଙ୍କ୍ ଏବଂ ମାନକ ରେଫରାଲ୍ ପୁରସ୍କାର';
+
+  @override
+  String get subMobFree8 =>
+      'ମୌଳିକ ଆର୍ଥିକ ବିଶ୍ଳେଷଣ, ପଏଣ୍ଟ୍ ଇତିହାସ, କ୍ୟାଲେଣ୍ଡର, ନୋଟ୍, SSL/TLS ଏବଂ ମୌଳିକ ସହାୟତା';
+
+  @override
+  String get subMobStd1 =>
+      'ଡ୍ୟାଶବୋର୍ଡ, ବଜେଟ୍ ପ୍ଲାନର୍ ଏବଂ ସମ୍ପୂର୍ଣ୍ଣ ଆୟ/ଖର୍ଚ୍ଚ ପରିଚାଳନା';
+
+  @override
+  String get subMobStd2 => '୫ଟି ନିବେଶ ତୁଳନା ଏବଂ ଋଣ ସ୍ନୋବଲ୍ ବିଶ୍ଳେଷଣ';
+
+  @override
+  String get subMobStd3 =>
+      'ମାନୁଆଲ୍ ବିଲ୍, ନବୀକରଣ, ପଏଣ୍ଟ୍ ଇତିହାସ ଏବଂ ୱାରେଣ୍ଟି ଭଲ୍ଟ';
+
+  @override
+  String get subMobStd4 =>
+      'କଷ୍ଟମ୍ ରିପୋର୍ଟ୍, ଡାଟା ଏକ୍ସପୋର୍ଟ୍ ଏବଂ ୨ଟି ବ୍ୟାଙ୍କ୍ ଖାତା';
+
+  @override
+  String get subMobStd5 => '୧୫ଟି ଆର୍ଥିକ ଗୋଷ୍ଠୀ ଏବଂ ଅସୀମିତ ବିଲ୍ ବିଭାଜନ';
+
+  @override
+  String get subMobStd7 => 'ଆର୍ଥିକ ପ୍ଲାନର୍ ଏବଂ ୧୫ଟି ବିଭାଜନ ୱାଲେଟ୍';
+
+  @override
+  String get subMobStd8 =>
+      'FIN-PRO ପୂର୍ବାବଲୋକନ, ଆର୍ଥିକ ଉପକରଣ ଏବଂ ଅଡିଟର୍ ନିମନ୍ତ୍ରଣ';
+
+  @override
+  String get subMobStd9 => '୧୦ଟି ଷ୍ଟୋର୍ ଲିଙ୍କ୍ ଏବଂ ୧.୫x ରେଫରାଲ୍ ପୁରସ୍କାର';
+
+  @override
+  String get subMobStd10 =>
+      'ମାନକ ଆର୍ଥିକ ବିଶ୍ଳେଷଣ, କ୍ୟାଲେଣ୍ଡର, ନୋଟ୍, ବିଜ୍ଞାପନ-ମୁକ୍ତ ଆକ୍ସେସ୍, SSL/TLS ଏବଂ ଅଗ୍ରାଧିକାର ସହାୟତା';
+
+  @override
+  String get subMobGro1 =>
+      'ଆର୍ଥିକ ଡ୍ୟାଶବୋର୍ଡ, ବଜେଟ୍ ପ୍ଲାନର୍, ଆୟ, ଖର୍ଚ୍ଚ ଏବଂ ବିଭାଜନ ଲକ୍ଷ୍ୟ';
+
+  @override
+  String get subMobGro2 => '୧୦ଟି ନିବେଶ ତୁଳନା ଏବଂ ଉନ୍ନତ ଋଣ ମ୍ୟାପ୍';
+
+  @override
+  String get subMobGro3 => 'ଋଣ ସ୍ନୋବଲ୍ ଏବଂ ଆଭାଲାଞ୍ଚ୍ କୌଶଳ';
+
+  @override
+  String get subMobGro4 =>
+      'ସ୍ୱୟଂଚାଳିତ ବିଲ୍, ନବୀକରଣ, ୱାରେଣ୍ଟି ଭଲ୍ଟ ଏବଂ SpendWise (୩ଟି ଉତ୍ପାଦ ପର୍ଯ୍ୟନ୍ତ)';
+
+  @override
+  String get subMobGro5 =>
+      'ଉନ୍ନତ ରିପୋର୍ଟ୍, CA ଟିକସ ପ୍ୟାକ୍ ଏବଂ ପଏଣ୍ଟ୍ ଇତିହାସ ଏକ୍ସପୋର୍ଟ୍';
+
+  @override
+  String get subMobGro6 =>
+      'ମାନୁଆଲ୍ ସମନ୍ୱୟ, ୫ଟି ବ୍ୟାଙ୍କ୍ ଖାତା ଏବଂ କମ୍ ବାଲାନ୍ସ ସତର୍କତା';
+
+  @override
+  String get subMobGro7 =>
+      'ସଂଯୁକ୍ତ ଲୋକ ନେଟୱାର୍କ, ଅସୀମିତ ଗୋଷ୍ଠୀ ଏବଂ ବିଲ୍ ବିଭାଜନ';
+
+  @override
+  String get subMobGro9 => 'ଆର୍ଥିକ ପ୍ଲାନର୍ ଏବଂ ଅସୀମିତ ବିଭାଜନ ୱାଲେଟ୍';
+
+  @override
+  String get subMobGro10 =>
+      'ସମ୍ପୂର୍ଣ୍ଣ FIN-PRO, ଆର୍ଥିକ ଉପକରଣ ଏବଂ ଅଡିଟର୍ ନିମନ୍ତ୍ରଣ';
+
+  @override
+  String get subMobGro11 =>
+      '୨୦ଟି ଷ୍ଟୋର୍ ଲିଙ୍କ୍ ଏବଂ ଡିଲ୍ କ୍ରେଡିଟ୍ ସହିତ ୨x ରେଫରାଲ୍ ପୁରସ୍କାର';
+
+  @override
+  String get subMobGro12 =>
+      'ଉନ୍ନତ ଆର୍ଥିକ ବିଶ୍ଳେଷଣ, କ୍ୟାଲେଣ୍ଡର, ନୋଟ୍, ବିଜ୍ଞାପନ-ମୁକ୍ତ ଆକ୍ସେସ୍, SSL/TLS ଏବଂ ସମର୍ପିତ ସହାୟତା';
+
+  @override
+  String get subMobEli1 => 'ସମ୍ପୂର୍ଣ୍ଣ ଆର୍ଥିକ ଡ୍ୟାଶବୋର୍ଡ ଏବଂ ବଜେଟ୍ ପ୍ଲାନର୍';
+
+  @override
+  String get subMobEli2 => 'ସମ୍ପୂର୍ଣ୍ଣ ଆୟ ଏବଂ ଖର୍ଚ୍ଚ ପରିଚାଳନା';
+
+  @override
+  String get subMobEli3 => 'ଅସୀମିତ ନିବେଶ ତୁଳନା ଏବଂ ବିଭାଜନ ଲକ୍ଷ୍ୟ';
+
+  @override
+  String get subMobEli4 => 'ସମ୍ପୂର୍ଣ୍ଣ ଋଣ ପରିଚାଳନା ଏବଂ ଋଣ ପରିଶୋଧ ପ୍ଲାନର୍';
+
+  @override
+  String get subMobEli5 => 'ସ୍ୱୟଂଚାଳିତ ବିଲ୍, ନବୀକରଣ ଏବଂ ୱାରେଣ୍ଟି ଭଲ୍ଟ';
+
+  @override
+  String get subMobEli6 => 'ସମ୍ପୂର୍ଣ୍ଣ SpendWise ଆକ୍ସେସ୍';
+
+  @override
+  String get subMobEli7 =>
+      'ଉନ୍ନତ ଆର୍ଥିକ ରିପୋର୍ଟ୍, CA ଟିକସ ପ୍ୟାକ୍ ଏବଂ ଡାଟା ଏକ୍ସପୋର୍ଟ୍';
+
+  @override
+  String get subMobEli8 =>
+      'ଅଟୋ-ସମନ୍ୱୟ, ବଲ୍କ ଭାଉଚର୍ ଅଡିଟ୍ ଏବଂ ୧୦ଟି ବ୍ୟାଙ୍କ୍ ଖାତା';
+
+  @override
+  String get subMobEli9 => 'ସମ୍ପୂର୍ଣ୍ଣ ଲୋକ ନେଟୱାର୍କ ଏବଂ ଅସୀମିତ ଆର୍ଥିକ ଗୋଷ୍ଠୀ';
+
+  @override
+  String get subMobEli10 =>
+      'ଡକ୍ୟୁମେଣ୍ଟ୍ ଅପଲୋଡ୍ ଏବଂ ରିମାଇଣ୍ଡର୍ ସହିତ ଅସୀମିତ ସ୍ପ୍ଲିଟ୍ ଏବଂ କଲେକ୍ଟ୍';
+
+  @override
+  String get subMobEli13 =>
+      'ସମ୍ପୂର୍ଣ୍ଣ FIN-PRO, ଆର୍ଥିକ ଉପକରଣ, ଡକ୍ୟୁମେଣ୍ଟ୍ ଡାଉନଲୋଡ୍ ଏବଂ ଅଡିଟର୍ ନିମନ୍ତ୍ରଣ';
+
+  @override
+  String get subMobEli14 =>
+      'ଅସୀମିତ ଷ୍ଟୋର୍ ଲିଙ୍କ୍ ଏବଂ ଡିଲ୍ କ୍ରେଡିଟ୍ ସହିତ ୩x ରେଫରାଲ୍ ପୁରସ୍କାର';
+
+  @override
+  String get subMobEli15 =>
+      'ସମସ୍ତ ଆର୍ଥିକ ବିଶ୍ଳେଷଣ କାର୍ଡ୍, ପଏଣ୍ଟ୍ ଇତିହାସ, କ୍ୟାଲେଣ୍ଡର, ନୋଟ୍, ବିଜ୍ଞାପନ-ମୁକ୍ତ ଆକ୍ସେସ୍, SSL/TLS ଏବଂ ସମର୍ପିତ ସହାୟତା';
+
+  @override
+  String get subMobCalcBasicSalary => 'ମୌଳିକ ଦରମା କ୍ୟାଲକୁଲେଟର୍';
+
+  @override
+  String get subMobCalcBasicDaily => 'ମୌଳିକ ଦୈନନ୍ଦିନ ଅର୍ଥ କ୍ୟାଲକୁଲେଟର୍';
+
+  @override
+  String get subMobCalcStdDaily => 'ମାନକ ଦୈନନ୍ଦିନ ଅର୍ଥ କ୍ୟାଲକୁଲେଟର୍';
+
+  @override
+  String get subMobCalcAdvDaily => 'ଉନ୍ନତ ଦୈନନ୍ଦିନ ଅର୍ଥ କ୍ୟାଲକୁଲେଟର୍';
+
+  @override
+  String get subMobCalcAdvTaxSalary => 'ଉନ୍ନତ ଟିକସ ଏବଂ ଦରମା କ୍ୟାଲକୁଲେଟର୍';
+
+  @override
+  String get subMobCalcHomeAfford => 'ଘର କିଣିବା କ୍ଷମତା';
+
+  @override
+  String get subMobCalcLoanPrepay => 'ଋଣ ଅଗ୍ରୀମ ପରିଶୋଧ';
+
+  @override
+  String get subMobCalcLumpsum => 'ଏକକାଳୀନ';
+
+  @override
+  String get subMobCalcInflation => 'ମୁଦ୍ରାସ୍ଫୀତି ପ୍ରଭାବ';
+
+  @override
+  String get subMobCalcSip => 'SIP';
+
+  @override
+  String get subMobCalcFd => 'FD';
+
+  @override
+  String get subMobCalcRd => 'RD';
+
+  @override
+  String get subMobCalcPpf => 'PPF';
+
+  @override
+  String get subMobCalcEpf => 'EPF';
+
+  @override
+  String get subMobCalcNps => 'NPS';
 }

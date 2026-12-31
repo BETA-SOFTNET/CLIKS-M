@@ -9322,4 +9322,246 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get dashMonthDecShort => 'ഡിസം';
+
+  @override
+  String get subMobIndividualPlans => 'വ്യക്തിഗത പ്ലാനുകൾ';
+
+  @override
+  String get subMobTransparentPricingSub =>
+      'സുതാര്യമായ വാർഷിക നിരക്ക് — ഉൾപ്പെടുത്തിയ ഫീച്ചറുകൾ കാണാൻ ഏതെങ്കിലും പ്ലാനിൽ ക്ലിക്ക് ചെയ്യുക.';
+
+  @override
+  String get subMobBadgeGetStarted => 'ആരംഭിക്കുക';
+
+  @override
+  String get subMobBadgeEveryday => 'ദൈനംദിന ധനകാര്യം';
+
+  @override
+  String get subMobBadgeSmartInv => 'സ്മാർട്ട് നിക്ഷേപം';
+
+  @override
+  String get subMobBadgePremium => 'പ്രീമിയം ആക്സസ്';
+
+  @override
+  String get subMobPerMoShort => '/ മാസം';
+
+  @override
+  String get subMobSave600 => 'വർഷം ₹600 ലാഭിക്കൂ';
+
+  @override
+  String get subMobSave3600 => 'വർഷം ₹3,600 ലാഭിക്കൂ';
+
+  @override
+  String get subMobSave4800 => 'വർഷം ₹4,800 ലാഭിക്കൂ';
+
+  @override
+  String get subMobCalcBasicTitle => 'അടിസ്ഥാന സാമ്പത്തിക കാൽക്കുലേറ്ററുകൾ';
+
+  @override
+  String get subMobCalcStdTitle => 'സ്റ്റാൻഡേർഡ് സാമ്പത്തിക കാൽക്കുലേറ്ററുകൾ';
+
+  @override
+  String get subMobCalcAdvTitle => 'വിപുലമായ സാമ്പത്തിക കാൽക്കുലേറ്ററുകൾ';
+
+  @override
+  String get subMobCalcFullTitle =>
+      'സാമ്പത്തിക കാൽക്കുലേറ്ററുകളിലേക്ക് പൂർണ്ണ ആക്സസ്';
+
+  @override
+  String get subMobFree1 =>
+      'ഡാഷ്‌ബോർഡ്, ബജറ്റ് പ്ലാനർ & അടിസ്ഥാന വരവ്/ചെലവ് ട്രാക്കിംഗ്';
+
+  @override
+  String get subMobFree2 => 'നിക്ഷേപ പോർട്ട്‌ഫോളിയോ & അടിസ്ഥാന വായ്പാ മാപ്പ്';
+
+  @override
+  String get subMobFree3 =>
+      'മാനുവൽ ബില്ലുകൾ, പുതുക്കലുകൾ & പ്രതിമാസ സാമ്പത്തിക റിപ്പോർട്ടുകൾ';
+
+  @override
+  String get subMobFree4 =>
+      'പരിധിയില്ലാത്ത ഇടപാടുകൾ, 2 സാമ്പത്തിക ഗ്രൂപ്പുകൾ & 15 ബിൽ സ്പ്ലിറ്റുകൾ';
+
+  @override
+  String get subMobFree6 => 'ഫിനാൻഷ്യൽ പ്ലാനർ & 5 സെഗ്രിഗേഷൻ വാലറ്റുകൾ';
+
+  @override
+  String get subMobFree7 =>
+      '5 സ്റ്റോർ ലിങ്കുകളും സ്റ്റാൻഡേർഡ് റഫറൽ റിവാർഡുകളും';
+
+  @override
+  String get subMobFree8 =>
+      'അടിസ്ഥാന സാമ്പത്തിക അനലിറ്റിക്സ്, പോയിന്റ് ചരിത്രം, കലണ്ടർ, നോട്ടുകൾ, SSL/TLS & അടിസ്ഥാന പിന്തുണ';
+
+  @override
+  String get subMobStd1 =>
+      'ഡാഷ്‌ബോർഡ്, ബജറ്റ് പ്ലാനർ & പൂർണ്ണ വരവ്/ചെലവ് മാനേജ്‌മെന്റ്';
+
+  @override
+  String get subMobStd2 => '5 നിക്ഷേപ താരതമ്യങ്ങളും ഡെറ്റ് സ്നോബോൾ വിശകലനവും';
+
+  @override
+  String get subMobStd3 =>
+      'മാനുവൽ ബില്ലുകൾ, പുതുക്കലുകൾ, പോയിന്റ് ചരിത്രം & വാറന്റി വോൾട്ട്';
+
+  @override
+  String get subMobStd4 =>
+      'കസ്റ്റം റിപ്പോർട്ടുകൾ, ഡാറ്റ എക്സ്പോർട്ട് & 2 ബാങ്ക് അക്കൗണ്ടുകൾ';
+
+  @override
+  String get subMobStd5 =>
+      '15 സാമ്പത്തിക ഗ്രൂപ്പുകളും പരിധിയില്ലാത്ത ബിൽ സ്പ്ലിറ്റുകളും';
+
+  @override
+  String get subMobStd7 => 'ഫിനാൻഷ്യൽ പ്ലാനർ & 15 സെഗ്രിഗേഷൻ വാലറ്റുകൾ';
+
+  @override
+  String get subMobStd8 =>
+      'FIN-PRO പ്രിവ്യൂ, സാമ്പത്തിക ടൂളുകൾ & ഓഡിറ്റർ ക്ഷണങ്ങൾ';
+
+  @override
+  String get subMobStd9 => '10 സ്റ്റോർ ലിങ്കുകളും 1.5x റഫറൽ റിവാർഡുകളും';
+
+  @override
+  String get subMobStd10 =>
+      'സ്റ്റാൻഡേർഡ് സാമ്പത്തിക അനലിറ്റിക്സ്, കലണ്ടർ, നോട്ടുകൾ, പരസ്യരഹിത ആക്സസ്, SSL/TLS & മുൻഗണനാ പിന്തുണ';
+
+  @override
+  String get subMobGro1 =>
+      'ഫിനാൻഷ്യൽ ഡാഷ്‌ബോർഡ്, ബജറ്റ് പ്ലാനർ, വരവ്, ചെലവ് & സെഗ്രിഗേഷൻ ലക്ഷ്യങ്ങൾ';
+
+  @override
+  String get subMobGro2 => '10 നിക്ഷേപ താരതമ്യങ്ങളും വിപുലമായ വായ്പാ മാപ്പും';
+
+  @override
+  String get subMobGro3 => 'ഡെറ്റ് സ്നോബോൾ & അവലാഞ്ച് തന്ത്രങ്ങൾ';
+
+  @override
+  String get subMobGro4 =>
+      'ഓട്ടോമാറ്റിക് ബില്ലുകൾ, പുതുക്കലുകൾ, വാറന്റി വോൾട്ട് & SpendWise (3 ഉൽപ്പന്നങ്ങൾ വരെ)';
+
+  @override
+  String get subMobGro5 =>
+      'വിപുലമായ റിപ്പോർട്ടുകൾ, CA ടാക്സ് പാക്ക് & പോയിന്റ് ചരിത്ര എക്സ്പോർട്ട്';
+
+  @override
+  String get subMobGro6 =>
+      'മാനുവൽ പൊരുത്തപ്പെടുത്തൽ, 5 ബാങ്ക് അക്കൗണ്ടുകൾ & കുറഞ്ഞ ബാലൻസ് അലേർട്ടുകൾ';
+
+  @override
+  String get subMobGro7 =>
+      'ബന്ധിപ്പിച്ച ആളുകളുടെ നെറ്റ്‌വർക്ക്, പരിധിയില്ലാത്ത ഗ്രൂപ്പുകൾ & ബിൽ സ്പ്ലിറ്റുകൾ';
+
+  @override
+  String get subMobGro9 =>
+      'ഫിനാൻഷ്യൽ പ്ലാനർ & പരിധിയില്ലാത്ത സെഗ്രിഗേഷൻ വാലറ്റുകൾ';
+
+  @override
+  String get subMobGro10 =>
+      'പൂർണ്ണ FIN-PRO, സാമ്പത്തിക ടൂളുകൾ & ഓഡിറ്റർ ക്ഷണങ്ങൾ';
+
+  @override
+  String get subMobGro11 =>
+      '20 സ്റ്റോർ ലിങ്കുകളും ഡീൽ ക്രെഡിറ്റുകളോടുകൂടിയ 2x റഫറൽ റിവാർഡുകളും';
+
+  @override
+  String get subMobGro12 =>
+      'വിപുലമായ സാമ്പത്തിക അനലിറ്റിക്സ്, കലണ്ടർ, നോട്ടുകൾ, പരസ്യരഹിത ആക്സസ്, SSL/TLS & സമർപ്പിത പിന്തുണ';
+
+  @override
+  String get subMobEli1 => 'സമ്പൂർണ്ണ ഫിനാൻഷ്യൽ ഡാഷ്‌ബോർഡ് & ബജറ്റ് പ്ലാനർ';
+
+  @override
+  String get subMobEli2 => 'പൂർണ്ണ വരവ് & ചെലവ് മാനേജ്‌മെന്റ്';
+
+  @override
+  String get subMobEli3 =>
+      'പരിധിയില്ലാത്ത നിക്ഷേപ താരതമ്യങ്ങളും സെഗ്രിഗേഷൻ ലക്ഷ്യങ്ങളും';
+
+  @override
+  String get subMobEli4 => 'പൂർണ്ണ വായ്പാ മാനേജ്‌മെന്റും ഡെറ്റ് പേഓഫ് പ്ലാനറും';
+
+  @override
+  String get subMobEli5 =>
+      'ഓട്ടോമാറ്റിക് ബില്ലുകൾ, പുതുക്കലുകൾ & വാറന്റി വോൾട്ട്';
+
+  @override
+  String get subMobEli6 => 'പൂർണ്ണ SpendWise ആക്സസ്';
+
+  @override
+  String get subMobEli7 =>
+      'വിപുലമായ സാമ്പത്തിക റിപ്പോർട്ടുകൾ, CA ടാക്സ് പാക്ക് & ഡാറ്റ എക്സ്പോർട്ട്';
+
+  @override
+  String get subMobEli8 =>
+      'ഓട്ടോ-പൊരുത്തപ്പെടുത്തൽ, ബൾക്ക് വൗച്ചർ ഓഡിറ്റ് & 10 ബാങ്ക് അക്കൗണ്ടുകൾ';
+
+  @override
+  String get subMobEli9 =>
+      'പൂർണ്ണ ആളുകളുടെ നെറ്റ്‌വർക്കും പരിധിയില്ലാത്ത സാമ്പത്തിക ഗ്രൂപ്പുകളും';
+
+  @override
+  String get subMobEli10 =>
+      'ഡോക്യുമെന്റ് അപ്‌ലോഡും റിമൈൻഡറുകളുമുള്ള പരിധിയില്ലാത്ത സ്പ്ലിറ്റ് & കളക്റ്റ്';
+
+  @override
+  String get subMobEli13 =>
+      'പൂർണ്ണ FIN-PRO, സാമ്പത്തിക ടൂളുകൾ, ഡോക്യുമെന്റ് ഡൗൺലോഡ് & ഓഡിറ്റർ ക്ഷണങ്ങൾ';
+
+  @override
+  String get subMobEli14 =>
+      'പരിധിയില്ലാത്ത സ്റ്റോർ ലിങ്കുകളും ഡീൽ ക്രെഡിറ്റുകളോടുകൂടിയ 3x റഫറൽ റിവാർഡുകളും';
+
+  @override
+  String get subMobEli15 =>
+      'എല്ലാ സാമ്പത്തിക അനലിറ്റിക്സ് കാർഡുകൾ, പോയിന്റ് ചരിത്രം, കലണ്ടർ, നോട്ടുകൾ, പരസ്യരഹിത ആക്സസ്, SSL/TLS & സമർപ്പിത പിന്തുണ';
+
+  @override
+  String get subMobCalcBasicSalary => 'അടിസ്ഥാന ശമ്പള കാൽക്കുലേറ്റർ';
+
+  @override
+  String get subMobCalcBasicDaily =>
+      'അടിസ്ഥാന ദൈനംദിന സാമ്പത്തിക കാൽക്കുലേറ്ററുകൾ';
+
+  @override
+  String get subMobCalcStdDaily =>
+      'സ്റ്റാൻഡേർഡ് ദൈനംദിന സാമ്പത്തിക കാൽക്കുലേറ്ററുകൾ';
+
+  @override
+  String get subMobCalcAdvDaily =>
+      'വിപുലമായ ദൈനംദിന സാമ്പത്തിക കാൽക്കുലേറ്ററുകൾ';
+
+  @override
+  String get subMobCalcAdvTaxSalary =>
+      'വിപുലമായ നികുതി & ശമ്പള കാൽക്കുലേറ്ററുകൾ';
+
+  @override
+  String get subMobCalcHomeAfford => 'ഭവന താങ്ങാനാവുന്ന വില';
+
+  @override
+  String get subMobCalcLoanPrepay => 'ലോൺ പ്രീപേയ്‌മെന്റ്';
+
+  @override
+  String get subMobCalcLumpsum => 'ലംപ്സം';
+
+  @override
+  String get subMobCalcInflation => 'പണപ്പെരുപ്പ ആഘാതം';
+
+  @override
+  String get subMobCalcSip => 'SIP';
+
+  @override
+  String get subMobCalcFd => 'FD';
+
+  @override
+  String get subMobCalcRd => 'RD';
+
+  @override
+  String get subMobCalcPpf => 'PPF';
+
+  @override
+  String get subMobCalcEpf => 'EPF';
+
+  @override
+  String get subMobCalcNps => 'NPS';
 }

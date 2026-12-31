@@ -9193,4 +9193,227 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get dashMonthDecShort => 'दिसं';
+
+  @override
+  String get subMobIndividualPlans => 'व्यक्तिगत प्लान';
+
+  @override
+  String get subMobTransparentPricingSub =>
+      'पारदर्शी वार्षिक मूल्य — शामिल सुविधाएं देखने के लिए किसी भी प्लान पर क्लिक करें।';
+
+  @override
+  String get subMobBadgeGetStarted => 'शुरू करें';
+
+  @override
+  String get subMobBadgeEveryday => 'दैनिक वित्त';
+
+  @override
+  String get subMobBadgeSmartInv => 'स्मार्ट निवेश';
+
+  @override
+  String get subMobBadgePremium => 'प्रीमियम एक्सेस';
+
+  @override
+  String get subMobPerMoShort => '/ माह';
+
+  @override
+  String get subMobSave600 => 'सालाना ₹600 बचाएं';
+
+  @override
+  String get subMobSave3600 => 'सालाना ₹3,600 बचाएं';
+
+  @override
+  String get subMobSave4800 => 'सालाना ₹4,800 बचाएं';
+
+  @override
+  String get subMobCalcBasicTitle => 'बुनियादी वित्तीय कैलकुलेटर';
+
+  @override
+  String get subMobCalcStdTitle => 'मानक वित्तीय कैलकुलेटर';
+
+  @override
+  String get subMobCalcAdvTitle => 'उन्नत वित्तीय कैलकुलेटर';
+
+  @override
+  String get subMobCalcFullTitle => 'सभी वित्तीय कैलकुलेटर तक पूर्ण पहुंच';
+
+  @override
+  String get subMobFree1 => 'डैशबोर्ड, बजट प्लानर और बुनियादी आय/व्यय ट्रैकिंग';
+
+  @override
+  String get subMobFree2 =>
+      'निवेश पोर्टफोलियो (रीबैलेंसिंग को छोड़कर) और बुनियादी ऋण मानचित्र';
+
+  @override
+  String get subMobFree3 => 'मैन्युअल बिल, नवीनीकरण और मासिक वित्तीय रिपोर्ट';
+
+  @override
+  String get subMobFree4 => 'असीमित लेनदेन, 2 वित्तीय समूह और 15 बिल विभाजन';
+
+  @override
+  String get subMobFree6 => 'वित्तीय प्लानर और 5 पृथक्करण वॉलेट';
+
+  @override
+  String get subMobFree7 => '5 स्टोर लिंक और मानक रेफ़रल पुरस्कार';
+
+  @override
+  String get subMobFree8 =>
+      'बुनियादी वित्तीय विश्लेषण, पॉइंट इतिहास, कैलेंडर, नोट्स, SSL/TLS और बुनियादी सहायता';
+
+  @override
+  String get subMobStd1 => 'डैशबोर्ड, बजट प्लानर और पूर्ण आय/व्यय प्रबंधन';
+
+  @override
+  String get subMobStd2 => '5 निवेश तुलना और ऋण स्नोबॉल विश्लेषण';
+
+  @override
+  String get subMobStd3 =>
+      'मैन्युअल बिल, नवीनीकरण, पॉइंट इतिहास और वारंटी वॉल्ट';
+
+  @override
+  String get subMobStd4 => 'कस्टम रिपोर्ट, डेटा निर्यात और 2 बैंक खाते';
+
+  @override
+  String get subMobStd5 => '15 वित्तीय समूह और असीमित बिल विभाजन';
+
+  @override
+  String get subMobStd7 => 'वित्तीय प्लानर और 15 पृथक्करण वॉलेट';
+
+  @override
+  String get subMobStd8 =>
+      'FIN-PRO पूर्वावलोकन, वित्तीय उपकरण और ऑडिटर आमंत्रण';
+
+  @override
+  String get subMobStd9 => '10 स्टोर लिंक और 1.5x रेफ़रल पुरस्कार';
+
+  @override
+  String get subMobStd10 =>
+      'मानक वित्तीय विश्लेषण, कैलेंडर, नोट्स, विज्ञापन-मुक्त पहुंच, SSL/TLS और प्राथमिकता सहायता';
+
+  @override
+  String get subMobGro1 =>
+      'वित्तीय डैशबोर्ड, बजट प्लानर, आय, व्यय और पृथक्करण लक्ष्य';
+
+  @override
+  String get subMobGro2 => '10 निवेश तुलना और उन्नत ऋण मानचित्र';
+
+  @override
+  String get subMobGro3 => 'ऋण स्नोबॉल और एवलांच रणनीतियाँ';
+
+  @override
+  String get subMobGro4 =>
+      'स्वचालित बिल, नवीनीकरण, वारंटी वॉल्ट और SpendWise (3 उत्पाद तक)';
+
+  @override
+  String get subMobGro5 =>
+      'उन्नत रिपोर्ट, CA टैक्स पैक और पॉइंट इतिहास निर्यात';
+
+  @override
+  String get subMobGro6 => 'मैन्युअल मिलान, 5 बैंक खाते और कम शेष अलर्ट';
+
+  @override
+  String get subMobGro7 => 'जुड़ा हुआ लोग नेटवर्क, असीमित समूह और बिल विभाजन';
+
+  @override
+  String get subMobGro9 => 'वित्तीय प्लानर और असीमित पृथक्करण वॉलेट';
+
+  @override
+  String get subMobGro10 => 'पूर्ण FIN-PRO, वित्तीय उपकरण और ऑडिटर आमंत्रण';
+
+  @override
+  String get subMobGro11 =>
+      '20 स्टोर लिंक और डील क्रेडिट के साथ 2x रेफ़रल पुरस्कार';
+
+  @override
+  String get subMobGro12 =>
+      'उन्नत वित्तीय विश्लेषण, कैलेंडर, नोट्स, विज्ञापन-मुक्त पहुंच, SSL/TLS और समर्पित सहायता';
+
+  @override
+  String get subMobEli1 => 'संपूर्ण वित्तीय डैशबोर्ड और बजट प्लानर';
+
+  @override
+  String get subMobEli2 => 'पूर्ण आय और व्यय प्रबंधन';
+
+  @override
+  String get subMobEli3 => 'असीमित निवेश तुलना और पृथक्करण लक्ष्य';
+
+  @override
+  String get subMobEli4 => 'पूर्ण ऋण प्रबंधन और ऋण चुकौती प्लानर';
+
+  @override
+  String get subMobEli5 => 'स्वचालित बिल, नवीनीकरण और वारंटी वॉल्ट';
+
+  @override
+  String get subMobEli6 => 'पूर्ण SpendWise पहुंच';
+
+  @override
+  String get subMobEli7 =>
+      'उन्नत वित्तीय रिपोर्ट, CA टैक्स पैक और डेटा निर्यात';
+
+  @override
+  String get subMobEli8 => 'ऑटो-मिलान, बल्क वाउचर ऑडिट और 10 बैंक खाते';
+
+  @override
+  String get subMobEli9 => 'पूर्ण लोग नेटवर्क और असीमित वित्तीय समूह';
+
+  @override
+  String get subMobEli10 =>
+      'दस्तावेज़ अपलोड और रिमाइंडर के साथ असीमित स्प्लिट और कलेक्ट';
+
+  @override
+  String get subMobEli13 =>
+      'पूर्ण FIN-PRO, वित्तीय उपकरण, दस्तावेज़ डाउनलोड और ऑडिटर आमंत्रण';
+
+  @override
+  String get subMobEli14 =>
+      'असीमित स्टोर लिंक और डील क्रेडिट के साथ 3x रेफ़रल पुरस्कार';
+
+  @override
+  String get subMobEli15 =>
+      'सभी वित्तीय विश्लेषण कार्ड, पॉइंट इतिहास, कैलेंडर, नोट्स, विज्ञापन-मुक्त पहुंच, SSL/TLS और समर्पित सहायता';
+
+  @override
+  String get subMobCalcBasicSalary => 'बुनियादी वेतन कैलकुलेटर';
+
+  @override
+  String get subMobCalcBasicDaily => 'बुनियादी दैनिक वित्त कैलकुलेटर';
+
+  @override
+  String get subMobCalcStdDaily => 'मानक दैनिक वित्त कैलकुलेटर';
+
+  @override
+  String get subMobCalcAdvDaily => 'उन्नत दैनिक वित्त कैलकुलेटर';
+
+  @override
+  String get subMobCalcAdvTaxSalary => 'उन्नत कर और वेतन कैलकुलेटर';
+
+  @override
+  String get subMobCalcHomeAfford => 'घर सामर्थ्य';
+
+  @override
+  String get subMobCalcLoanPrepay => 'ऋण पूर्वभुगतान';
+
+  @override
+  String get subMobCalcLumpsum => 'एकमुश्त';
+
+  @override
+  String get subMobCalcInflation => 'मुद्रास्फीति प्रभाव';
+
+  @override
+  String get subMobCalcSip => 'SIP';
+
+  @override
+  String get subMobCalcFd => 'FD';
+
+  @override
+  String get subMobCalcRd => 'RD';
+
+  @override
+  String get subMobCalcPpf => 'PPF';
+
+  @override
+  String get subMobCalcEpf => 'EPF';
+
+  @override
+  String get subMobCalcNps => 'NPS';
 }

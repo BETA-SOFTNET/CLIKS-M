@@ -9196,4 +9196,234 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashMonthDecShort => 'Dec';
+
+  @override
+  String get subMobIndividualPlans => 'Individual plans';
+
+  @override
+  String get subMobTransparentPricingSub =>
+      'Transparent annual pricing — click any plan to explore included features.';
+
+  @override
+  String get subMobBadgeGetStarted => 'GET STARTED';
+
+  @override
+  String get subMobBadgeEveryday => 'EVERYDAY FINANCE';
+
+  @override
+  String get subMobBadgeSmartInv => 'SMART INVESTING';
+
+  @override
+  String get subMobBadgePremium => 'PREMIUM ACCESS';
+
+  @override
+  String get subMobPerMoShort => '/ mo';
+
+  @override
+  String get subMobSave600 => 'Save ₹600/yr';
+
+  @override
+  String get subMobSave3600 => 'Save ₹3,600/yr';
+
+  @override
+  String get subMobSave4800 => 'Save ₹4,800/yr';
+
+  @override
+  String get subMobCalcBasicTitle => 'Basic Financial Calculators';
+
+  @override
+  String get subMobCalcStdTitle => 'Standard Financial Calculators';
+
+  @override
+  String get subMobCalcAdvTitle => 'Advanced Financial Calculators';
+
+  @override
+  String get subMobCalcFullTitle => 'Full Access to Financial Calculators';
+
+  @override
+  String get subMobFree1 =>
+      'Dashboard, Budget Planner & Basic Income/Expense Tracking';
+
+  @override
+  String get subMobFree2 =>
+      'Investment Portfolio (Excluding Rebalancing) & Basic Loan Map';
+
+  @override
+  String get subMobFree3 =>
+      'Manual Bills, Renewals & Monthly Financial Reports';
+
+  @override
+  String get subMobFree4 =>
+      'Unlimited Transactions, 2 Financial Groups & 15 Bill Splits';
+
+  @override
+  String get subMobFree6 => 'Financial Planner & 5 Segregation Wallets';
+
+  @override
+  String get subMobFree7 => '5 Store Links & Standard Referral Rewards';
+
+  @override
+  String get subMobFree8 =>
+      'Basic Financial Analytics, Point History, Calendar, Notes, SSL/TLS & Basic Support';
+
+  @override
+  String get subMobStd1 =>
+      'Dashboard, Budget Planner & Full Income/Expense Management';
+
+  @override
+  String get subMobStd2 => '5 Investment Comparisons & Debt Snowball Analysis';
+
+  @override
+  String get subMobStd3 =>
+      'Manual Bills, Renewals, Point History & Warranty Vault';
+
+  @override
+  String get subMobStd4 => 'Custom Reports, Data Export & 2 Bank Accounts';
+
+  @override
+  String get subMobStd5 => '15 Financial Groups & Unlimited Bill Splits';
+
+  @override
+  String get subMobStd7 => 'Financial Planner & 15 Segregation Wallets';
+
+  @override
+  String get subMobStd8 => 'FIN-PRO Preview, Financial Tools & Auditor Invites';
+
+  @override
+  String get subMobStd9 => '10 Store Links & 1.5x Referral Rewards';
+
+  @override
+  String get subMobStd10 =>
+      'Standard Financial Analytics, Calendar, Notes, Ad-Free Access, SSL/TLS & Priority Support';
+
+  @override
+  String get subMobGro1 =>
+      'Financial Dashboard, Budget Planner, Income, Expenses & Segregation Goals';
+
+  @override
+  String get subMobGro2 => '10 Investment Comparisons & Advanced Loan Map';
+
+  @override
+  String get subMobGro3 => 'Debt Snowball & Avalanche Strategies';
+
+  @override
+  String get subMobGro4 =>
+      'Automatic Bills, Renewals, Warranty Vault & SpendWise (Up to 3 Products)';
+
+  @override
+  String get subMobGro5 =>
+      'Advanced Reports, CA Tax Pack & Point History Export';
+
+  @override
+  String get subMobGro6 =>
+      'Manual Reconciliation, 5 Bank Accounts & Low-Balance Alerts';
+
+  @override
+  String get subMobGro7 =>
+      'Connected People Network, Unlimited Groups & Bill Splits';
+
+  @override
+  String get subMobGro9 => 'Financial Planner & Unlimited Segregation Wallets';
+
+  @override
+  String get subMobGro10 => 'Full FIN-PRO, Financial Tools & Auditor Invites';
+
+  @override
+  String get subMobGro11 =>
+      '20 Store Links & 2x Referral Rewards with Deal Credits';
+
+  @override
+  String get subMobGro12 =>
+      'Advanced Financial Analytics, Calendar, Notes, Ad-Free Access, SSL/TLS & Dedicated Support';
+
+  @override
+  String get subMobEli1 => 'Complete Financial Dashboard & Budget Planner';
+
+  @override
+  String get subMobEli2 => 'Full Income & Expense Management';
+
+  @override
+  String get subMobEli3 =>
+      'Unlimited Investment Comparisons & Segregation Goals';
+
+  @override
+  String get subMobEli4 => 'Full Loan Management & Debt Payoff Planner';
+
+  @override
+  String get subMobEli5 => 'Automatic Bills, Renewals & Warranty Vault';
+
+  @override
+  String get subMobEli6 => 'Full SpendWise Access';
+
+  @override
+  String get subMobEli7 =>
+      'Advanced Financial Reports, CA Tax Pack & Data Export';
+
+  @override
+  String get subMobEli8 =>
+      'Auto-Reconciliation, Bulk Voucher Audit & 10 Bank Accounts';
+
+  @override
+  String get subMobEli9 => 'Full People Network & Unlimited Financial Groups';
+
+  @override
+  String get subMobEli10 =>
+      'Unlimited Split & Collect with Document Upload & Reminders';
+
+  @override
+  String get subMobEli13 =>
+      'Full FIN-PRO, Financial Tools, Document Download & Auditor Invites';
+
+  @override
+  String get subMobEli14 =>
+      'Unlimited Store Links & 3x Referral Rewards with Deal Credits';
+
+  @override
+  String get subMobEli15 =>
+      'All Financial Analytics Cards, Point History, Calendar, Notes, Ad-Free Access, SSL/TLS & Dedicated Support';
+
+  @override
+  String get subMobCalcBasicSalary => 'Basic Salary Calculator';
+
+  @override
+  String get subMobCalcBasicDaily => 'Basic Daily Finance Calculators';
+
+  @override
+  String get subMobCalcStdDaily => 'Standard Daily Finance Calculators';
+
+  @override
+  String get subMobCalcAdvDaily => 'Advanced Daily Finance Calculators';
+
+  @override
+  String get subMobCalcAdvTaxSalary => 'Advanced Tax & Salary Calculators';
+
+  @override
+  String get subMobCalcHomeAfford => 'Home Affordability';
+
+  @override
+  String get subMobCalcLoanPrepay => 'Loan Prepayment';
+
+  @override
+  String get subMobCalcLumpsum => 'Lumpsum';
+
+  @override
+  String get subMobCalcInflation => 'Inflation Impact';
+
+  @override
+  String get subMobCalcSip => 'SIP';
+
+  @override
+  String get subMobCalcFd => 'FD';
+
+  @override
+  String get subMobCalcRd => 'RD';
+
+  @override
+  String get subMobCalcPpf => 'PPF';
+
+  @override
+  String get subMobCalcEpf => 'EPF';
+
+  @override
+  String get subMobCalcNps => 'NPS';
 }

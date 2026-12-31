@@ -9331,4 +9331,238 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get dashMonthDecShort => 'டிச';
+
+  @override
+  String get subMobIndividualPlans => 'தனிநபர் திட்டங்கள்';
+
+  @override
+  String get subMobTransparentPricingSub =>
+      'வெளிப்படையான வருடாந்திர விலை — உள்ளடக்கிய அம்சங்களைக் காண எந்தத் திட்டத்தையும் கிளிக் செய்யவும்.';
+
+  @override
+  String get subMobBadgeGetStarted => 'தொடங்குங்கள்';
+
+  @override
+  String get subMobBadgeEveryday => 'தினசரி நிதி';
+
+  @override
+  String get subMobBadgeSmartInv => 'ஸ்மார்ட் முதலீடு';
+
+  @override
+  String get subMobBadgePremium => 'பிரீமியம் அணுகல்';
+
+  @override
+  String get subMobPerMoShort => '/ மாதம்';
+
+  @override
+  String get subMobSave600 => 'ஆண்டுக்கு ₹600 சேமிப்பு';
+
+  @override
+  String get subMobSave3600 => 'ஆண்டுக்கு ₹3,600 சேமிப்பு';
+
+  @override
+  String get subMobSave4800 => 'ஆண்டுக்கு ₹4,800 சேமிப்பு';
+
+  @override
+  String get subMobCalcBasicTitle => 'அடிப்படை நிதி கால்குலேட்டர்கள்';
+
+  @override
+  String get subMobCalcStdTitle => 'தரநிலை நிதி கால்குலேட்டர்கள்';
+
+  @override
+  String get subMobCalcAdvTitle => 'மேம்பட்ட நிதி கால்குலேட்டர்கள்';
+
+  @override
+  String get subMobCalcFullTitle =>
+      'அனைத்து நிதி கால்குலேட்டர்களுக்கும் முழு அணுகல்';
+
+  @override
+  String get subMobFree1 =>
+      'டாஷ்போர்டு, பட்ஜெட் திட்டமிடுபவர் & அடிப்படை வரவு/செலவு கண்காணிப்பு';
+
+  @override
+  String get subMobFree2 =>
+      'முதலீட்டு போர்ட்ஃபோலியோ (மறுசீரமைப்பு தவிர) & அடிப்படை கடன் வரைபடம்';
+
+  @override
+  String get subMobFree3 =>
+      'கைமுறை பில்கள், புதுப்பித்தல்கள் & மாதாந்திர நிதி அறிக்கைகள்';
+
+  @override
+  String get subMobFree4 =>
+      'வரம்பற்ற பரிவர்த்தனைகள், 2 நிதி குழுக்கள் & 15 பில் பிரிப்புகள்';
+
+  @override
+  String get subMobFree6 => 'நிதி திட்டமிடுபவர் & 5 பிரிப்பு பணப்பைகள்';
+
+  @override
+  String get subMobFree7 => '5 கடை இணைப்புகள் & தரநிலை பரிந்துரை வெகுமதிகள்';
+
+  @override
+  String get subMobFree8 =>
+      'அடிப்படை நிதிப் பகுப்பாய்வு, புள்ளி வரலாறு, நாட்காட்டி, குறிப்புகள், SSL/TLS & அடிப்படை ஆதரவு';
+
+  @override
+  String get subMobStd1 =>
+      'டாஷ்போர்டு, பட்ஜெட் திட்டமிடுபவர் & முழு வரவு/செலவு மேலாண்மை';
+
+  @override
+  String get subMobStd2 => '5 முதலீட்டு ஒப்பீடுகள் & கடன் ஸ்னோபால் பகுப்பாய்வு';
+
+  @override
+  String get subMobStd3 =>
+      'கைமுறை பில்கள், புதுப்பித்தல்கள், புள்ளி வரலாறு & உத்தரவாதப் பெட்டகம்';
+
+  @override
+  String get subMobStd4 =>
+      'தனிப்பயன் அறிக்கைகள், தரவு ஏற்றுமதி & 2 வங்கிக் கணக்குகள்';
+
+  @override
+  String get subMobStd5 => '15 நிதி குழுக்கள் & வரம்பற்ற பில் பிரிப்புகள்';
+
+  @override
+  String get subMobStd7 => 'நிதி திட்டமிடுபவர் & 15 பிரிப்பு பணப்பைகள்';
+
+  @override
+  String get subMobStd8 =>
+      'FIN-PRO முன்னோட்டம், நிதி கருவிகள் & தணிக்கையாளர் அழைப்புகள்';
+
+  @override
+  String get subMobStd9 => '10 கடை இணைப்புகள் & 1.5x பரிந்துரை வெகுமதிகள்';
+
+  @override
+  String get subMobStd10 =>
+      'தரநிலை நிதிப் பகுப்பாய்வு, நாட்காட்டி, குறிப்புகள், விளம்பரமில்லா அணுகல், SSL/TLS & முன்னுரிமை ஆதரவு';
+
+  @override
+  String get subMobGro1 =>
+      'நிதி டாஷ்போர்டு, பட்ஜெட் திட்டமிடுபவர், வரவு, செலவு & பிரிப்பு இலக்குகள்';
+
+  @override
+  String get subMobGro2 => '10 முதலீட்டு ஒப்பீடுகள் & மேம்பட்ட கடன் வரைபடம்';
+
+  @override
+  String get subMobGro3 => 'கடன் ஸ்னோபால் & அவலாஞ்ச் உத்திகள்';
+
+  @override
+  String get subMobGro4 =>
+      'தானியங்கி பில்கள், புதுப்பித்தல்கள், உத்தரவாதப் பெட்டகம் & SpendWise (3 பொருட்கள் வரை)';
+
+  @override
+  String get subMobGro5 =>
+      'மேம்பட்ட அறிக்கைகள், CA வரி தொகுப்பு & புள்ளி வரலாறு ஏற்றுமதி';
+
+  @override
+  String get subMobGro6 =>
+      'கைமுறை சமன்படுத்தல், 5 வங்கிக் கணக்குகள் & குறைந்த இருப்பு எச்சரிக்கைகள்';
+
+  @override
+  String get subMobGro7 =>
+      'இணைக்கப்பட்ட நபர்கள் வலையமைப்பு, வரம்பற்ற குழுக்கள் & பில் பிரிப்புகள்';
+
+  @override
+  String get subMobGro9 => 'நிதி திட்டமிடுபவர் & வரம்பற்ற பிரிப்பு பணப்பைகள்';
+
+  @override
+  String get subMobGro10 =>
+      'முழு FIN-PRO, நிதி கருவிகள் & தணிக்கையாளர் அழைப்புகள்';
+
+  @override
+  String get subMobGro11 =>
+      '20 கடை இணைப்புகள் & டீல் கிரெடிட்களுடன் 2x பரிந்துரை வெகுமதிகள்';
+
+  @override
+  String get subMobGro12 =>
+      'மேம்பட்ட நிதிப் பகுப்பாய்வு, நாட்காட்டி, குறிப்புகள், விளம்பரமில்லா அணுகல், SSL/TLS & பிரத்யேக ஆதரவு';
+
+  @override
+  String get subMobEli1 => 'முழுமையான நிதி டாஷ்போர்டு & பட்ஜெட் திட்டமிடுபவர்';
+
+  @override
+  String get subMobEli2 => 'முழு வருமானம் & செலவு மேலாண்மை';
+
+  @override
+  String get subMobEli3 => 'வரம்பற்ற முதலீட்டு ஒப்பீடுகள் & பிரிப்பு இலக்குகள்';
+
+  @override
+  String get subMobEli4 => 'முழு கடன் மேலாண்மை & கடன் அடைப்புத் திட்டமிடுபவர்';
+
+  @override
+  String get subMobEli5 =>
+      'தானியங்கி பில்கள், புதுப்பித்தல்கள் & உத்தரவாதப் பெட்டகம்';
+
+  @override
+  String get subMobEli6 => 'முழு SpendWise அணுகல்';
+
+  @override
+  String get subMobEli7 =>
+      'மேம்பட்ட நிதி அறிக்கைகள், CA வரி தொகுப்பு & தரவு ஏற்றுமதி';
+
+  @override
+  String get subMobEli8 =>
+      'தானியங்கி சமன்படுத்தல், மொத்த வவுச்சர் தணிக்கை & 10 வங்கிக் கணக்குகள்';
+
+  @override
+  String get subMobEli9 => 'முழு நபர்கள் வலையமைப்பு & வரம்பற்ற நிதி குழுக்கள்';
+
+  @override
+  String get subMobEli10 =>
+      'ஆவணப் பதிவேற்றம் & நினைவூட்டல்களுடன் வரம்பற்ற பிரித்து வசூலித்தல்';
+
+  @override
+  String get subMobEli13 =>
+      'முழு FIN-PRO, நிதி கருவிகள், ஆவணப் பதிவிறக்கம் & தணிக்கையாளர் அழைப்புகள்';
+
+  @override
+  String get subMobEli14 =>
+      'வரம்பற்ற கடை இணைப்புகள் & டீல் கிரெடிட்களுடன் 3x பரிந்துரை வெகுமதிகள்';
+
+  @override
+  String get subMobEli15 =>
+      'அனைத்து நிதிப் பகுப்பாய்வு அட்டைகள், புள்ளி வரலாறு, நாட்காட்டி, குறிப்புகள், விளம்பரமில்லா அணுகல், SSL/TLS & பிரத்யேக ஆதரவு';
+
+  @override
+  String get subMobCalcBasicSalary => 'அடிப்படை சம்பள கால்குலேட்டர்';
+
+  @override
+  String get subMobCalcBasicDaily => 'அடிப்படை தினசரி நிதி கால்குலேட்டர்கள்';
+
+  @override
+  String get subMobCalcStdDaily => 'தரநிலை தினசரி நிதி கால்குலேட்டர்கள்';
+
+  @override
+  String get subMobCalcAdvDaily => 'மேம்பட்ட தினசரி நிதி கால்குலேட்டர்கள்';
+
+  @override
+  String get subMobCalcAdvTaxSalary => 'மேம்பட்ட வரி & சம்பள கால்குலேட்டர்கள்';
+
+  @override
+  String get subMobCalcHomeAfford => 'வீடு வாங்கும் திறன்';
+
+  @override
+  String get subMobCalcLoanPrepay => 'கடன் முன்கூட்டியே செலுத்துதல்';
+
+  @override
+  String get subMobCalcLumpsum => 'மொத்த முதலீடு';
+
+  @override
+  String get subMobCalcInflation => 'பணவீக்க தாக்கம்';
+
+  @override
+  String get subMobCalcSip => 'SIP';
+
+  @override
+  String get subMobCalcFd => 'FD';
+
+  @override
+  String get subMobCalcRd => 'RD';
+
+  @override
+  String get subMobCalcPpf => 'PPF';
+
+  @override
+  String get subMobCalcEpf => 'EPF';
+
+  @override
+  String get subMobCalcNps => 'NPS';
 }

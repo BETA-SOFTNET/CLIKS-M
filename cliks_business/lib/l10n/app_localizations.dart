@@ -16971,6 +16971,420 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dec'**
   String get dashMonthDecShort;
+
+  /// No description provided for @subMobIndividualPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Individual plans'**
+  String get subMobIndividualPlans;
+
+  /// No description provided for @subMobTransparentPricingSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Transparent annual pricing — click any plan to explore included features.'**
+  String get subMobTransparentPricingSub;
+
+  /// No description provided for @subMobBadgeGetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'GET STARTED'**
+  String get subMobBadgeGetStarted;
+
+  /// No description provided for @subMobBadgeEveryday.
+  ///
+  /// In en, this message translates to:
+  /// **'EVERYDAY FINANCE'**
+  String get subMobBadgeEveryday;
+
+  /// No description provided for @subMobBadgeSmartInv.
+  ///
+  /// In en, this message translates to:
+  /// **'SMART INVESTING'**
+  String get subMobBadgeSmartInv;
+
+  /// No description provided for @subMobBadgePremium.
+  ///
+  /// In en, this message translates to:
+  /// **'PREMIUM ACCESS'**
+  String get subMobBadgePremium;
+
+  /// No description provided for @subMobPerMoShort.
+  ///
+  /// In en, this message translates to:
+  /// **'/ mo'**
+  String get subMobPerMoShort;
+
+  /// No description provided for @subMobSave600.
+  ///
+  /// In en, this message translates to:
+  /// **'Save ₹600/yr'**
+  String get subMobSave600;
+
+  /// No description provided for @subMobSave3600.
+  ///
+  /// In en, this message translates to:
+  /// **'Save ₹3,600/yr'**
+  String get subMobSave3600;
+
+  /// No description provided for @subMobSave4800.
+  ///
+  /// In en, this message translates to:
+  /// **'Save ₹4,800/yr'**
+  String get subMobSave4800;
+
+  /// No description provided for @subMobCalcBasicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Financial Calculators'**
+  String get subMobCalcBasicTitle;
+
+  /// No description provided for @subMobCalcStdTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard Financial Calculators'**
+  String get subMobCalcStdTitle;
+
+  /// No description provided for @subMobCalcAdvTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced Financial Calculators'**
+  String get subMobCalcAdvTitle;
+
+  /// No description provided for @subMobCalcFullTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Access to Financial Calculators'**
+  String get subMobCalcFullTitle;
+
+  /// No description provided for @subMobFree1.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard, Budget Planner & Basic Income/Expense Tracking'**
+  String get subMobFree1;
+
+  /// No description provided for @subMobFree2.
+  ///
+  /// In en, this message translates to:
+  /// **'Investment Portfolio (Excluding Rebalancing) & Basic Loan Map'**
+  String get subMobFree2;
+
+  /// No description provided for @subMobFree3.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual Bills, Renewals & Monthly Financial Reports'**
+  String get subMobFree3;
+
+  /// No description provided for @subMobFree4.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited Transactions, 2 Financial Groups & 15 Bill Splits'**
+  String get subMobFree4;
+
+  /// No description provided for @subMobFree6.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial Planner & 5 Segregation Wallets'**
+  String get subMobFree6;
+
+  /// No description provided for @subMobFree7.
+  ///
+  /// In en, this message translates to:
+  /// **'5 Store Links & Standard Referral Rewards'**
+  String get subMobFree7;
+
+  /// No description provided for @subMobFree8.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Financial Analytics, Point History, Calendar, Notes, SSL/TLS & Basic Support'**
+  String get subMobFree8;
+
+  /// No description provided for @subMobStd1.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard, Budget Planner & Full Income/Expense Management'**
+  String get subMobStd1;
+
+  /// No description provided for @subMobStd2.
+  ///
+  /// In en, this message translates to:
+  /// **'5 Investment Comparisons & Debt Snowball Analysis'**
+  String get subMobStd2;
+
+  /// No description provided for @subMobStd3.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual Bills, Renewals, Point History & Warranty Vault'**
+  String get subMobStd3;
+
+  /// No description provided for @subMobStd4.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Reports, Data Export & 2 Bank Accounts'**
+  String get subMobStd4;
+
+  /// No description provided for @subMobStd5.
+  ///
+  /// In en, this message translates to:
+  /// **'15 Financial Groups & Unlimited Bill Splits'**
+  String get subMobStd5;
+
+  /// No description provided for @subMobStd7.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial Planner & 15 Segregation Wallets'**
+  String get subMobStd7;
+
+  /// No description provided for @subMobStd8.
+  ///
+  /// In en, this message translates to:
+  /// **'FIN-PRO Preview, Financial Tools & Auditor Invites'**
+  String get subMobStd8;
+
+  /// No description provided for @subMobStd9.
+  ///
+  /// In en, this message translates to:
+  /// **'10 Store Links & 1.5x Referral Rewards'**
+  String get subMobStd9;
+
+  /// No description provided for @subMobStd10.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard Financial Analytics, Calendar, Notes, Ad-Free Access, SSL/TLS & Priority Support'**
+  String get subMobStd10;
+
+  /// No description provided for @subMobGro1.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial Dashboard, Budget Planner, Income, Expenses & Segregation Goals'**
+  String get subMobGro1;
+
+  /// No description provided for @subMobGro2.
+  ///
+  /// In en, this message translates to:
+  /// **'10 Investment Comparisons & Advanced Loan Map'**
+  String get subMobGro2;
+
+  /// No description provided for @subMobGro3.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt Snowball & Avalanche Strategies'**
+  String get subMobGro3;
+
+  /// No description provided for @subMobGro4.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic Bills, Renewals, Warranty Vault & SpendWise (Up to 3 Products)'**
+  String get subMobGro4;
+
+  /// No description provided for @subMobGro5.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced Reports, CA Tax Pack & Point History Export'**
+  String get subMobGro5;
+
+  /// No description provided for @subMobGro6.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual Reconciliation, 5 Bank Accounts & Low-Balance Alerts'**
+  String get subMobGro6;
+
+  /// No description provided for @subMobGro7.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected People Network, Unlimited Groups & Bill Splits'**
+  String get subMobGro7;
+
+  /// No description provided for @subMobGro9.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial Planner & Unlimited Segregation Wallets'**
+  String get subMobGro9;
+
+  /// No description provided for @subMobGro10.
+  ///
+  /// In en, this message translates to:
+  /// **'Full FIN-PRO, Financial Tools & Auditor Invites'**
+  String get subMobGro10;
+
+  /// No description provided for @subMobGro11.
+  ///
+  /// In en, this message translates to:
+  /// **'20 Store Links & 2x Referral Rewards with Deal Credits'**
+  String get subMobGro11;
+
+  /// No description provided for @subMobGro12.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced Financial Analytics, Calendar, Notes, Ad-Free Access, SSL/TLS & Dedicated Support'**
+  String get subMobGro12;
+
+  /// No description provided for @subMobEli1.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete Financial Dashboard & Budget Planner'**
+  String get subMobEli1;
+
+  /// No description provided for @subMobEli2.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Income & Expense Management'**
+  String get subMobEli2;
+
+  /// No description provided for @subMobEli3.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited Investment Comparisons & Segregation Goals'**
+  String get subMobEli3;
+
+  /// No description provided for @subMobEli4.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Loan Management & Debt Payoff Planner'**
+  String get subMobEli4;
+
+  /// No description provided for @subMobEli5.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic Bills, Renewals & Warranty Vault'**
+  String get subMobEli5;
+
+  /// No description provided for @subMobEli6.
+  ///
+  /// In en, this message translates to:
+  /// **'Full SpendWise Access'**
+  String get subMobEli6;
+
+  /// No description provided for @subMobEli7.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced Financial Reports, CA Tax Pack & Data Export'**
+  String get subMobEli7;
+
+  /// No description provided for @subMobEli8.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-Reconciliation, Bulk Voucher Audit & 10 Bank Accounts'**
+  String get subMobEli8;
+
+  /// No description provided for @subMobEli9.
+  ///
+  /// In en, this message translates to:
+  /// **'Full People Network & Unlimited Financial Groups'**
+  String get subMobEli9;
+
+  /// No description provided for @subMobEli10.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited Split & Collect with Document Upload & Reminders'**
+  String get subMobEli10;
+
+  /// No description provided for @subMobEli13.
+  ///
+  /// In en, this message translates to:
+  /// **'Full FIN-PRO, Financial Tools, Document Download & Auditor Invites'**
+  String get subMobEli13;
+
+  /// No description provided for @subMobEli14.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited Store Links & 3x Referral Rewards with Deal Credits'**
+  String get subMobEli14;
+
+  /// No description provided for @subMobEli15.
+  ///
+  /// In en, this message translates to:
+  /// **'All Financial Analytics Cards, Point History, Calendar, Notes, Ad-Free Access, SSL/TLS & Dedicated Support'**
+  String get subMobEli15;
+
+  /// No description provided for @subMobCalcBasicSalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Salary Calculator'**
+  String get subMobCalcBasicSalary;
+
+  /// No description provided for @subMobCalcBasicDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Daily Finance Calculators'**
+  String get subMobCalcBasicDaily;
+
+  /// No description provided for @subMobCalcStdDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard Daily Finance Calculators'**
+  String get subMobCalcStdDaily;
+
+  /// No description provided for @subMobCalcAdvDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced Daily Finance Calculators'**
+  String get subMobCalcAdvDaily;
+
+  /// No description provided for @subMobCalcAdvTaxSalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced Tax & Salary Calculators'**
+  String get subMobCalcAdvTaxSalary;
+
+  /// No description provided for @subMobCalcHomeAfford.
+  ///
+  /// In en, this message translates to:
+  /// **'Home Affordability'**
+  String get subMobCalcHomeAfford;
+
+  /// No description provided for @subMobCalcLoanPrepay.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan Prepayment'**
+  String get subMobCalcLoanPrepay;
+
+  /// No description provided for @subMobCalcLumpsum.
+  ///
+  /// In en, this message translates to:
+  /// **'Lumpsum'**
+  String get subMobCalcLumpsum;
+
+  /// No description provided for @subMobCalcInflation.
+  ///
+  /// In en, this message translates to:
+  /// **'Inflation Impact'**
+  String get subMobCalcInflation;
+
+  /// No description provided for @subMobCalcSip.
+  ///
+  /// In en, this message translates to:
+  /// **'SIP'**
+  String get subMobCalcSip;
+
+  /// No description provided for @subMobCalcFd.
+  ///
+  /// In en, this message translates to:
+  /// **'FD'**
+  String get subMobCalcFd;
+
+  /// No description provided for @subMobCalcRd.
+  ///
+  /// In en, this message translates to:
+  /// **'RD'**
+  String get subMobCalcRd;
+
+  /// No description provided for @subMobCalcPpf.
+  ///
+  /// In en, this message translates to:
+  /// **'PPF'**
+  String get subMobCalcPpf;
+
+  /// No description provided for @subMobCalcEpf.
+  ///
+  /// In en, this message translates to:
+  /// **'EPF'**
+  String get subMobCalcEpf;
+
+  /// No description provided for @subMobCalcNps.
+  ///
+  /// In en, this message translates to:
+  /// **'NPS'**
+  String get subMobCalcNps;
 }
 
 class _AppLocalizationsDelegate

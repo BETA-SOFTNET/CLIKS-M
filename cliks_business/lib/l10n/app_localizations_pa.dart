@@ -9158,4 +9158,222 @@ class AppLocalizationsPa extends AppLocalizations {
 
   @override
   String get dashMonthDecShort => 'ਦਸੰ';
+
+  @override
+  String get subMobIndividualPlans => 'ਵਿਅਕਤੀਗਤ ਪਲਾਨ';
+
+  @override
+  String get subMobTransparentPricingSub =>
+      'ਪਾਰਦਰਸ਼ੀ ਸਾਲਾਨਾ ਕੀਮਤ — ਸ਼ਾਮਲ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਦੇਖਣ ਲਈ ਕਿਸੇ ਵੀ ਪਲਾਨ ਤੇ ਕਲਿੱਕ ਕਰੋ।';
+
+  @override
+  String get subMobBadgeGetStarted => 'ਸ਼ੁਰੂ ਕਰੋ';
+
+  @override
+  String get subMobBadgeEveryday => 'ਰੋਜ਼ਾਨਾ ਵਿੱਤ';
+
+  @override
+  String get subMobBadgeSmartInv => 'ਸਮਾਰਟ ਨਿਵੇਸ਼';
+
+  @override
+  String get subMobBadgePremium => 'ਪ੍ਰੀਮੀਅਮ ਪਹੁੰਚ';
+
+  @override
+  String get subMobPerMoShort => '/ ਮਹੀਨਾ';
+
+  @override
+  String get subMobSave600 => 'ਸਾਲਾਨਾ ₹600 ਬਚਾਓ';
+
+  @override
+  String get subMobSave3600 => 'ਸਾਲਾਨਾ ₹3,600 ਬਚਾਓ';
+
+  @override
+  String get subMobSave4800 => 'ਸਾਲਾਨਾ ₹4,800 ਬਚਾਓ';
+
+  @override
+  String get subMobCalcBasicTitle => 'ਬੁਨਿਆਦੀ ਵਿੱਤੀ ਕੈਲਕੁਲੇਟਰ';
+
+  @override
+  String get subMobCalcStdTitle => 'ਮਿਆਰੀ ਵਿੱਤੀ ਕੈਲਕੁਲੇਟਰ';
+
+  @override
+  String get subMobCalcAdvTitle => 'ਉੱਨਤ ਵਿੱਤੀ ਕੈਲਕੁਲੇਟਰ';
+
+  @override
+  String get subMobCalcFullTitle => 'ਵਿੱਤੀ ਕੈਲਕੁਲੇਟਰਾਂ ਤੱਕ ਪੂਰੀ ਪਹੁੰਚ';
+
+  @override
+  String get subMobFree1 => 'ਡੈਸ਼ਬੋਰਡ, ਬਜਟ ਪਲਾਨਰ ਅਤੇ ਬੁਨਿਆਦੀ ਆਮਦਨ/ਖਰਚ ਟਰੈਕਿੰਗ';
+
+  @override
+  String get subMobFree2 => 'ਨਿਵੇਸ਼ ਪੋਰਟਫੋਲੀਓ ਅਤੇ ਬੁਨਿਆਦੀ ਲੋਨ ਮੈਪ';
+
+  @override
+  String get subMobFree3 => 'ਮੈਨੂਅਲ ਬਿੱਲ, ਨਵੀਨੀਕਰਨ ਅਤੇ ਮਾਸਿਕ ਵਿੱਤੀ ਰਿਪੋਰਟਾਂ';
+
+  @override
+  String get subMobFree4 => 'ਅਸੀਮਿਤ ਲੈਣ-ਦੇਣ, 2 ਵਿੱਤੀ ਸਮੂਹ ਅਤੇ 15 ਬਿੱਲ ਵੰਡ';
+
+  @override
+  String get subMobFree6 => 'ਵਿੱਤੀ ਪਲਾਨਰ ਅਤੇ 5 ਵੰਡ ਵਾਲਿਟ';
+
+  @override
+  String get subMobFree7 => '5 ਸਟੋਰ ਲਿੰਕ ਅਤੇ ਮਿਆਰੀ ਰੈਫਰਲ ਇਨਾਮ';
+
+  @override
+  String get subMobFree8 =>
+      'ਬੁਨਿਆਦੀ ਵਿੱਤੀ ਵਿਸ਼ਲੇਸ਼ਣ, ਪੁਆਇੰਟ ਇਤਿਹਾਸ, ਕੈਲੰਡਰ, ਨੋਟਸ, SSL/TLS ਅਤੇ ਬੁਨਿਆਦੀ ਸਹਾਇਤਾ';
+
+  @override
+  String get subMobStd1 => 'ਡੈਸ਼ਬੋਰਡ, ਬਜਟ ਪਲਾਨਰ ਅਤੇ ਪੂਰਾ ਆਮਦਨ/ਖਰਚ ਪ੍ਰਬੰਧਨ';
+
+  @override
+  String get subMobStd2 => '5 ਨਿਵੇਸ਼ ਤੁਲਨਾਵਾਂ ਅਤੇ ਕਰਜ਼ਾ ਸਨੋਬਾਲ ਵਿਸ਼ਲੇਸ਼ਣ';
+
+  @override
+  String get subMobStd3 =>
+      'ਮੈਨੂਅਲ ਬਿੱਲ, ਨਵੀਨੀਕਰਨ, ਪੁਆਇੰਟ ਇਤਿਹਾਸ ਅਤੇ ਵਾਰੰਟੀ ਵਾਲਟ';
+
+  @override
+  String get subMobStd4 => 'ਕਸਟਮ ਰਿਪੋਰਟਾਂ, ਡਾਟਾ ਨਿਰਯਾਤ ਅਤੇ 2 ਬੈਂਕ ਖਾਤੇ';
+
+  @override
+  String get subMobStd5 => '15 ਵਿੱਤੀ ਸਮੂਹ ਅਤੇ ਅਸੀਮਿਤ ਬਿੱਲ ਵੰਡ';
+
+  @override
+  String get subMobStd7 => 'ਵਿੱਤੀ ਪਲਾਨਰ ਅਤੇ 15 ਵੰਡ ਵਾਲਿਟ';
+
+  @override
+  String get subMobStd8 => 'FIN-PRO ਝਲਕ, ਵਿੱਤੀ ਟੂਲ ਅਤੇ ਆਡੀਟਰ ਸੱਦੇ';
+
+  @override
+  String get subMobStd9 => '10 ਸਟੋਰ ਲਿੰਕ ਅਤੇ 1.5x ਰੈਫਰਲ ਇਨਾਮ';
+
+  @override
+  String get subMobStd10 =>
+      'ਮਿਆਰੀ ਵਿੱਤੀ ਵਿਸ਼ਲੇਸ਼ਣ, ਕੈਲੰਡਰ, ਨੋਟਸ, ਵਿਗਿਆਪਨ-ਮੁਕਤ ਪਹੁੰਚ, SSL/TLS ਅਤੇ ਤਰਜੀਹੀ ਸਹਾਇਤਾ';
+
+  @override
+  String get subMobGro1 => 'ਵਿੱਤੀ ਡੈਸ਼ਬੋਰਡ, ਬਜਟ ਪਲਾਨਰ, ਆਮਦਨ, ਖਰਚੇ ਅਤੇ ਵੰਡ ਟੀਚੇ';
+
+  @override
+  String get subMobGro2 => '10 ਨਿਵੇਸ਼ ਤੁਲਨਾਵਾਂ ਅਤੇ ਉੱਨਤ ਲੋਨ ਮੈਪ';
+
+  @override
+  String get subMobGro3 => 'ਕਰਜ਼ਾ ਸਨੋਬਾਲ ਅਤੇ ਐਵਲਾਂਚ ਰਣਨੀਤੀਆਂ';
+
+  @override
+  String get subMobGro4 =>
+      'ਆਟੋਮੈਟਿਕ ਬਿੱਲ, ਨਵੀਨੀਕਰਨ, ਵਾਰੰਟੀ ਵਾਲਟ ਅਤੇ SpendWise (3 ਉਤਪਾਦਾਂ ਤੱਕ)';
+
+  @override
+  String get subMobGro5 =>
+      'ਉੱਨਤ ਰਿਪੋਰਟਾਂ, CA ਟੈਕਸ ਪੈਕ ਅਤੇ ਪੁਆਇੰਟ ਇਤਿਹਾਸ ਨਿਰਯਾਤ';
+
+  @override
+  String get subMobGro6 => 'ਮੈਨੂਅਲ ਮੇਲ, 5 ਬੈਂਕ ਖਾਤੇ ਅਤੇ ਘੱਟ ਬਕਾਇਆ ਚੇਤਾਵਨੀਆਂ';
+
+  @override
+  String get subMobGro7 => 'ਜੁੜੇ ਲੋਕਾਂ ਦਾ ਨੈੱਟਵਰਕ, ਅਸੀਮਿਤ ਸਮੂਹ ਅਤੇ ਬਿੱਲ ਵੰਡ';
+
+  @override
+  String get subMobGro9 => 'ਵਿੱਤੀ ਪਲਾਨਰ ਅਤੇ ਅਸੀਮਿਤ ਵੰਡ ਵਾਲਿਟ';
+
+  @override
+  String get subMobGro10 => 'ਪੂਰਾ FIN-PRO, ਵਿੱਤੀ ਟੂਲ ਅਤੇ ਆਡੀਟਰ ਸੱਦੇ';
+
+  @override
+  String get subMobGro11 => '20 ਸਟੋਰ ਲਿੰਕ ਅਤੇ ਡੀਲ ਕ੍ਰੈਡਿਟ ਨਾਲ 2x ਰੈਫਰਲ ਇਨਾਮ';
+
+  @override
+  String get subMobGro12 =>
+      'ਉੱਨਤ ਵਿੱਤੀ ਵਿਸ਼ਲੇਸ਼ਣ, ਕੈਲੰਡਰ, ਨੋਟਸ, ਵਿਗਿਆਪਨ-ਮੁਕਤ ਪਹੁੰਚ, SSL/TLS ਅਤੇ ਸਮਰਪਿਤ ਸਹਾਇਤਾ';
+
+  @override
+  String get subMobEli1 => 'ਸੰਪੂਰਨ ਵਿੱਤੀ ਡੈਸ਼ਬੋਰਡ ਅਤੇ ਬਜਟ ਪਲਾਨਰ';
+
+  @override
+  String get subMobEli2 => 'ਪੂਰਾ ਆਮਦਨ ਅਤੇ ਖਰਚ ਪ੍ਰਬੰਧਨ';
+
+  @override
+  String get subMobEli3 => 'ਅਸੀਮਿਤ ਨਿਵੇਸ਼ ਤੁਲਨਾਵਾਂ ਅਤੇ ਵੰਡ ਟੀਚੇ';
+
+  @override
+  String get subMobEli4 => 'ਪੂਰਾ ਲੋਨ ਪ੍ਰਬੰਧਨ ਅਤੇ ਕਰਜ਼ਾ ਭੁਗਤਾਨ ਪਲਾਨਰ';
+
+  @override
+  String get subMobEli5 => 'ਆਟੋਮੈਟਿਕ ਬਿੱਲ, ਨਵੀਨੀਕਰਨ ਅਤੇ ਵਾਰੰਟੀ ਵਾਲਟ';
+
+  @override
+  String get subMobEli6 => 'ਪੂਰੀ SpendWise ਪਹੁੰਚ';
+
+  @override
+  String get subMobEli7 => 'ਉੱਨਤ ਵਿੱਤੀ ਰਿਪੋਰਟਾਂ, CA ਟੈਕਸ ਪੈਕ ਅਤੇ ਡਾਟਾ ਨਿਰਯਾਤ';
+
+  @override
+  String get subMobEli8 => 'ਆਟੋ-ਮੇਲ, ਬਲਕ ਵਾਊਚਰ ਆਡਿਟ ਅਤੇ 10 ਬੈਂਕ ਖਾਤੇ';
+
+  @override
+  String get subMobEli9 => 'ਪੂਰਾ ਲੋਕ ਨੈੱਟਵਰਕ ਅਤੇ ਅਸੀਮਿਤ ਵਿੱਤੀ ਸਮੂਹ';
+
+  @override
+  String get subMobEli10 =>
+      'ਦਸਤਾਵੇਜ਼ ਅੱਪਲੋਡ ਅਤੇ ਰੀਮਾਈਂਡਰਾਂ ਨਾਲ ਅਸੀਮਿਤ ਸਪਲਿਟ ਅਤੇ ਕਲੈਕਟ';
+
+  @override
+  String get subMobEli13 =>
+      'ਪੂਰਾ FIN-PRO, ਵਿੱਤੀ ਟੂਲ, ਦਸਤਾਵੇਜ਼ ਡਾਊਨਲੋਡ ਅਤੇ ਆਡੀਟਰ ਸੱਦੇ';
+
+  @override
+  String get subMobEli14 =>
+      'ਅਸੀਮਿਤ ਸਟੋਰ ਲਿੰਕ ਅਤੇ ਡੀਲ ਕ੍ਰੈਡਿਟ ਨਾਲ 3x ਰੈਫਰਲ ਇਨਾਮ';
+
+  @override
+  String get subMobEli15 =>
+      'ਸਾਰੇ ਵਿੱਤੀ ਵਿਸ਼ਲੇਸ਼ਣ ਕਾਰਡ, ਪੁਆਇੰਟ ਇਤਿਹਾਸ, ਕੈਲੰਡਰ, ਨੋਟਸ, ਵਿਗਿਆਪਨ-ਮੁਕਤ ਪਹੁੰਚ, SSL/TLS ਅਤੇ ਸਮਰਪਿਤ ਸਹਾਇਤਾ';
+
+  @override
+  String get subMobCalcBasicSalary => 'ਬੁਨਿਆਦੀ ਤਨਖਾਹ ਕੈਲਕੁਲੇਟਰ';
+
+  @override
+  String get subMobCalcBasicDaily => 'ਬੁਨਿਆਦੀ ਰੋਜ਼ਾਨਾ ਵਿੱਤ ਕੈਲਕੁਲੇਟਰ';
+
+  @override
+  String get subMobCalcStdDaily => 'ਮਿਆਰੀ ਰੋਜ਼ਾਨਾ ਵਿੱਤ ਕੈਲਕੁਲੇਟਰ';
+
+  @override
+  String get subMobCalcAdvDaily => 'ਉੱਨਤ ਰੋਜ਼ਾਨਾ ਵਿੱਤ ਕੈਲਕੁਲੇਟਰ';
+
+  @override
+  String get subMobCalcAdvTaxSalary => 'ਉੱਨਤ ਟੈਕਸ ਅਤੇ ਤਨਖਾਹ ਕੈਲਕੁਲੇਟਰ';
+
+  @override
+  String get subMobCalcHomeAfford => 'ਘਰ ਖਰੀਦਣ ਦੀ ਸਮਰੱਥਾ';
+
+  @override
+  String get subMobCalcLoanPrepay => 'ਲੋਨ ਅਗਾਊਂ ਭੁਗਤਾਨ';
+
+  @override
+  String get subMobCalcLumpsum => 'ਇਕਮੁਸ਼ਤ';
+
+  @override
+  String get subMobCalcInflation => 'ਮਹਿੰਗਾਈ ਦਾ ਪ੍ਰਭਾਵ';
+
+  @override
+  String get subMobCalcSip => 'SIP';
+
+  @override
+  String get subMobCalcFd => 'FD';
+
+  @override
+  String get subMobCalcRd => 'RD';
+
+  @override
+  String get subMobCalcPpf => 'PPF';
+
+  @override
+  String get subMobCalcEpf => 'EPF';
+
+  @override
+  String get subMobCalcNps => 'NPS';
 }

@@ -9185,4 +9185,225 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get dashMonthDecShort => 'دسمبر';
+
+  @override
+  String get subMobIndividualPlans => 'انفرادی پلانز';
+
+  @override
+  String get subMobTransparentPricingSub =>
+      'شفاف سالانہ قیمت — شامل خصوصیات دیکھنے کے لیے کسی بھی پلان پر کلک کریں۔';
+
+  @override
+  String get subMobBadgeGetStarted => 'شروع کریں';
+
+  @override
+  String get subMobBadgeEveryday => 'روزمرہ مالیات';
+
+  @override
+  String get subMobBadgeSmartInv => 'سمارٹ سرمایہ کاری';
+
+  @override
+  String get subMobBadgePremium => 'پریمیم رسائی';
+
+  @override
+  String get subMobPerMoShort => '/ ماہ';
+
+  @override
+  String get subMobSave600 => 'سالانہ ₹600 بچائیں';
+
+  @override
+  String get subMobSave3600 => 'سالانہ ₹3,600 بچائیں';
+
+  @override
+  String get subMobSave4800 => 'سالانہ ₹4,800 بچائیں';
+
+  @override
+  String get subMobCalcBasicTitle => 'بنیادی مالیاتی کیلکولیٹرز';
+
+  @override
+  String get subMobCalcStdTitle => 'معیاری مالیاتی کیلکولیٹرز';
+
+  @override
+  String get subMobCalcAdvTitle => 'جدید مالیاتی کیلکولیٹرز';
+
+  @override
+  String get subMobCalcFullTitle => 'مالیاتی کیلکولیٹرز تک مکمل رسائی';
+
+  @override
+  String get subMobFree1 =>
+      'ڈیش بورڈ، بجٹ پلانر اور بنیادی آمدنی/اخراجات ٹریکنگ';
+
+  @override
+  String get subMobFree2 => 'انویسٹمنٹ پورٹ فولیو اور بنیادی قرض کا نقشہ';
+
+  @override
+  String get subMobFree3 => 'مینوئل بل، تجدید اور ماہانہ مالیاتی رپورٹس';
+
+  @override
+  String get subMobFree4 => 'لامحدود لین دین، 2 مالیاتی گروپس اور 15 بل تقسیم';
+
+  @override
+  String get subMobFree6 => 'فنانشل پلانر اور 5 سیگریگیشن والٹس';
+
+  @override
+  String get subMobFree7 => '5 اسٹور لنکس اور معیاری ریفرل انعامات';
+
+  @override
+  String get subMobFree8 =>
+      'بنیادی مالیاتی تجزیات، پوائنٹ ہسٹری، کیلنڈر، نوٹس، SSL/TLS اور بنیادی مدد';
+
+  @override
+  String get subMobStd1 =>
+      'ڈیش بورڈ، بجٹ پلانر اور مکمل آمدنی/اخراجات کا انتظام';
+
+  @override
+  String get subMobStd2 => '5 سرمایہ کاری موازنہ اور قرض سنوبال تجزیہ';
+
+  @override
+  String get subMobStd3 => 'مینوئل بل، تجدید، پوائنٹ ہسٹری اور وارنٹی والٹ';
+
+  @override
+  String get subMobStd4 => 'کسٹم رپورٹس، ڈیٹا ایکسپورٹ اور 2 بینک اکاؤنٹس';
+
+  @override
+  String get subMobStd5 => '15 مالیاتی گروپس اور لامحدود بل تقسیم';
+
+  @override
+  String get subMobStd7 => 'فنانشل پلانر اور 15 سیگریگیشن والٹس';
+
+  @override
+  String get subMobStd8 =>
+      'FIN-PRO پیش نظارہ، مالیاتی ٹولز اور آڈیٹر دعوت نامے';
+
+  @override
+  String get subMobStd9 => '10 اسٹور لنکس اور 1.5x ریفرل انعامات';
+
+  @override
+  String get subMobStd10 =>
+      'معیاری مالیاتی تجزیات، کیلنڈر، نوٹس، اشتہارات سے پاک رسائی، SSL/TLS اور ترجیحی مدد';
+
+  @override
+  String get subMobGro1 =>
+      'مالیاتی ڈیش بورڈ، بجٹ پلانر، آمدنی، اخراجات اور تقسیم کے اہداف';
+
+  @override
+  String get subMobGro2 => '10 سرمایہ کاری موازنہ اور جدید قرض کا نقشہ';
+
+  @override
+  String get subMobGro3 => 'قرض سنوبال اور ایوالانچ حکمت عملی';
+
+  @override
+  String get subMobGro4 =>
+      'خودکار بل، تجدید، وارنٹی والٹ اور SpendWise (3 مصنوعات تک)';
+
+  @override
+  String get subMobGro5 => 'جدید رپورٹس، CA ٹیکس پیک اور پوائنٹ ہسٹری ایکسپورٹ';
+
+  @override
+  String get subMobGro6 => 'مینوئل مطابقت، 5 بینک اکاؤنٹس اور کم بیلنس الرٹس';
+
+  @override
+  String get subMobGro7 => 'منسلک افراد کا نیٹ ورک، لامحدود گروپس اور بل تقسیم';
+
+  @override
+  String get subMobGro9 => 'فنانشل پلانر اور لامحدود سیگریگیشن والٹس';
+
+  @override
+  String get subMobGro10 => 'مکمل FIN-PRO، مالیاتی ٹولز اور آڈیٹر دعوت نامے';
+
+  @override
+  String get subMobGro11 =>
+      '20 اسٹور لنکس اور ڈیل کریڈٹس کے ساتھ 2x ریفرل انعامات';
+
+  @override
+  String get subMobGro12 =>
+      'جدید مالیاتی تجزیات، کیلنڈر، نوٹس، اشتہارات سے پاک رسائی، SSL/TLS اور مخصوص مدد';
+
+  @override
+  String get subMobEli1 => 'مکمل مالیاتی ڈیش بورڈ اور بجٹ پلانر';
+
+  @override
+  String get subMobEli2 => 'مکمل آمدنی اور اخراجات کا انتظام';
+
+  @override
+  String get subMobEli3 => 'لامحدود سرمایہ کاری موازنہ اور تقسیم کے اہداف';
+
+  @override
+  String get subMobEli4 => 'مکمل قرض مینجمنٹ اور قرض ادائیگی پلانر';
+
+  @override
+  String get subMobEli5 => 'خودکار بل، تجدید اور وارنٹی والٹ';
+
+  @override
+  String get subMobEli6 => 'مکمل SpendWise رسائی';
+
+  @override
+  String get subMobEli7 => 'جدید مالیاتی رپورٹس، CA ٹیکس پیک اور ڈیٹا ایکسپورٹ';
+
+  @override
+  String get subMobEli8 => 'آٹو مطابقت، بلک واؤچر آڈٹ اور 10 بینک اکاؤنٹس';
+
+  @override
+  String get subMobEli9 => 'مکمل افراد کا نیٹ ورک اور لامحدود مالیاتی گروپس';
+
+  @override
+  String get subMobEli10 =>
+      'دستاویز اپ لوڈ اور یاددہانیوں کے ساتھ لامحدود اسپلٹ اینڈ کلیکٹ';
+
+  @override
+  String get subMobEli13 =>
+      'مکمل FIN-PRO، مالیاتی ٹولز، دستاویز ڈاؤن لوڈ اور آڈیٹر دعوت نامے';
+
+  @override
+  String get subMobEli14 =>
+      'لامحدود اسٹور لنکس اور ڈیل کریڈٹس کے ساتھ 3x ریفرل انعامات';
+
+  @override
+  String get subMobEli15 =>
+      'تمام مالیاتی تجزیاتی کارڈز، پوائنٹ ہسٹری، کیلنڈر، نوٹس، اشتہارات سے پاک رسائی، SSL/TLS اور مخصوص مدد';
+
+  @override
+  String get subMobCalcBasicSalary => 'بنیادی تنخواہ کیلکولیٹر';
+
+  @override
+  String get subMobCalcBasicDaily => 'بنیادی روزانہ مالیاتی کیلکولیٹرز';
+
+  @override
+  String get subMobCalcStdDaily => 'معیاری روزانہ مالیاتی کیلکولیٹرز';
+
+  @override
+  String get subMobCalcAdvDaily => 'جدید روزانہ مالیاتی کیلکولیٹرز';
+
+  @override
+  String get subMobCalcAdvTaxSalary => 'جدید ٹیکس اور تنخواہ کیلکولیٹرز';
+
+  @override
+  String get subMobCalcHomeAfford => 'گھر خریدنے کی استطاعت';
+
+  @override
+  String get subMobCalcLoanPrepay => 'قرض کی پیشگی ادائیگی';
+
+  @override
+  String get subMobCalcLumpsum => 'یکمشت';
+
+  @override
+  String get subMobCalcInflation => 'مہنگائی کا اثر';
+
+  @override
+  String get subMobCalcSip => 'SIP';
+
+  @override
+  String get subMobCalcFd => 'FD';
+
+  @override
+  String get subMobCalcRd => 'RD';
+
+  @override
+  String get subMobCalcPpf => 'PPF';
+
+  @override
+  String get subMobCalcEpf => 'EPF';
+
+  @override
+  String get subMobCalcNps => 'NPS';
 }

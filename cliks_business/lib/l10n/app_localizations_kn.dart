@@ -9259,4 +9259,238 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get dashMonthDecShort => 'ಡಿಸೆಂ';
+
+  @override
+  String get subMobIndividualPlans => 'ವೈಯಕ್ತಿಕ ಯೋಜನೆಗಳು';
+
+  @override
+  String get subMobTransparentPricingSub =>
+      'ಪಾರದರ್ಶಕ ವಾರ್ಷಿಕ ಬೆಲೆ — ಒಳಗೊಂಡಿರುವ ವೈಶಿಷ್ಟ್ಯಗಳನ್ನು ನೋಡಲು ಯಾವುದೇ ಯೋಜನೆಯನ್ನು ಕ್ಲಿಕ್ ಮಾಡಿ.';
+
+  @override
+  String get subMobBadgeGetStarted => 'ಪ್ರಾರಂಭಿಸಿ';
+
+  @override
+  String get subMobBadgeEveryday => 'ದೈನಂದಿನ ಹಣಕಾಸು';
+
+  @override
+  String get subMobBadgeSmartInv => 'ಸ್ಮಾರ್ಟ್ ಹೂಡಿಕೆ';
+
+  @override
+  String get subMobBadgePremium => 'ಪ್ರೀಮಿಯಂ ಪ್ರವೇಶ';
+
+  @override
+  String get subMobPerMoShort => '/ ತಿಂಗಳು';
+
+  @override
+  String get subMobSave600 => 'ವರ್ಷಕ್ಕೆ ₹600 ಉಳಿಸಿ';
+
+  @override
+  String get subMobSave3600 => 'ವರ್ಷಕ್ಕೆ ₹3,600 ಉಳಿಸಿ';
+
+  @override
+  String get subMobSave4800 => 'ವರ್ಷಕ್ಕೆ ₹4,800 ಉಳಿಸಿ';
+
+  @override
+  String get subMobCalcBasicTitle => 'ಮೂಲ ಹಣಕಾಸು ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳು';
+
+  @override
+  String get subMobCalcStdTitle => 'ಸ್ಟ್ಯಾಂಡರ್ಡ್ ಹಣಕಾಸು ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳು';
+
+  @override
+  String get subMobCalcAdvTitle => 'ಸುಧಾರಿತ ಹಣಕಾಸು ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳು';
+
+  @override
+  String get subMobCalcFullTitle => 'ಹಣಕಾಸು ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳಿಗೆ ಪೂರ್ಣ ಪ್ರವೇಶ';
+
+  @override
+  String get subMobFree1 =>
+      'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್, ಬಜೆಟ್ ಪ್ಲಾನರ್ ಮತ್ತು ಮೂಲ ಆದಾಯ/ವೆಚ್ಚ ಟ್ರ್ಯಾಕಿಂಗ್';
+
+  @override
+  String get subMobFree2 => 'ಹೂಡಿಕೆ ಪೋರ್ಟ್‌ಫೋಲಿಯೋ ಮತ್ತು ಮೂಲ ಸಾಲ ನಕ್ಷೆ';
+
+  @override
+  String get subMobFree3 =>
+      'ಮ್ಯಾನುಯಲ್ ಬಿಲ್‌ಗಳು, ನವೀಕರಣಗಳು ಮತ್ತು ಮಾಸಿಕ ಹಣಕಾಸು ವರದಿಗಳು';
+
+  @override
+  String get subMobFree4 =>
+      'ಅನಿಯಮಿತ ವಹಿವಾಟುಗಳು, 2 ಹಣಕಾಸು ಗುಂಪುಗಳು ಮತ್ತು 15 ಬಿಲ್ ವಿಭಜನೆಗಳು';
+
+  @override
+  String get subMobFree6 => 'ಫೈನಾನ್ಷಿಯಲ್ ಪ್ಲಾನರ್ ಮತ್ತು 5 ವಿಭಜನೆ ವ್ಯಾಲೆಟ್‌ಗಳು';
+
+  @override
+  String get subMobFree7 =>
+      '5 ಸ್ಟೋರ್ ಲಿಂಕ್‌ಗಳು ಮತ್ತು ಸ್ಟ್ಯಾಂಡರ್ಡ್ ರೆಫರಲ್ ರಿವಾರ್ಡ್‌ಗಳು';
+
+  @override
+  String get subMobFree8 =>
+      'ಮೂಲ ಹಣಕಾಸು ವಿಶ್ಲೇಷಣೆ, ಪಾಯಿಂಟ್ ಇತಿಹಾಸ, ಕ್ಯಾಲೆಂಡರ್, ಟಿಪ್ಪಣಿಗಳು, SSL/TLS ಮತ್ತು ಮೂಲ ಬೆಂಬಲ';
+
+  @override
+  String get subMobStd1 =>
+      'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್, ಬಜೆಟ್ ಪ್ಲಾನರ್ ಮತ್ತು ಪೂರ್ಣ ಆದಾಯ/ವೆಚ್ಚ ನಿರ್ವಹಣೆ';
+
+  @override
+  String get subMobStd2 => '5 ಹೂಡಿಕೆ ಹೋಲಿಕೆಗಳು ಮತ್ತು ಸಾಲ ಸ್ನೋಬಾಲ್ ವಿಶ್ಲೇಷಣೆ';
+
+  @override
+  String get subMobStd3 =>
+      'ಮ್ಯಾನುಯಲ್ ಬಿಲ್‌ಗಳು, ನವೀಕರಣಗಳು, ಪಾಯಿಂಟ್ ಇತಿಹಾಸ ಮತ್ತು ವಾರಂಟಿ ವಾಲ್ಟ್';
+
+  @override
+  String get subMobStd4 => 'ಕಸ್ಟಮ್ ವರದಿಗಳು, ಡೇಟಾ ರಫ್ತು ಮತ್ತು 2 ಬ್ಯಾಂಕ್ ಖಾತೆಗಳು';
+
+  @override
+  String get subMobStd5 => '15 ಹಣಕಾಸು ಗುಂಪುಗಳು ಮತ್ತು ಅನಿಯಮಿತ ಬಿಲ್ ವಿಭಜನೆಗಳು';
+
+  @override
+  String get subMobStd7 => 'ಫೈನಾನ್ಷಿಯಲ್ ಪ್ಲಾನರ್ ಮತ್ತು 15 ವಿಭಜನೆ ವ್ಯಾಲೆಟ್‌ಗಳು';
+
+  @override
+  String get subMobStd8 =>
+      'FIN-PRO ಮುನ್ನೋಟ, ಹಣಕಾಸು ಪರಿಕರಗಳು ಮತ್ತು ಆಡಿಟರ್ ಆಹ್ವಾನಗಳು';
+
+  @override
+  String get subMobStd9 => '10 ಸ್ಟೋರ್ ಲಿಂಕ್‌ಗಳು ಮತ್ತು 1.5x ರೆಫರಲ್ ರಿವಾರ್ಡ್‌ಗಳು';
+
+  @override
+  String get subMobStd10 =>
+      'ಸ್ಟ್ಯಾಂಡರ್ಡ್ ಹಣಕಾಸು ವಿಶ್ಲೇಷಣೆ, ಕ್ಯಾಲೆಂಡರ್, ಟಿಪ್ಪಣಿಗಳು, ಜಾಹೀರಾತು-ರಹಿತ ಪ್ರವೇಶ, SSL/TLS ಮತ್ತು ಆದ್ಯತಾ ಬೆಂಬಲ';
+
+  @override
+  String get subMobGro1 =>
+      'ಫೈನಾನ್ಷಿಯಲ್ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್, ಬಜೆಟ್ ಪ್ಲಾನರ್, ಆದಾಯ, ವೆಚ್ಚ ಮತ್ತು ವಿಭಜನೆ ಗುರಿಗಳು';
+
+  @override
+  String get subMobGro2 => '10 ಹೂಡಿಕೆ ಹೋಲಿಕೆಗಳು ಮತ್ತು ಸುಧಾರಿತ ಸಾಲ ನಕ್ಷೆ';
+
+  @override
+  String get subMobGro3 => 'ಸಾಲ ಸ್ನೋಬಾಲ್ ಮತ್ತು ಅವಲಾಂಚೆ ತಂತ್ರಗಳು';
+
+  @override
+  String get subMobGro4 =>
+      'ಸ್ವಯಂಚಾಲಿತ ಬಿಲ್‌ಗಳು, ನವೀಕರಣಗಳು, ವಾರಂಟಿ ವಾಲ್ಟ್ ಮತ್ತು SpendWise (3 ಉತ್ಪನ್ನಗಳವರೆಗೆ)';
+
+  @override
+  String get subMobGro5 =>
+      'ಸುಧಾರಿತ ವರದಿಗಳು, CA ತೆರಿಗೆ ಪ್ಯಾಕ್ ಮತ್ತು ಪಾಯಿಂಟ್ ಇತಿಹಾಸ ರಫ್ತು';
+
+  @override
+  String get subMobGro6 =>
+      'ಮ್ಯಾನುಯಲ್ ಹೊಂದಾಣಿಕೆ, 5 ಬ್ಯಾಂಕ್ ಖಾತೆಗಳು ಮತ್ತು ಕಡಿಮೆ ಬ್ಯಾಲೆನ್ಸ್ ಎಚ್ಚರಿಕೆಗಳು';
+
+  @override
+  String get subMobGro7 =>
+      'ಸಂಪರ್ಕಿತ ಜನರ ನೆಟ್‌ವರ್ಕ್, ಅನಿಯಮಿತ ಗುಂಪುಗಳು ಮತ್ತು ಬಿಲ್ ವಿಭಜನೆಗಳು';
+
+  @override
+  String get subMobGro9 =>
+      'ಫೈನಾನ್ಷಿಯಲ್ ಪ್ಲಾನರ್ ಮತ್ತು ಅನಿಯಮಿತ ವಿಭಜನೆ ವ್ಯಾಲೆಟ್‌ಗಳು';
+
+  @override
+  String get subMobGro10 =>
+      'ಪೂರ್ಣ FIN-PRO, ಹಣಕಾಸು ಪರಿಕರಗಳು ಮತ್ತು ಆಡಿಟರ್ ಆಹ್ವಾನಗಳು';
+
+  @override
+  String get subMobGro11 =>
+      '20 ಸ್ಟೋರ್ ಲಿಂಕ್‌ಗಳು ಮತ್ತು ಡೀಲ್ ಕ್ರೆಡಿಟ್‌ಗಳೊಂದಿಗೆ 2x ರೆಫರಲ್ ರಿವಾರ್ಡ್‌ಗಳು';
+
+  @override
+  String get subMobGro12 =>
+      'ಸುಧಾರಿತ ಹಣಕಾಸು ವಿಶ್ಲೇಷಣೆ, ಕ್ಯಾಲೆಂಡರ್, ಟಿಪ್ಪಣಿಗಳು, ಜಾಹೀರಾತು-ರಹಿತ ಪ್ರವೇಶ, SSL/TLS ಮತ್ತು ಮೀಸಲಾದ ಬೆಂಬಲ';
+
+  @override
+  String get subMobEli1 => 'ಸಂಪೂರ್ಣ ಹಣಕಾಸು ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಮತ್ತು ಬಜೆಟ್ ಪ್ಲಾನರ್';
+
+  @override
+  String get subMobEli2 => 'ಪೂರ್ಣ ಆದಾಯ ಮತ್ತು ವೆಚ್ಚ ನಿರ್ವಹಣೆ';
+
+  @override
+  String get subMobEli3 => 'ಅನಿಯಮಿತ ಹೂಡಿಕೆ ಹೋಲಿಕೆಗಳು ಮತ್ತು ವಿಭಜನೆ ಗುರಿಗಳು';
+
+  @override
+  String get subMobEli4 => 'ಪೂರ್ಣ ಸಾಲ ನಿರ್ವಹಣೆ ಮತ್ತು ಸಾಲ ಪಾವತಿ ಪ್ಲಾನರ್';
+
+  @override
+  String get subMobEli5 => 'ಸ್ವಯಂಚಾಲಿತ ಬಿಲ್‌ಗಳು, ನವೀಕರಣಗಳು ಮತ್ತು ವಾರಂಟಿ ವಾಲ್ಟ್';
+
+  @override
+  String get subMobEli6 => 'ಪೂರ್ಣ SpendWise ಪ್ರವೇಶ';
+
+  @override
+  String get subMobEli7 =>
+      'ಸುಧಾರಿತ ಹಣಕಾಸು ವರದಿಗಳು, CA ತೆರಿಗೆ ಪ್ಯಾಕ್ ಮತ್ತು ಡೇಟಾ ರಫ್ತು';
+
+  @override
+  String get subMobEli8 =>
+      'ಆಟೋ-ಹೊಂದಾಣಿಕೆ, ಬಲ್ಕ್ ವೋಚರ್ ಆಡಿಟ್ ಮತ್ತು 10 ಬ್ಯಾಂಕ್ ಖಾತೆಗಳು';
+
+  @override
+  String get subMobEli9 => 'ಪೂರ್ಣ ಜನರ ನೆಟ್‌ವರ್ಕ್ ಮತ್ತು ಅನಿಯಮಿತ ಹಣಕಾಸು ಗುಂಪುಗಳು';
+
+  @override
+  String get subMobEli10 =>
+      'ಡಾಕ್ಯುಮೆಂಟ್ ಅಪ್‌ಲೋಡ್ ಮತ್ತು ಜ್ಞಾಪನೆಗಳೊಂದಿಗೆ ಅನಿಯಮಿತ ಸ್ಪ್ಲಿಟ್ ಮತ್ತು ಕಲೆಕ್ಟ್';
+
+  @override
+  String get subMobEli13 =>
+      'ಪೂರ್ಣ FIN-PRO, ಹಣಕಾಸು ಪರಿಕರಗಳು, ಡಾಕ್ಯುಮೆಂಟ್ ಡೌನ್‌ಲೋಡ್ ಮತ್ತು ಆಡಿಟರ್ ಆಹ್ವಾನಗಳು';
+
+  @override
+  String get subMobEli14 =>
+      'ಅನಿಯಮಿತ ಸ್ಟೋರ್ ಲಿಂಕ್‌ಗಳು ಮತ್ತು ಡೀಲ್ ಕ್ರೆಡಿಟ್‌ಗಳೊಂದಿಗೆ 3x ರೆಫರಲ್ ರಿವಾರ್ಡ್‌ಗಳು';
+
+  @override
+  String get subMobEli15 =>
+      'ಎಲ್ಲಾ ಹಣಕಾಸು ವಿಶ್ಲೇಷಣೆ ಕಾರ್ಡ್‌ಗಳು, ಪಾಯಿಂಟ್ ಇತಿಹಾಸ, ಕ್ಯಾಲೆಂಡರ್, ಟಿಪ್ಪಣಿಗಳು, ಜಾಹೀರಾತು-ರಹಿತ ಪ್ರವೇಶ, SSL/TLS ಮತ್ತು ಮೀಸಲಾದ ಬೆಂಬಲ';
+
+  @override
+  String get subMobCalcBasicSalary => 'ಮೂಲ ವೇತನ ಕ್ಯಾಲ್ಕುಲೇಟರ್';
+
+  @override
+  String get subMobCalcBasicDaily => 'ಮೂಲ ದೈನಂದಿನ ಹಣಕಾಸು ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳು';
+
+  @override
+  String get subMobCalcStdDaily =>
+      'ಸ್ಟ್ಯಾಂಡರ್ಡ್ ದೈನಂದಿನ ಹಣಕಾಸು ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳು';
+
+  @override
+  String get subMobCalcAdvDaily => 'ಸುಧಾರಿತ ದೈನಂದಿನ ಹಣಕಾಸು ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳು';
+
+  @override
+  String get subMobCalcAdvTaxSalary =>
+      'ಸುಧಾರಿತ ತೆರಿಗೆ ಮತ್ತು ವೇತನ ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳು';
+
+  @override
+  String get subMobCalcHomeAfford => 'ಮನೆ ಖರೀದಿ ಸಾಮರ್ಥ್ಯ';
+
+  @override
+  String get subMobCalcLoanPrepay => 'ಸಾಲ ಮುಂಗಡ ಪಾವತಿ';
+
+  @override
+  String get subMobCalcLumpsum => 'ಲಂಪ್ಸಮ್';
+
+  @override
+  String get subMobCalcInflation => 'ಹಣದುಬ್ಬರ ಪ್ರಭಾವ';
+
+  @override
+  String get subMobCalcSip => 'SIP';
+
+  @override
+  String get subMobCalcFd => 'FD';
+
+  @override
+  String get subMobCalcRd => 'RD';
+
+  @override
+  String get subMobCalcPpf => 'PPF';
+
+  @override
+  String get subMobCalcEpf => 'EPF';
+
+  @override
+  String get subMobCalcNps => 'NPS';
 }
