@@ -245,11 +245,9 @@ class SupportTicketsNotifier extends StateNotifier<SupportTicketsState> {
   final String _accountKey;
 
   SupportTicketsNotifier({
-    required SupportTicketsRepository repository,
-    required String accountKey,
-  }) : _repository = repository,
-       _accountKey = accountKey,
-       super(const SupportTicketsState(isLoading: true)) {
+    required this._repository,
+    required this._accountKey,
+  }) : super(const SupportTicketsState(isLoading: true)) {
     refresh();
   }
 
