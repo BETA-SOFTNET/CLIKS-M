@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/navigation/navigation_provider.dart';
 
 /// Timeframe filters displayed in the Books Console header pill bar.
@@ -11,6 +12,21 @@ enum BooksConsoleTimeframe {
 
   const BooksConsoleTimeframe(this.label);
   final String label;
+
+  String localizedLabel(AppLocalizations l10n) {
+    switch (this) {
+      case BooksConsoleTimeframe.today:
+        return l10n.incomeDateToday;
+      case BooksConsoleTimeframe.thisMonth:
+        return l10n.incomeDateThisMonth;
+      case BooksConsoleTimeframe.fy2026_27:
+        return label;
+      case BooksConsoleTimeframe.allTime:
+        return l10n.dashAllTime;
+      case BooksConsoleTimeframe.calendar:
+        return l10n.dashCalendar;
+    }
+  }
 }
 
 /// Series visibility filter for the Income vs Expense chart.
@@ -21,6 +37,17 @@ enum InsightSeriesFilter {
 
   const InsightSeriesFilter(this.label);
   final String label;
+
+  String localizedLabel(AppLocalizations l10n) {
+    switch (this) {
+      case InsightSeriesFilter.incomeAndExpenses:
+        return l10n.reportIncomeAndExpensesOpt;
+      case InsightSeriesFilter.incomeOnly:
+        return l10n.reportIncomeOnlyOpt;
+      case InsightSeriesFilter.expensesOnly:
+        return l10n.reportExpensesOnlyOpt;
+    }
+  }
 }
 
 /// Immutable KPI summary metrics shown in the top 6-card strip.

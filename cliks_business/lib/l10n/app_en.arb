@@ -5561,5 +5561,278 @@
   "acctMenuManageSubIds": "Manage SubIDs",
   "acctMenuAddAnother": "Add another account",
   "acctMenuSignOutAll": "Sign out of all accounts",
-  "acctMenuSignOut": "Sign out"
+  "acctMenuSignOut": "Sign out",
+  "dashSubtitle": "Monitor your personal finance & operational intelligence suite.",
+  "dashAllTime": "All Time",
+  "dashCalendar": "Calendar",
+  "dashCustomiseDashboard": "Customise Dashboard",
+  "dashCustomize": "Customize",
+  "dashFromLabel": "From:",
+  "dashToLabel": "To:",
+  "dashIncomeRecorded": "Income recorded",
+  "dashRecordedSpend": "Recorded spend",
+  "dashSafeToSpend": "Safe to spend",
+  "dashDeficitBalance": "Deficit balance",
+  "dashActiveInvestmentsUpper": "ACTIVE\nINVESTMENTS",
+  "dashPortfolioValue": "Portfolio value",
+  "dashActivePeopleUpper": "ACTIVE PEOPLE",
+  "dashContactsCount": "{count} Contacts",
+  "@dashContactsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashSavedContacts": "Saved contacts",
+  "dashActiveSegregationsUpper": "ACTIVE\nSEGREGATIONS",
+  "dashRecordsCount": "{count} Records",
+  "@dashRecordsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashActiveGoals": "Active goals",
+  "dashQuickActionCenter": "Quick Action Center",
+  "dashManage": "Manage",
+  "dashManageShortcuts": "Manage Shortcuts",
+  "dashFinancialInsights": "Financial Insights",
+  "dashAddCards": "Add Cards",
+  "dashIncomeVsExpenseActivity": "Monthly income and expense activity for {year}.",
+  "@dashIncomeVsExpenseActivity": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "dashNoMatchingTransactionsYear": "No matching transactions for {year}.",
+  "@dashNoMatchingTransactionsYear": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "dashIncShort": "Inc: {amount}",
+  "@dashIncShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashExpShort": "Exp: {amount}",
+  "@dashExpShort": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashActiveWalletsUpper": "ACTIVE WALLETS",
+  "dashEstablishedCount": "{count} Established",
+  "@dashEstablishedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashTargetSavedUpper": "TARGET SAVED",
+  "dashSummaryKpiCards": "Summary KPI Cards",
+  "dashIncomeVsExpenseChart": "Income vs Expense Chart",
+  "dashFundSegregationCard": "Fund Segregation Card",
+  "dashConfigureQuickActions": "Configure Quick Actions",
+  "dashConfigureQuickActionsSub": "Pin your most frequent workflows straight to the Dashboard overview.",
+  "dashSaveConfiguration": "Save Configuration",
+  "dashShortcutsActiveCount": "{active} of {total} shortcuts active",
+  "@dashShortcutsActiveCount": {
+    "placeholders": {
+      "active": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dashActiveCountShort": "{active} of {total} active",
+  "@dashActiveCountShort": {
+    "placeholders": {
+      "active": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dashSelectAll": "Select All",
+  "dashDeselectAll": "Deselect All",
+  "dashScNewInvoice": "New Invoice",
+  "dashScSalesOrders": "Sales Orders",
+  "dashScAddProduct": "Add Product",
+  "dashScPosBilling": "POS Billing",
+  "dashScAttendance": "Attendance",
+  "dashScSuppliers": "Suppliers",
+  "dashScAddCustomer": "Add Customer",
+  "dashScNewPurchasePo": "New Purchase PO",
+  "dashScStaffClaim": "Staff Claim",
+  "dashScOnboardStaff": "Onboard Staff",
+  "dashScGstRecords": "GST Records",
+  "dashScMarketingHub": "Marketing Hub",
+  "dashScPurchaseBills": "Purchase Bills",
+  "dashScNewPurchaseBill": "New Purchase Bill",
+  "dashScPurchaseReturns": "Purchase Returns",
+  "dashScNewPurchaseReturn": "New Purchase Return",
+  "dashScSalesReturns": "Sales Returns",
+  "dashScStockManagement": "Stock Management",
+  "dashScGodownWarehouse": "Godown/Warehouse",
+  "dashScBarcodeGenerator": "Barcode Generator",
+  "dashScPaymentsLedger": "Payments Ledger",
+  "dashScCompanyWallet": "Company Wallet",
+  "dashScLoyaltyRewards": "Loyalty Rewards",
+  "dashScStaffPayroll": "Staff Payroll",
+  "dashScDoubleEntry": "Double Entry Accounting",
+  "dashScDeliveryChallan": "Delivery Challan",
+  "dashScThemeCustomization": "Theme Customization",
+  "dashCardFinancialOverviewDesc": "Gauge meters for Balance, Cash Flow, and Spending against your budget.",
+  "dashCardBalanceTrend": "Balance Trend",
+  "dashCardBalanceTrendDesc": "Account balance trend over time with previous period comparison.",
+  "dashCardExpensesStructure": "Expenses Structure",
+  "dashCardExpensesStructureDesc": "Donut breakdown of total expenses across categories and percentages.",
+  "dashCardCashFlowTrend": "Cash Flow Trend",
+  "dashCardCashFlowTrendDesc": "Combined bar & line chart comparing income, expenses, and net cash flow.",
+  "dashCardExpCatTrend": "Expense Category Trend",
+  "dashCardExpCatTrendDesc": "Stacked bar chart showing date-wise spending across expense categories.",
+  "dashCardNatureOfSpending": "Nature of Spending",
+  "dashCardNatureOfSpendingDesc": "Classify and analyze expenses across Must, Need, and Want.",
+  "dashCardLastRecords": "Last Records",
+  "dashCardLastRecordsDesc": "Latest income and expense entries sorted by date and time.",
+  "dashCardDailyAllowance": "Daily Spending Allowance",
+  "dashCardDailyAllowanceDesc": "Daily budget allowance based on remaining monthly budget and days.",
+  "dashCardNoSpendStreak": "No-Spend Streak",
+  "dashCardNoSpendStreakDesc": "Track consecutive days without recorded expenses and weekly progress.",
+  "dashCardUpcomingCommitments": "Upcoming Financial Commitments",
+  "dashCardUpcomingCommitmentsDesc": "Pending bills, scheduled payments, renewals, and loan/EMI dues.",
+  "dashCardSpendingCalendar": "Spending Calendar",
+  "dashCardSpendingCalendarDesc": "Monthly calendar heatmap showing daily spending intensity and details.",
+  "dashCardSavingsRateDesc": "Percentage of income saved during the selected reporting period.",
+  "dashAddAnalyticsCardsTitle": "Add Financial Analytics Cards",
+  "dashAddAnalyticsCardsSub": "Choose widgets to add to your dashboard. Previews below show sample data.",
+  "dashAlreadyAdded": "Already Added",
+  "dashSamplePreview": "SAMPLE PREVIEW",
+  "dashCardsSelectedCount": "{count} cards selected",
+  "@dashCardsSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashAddSelectedCards": "Add Selected Cards",
+  "dashSelectPeriod": "Select period",
+  "dash7Days": "7 Days",
+  "dash30Days": "30 Days",
+  "dash90Days": "90 Days",
+  "dashCurrentBalance": "Current Balance",
+  "dashPrevAmount": "Prev: {amount}",
+  "@dashPrevAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashAvailableAccountBalance": "Available Account Balance",
+  "dashIncomeAboveZero": "Income (Above Zero)",
+  "dashExpensesBelowZero": "Expenses (Below Zero)",
+  "dashNetCashFlow": "Net Cash Flow",
+  "dashNoRecordsFound": "No income or expense records found yet.",
+  "dashNoMonthlyBudget": "No monthly budget configured yet. Set a budget to calculate your daily spending allowance.",
+  "dashSetBudget": "Set Budget",
+  "dashPerDayAmount": "{amount} / day",
+  "@dashPerDayAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashDaysLeftInclToday": "{days} days left incl. today",
+  "@dashDaysLeftInclToday": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dashBudget": "Budget",
+  "dashSpent": "Spent",
+  "dashNext7D": "Next 7D",
+  "dashNext15D": "Next 15D",
+  "dashNext30D": "Next 30D",
+  "dashTotalColonAmount": "Total: {amount}",
+  "@dashTotalColonAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "dashNoPendingCommitments": "No pending commitments in the next {days} days.",
+  "@dashNoPendingCommitments": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dashDuePrefix": "Due",
+  "dashCurrentStreak": "Current Streak",
+  "dashLongest": "Longest",
+  "dashDaysCount": "{days} days",
+  "@dashDaysCount": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dashBasedOnRecordedExpenses": "Based on recorded expenses (excluding internal transfers).",
+  "dashHighestPrefix": "Highest:",
+  "dashNoSpendDaysCount": "No-Spend Days: {days}",
+  "@dashNoSpendDaysCount": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dashMust": "Must",
+  "dashNeed": "Need",
+  "dashWant": "Want",
+  "dashUnclassified": "Unclassified",
+  "dashDayMon": "Mon",
+  "dashDayTue": "Tue",
+  "dashDayWed": "Wed",
+  "dashDayThu": "Thu",
+  "dashDayFri": "Fri",
+  "dashDaySat": "Sat",
+  "dashDaySun": "Sun",
+  "dashMonthJanShort": "Jan",
+  "dashMonthFebShort": "Feb",
+  "dashMonthMarShort": "Mar",
+  "dashMonthAprShort": "Apr",
+  "dashMonthMayShort": "May",
+  "dashMonthJunShort": "Jun",
+  "dashMonthJulShort": "Jul",
+  "dashMonthAugShort": "Aug",
+  "dashMonthSepShort": "Sep",
+  "dashMonthOctShort": "Oct",
+  "dashMonthNovShort": "Nov",
+  "dashMonthDecShort": "Dec"
 }

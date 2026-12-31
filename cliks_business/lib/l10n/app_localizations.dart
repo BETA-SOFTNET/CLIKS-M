@@ -15657,6 +15657,1320 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{days} days remaining'**
   String subTrialDaysRemaining(int days);
+
+  /// No description provided for @topNavOpenMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Open menu'**
+  String get topNavOpenMenu;
+
+  /// No description provided for @topNavGlobalSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Global Search'**
+  String get topNavGlobalSearch;
+
+  /// No description provided for @topNavGlobalSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Global Search — pages, tools, features'**
+  String get topNavGlobalSearchHint;
+
+  /// No description provided for @topNavSearchPagesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search pages, features and tools...'**
+  String get topNavSearchPagesHint;
+
+  /// No description provided for @topNavFeaturesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Features found'**
+  String topNavFeaturesFound(int count);
+
+  /// No description provided for @topNavSearchNavHint.
+  ///
+  /// In en, this message translates to:
+  /// **'↑↓ Navigate  •  Enter Select  •  Esc Close'**
+  String get topNavSearchNavHint;
+
+  /// No description provided for @topNavSearchNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching page. Try a menu name, or connect full Global Search to find records.'**
+  String get topNavSearchNoMatch;
+
+  /// No description provided for @topNavQuickToolbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick toolbar'**
+  String get topNavQuickToolbar;
+
+  /// No description provided for @topNavPosSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'POS Settings'**
+  String get topNavPosSettings;
+
+  /// No description provided for @topNavPosMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'POS Menu'**
+  String get topNavPosMenu;
+
+  /// No description provided for @topNavSelectPosWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Select POS Warehouse'**
+  String get topNavSelectPosWarehouse;
+
+  /// No description provided for @topNavHoldCarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold Carts'**
+  String get topNavHoldCarts;
+
+  /// No description provided for @topNavSalesHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales History'**
+  String get topNavSalesHistory;
+
+  /// No description provided for @topNavQuickAddProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Add Product'**
+  String get topNavQuickAddProduct;
+
+  /// No description provided for @topNavFinProAuditHub.
+  ///
+  /// In en, this message translates to:
+  /// **'FIN-PRO Audit Hub'**
+  String get topNavFinProAuditHub;
+
+  /// No description provided for @topNavAccountSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Account Settings'**
+  String get topNavAccountSettings;
+
+  /// No description provided for @topNavOpenToolbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Toolbar'**
+  String get topNavOpenToolbar;
+
+  /// No description provided for @topNavCloseToolbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Toolbar'**
+  String get topNavCloseToolbar;
+
+  /// No description provided for @topNavUserFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get topNavUserFallback;
+
+  /// No description provided for @topNavPldShort.
+  ///
+  /// In en, this message translates to:
+  /// **'PLD'**
+  String get topNavPldShort;
+
+  /// No description provided for @topNavPointsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{points} Pts'**
+  String topNavPointsLabel(String points);
+
+  /// No description provided for @topNavUnreadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unread'**
+  String topNavUnreadCount(int count);
+
+  /// No description provided for @topNavMarkAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get topNavMarkAllRead;
+
+  /// No description provided for @topNavMarkAsRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get topNavMarkAsRead;
+
+  /// No description provided for @topNavRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get topNavRead;
+
+  /// No description provided for @topNavNoNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications yet.'**
+  String get topNavNoNotifications;
+
+  /// No description provided for @topNavNotificationFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification'**
+  String get topNavNotificationFallback;
+
+  /// No description provided for @topNavLedger.
+  ///
+  /// In en, this message translates to:
+  /// **'Ledger'**
+  String get topNavLedger;
+
+  /// No description provided for @topNavCatSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'SYSTEM'**
+  String get topNavCatSystem;
+
+  /// No description provided for @topNavCatAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'AUDIT'**
+  String get topNavCatAudit;
+
+  /// No description provided for @topNavKindPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get topNavKindPage;
+
+  /// No description provided for @topNavKindModule.
+  ///
+  /// In en, this message translates to:
+  /// **'Module'**
+  String get topNavKindModule;
+
+  /// No description provided for @topNavSearchTitleAccounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounting & Ledger'**
+  String get topNavSearchTitleAccounting;
+
+  /// No description provided for @topNavSearchDescAccounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-entry general ledger, daybook & chart of accounts'**
+  String get topNavSearchDescAccounting;
+
+  /// No description provided for @topNavSearchTitleProfileKyc.
+  ///
+  /// In en, this message translates to:
+  /// **'User Profile & KYC'**
+  String get topNavSearchTitleProfileKyc;
+
+  /// No description provided for @topNavSearchDescProfileKyc.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile details, business name, avatar and email'**
+  String get topNavSearchDescProfileKyc;
+
+  /// No description provided for @topNavSearchTitleBooksWs.
+  ///
+  /// In en, this message translates to:
+  /// **'Books Workspace'**
+  String get topNavSearchTitleBooksWs;
+
+  /// No description provided for @topNavSearchDescBooksWs.
+  ///
+  /// In en, this message translates to:
+  /// **'Enterprise ERP, Invoicing & Accounts'**
+  String get topNavSearchDescBooksWs;
+
+  /// No description provided for @topNavSearchDescFinPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Chartered Accountant portal, Section 43B(h) MSME & Form 3CD'**
+  String get topNavSearchDescFinPro;
+
+  /// No description provided for @topNavSearchDescPlanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan scheduled and upcoming payments'**
+  String get topNavSearchDescPlanner;
+
+  /// No description provided for @topNavSearchTitleEduPlanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Education Fee & Semester Planner'**
+  String get topNavSearchTitleEduPlanner;
+
+  /// No description provided for @topNavSearchDescEduPlanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan education expenses and semester payments'**
+  String get topNavSearchDescEduPlanner;
+
+  /// No description provided for @topNavSearchDescDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview of your books and balances'**
+  String get topNavSearchDescDashboard;
+
+  /// No description provided for @topNavSearchDescFalc.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial calculators for savings, loans and taxes'**
+  String get topNavSearchDescFalc;
+
+  /// No description provided for @topNavSearchDescIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income and received payments'**
+  String get topNavSearchDescIncome;
+
+  /// No description provided for @topNavSearchDescExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Record and review your business expenses'**
+  String get topNavSearchDescExpenses;
+
+  /// No description provided for @topNavSearchDescPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase invoices and details'**
+  String get topNavSearchDescPurchases;
+
+  /// No description provided for @topNavSearchTitleReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports & Analytics'**
+  String get topNavSearchTitleReports;
+
+  /// No description provided for @topNavSearchDescReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Business reports and financial insights'**
+  String get topNavSearchDescReports;
+
+  /// No description provided for @topNavSearchTitlePaymentsWs.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments Workspace'**
+  String get topNavSearchTitlePaymentsWs;
+
+  /// No description provided for @topNavSearchDescPaymentsWs.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions, planning and finance tools'**
+  String get topNavSearchDescPaymentsWs;
+
+  /// No description provided for @topNavSearchDescTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and manage payment transactions'**
+  String get topNavSearchDescTransactions;
+
+  /// No description provided for @topNavSearchDescSegregation.
+  ///
+  /// In en, this message translates to:
+  /// **'Categorize and organize payments'**
+  String get topNavSearchDescSegregation;
+
+  /// No description provided for @topNavSearchDescSplitCollect.
+  ///
+  /// In en, this message translates to:
+  /// **'Split shared expenses and collect payments'**
+  String get topNavSearchDescSplitCollect;
+
+  /// No description provided for @topNavSearchTitleFinTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial Tools'**
+  String get topNavSearchTitleFinTools;
+
+  /// No description provided for @topNavSearchDescFinTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulators, financial plans and investment tools'**
+  String get topNavSearchDescFinTools;
+
+  /// No description provided for @topNavSearchDescPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People, contacts and related records'**
+  String get topNavSearchDescPeople;
+
+  /// No description provided for @topNavSearchDescTradingDocs.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial learning and trading resources'**
+  String get topNavSearchDescTradingDocs;
+
+  /// No description provided for @topNavSearchTitlePld.
+  ///
+  /// In en, this message translates to:
+  /// **'Partner Launch Desk'**
+  String get topNavSearchTitlePld;
+
+  /// No description provided for @topNavSearchDescPld.
+  ///
+  /// In en, this message translates to:
+  /// **'Partner Launch Desk — coming soon'**
+  String get topNavSearchDescPld;
+
+  /// No description provided for @topNavSearchDescReferEarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite and refer contacts'**
+  String get topNavSearchDescReferEarn;
+
+  /// No description provided for @topNavSearchDescSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure your application preferences'**
+  String get topNavSearchDescSettings;
+
+  /// No description provided for @topNavSearchDescHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Support and guidance'**
+  String get topNavSearchDescHelp;
+
+  /// No description provided for @acctMenuPrimaryToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Account is set as Primary.'**
+  String get acctMenuPrimaryToast;
+
+  /// No description provided for @acctMenuMakePrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it Primary'**
+  String get acctMenuMakePrimary;
+
+  /// No description provided for @acctMenuManageAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your account'**
+  String get acctMenuManageAccount;
+
+  /// No description provided for @acctMenuManageBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Branches'**
+  String get acctMenuManageBranches;
+
+  /// No description provided for @acctMenuManageSubIds.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage SubIDs'**
+  String get acctMenuManageSubIds;
+
+  /// No description provided for @acctMenuAddAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another account'**
+  String get acctMenuAddAnother;
+
+  /// No description provided for @acctMenuSignOutAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of all accounts'**
+  String get acctMenuSignOutAll;
+
+  /// No description provided for @acctMenuSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get acctMenuSignOut;
+
+  /// No description provided for @dashSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monitor your personal finance & operational intelligence suite.'**
+  String get dashSubtitle;
+
+  /// No description provided for @dashAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All Time'**
+  String get dashAllTime;
+
+  /// No description provided for @dashCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get dashCalendar;
+
+  /// No description provided for @dashCustomiseDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Customise Dashboard'**
+  String get dashCustomiseDashboard;
+
+  /// No description provided for @dashCustomize.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize'**
+  String get dashCustomize;
+
+  /// No description provided for @dashFromLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'From:'**
+  String get dashFromLabel;
+
+  /// No description provided for @dashToLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'To:'**
+  String get dashToLabel;
+
+  /// No description provided for @dashIncomeRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Income recorded'**
+  String get dashIncomeRecorded;
+
+  /// No description provided for @dashRecordedSpend.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded spend'**
+  String get dashRecordedSpend;
+
+  /// No description provided for @dashSafeToSpend.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe to spend'**
+  String get dashSafeToSpend;
+
+  /// No description provided for @dashDeficitBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Deficit balance'**
+  String get dashDeficitBalance;
+
+  /// No description provided for @dashActiveInvestmentsUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'ACTIVE\nINVESTMENTS'**
+  String get dashActiveInvestmentsUpper;
+
+  /// No description provided for @dashPortfolioValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolio value'**
+  String get dashPortfolioValue;
+
+  /// No description provided for @dashActivePeopleUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'ACTIVE PEOPLE'**
+  String get dashActivePeopleUpper;
+
+  /// No description provided for @dashContactsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Contacts'**
+  String dashContactsCount(int count);
+
+  /// No description provided for @dashSavedContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved contacts'**
+  String get dashSavedContacts;
+
+  /// No description provided for @dashActiveSegregationsUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'ACTIVE\nSEGREGATIONS'**
+  String get dashActiveSegregationsUpper;
+
+  /// No description provided for @dashRecordsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Records'**
+  String dashRecordsCount(int count);
+
+  /// No description provided for @dashActiveGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Active goals'**
+  String get dashActiveGoals;
+
+  /// No description provided for @dashQuickActionCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Action Center'**
+  String get dashQuickActionCenter;
+
+  /// No description provided for @dashManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get dashManage;
+
+  /// No description provided for @dashManageShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Shortcuts'**
+  String get dashManageShortcuts;
+
+  /// No description provided for @dashFinancialInsights.
+  ///
+  /// In en, this message translates to:
+  /// **'Financial Insights'**
+  String get dashFinancialInsights;
+
+  /// No description provided for @dashAddCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Cards'**
+  String get dashAddCards;
+
+  /// No description provided for @dashIncomeVsExpenseActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly income and expense activity for {year}.'**
+  String dashIncomeVsExpenseActivity(int year);
+
+  /// No description provided for @dashNoMatchingTransactionsYear.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching transactions for {year}.'**
+  String dashNoMatchingTransactionsYear(int year);
+
+  /// No description provided for @dashIncShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Inc: {amount}'**
+  String dashIncShort(String amount);
+
+  /// No description provided for @dashExpShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Exp: {amount}'**
+  String dashExpShort(String amount);
+
+  /// No description provided for @dashActiveWalletsUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'ACTIVE WALLETS'**
+  String get dashActiveWalletsUpper;
+
+  /// No description provided for @dashEstablishedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Established'**
+  String dashEstablishedCount(int count);
+
+  /// No description provided for @dashTargetSavedUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'TARGET SAVED'**
+  String get dashTargetSavedUpper;
+
+  /// No description provided for @dashSummaryKpiCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary KPI Cards'**
+  String get dashSummaryKpiCards;
+
+  /// No description provided for @dashIncomeVsExpenseChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Income vs Expense Chart'**
+  String get dashIncomeVsExpenseChart;
+
+  /// No description provided for @dashFundSegregationCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Fund Segregation Card'**
+  String get dashFundSegregationCard;
+
+  /// No description provided for @dashConfigureQuickActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure Quick Actions'**
+  String get dashConfigureQuickActions;
+
+  /// No description provided for @dashConfigureQuickActionsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin your most frequent workflows straight to the Dashboard overview.'**
+  String get dashConfigureQuickActionsSub;
+
+  /// No description provided for @dashSaveConfiguration.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Configuration'**
+  String get dashSaveConfiguration;
+
+  /// No description provided for @dashShortcutsActiveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{active} of {total} shortcuts active'**
+  String dashShortcutsActiveCount(int active, int total);
+
+  /// No description provided for @dashActiveCountShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{active} of {total} active'**
+  String dashActiveCountShort(int active, int total);
+
+  /// No description provided for @dashSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select All'**
+  String get dashSelectAll;
+
+  /// No description provided for @dashDeselectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect All'**
+  String get dashDeselectAll;
+
+  /// No description provided for @dashScNewInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'New Invoice'**
+  String get dashScNewInvoice;
+
+  /// No description provided for @dashScSalesOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Orders'**
+  String get dashScSalesOrders;
+
+  /// No description provided for @dashScAddProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Product'**
+  String get dashScAddProduct;
+
+  /// No description provided for @dashScPosBilling.
+  ///
+  /// In en, this message translates to:
+  /// **'POS Billing'**
+  String get dashScPosBilling;
+
+  /// No description provided for @dashScAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get dashScAttendance;
+
+  /// No description provided for @dashScSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers'**
+  String get dashScSuppliers;
+
+  /// No description provided for @dashScAddCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Customer'**
+  String get dashScAddCustomer;
+
+  /// No description provided for @dashScNewPurchasePo.
+  ///
+  /// In en, this message translates to:
+  /// **'New Purchase PO'**
+  String get dashScNewPurchasePo;
+
+  /// No description provided for @dashScStaffClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff Claim'**
+  String get dashScStaffClaim;
+
+  /// No description provided for @dashScOnboardStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Onboard Staff'**
+  String get dashScOnboardStaff;
+
+  /// No description provided for @dashScGstRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'GST Records'**
+  String get dashScGstRecords;
+
+  /// No description provided for @dashScMarketingHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Marketing Hub'**
+  String get dashScMarketingHub;
+
+  /// No description provided for @dashScPurchaseBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase Bills'**
+  String get dashScPurchaseBills;
+
+  /// No description provided for @dashScNewPurchaseBill.
+  ///
+  /// In en, this message translates to:
+  /// **'New Purchase Bill'**
+  String get dashScNewPurchaseBill;
+
+  /// No description provided for @dashScPurchaseReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase Returns'**
+  String get dashScPurchaseReturns;
+
+  /// No description provided for @dashScNewPurchaseReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'New Purchase Return'**
+  String get dashScNewPurchaseReturn;
+
+  /// No description provided for @dashScSalesReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Returns'**
+  String get dashScSalesReturns;
+
+  /// No description provided for @dashScStockManagement.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock Management'**
+  String get dashScStockManagement;
+
+  /// No description provided for @dashScGodownWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Godown/Warehouse'**
+  String get dashScGodownWarehouse;
+
+  /// No description provided for @dashScBarcodeGenerator.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode Generator'**
+  String get dashScBarcodeGenerator;
+
+  /// No description provided for @dashScPaymentsLedger.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments Ledger'**
+  String get dashScPaymentsLedger;
+
+  /// No description provided for @dashScCompanyWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Company Wallet'**
+  String get dashScCompanyWallet;
+
+  /// No description provided for @dashScLoyaltyRewards.
+  ///
+  /// In en, this message translates to:
+  /// **'Loyalty Rewards'**
+  String get dashScLoyaltyRewards;
+
+  /// No description provided for @dashScStaffPayroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff Payroll'**
+  String get dashScStaffPayroll;
+
+  /// No description provided for @dashScDoubleEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Double Entry Accounting'**
+  String get dashScDoubleEntry;
+
+  /// No description provided for @dashScDeliveryChallan.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery Challan'**
+  String get dashScDeliveryChallan;
+
+  /// No description provided for @dashScThemeCustomization.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme Customization'**
+  String get dashScThemeCustomization;
+
+  /// No description provided for @dashCardFinancialOverviewDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Gauge meters for Balance, Cash Flow, and Spending against your budget.'**
+  String get dashCardFinancialOverviewDesc;
+
+  /// No description provided for @dashCardBalanceTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance Trend'**
+  String get dashCardBalanceTrend;
+
+  /// No description provided for @dashCardBalanceTrendDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Account balance trend over time with previous period comparison.'**
+  String get dashCardBalanceTrendDesc;
+
+  /// No description provided for @dashCardExpensesStructure.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses Structure'**
+  String get dashCardExpensesStructure;
+
+  /// No description provided for @dashCardExpensesStructureDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Donut breakdown of total expenses across categories and percentages.'**
+  String get dashCardExpensesStructureDesc;
+
+  /// No description provided for @dashCardCashFlowTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Flow Trend'**
+  String get dashCardCashFlowTrend;
+
+  /// No description provided for @dashCardCashFlowTrendDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Combined bar & line chart comparing income, expenses, and net cash flow.'**
+  String get dashCardCashFlowTrendDesc;
+
+  /// No description provided for @dashCardExpCatTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense Category Trend'**
+  String get dashCardExpCatTrend;
+
+  /// No description provided for @dashCardExpCatTrendDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Stacked bar chart showing date-wise spending across expense categories.'**
+  String get dashCardExpCatTrendDesc;
+
+  /// No description provided for @dashCardNatureOfSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'Nature of Spending'**
+  String get dashCardNatureOfSpending;
+
+  /// No description provided for @dashCardNatureOfSpendingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Classify and analyze expenses across Must, Need, and Want.'**
+  String get dashCardNatureOfSpendingDesc;
+
+  /// No description provided for @dashCardLastRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Records'**
+  String get dashCardLastRecords;
+
+  /// No description provided for @dashCardLastRecordsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest income and expense entries sorted by date and time.'**
+  String get dashCardLastRecordsDesc;
+
+  /// No description provided for @dashCardDailyAllowance.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Spending Allowance'**
+  String get dashCardDailyAllowance;
+
+  /// No description provided for @dashCardDailyAllowanceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily budget allowance based on remaining monthly budget and days.'**
+  String get dashCardDailyAllowanceDesc;
+
+  /// No description provided for @dashCardNoSpendStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'No-Spend Streak'**
+  String get dashCardNoSpendStreak;
+
+  /// No description provided for @dashCardNoSpendStreakDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Track consecutive days without recorded expenses and weekly progress.'**
+  String get dashCardNoSpendStreakDesc;
+
+  /// No description provided for @dashCardUpcomingCommitments.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming Financial Commitments'**
+  String get dashCardUpcomingCommitments;
+
+  /// No description provided for @dashCardUpcomingCommitmentsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending bills, scheduled payments, renewals, and loan/EMI dues.'**
+  String get dashCardUpcomingCommitmentsDesc;
+
+  /// No description provided for @dashCardSpendingCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending Calendar'**
+  String get dashCardSpendingCalendar;
+
+  /// No description provided for @dashCardSpendingCalendarDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly calendar heatmap showing daily spending intensity and details.'**
+  String get dashCardSpendingCalendarDesc;
+
+  /// No description provided for @dashCardSavingsRateDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Percentage of income saved during the selected reporting period.'**
+  String get dashCardSavingsRateDesc;
+
+  /// No description provided for @dashAddAnalyticsCardsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Financial Analytics Cards'**
+  String get dashAddAnalyticsCardsTitle;
+
+  /// No description provided for @dashAddAnalyticsCardsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose widgets to add to your dashboard. Previews below show sample data.'**
+  String get dashAddAnalyticsCardsSub;
+
+  /// No description provided for @dashAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Already Added'**
+  String get dashAlreadyAdded;
+
+  /// No description provided for @dashSamplePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'SAMPLE PREVIEW'**
+  String get dashSamplePreview;
+
+  /// No description provided for @dashCardsSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} cards selected'**
+  String dashCardsSelectedCount(int count);
+
+  /// No description provided for @dashAddSelectedCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Selected Cards'**
+  String get dashAddSelectedCards;
+
+  /// No description provided for @dashSelectPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Select period'**
+  String get dashSelectPeriod;
+
+  /// No description provided for @dash7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'7 Days'**
+  String get dash7Days;
+
+  /// No description provided for @dash30Days.
+  ///
+  /// In en, this message translates to:
+  /// **'30 Days'**
+  String get dash30Days;
+
+  /// No description provided for @dash90Days.
+  ///
+  /// In en, this message translates to:
+  /// **'90 Days'**
+  String get dash90Days;
+
+  /// No description provided for @dashCurrentBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Balance'**
+  String get dashCurrentBalance;
+
+  /// No description provided for @dashPrevAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Prev: {amount}'**
+  String dashPrevAmount(String amount);
+
+  /// No description provided for @dashAvailableAccountBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Available Account Balance'**
+  String get dashAvailableAccountBalance;
+
+  /// No description provided for @dashIncomeAboveZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Income (Above Zero)'**
+  String get dashIncomeAboveZero;
+
+  /// No description provided for @dashExpensesBelowZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses (Below Zero)'**
+  String get dashExpensesBelowZero;
+
+  /// No description provided for @dashNetCashFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Net Cash Flow'**
+  String get dashNetCashFlow;
+
+  /// No description provided for @dashNoRecordsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No income or expense records found yet.'**
+  String get dashNoRecordsFound;
+
+  /// No description provided for @dashNoMonthlyBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'No monthly budget configured yet. Set a budget to calculate your daily spending allowance.'**
+  String get dashNoMonthlyBudget;
+
+  /// No description provided for @dashSetBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Budget'**
+  String get dashSetBudget;
+
+  /// No description provided for @dashPerDayAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / day'**
+  String dashPerDayAmount(String amount);
+
+  /// No description provided for @dashDaysLeftInclToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days left incl. today'**
+  String dashDaysLeftInclToday(int days);
+
+  /// No description provided for @dashBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get dashBudget;
+
+  /// No description provided for @dashSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get dashSpent;
+
+  /// No description provided for @dashNext7D.
+  ///
+  /// In en, this message translates to:
+  /// **'Next 7D'**
+  String get dashNext7D;
+
+  /// No description provided for @dashNext15D.
+  ///
+  /// In en, this message translates to:
+  /// **'Next 15D'**
+  String get dashNext15D;
+
+  /// No description provided for @dashNext30D.
+  ///
+  /// In en, this message translates to:
+  /// **'Next 30D'**
+  String get dashNext30D;
+
+  /// No description provided for @dashTotalColonAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Total: {amount}'**
+  String dashTotalColonAmount(String amount);
+
+  /// No description provided for @dashNoPendingCommitments.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending commitments in the next {days} days.'**
+  String dashNoPendingCommitments(int days);
+
+  /// No description provided for @dashDuePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get dashDuePrefix;
+
+  /// No description provided for @dashCurrentStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Streak'**
+  String get dashCurrentStreak;
+
+  /// No description provided for @dashLongest.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest'**
+  String get dashLongest;
+
+  /// No description provided for @dashDaysCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days'**
+  String dashDaysCount(int days);
+
+  /// No description provided for @dashBasedOnRecordedExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on recorded expenses (excluding internal transfers).'**
+  String get dashBasedOnRecordedExpenses;
+
+  /// No description provided for @dashHighestPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest:'**
+  String get dashHighestPrefix;
+
+  /// No description provided for @dashNoSpendDaysCount.
+  ///
+  /// In en, this message translates to:
+  /// **'No-Spend Days: {days}'**
+  String dashNoSpendDaysCount(int days);
+
+  /// No description provided for @dashMust.
+  ///
+  /// In en, this message translates to:
+  /// **'Must'**
+  String get dashMust;
+
+  /// No description provided for @dashNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Need'**
+  String get dashNeed;
+
+  /// No description provided for @dashWant.
+  ///
+  /// In en, this message translates to:
+  /// **'Want'**
+  String get dashWant;
+
+  /// No description provided for @dashUnclassified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unclassified'**
+  String get dashUnclassified;
+
+  /// No description provided for @dashDayMon.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get dashDayMon;
+
+  /// No description provided for @dashDayTue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get dashDayTue;
+
+  /// No description provided for @dashDayWed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get dashDayWed;
+
+  /// No description provided for @dashDayThu.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get dashDayThu;
+
+  /// No description provided for @dashDayFri.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get dashDayFri;
+
+  /// No description provided for @dashDaySat.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get dashDaySat;
+
+  /// No description provided for @dashDaySun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get dashDaySun;
+
+  /// No description provided for @dashMonthJanShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Jan'**
+  String get dashMonthJanShort;
+
+  /// No description provided for @dashMonthFebShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Feb'**
+  String get dashMonthFebShort;
+
+  /// No description provided for @dashMonthMarShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Mar'**
+  String get dashMonthMarShort;
+
+  /// No description provided for @dashMonthAprShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Apr'**
+  String get dashMonthAprShort;
+
+  /// No description provided for @dashMonthMayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'May'**
+  String get dashMonthMayShort;
+
+  /// No description provided for @dashMonthJunShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Jun'**
+  String get dashMonthJunShort;
+
+  /// No description provided for @dashMonthJulShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Jul'**
+  String get dashMonthJulShort;
+
+  /// No description provided for @dashMonthAugShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Aug'**
+  String get dashMonthAugShort;
+
+  /// No description provided for @dashMonthSepShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sep'**
+  String get dashMonthSepShort;
+
+  /// No description provided for @dashMonthOctShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Oct'**
+  String get dashMonthOctShort;
+
+  /// No description provided for @dashMonthNovShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Nov'**
+  String get dashMonthNovShort;
+
+  /// No description provided for @dashMonthDecShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Dec'**
+  String get dashMonthDecShort;
 }
 
 class _AppLocalizationsDelegate

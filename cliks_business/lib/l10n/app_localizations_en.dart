@@ -8467,4 +8467,733 @@ class AppLocalizationsEn extends AppLocalizations {
   String subTrialDaysRemaining(int days) {
     return '$days days remaining';
   }
+
+  @override
+  String get topNavOpenMenu => 'Open menu';
+
+  @override
+  String get topNavGlobalSearch => 'Global Search';
+
+  @override
+  String get topNavGlobalSearchHint => 'Global Search — pages, tools, features';
+
+  @override
+  String get topNavSearchPagesHint => 'Search pages, features and tools...';
+
+  @override
+  String topNavFeaturesFound(int count) {
+    return '$count Features found';
+  }
+
+  @override
+  String get topNavSearchNavHint =>
+      '↑↓ Navigate  •  Enter Select  •  Esc Close';
+
+  @override
+  String get topNavSearchNoMatch =>
+      'No matching page. Try a menu name, or connect full Global Search to find records.';
+
+  @override
+  String get topNavQuickToolbar => 'Quick toolbar';
+
+  @override
+  String get topNavPosSettings => 'POS Settings';
+
+  @override
+  String get topNavPosMenu => 'POS Menu';
+
+  @override
+  String get topNavSelectPosWarehouse => 'Select POS Warehouse';
+
+  @override
+  String get topNavHoldCarts => 'Hold Carts';
+
+  @override
+  String get topNavSalesHistory => 'Sales History';
+
+  @override
+  String get topNavQuickAddProduct => 'Quick Add Product';
+
+  @override
+  String get topNavFinProAuditHub => 'FIN-PRO Audit Hub';
+
+  @override
+  String get topNavAccountSettings => 'Account Settings';
+
+  @override
+  String get topNavOpenToolbar => 'Open Toolbar';
+
+  @override
+  String get topNavCloseToolbar => 'Close Toolbar';
+
+  @override
+  String get topNavUserFallback => 'User';
+
+  @override
+  String get topNavPldShort => 'PLD';
+
+  @override
+  String topNavPointsLabel(String points) {
+    return '$points Pts';
+  }
+
+  @override
+  String topNavUnreadCount(int count) {
+    return '$count unread';
+  }
+
+  @override
+  String get topNavMarkAllRead => 'Mark all as read';
+
+  @override
+  String get topNavMarkAsRead => 'Mark as read';
+
+  @override
+  String get topNavRead => 'Read';
+
+  @override
+  String get topNavNoNotifications => 'No notifications yet.';
+
+  @override
+  String get topNavNotificationFallback => 'Notification';
+
+  @override
+  String get topNavLedger => 'Ledger';
+
+  @override
+  String get topNavCatSystem => 'SYSTEM';
+
+  @override
+  String get topNavCatAudit => 'AUDIT';
+
+  @override
+  String get topNavKindPage => 'Page';
+
+  @override
+  String get topNavKindModule => 'Module';
+
+  @override
+  String get topNavSearchTitleAccounting => 'Accounting & Ledger';
+
+  @override
+  String get topNavSearchDescAccounting =>
+      'Double-entry general ledger, daybook & chart of accounts';
+
+  @override
+  String get topNavSearchTitleProfileKyc => 'User Profile & KYC';
+
+  @override
+  String get topNavSearchDescProfileKyc =>
+      'Profile details, business name, avatar and email';
+
+  @override
+  String get topNavSearchTitleBooksWs => 'Books Workspace';
+
+  @override
+  String get topNavSearchDescBooksWs => 'Enterprise ERP, Invoicing & Accounts';
+
+  @override
+  String get topNavSearchDescFinPro =>
+      'Chartered Accountant portal, Section 43B(h) MSME & Form 3CD';
+
+  @override
+  String get topNavSearchDescPlanner => 'Plan scheduled and upcoming payments';
+
+  @override
+  String get topNavSearchTitleEduPlanner => 'Education Fee & Semester Planner';
+
+  @override
+  String get topNavSearchDescEduPlanner =>
+      'Plan education expenses and semester payments';
+
+  @override
+  String get topNavSearchDescDashboard => 'Overview of your books and balances';
+
+  @override
+  String get topNavSearchDescFalc =>
+      'Financial calculators for savings, loans and taxes';
+
+  @override
+  String get topNavSearchDescIncome => 'Income and received payments';
+
+  @override
+  String get topNavSearchDescExpenses =>
+      'Record and review your business expenses';
+
+  @override
+  String get topNavSearchDescPurchases => 'Purchase invoices and details';
+
+  @override
+  String get topNavSearchTitleReports => 'Reports & Analytics';
+
+  @override
+  String get topNavSearchDescReports =>
+      'Business reports and financial insights';
+
+  @override
+  String get topNavSearchTitlePaymentsWs => 'Payments Workspace';
+
+  @override
+  String get topNavSearchDescPaymentsWs =>
+      'Transactions, planning and finance tools';
+
+  @override
+  String get topNavSearchDescTransactions =>
+      'Review and manage payment transactions';
+
+  @override
+  String get topNavSearchDescSegregation => 'Categorize and organize payments';
+
+  @override
+  String get topNavSearchDescSplitCollect =>
+      'Split shared expenses and collect payments';
+
+  @override
+  String get topNavSearchTitleFinTools => 'Financial Tools';
+
+  @override
+  String get topNavSearchDescFinTools =>
+      'Simulators, financial plans and investment tools';
+
+  @override
+  String get topNavSearchDescPeople => 'People, contacts and related records';
+
+  @override
+  String get topNavSearchDescTradingDocs =>
+      'Financial learning and trading resources';
+
+  @override
+  String get topNavSearchTitlePld => 'Partner Launch Desk';
+
+  @override
+  String get topNavSearchDescPld => 'Partner Launch Desk — coming soon';
+
+  @override
+  String get topNavSearchDescReferEarn => 'Invite and refer contacts';
+
+  @override
+  String get topNavSearchDescSettings =>
+      'Configure your application preferences';
+
+  @override
+  String get topNavSearchDescHelp => 'Support and guidance';
+
+  @override
+  String get acctMenuPrimaryToast => 'Account is set as Primary.';
+
+  @override
+  String get acctMenuMakePrimary => 'Make it Primary';
+
+  @override
+  String get acctMenuManageAccount => 'Manage your account';
+
+  @override
+  String get acctMenuManageBranches => 'Manage Branches';
+
+  @override
+  String get acctMenuManageSubIds => 'Manage SubIDs';
+
+  @override
+  String get acctMenuAddAnother => 'Add another account';
+
+  @override
+  String get acctMenuSignOutAll => 'Sign out of all accounts';
+
+  @override
+  String get acctMenuSignOut => 'Sign out';
+
+  @override
+  String get dashSubtitle =>
+      'Monitor your personal finance & operational intelligence suite.';
+
+  @override
+  String get dashAllTime => 'All Time';
+
+  @override
+  String get dashCalendar => 'Calendar';
+
+  @override
+  String get dashCustomiseDashboard => 'Customise Dashboard';
+
+  @override
+  String get dashCustomize => 'Customize';
+
+  @override
+  String get dashFromLabel => 'From:';
+
+  @override
+  String get dashToLabel => 'To:';
+
+  @override
+  String get dashIncomeRecorded => 'Income recorded';
+
+  @override
+  String get dashRecordedSpend => 'Recorded spend';
+
+  @override
+  String get dashSafeToSpend => 'Safe to spend';
+
+  @override
+  String get dashDeficitBalance => 'Deficit balance';
+
+  @override
+  String get dashActiveInvestmentsUpper => 'ACTIVE\nINVESTMENTS';
+
+  @override
+  String get dashPortfolioValue => 'Portfolio value';
+
+  @override
+  String get dashActivePeopleUpper => 'ACTIVE PEOPLE';
+
+  @override
+  String dashContactsCount(int count) {
+    return '$count Contacts';
+  }
+
+  @override
+  String get dashSavedContacts => 'Saved contacts';
+
+  @override
+  String get dashActiveSegregationsUpper => 'ACTIVE\nSEGREGATIONS';
+
+  @override
+  String dashRecordsCount(int count) {
+    return '$count Records';
+  }
+
+  @override
+  String get dashActiveGoals => 'Active goals';
+
+  @override
+  String get dashQuickActionCenter => 'Quick Action Center';
+
+  @override
+  String get dashManage => 'Manage';
+
+  @override
+  String get dashManageShortcuts => 'Manage Shortcuts';
+
+  @override
+  String get dashFinancialInsights => 'Financial Insights';
+
+  @override
+  String get dashAddCards => 'Add Cards';
+
+  @override
+  String dashIncomeVsExpenseActivity(int year) {
+    return 'Monthly income and expense activity for $year.';
+  }
+
+  @override
+  String dashNoMatchingTransactionsYear(int year) {
+    return 'No matching transactions for $year.';
+  }
+
+  @override
+  String dashIncShort(String amount) {
+    return 'Inc: $amount';
+  }
+
+  @override
+  String dashExpShort(String amount) {
+    return 'Exp: $amount';
+  }
+
+  @override
+  String get dashActiveWalletsUpper => 'ACTIVE WALLETS';
+
+  @override
+  String dashEstablishedCount(int count) {
+    return '$count Established';
+  }
+
+  @override
+  String get dashTargetSavedUpper => 'TARGET SAVED';
+
+  @override
+  String get dashSummaryKpiCards => 'Summary KPI Cards';
+
+  @override
+  String get dashIncomeVsExpenseChart => 'Income vs Expense Chart';
+
+  @override
+  String get dashFundSegregationCard => 'Fund Segregation Card';
+
+  @override
+  String get dashConfigureQuickActions => 'Configure Quick Actions';
+
+  @override
+  String get dashConfigureQuickActionsSub =>
+      'Pin your most frequent workflows straight to the Dashboard overview.';
+
+  @override
+  String get dashSaveConfiguration => 'Save Configuration';
+
+  @override
+  String dashShortcutsActiveCount(int active, int total) {
+    return '$active of $total shortcuts active';
+  }
+
+  @override
+  String dashActiveCountShort(int active, int total) {
+    return '$active of $total active';
+  }
+
+  @override
+  String get dashSelectAll => 'Select All';
+
+  @override
+  String get dashDeselectAll => 'Deselect All';
+
+  @override
+  String get dashScNewInvoice => 'New Invoice';
+
+  @override
+  String get dashScSalesOrders => 'Sales Orders';
+
+  @override
+  String get dashScAddProduct => 'Add Product';
+
+  @override
+  String get dashScPosBilling => 'POS Billing';
+
+  @override
+  String get dashScAttendance => 'Attendance';
+
+  @override
+  String get dashScSuppliers => 'Suppliers';
+
+  @override
+  String get dashScAddCustomer => 'Add Customer';
+
+  @override
+  String get dashScNewPurchasePo => 'New Purchase PO';
+
+  @override
+  String get dashScStaffClaim => 'Staff Claim';
+
+  @override
+  String get dashScOnboardStaff => 'Onboard Staff';
+
+  @override
+  String get dashScGstRecords => 'GST Records';
+
+  @override
+  String get dashScMarketingHub => 'Marketing Hub';
+
+  @override
+  String get dashScPurchaseBills => 'Purchase Bills';
+
+  @override
+  String get dashScNewPurchaseBill => 'New Purchase Bill';
+
+  @override
+  String get dashScPurchaseReturns => 'Purchase Returns';
+
+  @override
+  String get dashScNewPurchaseReturn => 'New Purchase Return';
+
+  @override
+  String get dashScSalesReturns => 'Sales Returns';
+
+  @override
+  String get dashScStockManagement => 'Stock Management';
+
+  @override
+  String get dashScGodownWarehouse => 'Godown/Warehouse';
+
+  @override
+  String get dashScBarcodeGenerator => 'Barcode Generator';
+
+  @override
+  String get dashScPaymentsLedger => 'Payments Ledger';
+
+  @override
+  String get dashScCompanyWallet => 'Company Wallet';
+
+  @override
+  String get dashScLoyaltyRewards => 'Loyalty Rewards';
+
+  @override
+  String get dashScStaffPayroll => 'Staff Payroll';
+
+  @override
+  String get dashScDoubleEntry => 'Double Entry Accounting';
+
+  @override
+  String get dashScDeliveryChallan => 'Delivery Challan';
+
+  @override
+  String get dashScThemeCustomization => 'Theme Customization';
+
+  @override
+  String get dashCardFinancialOverviewDesc =>
+      'Gauge meters for Balance, Cash Flow, and Spending against your budget.';
+
+  @override
+  String get dashCardBalanceTrend => 'Balance Trend';
+
+  @override
+  String get dashCardBalanceTrendDesc =>
+      'Account balance trend over time with previous period comparison.';
+
+  @override
+  String get dashCardExpensesStructure => 'Expenses Structure';
+
+  @override
+  String get dashCardExpensesStructureDesc =>
+      'Donut breakdown of total expenses across categories and percentages.';
+
+  @override
+  String get dashCardCashFlowTrend => 'Cash Flow Trend';
+
+  @override
+  String get dashCardCashFlowTrendDesc =>
+      'Combined bar & line chart comparing income, expenses, and net cash flow.';
+
+  @override
+  String get dashCardExpCatTrend => 'Expense Category Trend';
+
+  @override
+  String get dashCardExpCatTrendDesc =>
+      'Stacked bar chart showing date-wise spending across expense categories.';
+
+  @override
+  String get dashCardNatureOfSpending => 'Nature of Spending';
+
+  @override
+  String get dashCardNatureOfSpendingDesc =>
+      'Classify and analyze expenses across Must, Need, and Want.';
+
+  @override
+  String get dashCardLastRecords => 'Last Records';
+
+  @override
+  String get dashCardLastRecordsDesc =>
+      'Latest income and expense entries sorted by date and time.';
+
+  @override
+  String get dashCardDailyAllowance => 'Daily Spending Allowance';
+
+  @override
+  String get dashCardDailyAllowanceDesc =>
+      'Daily budget allowance based on remaining monthly budget and days.';
+
+  @override
+  String get dashCardNoSpendStreak => 'No-Spend Streak';
+
+  @override
+  String get dashCardNoSpendStreakDesc =>
+      'Track consecutive days without recorded expenses and weekly progress.';
+
+  @override
+  String get dashCardUpcomingCommitments => 'Upcoming Financial Commitments';
+
+  @override
+  String get dashCardUpcomingCommitmentsDesc =>
+      'Pending bills, scheduled payments, renewals, and loan/EMI dues.';
+
+  @override
+  String get dashCardSpendingCalendar => 'Spending Calendar';
+
+  @override
+  String get dashCardSpendingCalendarDesc =>
+      'Monthly calendar heatmap showing daily spending intensity and details.';
+
+  @override
+  String get dashCardSavingsRateDesc =>
+      'Percentage of income saved during the selected reporting period.';
+
+  @override
+  String get dashAddAnalyticsCardsTitle => 'Add Financial Analytics Cards';
+
+  @override
+  String get dashAddAnalyticsCardsSub =>
+      'Choose widgets to add to your dashboard. Previews below show sample data.';
+
+  @override
+  String get dashAlreadyAdded => 'Already Added';
+
+  @override
+  String get dashSamplePreview => 'SAMPLE PREVIEW';
+
+  @override
+  String dashCardsSelectedCount(int count) {
+    return '$count cards selected';
+  }
+
+  @override
+  String get dashAddSelectedCards => 'Add Selected Cards';
+
+  @override
+  String get dashSelectPeriod => 'Select period';
+
+  @override
+  String get dash7Days => '7 Days';
+
+  @override
+  String get dash30Days => '30 Days';
+
+  @override
+  String get dash90Days => '90 Days';
+
+  @override
+  String get dashCurrentBalance => 'Current Balance';
+
+  @override
+  String dashPrevAmount(String amount) {
+    return 'Prev: $amount';
+  }
+
+  @override
+  String get dashAvailableAccountBalance => 'Available Account Balance';
+
+  @override
+  String get dashIncomeAboveZero => 'Income (Above Zero)';
+
+  @override
+  String get dashExpensesBelowZero => 'Expenses (Below Zero)';
+
+  @override
+  String get dashNetCashFlow => 'Net Cash Flow';
+
+  @override
+  String get dashNoRecordsFound => 'No income or expense records found yet.';
+
+  @override
+  String get dashNoMonthlyBudget =>
+      'No monthly budget configured yet. Set a budget to calculate your daily spending allowance.';
+
+  @override
+  String get dashSetBudget => 'Set Budget';
+
+  @override
+  String dashPerDayAmount(String amount) {
+    return '$amount / day';
+  }
+
+  @override
+  String dashDaysLeftInclToday(int days) {
+    return '$days days left incl. today';
+  }
+
+  @override
+  String get dashBudget => 'Budget';
+
+  @override
+  String get dashSpent => 'Spent';
+
+  @override
+  String get dashNext7D => 'Next 7D';
+
+  @override
+  String get dashNext15D => 'Next 15D';
+
+  @override
+  String get dashNext30D => 'Next 30D';
+
+  @override
+  String dashTotalColonAmount(String amount) {
+    return 'Total: $amount';
+  }
+
+  @override
+  String dashNoPendingCommitments(int days) {
+    return 'No pending commitments in the next $days days.';
+  }
+
+  @override
+  String get dashDuePrefix => 'Due';
+
+  @override
+  String get dashCurrentStreak => 'Current Streak';
+
+  @override
+  String get dashLongest => 'Longest';
+
+  @override
+  String dashDaysCount(int days) {
+    return '$days days';
+  }
+
+  @override
+  String get dashBasedOnRecordedExpenses =>
+      'Based on recorded expenses (excluding internal transfers).';
+
+  @override
+  String get dashHighestPrefix => 'Highest:';
+
+  @override
+  String dashNoSpendDaysCount(int days) {
+    return 'No-Spend Days: $days';
+  }
+
+  @override
+  String get dashMust => 'Must';
+
+  @override
+  String get dashNeed => 'Need';
+
+  @override
+  String get dashWant => 'Want';
+
+  @override
+  String get dashUnclassified => 'Unclassified';
+
+  @override
+  String get dashDayMon => 'Mon';
+
+  @override
+  String get dashDayTue => 'Tue';
+
+  @override
+  String get dashDayWed => 'Wed';
+
+  @override
+  String get dashDayThu => 'Thu';
+
+  @override
+  String get dashDayFri => 'Fri';
+
+  @override
+  String get dashDaySat => 'Sat';
+
+  @override
+  String get dashDaySun => 'Sun';
+
+  @override
+  String get dashMonthJanShort => 'Jan';
+
+  @override
+  String get dashMonthFebShort => 'Feb';
+
+  @override
+  String get dashMonthMarShort => 'Mar';
+
+  @override
+  String get dashMonthAprShort => 'Apr';
+
+  @override
+  String get dashMonthMayShort => 'May';
+
+  @override
+  String get dashMonthJunShort => 'Jun';
+
+  @override
+  String get dashMonthJulShort => 'Jul';
+
+  @override
+  String get dashMonthAugShort => 'Aug';
+
+  @override
+  String get dashMonthSepShort => 'Sep';
+
+  @override
+  String get dashMonthOctShort => 'Oct';
+
+  @override
+  String get dashMonthNovShort => 'Nov';
+
+  @override
+  String get dashMonthDecShort => 'Dec';
 }

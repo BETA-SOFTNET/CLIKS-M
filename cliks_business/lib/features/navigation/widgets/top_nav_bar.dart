@@ -484,7 +484,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (_compactNavTitle(navigation) == 'Cliks') ...[
+                              if (_compactNavTitle(context.l10n, navigation) == 'Cliks') ...[
                                 Container(
                                   width: veryNarrow ? 25 : 29,
                                   height: veryNarrow ? 25 : 29,

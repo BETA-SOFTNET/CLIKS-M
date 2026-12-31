@@ -8456,4 +8456,733 @@ class AppLocalizationsUr extends AppLocalizations {
   String subTrialDaysRemaining(int days) {
     return '$days دن باقی ہیں';
   }
+
+  @override
+  String get topNavOpenMenu => 'مینو کھولیں';
+
+  @override
+  String get topNavGlobalSearch => 'عالمی تلاش';
+
+  @override
+  String get topNavGlobalSearchHint => 'عالمی تلاش — صفحات، ٹولز، خصوصیات';
+
+  @override
+  String get topNavSearchPagesHint => 'صفحات، خصوصیات اور ٹولز تلاش کریں...';
+
+  @override
+  String topNavFeaturesFound(int count) {
+    return '$count خصوصیات ملیں';
+  }
+
+  @override
+  String get topNavSearchNavHint =>
+      '↑↓ نیویگیٹ  •  Enter منتخب کریں  •  Esc بند کریں';
+
+  @override
+  String get topNavSearchNoMatch =>
+      'کوئی مماثل صفحہ نہیں ملا۔ مینو کا نام آزمائیں۔';
+
+  @override
+  String get topNavQuickToolbar => 'فوری ٹول بار';
+
+  @override
+  String get topNavPosSettings => 'POS ترتیبات';
+
+  @override
+  String get topNavPosMenu => 'POS مینو';
+
+  @override
+  String get topNavSelectPosWarehouse => 'POS گودام منتخب کریں';
+
+  @override
+  String get topNavHoldCarts => 'ہولڈ کارٹس';
+
+  @override
+  String get topNavSalesHistory => 'فروخت کی تاریخ';
+
+  @override
+  String get topNavQuickAddProduct => 'فوری پروڈکٹ شامل کریں';
+
+  @override
+  String get topNavFinProAuditHub => 'FIN-PRO آڈٹ ہب';
+
+  @override
+  String get topNavAccountSettings => 'اکاؤنٹ کی ترتیبات';
+
+  @override
+  String get topNavOpenToolbar => 'ٹول بار کھولیں';
+
+  @override
+  String get topNavCloseToolbar => 'ٹول بار بند کریں';
+
+  @override
+  String get topNavUserFallback => 'صارف';
+
+  @override
+  String get topNavPldShort => 'PLD';
+
+  @override
+  String topNavPointsLabel(String points) {
+    return '$points پوائنٹس';
+  }
+
+  @override
+  String topNavUnreadCount(int count) {
+    return '$count غیر پڑھے ہوئے';
+  }
+
+  @override
+  String get topNavMarkAllRead => 'سب کو پڑھا ہوا نشان زد کریں';
+
+  @override
+  String get topNavMarkAsRead => 'پڑھا ہوا نشان زد کریں';
+
+  @override
+  String get topNavRead => 'پڑھا ہوا';
+
+  @override
+  String get topNavNoNotifications => 'ابھی تک کوئی اطلاع نہیں ہے۔';
+
+  @override
+  String get topNavNotificationFallback => 'اطلاع';
+
+  @override
+  String get topNavLedger => 'لیجر';
+
+  @override
+  String get topNavCatSystem => 'سسٹم';
+
+  @override
+  String get topNavCatAudit => 'آڈٹ';
+
+  @override
+  String get topNavKindPage => 'صفحہ';
+
+  @override
+  String get topNavKindModule => 'ماڈیول';
+
+  @override
+  String get topNavSearchTitleAccounting => 'اکاؤنٹنگ اور لیجر';
+
+  @override
+  String get topNavSearchDescAccounting =>
+      'ڈبل انٹری جنرل لیجر، ڈے بک اور اکاؤنٹس';
+
+  @override
+  String get topNavSearchTitleProfileKyc => 'صارف پروفائل اور KYC';
+
+  @override
+  String get topNavSearchDescProfileKyc =>
+      'پروفائل کی تفصیلات، کاروبار کا نام اور ای میل';
+
+  @override
+  String get topNavSearchTitleBooksWs => 'بکس ورک اسپیس';
+
+  @override
+  String get topNavSearchDescBooksWs => 'انٹرپرائز ERP، انوائسنگ اور اکاؤنٹس';
+
+  @override
+  String get topNavSearchDescFinPro =>
+      'چارٹرڈ اکاؤنٹنٹ پورٹل، سیکشن 43B(h) MSME اور فارم 3CD';
+
+  @override
+  String get topNavSearchDescPlanner =>
+      'طے شدہ اور آنے والی ادائیگیوں کی منصوبہ بندی کریں';
+
+  @override
+  String get topNavSearchTitleEduPlanner => 'تعلیمی فیس اور سمسٹر پلانر';
+
+  @override
+  String get topNavSearchDescEduPlanner =>
+      'تعلیمی اخراجات اور سمسٹر ادائیگیوں کی منصوبہ بندی کریں';
+
+  @override
+  String get topNavSearchDescDashboard => 'آپ کے کھاتوں اور بیلنس کا جائزہ';
+
+  @override
+  String get topNavSearchDescFalc =>
+      'بچت، قرضوں اور ٹیکس کے لیے مالیاتی کیلکولیٹر';
+
+  @override
+  String get topNavSearchDescIncome => 'آمدنی اور موصولہ ادائیگیاں';
+
+  @override
+  String get topNavSearchDescExpenses =>
+      'اپنے کاروباری اخراجات ریکارڈ اور جائزہ لیں';
+
+  @override
+  String get topNavSearchDescPurchases => 'خریداری کی رسیدیں اور تفصیلات';
+
+  @override
+  String get topNavSearchTitleReports => 'رپورٹس اور تجزیات';
+
+  @override
+  String get topNavSearchDescReports => 'کاروباری رپورٹس اور مالیاتی بصیرت';
+
+  @override
+  String get topNavSearchTitlePaymentsWs => 'پیمنٹس ورک اسپیس';
+
+  @override
+  String get topNavSearchDescPaymentsWs =>
+      'لین دین، منصوبہ بندی اور مالیاتی ٹولز';
+
+  @override
+  String get topNavSearchDescTransactions =>
+      'ادائیگی کے لین دین کا جائزہ لیں اور منظم کریں';
+
+  @override
+  String get topNavSearchDescSegregation =>
+      'ادائیگیوں کی درجہ بندی اور ترتیب دیں';
+
+  @override
+  String get topNavSearchDescSplitCollect =>
+      'مشترکہ اخراجات تقسیم کریں اور ادائیگیاں وصول کریں';
+
+  @override
+  String get topNavSearchTitleFinTools => 'مالیاتی ٹولز';
+
+  @override
+  String get topNavSearchDescFinTools =>
+      'سمولیٹرز، مالیاتی منصوبے اور سرمایہ کاری کے ٹولز';
+
+  @override
+  String get topNavSearchDescPeople => 'لوگ، روابط اور متعلقہ ریکارڈز';
+
+  @override
+  String get topNavSearchDescTradingDocs => 'مالیاتی تعلیم اور ٹریڈنگ وسائل';
+
+  @override
+  String get topNavSearchTitlePld => 'پارٹنر لانچ ڈیسک';
+
+  @override
+  String get topNavSearchDescPld => 'پارٹنر لانچ ڈیسک — جلد آ رہا ہے';
+
+  @override
+  String get topNavSearchDescReferEarn => 'روابط کو مدعو اور ریفر کریں';
+
+  @override
+  String get topNavSearchDescSettings => 'اپنی ایپلیکیشن کی ترجیحات ترتیب دیں';
+
+  @override
+  String get topNavSearchDescHelp => 'مدد اور رہنمائی';
+
+  @override
+  String get acctMenuPrimaryToast =>
+      'اکاؤنٹ کو بنیادی کے طور پر سیٹ کر دیا گیا ہے۔';
+
+  @override
+  String get acctMenuMakePrimary => 'بنیادی بنائیں';
+
+  @override
+  String get acctMenuManageAccount => 'اپنے اکاؤنٹ کا نظم کریں';
+
+  @override
+  String get acctMenuManageBranches => 'شاخوں کا نظم کریں';
+
+  @override
+  String get acctMenuManageSubIds => 'SubIDs کا نظم کریں';
+
+  @override
+  String get acctMenuAddAnother => 'ایک اور اکاؤنٹ شامل کریں';
+
+  @override
+  String get acctMenuSignOutAll => 'تمام اکاؤنٹس سے سائن آؤٹ کریں';
+
+  @override
+  String get acctMenuSignOut => 'سائن آؤٹ';
+
+  @override
+  String get dashSubtitle =>
+      'اپنے ذاتی مالیات اور آپریشنل انٹیلی جنس کی نگرانی کریں۔';
+
+  @override
+  String get dashAllTime => 'ہر وقت';
+
+  @override
+  String get dashCalendar => 'کیلنڈر';
+
+  @override
+  String get dashCustomiseDashboard => 'ڈیش بورڈ حسب ضرورت بنائیں';
+
+  @override
+  String get dashCustomize => 'حسب ضرورت';
+
+  @override
+  String get dashFromLabel => 'سے:';
+
+  @override
+  String get dashToLabel => 'تک:';
+
+  @override
+  String get dashIncomeRecorded => 'درج شدہ آمدنی';
+
+  @override
+  String get dashRecordedSpend => 'درج شدہ خرچ';
+
+  @override
+  String get dashSafeToSpend => 'خرچ کرنے کے لیے محفوظ';
+
+  @override
+  String get dashDeficitBalance => 'خسارے کا بیلنس';
+
+  @override
+  String get dashActiveInvestmentsUpper => 'فعال\nسرمایہ کاری';
+
+  @override
+  String get dashPortfolioValue => 'پورٹ فولیو قدر';
+
+  @override
+  String get dashActivePeopleUpper => 'فعال افراد';
+
+  @override
+  String dashContactsCount(int count) {
+    return '$count روابط';
+  }
+
+  @override
+  String get dashSavedContacts => 'محفوظ شدہ روابط';
+
+  @override
+  String get dashActiveSegregationsUpper => 'فعال\nتقسیمات';
+
+  @override
+  String dashRecordsCount(int count) {
+    return '$count ریکارڈز';
+  }
+
+  @override
+  String get dashActiveGoals => 'فعال اہداف';
+
+  @override
+  String get dashQuickActionCenter => 'فوری ایکشن سینٹر';
+
+  @override
+  String get dashManage => 'نظم کریں';
+
+  @override
+  String get dashManageShortcuts => 'شارٹ کٹس منظم کریں';
+
+  @override
+  String get dashFinancialInsights => 'مالیاتی بصیرت';
+
+  @override
+  String get dashAddCards => 'کارڈز شامل کریں';
+
+  @override
+  String dashIncomeVsExpenseActivity(int year) {
+    return '$year کے لیے ماہانہ آمدنی اور اخراجات کی سرگرمی۔';
+  }
+
+  @override
+  String dashNoMatchingTransactionsYear(int year) {
+    return '$year کے لیے کوئی مماثل لین دین نہیں۔';
+  }
+
+  @override
+  String dashIncShort(String amount) {
+    return 'آمدنی: $amount';
+  }
+
+  @override
+  String dashExpShort(String amount) {
+    return 'خرچ: $amount';
+  }
+
+  @override
+  String get dashActiveWalletsUpper => 'فعال والٹس';
+
+  @override
+  String dashEstablishedCount(int count) {
+    return '$count قائم شدہ';
+  }
+
+  @override
+  String get dashTargetSavedUpper => 'ہدف کی بچت';
+
+  @override
+  String get dashSummaryKpiCards => 'خلاصہ KPI کارڈز';
+
+  @override
+  String get dashIncomeVsExpenseChart => 'آمدنی بمقابلہ اخراجات چارٹ';
+
+  @override
+  String get dashFundSegregationCard => 'فنڈ تقسیم کارڈ';
+
+  @override
+  String get dashConfigureQuickActions => 'فوری کارروائیاں ترتیب دیں';
+
+  @override
+  String get dashConfigureQuickActionsSub =>
+      'اپنے سب سے زیادہ استعمال ہونے والے ورک فلو کو براہ راست ڈیش بورڈ پر پن کریں۔';
+
+  @override
+  String get dashSaveConfiguration => 'ترتیب محفوظ کریں';
+
+  @override
+  String dashShortcutsActiveCount(int active, int total) {
+    return '$total میں سے $active شارٹ کٹس فعال';
+  }
+
+  @override
+  String dashActiveCountShort(int active, int total) {
+    return '$total میں سے $active فعال';
+  }
+
+  @override
+  String get dashSelectAll => 'سب منتخب کریں';
+
+  @override
+  String get dashDeselectAll => 'سب کی شمولیت ختم کریں';
+
+  @override
+  String get dashScNewInvoice => 'نیا انوائس';
+
+  @override
+  String get dashScSalesOrders => 'فروخت کے آرڈرز';
+
+  @override
+  String get dashScAddProduct => 'پروڈکٹ شامل کریں';
+
+  @override
+  String get dashScPosBilling => 'POS بلنگ';
+
+  @override
+  String get dashScAttendance => 'حاضری';
+
+  @override
+  String get dashScSuppliers => 'سپلائرز';
+
+  @override
+  String get dashScAddCustomer => 'کسٹمر شامل کریں';
+
+  @override
+  String get dashScNewPurchasePo => 'نیا خریداری PO';
+
+  @override
+  String get dashScStaffClaim => 'اسٹاف کلیم';
+
+  @override
+  String get dashScOnboardStaff => 'اسٹاف شامل کریں';
+
+  @override
+  String get dashScGstRecords => 'GST ریکارڈز';
+
+  @override
+  String get dashScMarketingHub => 'مارکیٹنگ ہب';
+
+  @override
+  String get dashScPurchaseBills => 'خریداری کے بل';
+
+  @override
+  String get dashScNewPurchaseBill => 'نیا خریداری بل';
+
+  @override
+  String get dashScPurchaseReturns => 'خریداری واپسی';
+
+  @override
+  String get dashScNewPurchaseReturn => 'نئی خریداری واپسی';
+
+  @override
+  String get dashScSalesReturns => 'فروخت واپسی';
+
+  @override
+  String get dashScStockManagement => 'اسٹاک مینجمنٹ';
+
+  @override
+  String get dashScGodownWarehouse => 'گودام/ویئر ہاؤس';
+
+  @override
+  String get dashScBarcodeGenerator => 'بارکوڈ جنریٹر';
+
+  @override
+  String get dashScPaymentsLedger => 'ادائیگیوں کا لیجر';
+
+  @override
+  String get dashScCompanyWallet => 'کمپنی والٹ';
+
+  @override
+  String get dashScLoyaltyRewards => 'لائلٹی انعامات';
+
+  @override
+  String get dashScStaffPayroll => 'اسٹاف پے رول';
+
+  @override
+  String get dashScDoubleEntry => 'ڈبل انٹری اکاؤنٹنگ';
+
+  @override
+  String get dashScDeliveryChallan => 'ڈیلیوری چالان';
+
+  @override
+  String get dashScThemeCustomization => 'تھیم حسب ضرورت';
+
+  @override
+  String get dashCardFinancialOverviewDesc =>
+      'بجٹ کے مقابلے بیلنس، کیش فلو اور اخراجات کے گیج میٹرز۔';
+
+  @override
+  String get dashCardBalanceTrend => 'بیلنس کا رجحان';
+
+  @override
+  String get dashCardBalanceTrendDesc =>
+      'پچھلے دورانیے کے موازنہ کے ساتھ اکاؤنٹ بیلنس کا رجحان۔';
+
+  @override
+  String get dashCardExpensesStructure => 'اخراجات کی ساخت';
+
+  @override
+  String get dashCardExpensesStructureDesc =>
+      'زمرہ جات اور فیصد کے لحاظ سے کل اخراجات کی تفصیل۔';
+
+  @override
+  String get dashCardCashFlowTrend => 'کیش فلو کا رجحان';
+
+  @override
+  String get dashCardCashFlowTrendDesc =>
+      'آمدنی، اخراجات اور خالص کیش فلو کا موازنہ کرنے والا چارٹ۔';
+
+  @override
+  String get dashCardExpCatTrend => 'خرچ کی قسم کا رجحان';
+
+  @override
+  String get dashCardExpCatTrendDesc =>
+      'اخراجات کے زمروں میں تاریخ کے لحاظ سے خرچ دکھانے والا چارٹ۔';
+
+  @override
+  String get dashCardNatureOfSpending => 'خرچ کی نوعیت';
+
+  @override
+  String get dashCardNatureOfSpendingDesc =>
+      'لازمی، ضرورت اور خواہش کے مطابق اخراجات کا تجزیہ کریں۔';
+
+  @override
+  String get dashCardLastRecords => 'حالیہ ریکارڈز';
+
+  @override
+  String get dashCardLastRecordsDesc =>
+      'تاریخ اور وقت کے لحاظ سے ترتیب دی گئی تازہ ترین آمدنی اور اخراجات۔';
+
+  @override
+  String get dashCardDailyAllowance => 'روزانہ خرچ الاؤنس';
+
+  @override
+  String get dashCardDailyAllowanceDesc =>
+      'باقی ماہانہ بجٹ اور دنوں کی بنیاد پر روزانہ بجٹ الاؤنس۔';
+
+  @override
+  String get dashCardNoSpendStreak => 'بغیر خرچ کا تسلسل';
+
+  @override
+  String get dashCardNoSpendStreakDesc =>
+      'بغیر خرچ کے مسلسل دنوں اور ہفتہ وار پیش رفت کو ٹریک کریں۔';
+
+  @override
+  String get dashCardUpcomingCommitments => 'آنے والی مالیاتی ذمہ داریاں';
+
+  @override
+  String get dashCardUpcomingCommitmentsDesc =>
+      'زیر التواء بل، طے شدہ ادائیگیاں، تجدید اور قرض/EMI واجبات۔';
+
+  @override
+  String get dashCardSpendingCalendar => 'اخراجات کا کیلنڈر';
+
+  @override
+  String get dashCardSpendingCalendarDesc =>
+      'روزانہ اخراجات کی شدت اور تفصیلات دکھانے والا ماہانہ کیلنڈر۔';
+
+  @override
+  String get dashCardSavingsRateDesc =>
+      'منتخب مدت کے دوران بچت کی گئی آمدنی کا فیصد۔';
+
+  @override
+  String get dashAddAnalyticsCardsTitle => 'مالیاتی تجزیاتی کارڈز شامل کریں';
+
+  @override
+  String get dashAddAnalyticsCardsSub =>
+      'اپنے ڈیش بورڈ میں شامل کرنے کے لیے وجیٹس منتخب کریں۔';
+
+  @override
+  String get dashAlreadyAdded => 'پہلے سے شامل ہے';
+
+  @override
+  String get dashSamplePreview => 'نمونہ پیش نظارہ';
+
+  @override
+  String dashCardsSelectedCount(int count) {
+    return '$count کارڈز منتخب';
+  }
+
+  @override
+  String get dashAddSelectedCards => 'منتخب کارڈز شامل کریں';
+
+  @override
+  String get dashSelectPeriod => 'مدت منتخب کریں';
+
+  @override
+  String get dash7Days => '7 دن';
+
+  @override
+  String get dash30Days => '30 دن';
+
+  @override
+  String get dash90Days => '90 دن';
+
+  @override
+  String get dashCurrentBalance => 'موجودہ بیلنس';
+
+  @override
+  String dashPrevAmount(String amount) {
+    return 'پچھلا: $amount';
+  }
+
+  @override
+  String get dashAvailableAccountBalance => 'دستیاب اکاؤنٹ بیلنس';
+
+  @override
+  String get dashIncomeAboveZero => 'آمدنی (صفر سے اوپر)';
+
+  @override
+  String get dashExpensesBelowZero => 'اخراجات (صفر سے نیچے)';
+
+  @override
+  String get dashNetCashFlow => 'خالص کیش فلو';
+
+  @override
+  String get dashNoRecordsFound =>
+      'ابھی تک کوئی آمدنی یا اخراجات کا ریکارڈ نہیں ملا۔';
+
+  @override
+  String get dashNoMonthlyBudget =>
+      'ابھی تک کوئی ماہانہ بجٹ ترتیب نہیں دیا گیا۔';
+
+  @override
+  String get dashSetBudget => 'بجٹ سیٹ کریں';
+
+  @override
+  String dashPerDayAmount(String amount) {
+    return '$amount / دن';
+  }
+
+  @override
+  String dashDaysLeftInclToday(int days) {
+    return 'آج سمیت $days دن باقی';
+  }
+
+  @override
+  String get dashBudget => 'بجٹ';
+
+  @override
+  String get dashSpent => 'خرچ شدہ';
+
+  @override
+  String get dashNext7D => 'اگلے 7 دن';
+
+  @override
+  String get dashNext15D => 'اگلے 15 دن';
+
+  @override
+  String get dashNext30D => 'اگلے 30 دن';
+
+  @override
+  String dashTotalColonAmount(String amount) {
+    return 'کل: $amount';
+  }
+
+  @override
+  String dashNoPendingCommitments(int days) {
+    return 'اگلے $days دنوں میں کوئی زیر التواء ذمہ داری نہیں۔';
+  }
+
+  @override
+  String get dashDuePrefix => 'واجب الادا';
+
+  @override
+  String get dashCurrentStreak => 'موجودہ تسلسل';
+
+  @override
+  String get dashLongest => 'سب سے طویل';
+
+  @override
+  String dashDaysCount(int days) {
+    return '$days دن';
+  }
+
+  @override
+  String get dashBasedOnRecordedExpenses => 'درج شدہ اخراجات کی بنیاد پر۔';
+
+  @override
+  String get dashHighestPrefix => 'سب سے زیادہ:';
+
+  @override
+  String dashNoSpendDaysCount(int days) {
+    return 'بغیر خرچ کے دن: $days';
+  }
+
+  @override
+  String get dashMust => 'لازمی';
+
+  @override
+  String get dashNeed => 'ضرورت';
+
+  @override
+  String get dashWant => 'خواہش';
+
+  @override
+  String get dashUnclassified => 'غیر درجہ بند';
+
+  @override
+  String get dashDayMon => 'پیر';
+
+  @override
+  String get dashDayTue => 'منگل';
+
+  @override
+  String get dashDayWed => 'بدھ';
+
+  @override
+  String get dashDayThu => 'جمعرات';
+
+  @override
+  String get dashDayFri => 'جمعہ';
+
+  @override
+  String get dashDaySat => 'ہفتہ';
+
+  @override
+  String get dashDaySun => 'اتوار';
+
+  @override
+  String get dashMonthJanShort => 'جنوری';
+
+  @override
+  String get dashMonthFebShort => 'فروری';
+
+  @override
+  String get dashMonthMarShort => 'مارچ';
+
+  @override
+  String get dashMonthAprShort => 'اپریل';
+
+  @override
+  String get dashMonthMayShort => 'مئی';
+
+  @override
+  String get dashMonthJunShort => 'جون';
+
+  @override
+  String get dashMonthJulShort => 'جولائی';
+
+  @override
+  String get dashMonthAugShort => 'اگست';
+
+  @override
+  String get dashMonthSepShort => 'ستمبر';
+
+  @override
+  String get dashMonthOctShort => 'اکتوبر';
+
+  @override
+  String get dashMonthNovShort => 'نومبر';
+
+  @override
+  String get dashMonthDecShort => 'دسمبر';
 }

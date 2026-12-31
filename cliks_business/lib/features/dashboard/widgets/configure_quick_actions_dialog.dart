@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/navigation/navigation_provider.dart';
 
 class QuickActionItem {
@@ -18,6 +19,73 @@ class QuickActionItem {
     required this.color,
     required this.route,
   });
+
+  String localizedLabel(AppLocalizations l10n) {
+    switch (id) {
+      case 'new_invoice':
+        return l10n.dashScNewInvoice;
+      case 'sales_orders':
+        return l10n.dashScSalesOrders;
+      case 'add_product':
+        return l10n.dashScAddProduct;
+      case 'pos_billing':
+        return l10n.dashScPosBilling;
+      case 'add_expense':
+        return l10n.splitAddExpenseBtn;
+      case 'attendance':
+        return l10n.dashScAttendance;
+      case 'suppliers':
+        return l10n.dashScSuppliers;
+      case 'add_customer':
+        return l10n.dashScAddCustomer;
+      case 'new_purchase_po':
+        return l10n.dashScNewPurchasePo;
+      case 'staff_claim':
+        return l10n.dashScStaffClaim;
+      case 'onboard_staff':
+        return l10n.dashScOnboardStaff;
+      case 'gst_records':
+        return l10n.dashScGstRecords;
+      case 'marketing_hub':
+        return l10n.dashScMarketingHub;
+      case 'audit_hub':
+        return l10n.topNavFinProAuditHub;
+      case 'purchase_bills':
+        return l10n.dashScPurchaseBills;
+      case 'new_purchase_bill':
+        return l10n.dashScNewPurchaseBill;
+      case 'purchase_returns':
+        return l10n.dashScPurchaseReturns;
+      case 'new_purchase_return':
+        return l10n.dashScNewPurchaseReturn;
+      case 'sales_returns':
+        return l10n.dashScSalesReturns;
+      case 'stock_management':
+        return l10n.dashScStockManagement;
+      case 'godown_warehouse':
+        return l10n.dashScGodownWarehouse;
+      case 'barcode_generator':
+        return l10n.dashScBarcodeGenerator;
+      case 'split_collect':
+        return l10n.navSplitCollect;
+      case 'payments_ledger':
+        return l10n.dashScPaymentsLedger;
+      case 'company_wallet':
+        return l10n.dashScCompanyWallet;
+      case 'loyalty_rewards':
+        return l10n.dashScLoyaltyRewards;
+      case 'staff_payroll':
+        return l10n.dashScStaffPayroll;
+      case 'double_entry_accounting':
+        return l10n.dashScDoubleEntry;
+      case 'delivery_challan':
+        return l10n.dashScDeliveryChallan;
+      case 'theme_customization':
+        return l10n.dashScThemeCustomization;
+      default:
+        return label;
+    }
+  }
 }
 
 const List<QuickActionItem> allDashboardShortcuts = [
@@ -320,20 +388,20 @@ class _ConfigureQuickActionsDialogState
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
+                        children: [
                           Text(
-                            'Configure Quick Actions',
-                            style: TextStyle(
+                            context.l10n.dashConfigureQuickActions,
+                            style: const TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF0F172A),
                               letterSpacing: -0.3,
                             ),
                           ),
-                          SizedBox(height: 5),
+                          const SizedBox(height: 5),
                           Text(
-                            'Pin your most frequent workflows straight to the Dashboard overview.',
-                            style: TextStyle(
+                            context.l10n.dashConfigureQuickActionsSub,
+                            style: const TextStyle(
                               fontSize: 13,
                               color: Color(0xFF64748B),
                               height: 1.3,
@@ -380,7 +448,10 @@ class _ConfigureQuickActionsDialogState
                     children: [
                       Expanded(
                         child: Text(
-                          '$activeCount of $total shortcuts active',
+                          context.l10n.dashShortcutsActiveCount(
+                            activeCount,
+                            total,
+                          ),
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
@@ -424,7 +495,9 @@ class _ConfigureQuickActionsDialogState
                               ),
                               const SizedBox(width: 4),
                               Text(
-                                hasSelection ? 'Deselect All' : 'Select All',
+                                hasSelection
+                                    ? context.l10n.dashDeselectAll
+                                    : context.l10n.dashSelectAll,
                                 style: TextStyle(
                                   color: hasSelection
                                       ? const Color(0xFFEF4444)
@@ -500,7 +573,7 @@ class _ConfigureQuickActionsDialogState
                               // Label
                               Expanded(
                                 child: Text(
-                                  item.label,
+                                  item.localizedLabel(context.l10n),
                                   style: TextStyle(
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w700,
@@ -555,9 +628,9 @@ class _ConfigureQuickActionsDialogState
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
-                      'Save Configuration',
-                      style: TextStyle(
+                    child: Text(
+                      context.l10n.dashSaveConfiguration,
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.2,
@@ -599,20 +672,20 @@ class _ConfigureQuickActionsDialogState
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
+                      children: [
                         Text(
-                          'Configure Quick Actions',
-                          style: TextStyle(
+                          context.l10n.dashConfigureQuickActions,
+                          style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF0F172A),
                             letterSpacing: -0.3,
                           ),
                         ),
-                        SizedBox(height: 3),
+                        const SizedBox(height: 3),
                         Text(
-                          'Pin your most frequent workflows straight to the Dashboard overview.',
-                          style: TextStyle(
+                          context.l10n.dashConfigureQuickActionsSub,
+                          style: const TextStyle(
                             fontSize: 11.5,
                             color: Color(0xFF64748B),
                             height: 1.25,
@@ -659,7 +732,7 @@ class _ConfigureQuickActionsDialogState
                   children: [
                     Expanded(
                       child: Text(
-                        '$activeCount of $total active',
+                        context.l10n.dashActiveCountShort(activeCount, total),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -703,7 +776,9 @@ class _ConfigureQuickActionsDialogState
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              hasSelection ? 'Deselect All' : 'Select All',
+                              hasSelection
+                                  ? context.l10n.dashDeselectAll
+                                  : context.l10n.dashSelectAll,
                               style: TextStyle(
                                 color: hasSelection
                                     ? const Color(0xFFEF4444)
@@ -779,7 +854,7 @@ class _ConfigureQuickActionsDialogState
                             // Label
                             Expanded(
                               child: Text(
-                                item.label,
+                                item.localizedLabel(context.l10n),
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
@@ -836,9 +911,9 @@ class _ConfigureQuickActionsDialogState
                       borderRadius: BorderRadius.circular(11),
                     ),
                   ),
-                  child: const Text(
-                    'Save Configuration',
-                    style: TextStyle(
+                  child: Text(
+                    context.l10n.dashSaveConfiguration,
+                    style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.2,

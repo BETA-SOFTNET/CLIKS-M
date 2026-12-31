@@ -8523,4 +8523,740 @@ class AppLocalizationsKn extends AppLocalizations {
   String subTrialDaysRemaining(int days) {
     return '$days ದಿನಗಳು ಬಾಕಿ ಇವೆ';
   }
+
+  @override
+  String get topNavOpenMenu => 'ಮೆನು ತೆರೆಯಿರಿ';
+
+  @override
+  String get topNavGlobalSearch => 'ಜಾಗತಿಕ ಹುಡುಕಾಟ';
+
+  @override
+  String get topNavGlobalSearchHint =>
+      'ಹುಡುಕಾಟ — ಪುಟಗಳು, ಪರಿಕರಗಳು, ವೈಶಿಷ್ಟ್ಯಗಳು';
+
+  @override
+  String get topNavSearchPagesHint =>
+      'ಪುಟಗಳು, ವೈಶಿಷ್ಟ್ಯಗಳು ಮತ್ತು ಪರಿಕರಗಳನ್ನು ಹುಡುಕಿ...';
+
+  @override
+  String topNavFeaturesFound(int count) {
+    return '$count ವೈಶಿಷ್ಟ್ಯಗಳು ಕಂಡುಬಂದಿವೆ';
+  }
+
+  @override
+  String get topNavSearchNavHint =>
+      '↑↓ ನ್ಯಾವಿಗೇಟ್  •  Enter ಆಯ್ಕೆ  •  Esc ಮುಚ್ಚಿ';
+
+  @override
+  String get topNavSearchNoMatch =>
+      'ಹೊಂದಾಣಿಕೆಯ ಪುಟವಿಲ್ಲ. ಮೆನು ಹೆಸರನ್ನು ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get topNavQuickToolbar => 'ತ್ವರಿತ ಟೂಲ್‌ಬಾರ್';
+
+  @override
+  String get topNavPosSettings => 'POS ಸೆಟ್ಟಿಂಗ್‌ಗಳು';
+
+  @override
+  String get topNavPosMenu => 'POS ಮೆನು';
+
+  @override
+  String get topNavSelectPosWarehouse => 'POS ಗೋದಾಮನ್ನು ಆಯ್ಕೆಮಾಡಿ';
+
+  @override
+  String get topNavHoldCarts => 'ಹೋಲ್ಡ್ ಕಾರ್ಟ್‌ಗಳು';
+
+  @override
+  String get topNavSalesHistory => 'ಮಾರಾಟ ಇತಿಹಾಸ';
+
+  @override
+  String get topNavQuickAddProduct => 'ಉತ್ಪನ್ನವನ್ನು ತ್ವರಿತವಾಗಿ ಸೇರಿಸಿ';
+
+  @override
+  String get topNavFinProAuditHub => 'FIN-PRO ಆಡಿಟ್ ಹಬ್';
+
+  @override
+  String get topNavAccountSettings => 'ಖಾತೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು';
+
+  @override
+  String get topNavOpenToolbar => 'ಟೂಲ್‌ಬಾರ್ ತೆರೆಯಿರಿ';
+
+  @override
+  String get topNavCloseToolbar => 'ಟೂಲ್‌ಬಾರ್ ಮುಚ್ಚಿ';
+
+  @override
+  String get topNavUserFallback => 'ಬಳಕೆದಾರ';
+
+  @override
+  String get topNavPldShort => 'PLD';
+
+  @override
+  String topNavPointsLabel(String points) {
+    return '$points ಪಾಯಿಂಟ್ಸ್';
+  }
+
+  @override
+  String topNavUnreadCount(int count) {
+    return '$count ಓದದಿರುವವು';
+  }
+
+  @override
+  String get topNavMarkAllRead => 'ಎಲ್ಲವನ್ನೂ ಓದಿದಂತೆ ಗುರುತಿಸಿ';
+
+  @override
+  String get topNavMarkAsRead => 'ಓದಿದಂತೆ ಗುರುತಿಸಿ';
+
+  @override
+  String get topNavRead => 'ಓದಲಾಗಿದೆ';
+
+  @override
+  String get topNavNoNotifications => 'ಇನ್ನೂ ಯಾವುದೇ ಅಧಿಸೂಚನೆಗಳಿಲ್ಲ.';
+
+  @override
+  String get topNavNotificationFallback => 'ಅಧಿಸೂಚನೆ';
+
+  @override
+  String get topNavLedger => 'ಲೆಡ್ಜರ್';
+
+  @override
+  String get topNavCatSystem => 'ಸಿಸ್ಟಮ್';
+
+  @override
+  String get topNavCatAudit => 'ಆಡಿಟ್';
+
+  @override
+  String get topNavKindPage => 'ಪುಟ';
+
+  @override
+  String get topNavKindModule => 'ಮಾಡ್ಯೂಲ್';
+
+  @override
+  String get topNavSearchTitleAccounting => 'ಲೆಕ್ಕಪತ್ರ ಮತ್ತು ಲೆಡ್ಜರ್';
+
+  @override
+  String get topNavSearchDescAccounting =>
+      'ಡಬಲ್-ಎಂಟ್ರಿ ಜನರಲ್ ಲೆಡ್ಜರ್, ಡೇಬುಕ್ ಮತ್ತು ಖಾತೆಗಳು';
+
+  @override
+  String get topNavSearchTitleProfileKyc => 'ಬಳಕೆದಾರರ ಪ್ರೊಫೈಲ್ ಮತ್ತು KYC';
+
+  @override
+  String get topNavSearchDescProfileKyc =>
+      'ಪ್ರೊಫೈಲ್ ವಿವರಗಳು, ವ್ಯಾಪಾರದ ಹೆಸರು ಮತ್ತು ಇಮೇಲ್';
+
+  @override
+  String get topNavSearchTitleBooksWs => 'ಬುಕ್ಸ್ ಕಾರ್ಯಕ್ಷೇತ್ರ';
+
+  @override
+  String get topNavSearchDescBooksWs =>
+      'ಎಂಟರ್‌ಪ್ರೈಸ್ ERP, ಇನ್‌ವಾಯ್ಸಿಂಗ್ ಮತ್ತು ಖಾತೆಗಳು';
+
+  @override
+  String get topNavSearchDescFinPro =>
+      'ಚಾರ್ಟರ್ಡ್ ಅಕೌಂಟೆಂಟ್ ಪೋರ್ಟಲ್, ವಿಭಾಗ 43B(h) MSME ಮತ್ತು ಫಾರ್ಮ್ 3CD';
+
+  @override
+  String get topNavSearchDescPlanner =>
+      'ನಿಗದಿತ ಮತ್ತು ಮುಂಬರುವ ಪಾವತಿಗಳನ್ನು ಯೋಜಿಸಿ';
+
+  @override
+  String get topNavSearchTitleEduPlanner =>
+      'ಶಿಕ್ಷಣ ಶುಲ್ಕ ಮತ್ತು ಸೆಮಿಸ್ಟರ್ ಪ್ಲಾನರ್';
+
+  @override
+  String get topNavSearchDescEduPlanner =>
+      'ಶಿಕ್ಷಣ ವೆಚ್ಚಗಳು ಮತ್ತು ಸೆಮಿಸ್ಟರ್ ಪಾವತಿಗಳನ್ನು ಯೋಜಿಸಿ';
+
+  @override
+  String get topNavSearchDescDashboard =>
+      'ನಿಮ್ಮ ಖಾತೆಗಳು ಮತ್ತು ಬ್ಯಾಲೆನ್ಸ್‌ಗಳ ಅವಲೋಕನ';
+
+  @override
+  String get topNavSearchDescFalc =>
+      'ಉಳಿತಾಯ, ಸಾಲಗಳು ಮತ್ತು ತೆರಿಗೆಗಳಿಗಾಗಿ ಹಣಕಾಸು ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳು';
+
+  @override
+  String get topNavSearchDescIncome => 'ಆದಾಯ ಮತ್ತು ಸ್ವೀಕರಿಸಿದ ಪಾವತಿಗಳು';
+
+  @override
+  String get topNavSearchDescExpenses =>
+      'ನಿಮ್ಮ ವ್ಯಾಪಾರ ವೆಚ್ಚಗಳನ್ನು ದಾಖಲಿಸಿ ಮತ್ತು ಪರಿಶೀಲಿಸಿ';
+
+  @override
+  String get topNavSearchDescPurchases => 'ಖರೀದಿ ಇನ್‌ವಾಯ್ಸ್‌ಗಳು ಮತ್ತು ವಿವರಗಳು';
+
+  @override
+  String get topNavSearchTitleReports => 'ವರದಿಗಳು ಮತ್ತು ವಿಶ್ಲೇಷಣೆ';
+
+  @override
+  String get topNavSearchDescReports => 'ವ್ಯಾಪಾರ ವರದಿಗಳು ಮತ್ತು ಹಣಕಾಸು ಒಳನೋಟಗಳು';
+
+  @override
+  String get topNavSearchTitlePaymentsWs => 'ಪಾವತಿಗಳ ಕಾರ್ಯಕ್ಷೇತ್ರ';
+
+  @override
+  String get topNavSearchDescPaymentsWs =>
+      'ವಹಿವಾಟುಗಳು, ಯೋಜನೆ ಮತ್ತು ಹಣಕಾಸು ಪರಿಕರಗಳು';
+
+  @override
+  String get topNavSearchDescTransactions =>
+      'ಪಾವತಿ ವಹಿವಾಟುಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ನಿರ್ವಹಿಸಿ';
+
+  @override
+  String get topNavSearchDescSegregation =>
+      'ಪಾವತಿಗಳನ್ನು ವರ್ಗೀಕರಿಸಿ ಮತ್ತು ಸಂಘಟಿಸಿ';
+
+  @override
+  String get topNavSearchDescSplitCollect =>
+      'ಹಂಚಿದ ವೆಚ್ಚಗಳನ್ನು ವಿಭಜಿಸಿ ಮತ್ತು ಪಾವತಿಗಳನ್ನು ಸಂಗ್ರಹಿಸಿ';
+
+  @override
+  String get topNavSearchTitleFinTools => 'ಹಣಕಾಸು ಪರಿಕರಗಳು';
+
+  @override
+  String get topNavSearchDescFinTools =>
+      'ಸಿಮ್ಯುಲೇಟರ್‌ಗಳು, ಹಣಕಾಸು ಯೋಜನೆಗಳು ಮತ್ತು ಹೂಡಿಕೆ ಪರಿಕರಗಳು';
+
+  @override
+  String get topNavSearchDescPeople => 'ಜನರು, ಸಂಪರ್ಕಗಳು ಮತ್ತು ಸಂಬಂಧಿತ ದಾಖಲೆಗಳು';
+
+  @override
+  String get topNavSearchDescTradingDocs =>
+      'ಹಣಕಾಸು ಕಲಿಕೆ ಮತ್ತು ಟ್ರೇಡಿಂಗ್ ಸಂಪನ್ಮೂಲಗಳು';
+
+  @override
+  String get topNavSearchTitlePld => 'ಪಾಲುದಾರ ಲಾಂಚ್ ಡೆಸ್ಕ್';
+
+  @override
+  String get topNavSearchDescPld => 'ಪಾಲುದಾರ ಲಾಂಚ್ ಡೆಸ್ಕ್ — ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ';
+
+  @override
+  String get topNavSearchDescReferEarn =>
+      'ಸಂಪರ್ಕಗಳನ್ನು ಆಹ್ವಾನಿಸಿ ಮತ್ತು ರೆಫರ್ ಮಾಡಿ';
+
+  @override
+  String get topNavSearchDescSettings =>
+      'ನಿಮ್ಮ ಅಪ್ಲಿಕೇಶನ್ ಆದ್ಯತೆಗಳನ್ನು ಕಾನ್ಫಿಗರ್ ಮಾಡಿ';
+
+  @override
+  String get topNavSearchDescHelp => 'ಬೆಂಬಲ ಮತ್ತು ಮಾರ್ಗದರ್ಶನ';
+
+  @override
+  String get acctMenuPrimaryToast => 'ಖಾತೆಯನ್ನು ಪ್ರಾಥಮಿಕವಾಗಿ ಹೊಂದಿಸಲಾಗಿದೆ.';
+
+  @override
+  String get acctMenuMakePrimary => 'ಪ್ರಾಥಮಿಕಗೊಳಿಸಿ';
+
+  @override
+  String get acctMenuManageAccount => 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ನಿರ್ವಹಿಸಿ';
+
+  @override
+  String get acctMenuManageBranches => 'ಶಾಖೆಗಳನ್ನು ನಿರ್ವಹಿಸಿ';
+
+  @override
+  String get acctMenuManageSubIds => 'SubIDs ನಿರ್ವಹಿಸಿ';
+
+  @override
+  String get acctMenuAddAnother => 'ಮತ್ತೊಂದು ಖಾತೆಯನ್ನು ಸೇರಿಸಿ';
+
+  @override
+  String get acctMenuSignOutAll => 'ಎಲ್ಲಾ ಖಾತೆಗಳಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡಿ';
+
+  @override
+  String get acctMenuSignOut => 'ಸೈನ್ ಔಟ್';
+
+  @override
+  String get dashSubtitle =>
+      'ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಹಣಕಾಸು ಮತ್ತು ಕಾರ್ಯಾಚರಣೆ ವಿವರಗಳನ್ನು ಮೇಲ್ವಿಚಾರಣೆ ಮಾಡಿ.';
+
+  @override
+  String get dashAllTime => 'ಎಲ್ಲಾ ಸಮಯ';
+
+  @override
+  String get dashCalendar => 'ಕ್ಯಾಲೆಂಡರ್';
+
+  @override
+  String get dashCustomiseDashboard => 'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಕಸ್ಟಮೈಸ್ ಮಾಡಿ';
+
+  @override
+  String get dashCustomize => 'ಕಸ್ಟಮೈಸ್';
+
+  @override
+  String get dashFromLabel => 'ಇಂದ:';
+
+  @override
+  String get dashToLabel => 'ವರೆಗೆ:';
+
+  @override
+  String get dashIncomeRecorded => 'ದಾಖಲಾದ ಆದಾಯ';
+
+  @override
+  String get dashRecordedSpend => 'ದಾಖಲಾದ ವೆಚ್ಚ';
+
+  @override
+  String get dashSafeToSpend => 'ಖರ್ಚು ಮಾಡಲು ಸುರಕ್ಷಿತ';
+
+  @override
+  String get dashDeficitBalance => 'ಕೊರತೆ ಬ್ಯಾಲೆನ್ಸ್';
+
+  @override
+  String get dashActiveInvestmentsUpper => 'ಸಕ್ರಿಯ\nಹೂಡಿಕೆಗಳು';
+
+  @override
+  String get dashPortfolioValue => 'ಪೋರ್ಟ್‌ಫೋಲಿಯೋ ಮೌಲ್ಯ';
+
+  @override
+  String get dashActivePeopleUpper => 'ಸಕ್ರಿಯ ಜನರು';
+
+  @override
+  String dashContactsCount(int count) {
+    return '$count ಸಂಪರ್ಕಗಳು';
+  }
+
+  @override
+  String get dashSavedContacts => 'ಉಳಿಸಿದ ಸಂಪರ್ಕಗಳು';
+
+  @override
+  String get dashActiveSegregationsUpper => 'ಸಕ್ರಿಯ\nವಿಭಜನೆಗಳು';
+
+  @override
+  String dashRecordsCount(int count) {
+    return '$count ದಾಖಲೆಗಳು';
+  }
+
+  @override
+  String get dashActiveGoals => 'ಸಕ್ರಿಯ ಗುರಿಗಳು';
+
+  @override
+  String get dashQuickActionCenter => 'ತ್ವರಿತ ಕ್ರಿಯಾ ಕೇಂದ್ರ';
+
+  @override
+  String get dashManage => 'ನಿರ್ವಹಿಸಿ';
+
+  @override
+  String get dashManageShortcuts => 'ಶಾರ್ಟ್‌ಕಟ್‌ಗಳನ್ನು ನಿರ್ವಹಿಸಿ';
+
+  @override
+  String get dashFinancialInsights => 'ಹಣಕಾಸು ಒಳನೋಟಗಳು';
+
+  @override
+  String get dashAddCards => 'ಕಾರ್ಡ್‌ಗಳನ್ನು ಸೇರಿಸಿ';
+
+  @override
+  String dashIncomeVsExpenseActivity(int year) {
+    return '$year ರ ಮಾಸಿಕ ಆದಾಯ ಮತ್ತು ವೆಚ್ಚದ ಚಟುವಟಿಕೆ.';
+  }
+
+  @override
+  String dashNoMatchingTransactionsYear(int year) {
+    return '$year ಕ್ಕೆ ಹೊಂದಾಣಿಕೆಯ ವಹಿವಾಟುಗಳಿಲ್ಲ.';
+  }
+
+  @override
+  String dashIncShort(String amount) {
+    return 'ಆದಾಯ: $amount';
+  }
+
+  @override
+  String dashExpShort(String amount) {
+    return 'ವೆಚ್ಚ: $amount';
+  }
+
+  @override
+  String get dashActiveWalletsUpper => 'ಸಕ್ರಿಯ ವ್ಯಾಲೆಟ್‌ಗಳು';
+
+  @override
+  String dashEstablishedCount(int count) {
+    return '$count ಸ್ಥಾಪಿಸಲಾಗಿದೆ';
+  }
+
+  @override
+  String get dashTargetSavedUpper => 'ಗುರಿ ಉಳಿತಾಯ';
+
+  @override
+  String get dashSummaryKpiCards => 'ಸಾರಾಂಶ KPI ಕಾರ್ಡ್‌ಗಳು';
+
+  @override
+  String get dashIncomeVsExpenseChart => 'ಆದಾಯ vs ವೆಚ್ಚ ಚಾರ್ಟ್';
+
+  @override
+  String get dashFundSegregationCard => 'ನಿಧಿ ವಿಭಜನೆ ಕಾರ್ಡ್';
+
+  @override
+  String get dashConfigureQuickActions => 'ತ್ವರಿತ ಕ್ರಿಯೆಗಳನ್ನು ಕಾನ್ಫಿಗರ್ ಮಾಡಿ';
+
+  @override
+  String get dashConfigureQuickActionsSub =>
+      'ನಿಮ್ಮ ಅತ್ಯಂತ ಸಾಮಾನ್ಯ ವರ್ಕ್‌ಫ್ಲೋಗಳನ್ನು ನೇರವಾಗಿ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಪಿನ್ ಮಾಡಿ.';
+
+  @override
+  String get dashSaveConfiguration => 'ಕಾನ್ಫಿಗರೇಶನ್ ಉಳಿಸಿ';
+
+  @override
+  String dashShortcutsActiveCount(int active, int total) {
+    return '$total ರಲ್ಲಿ $active ಶಾರ್ಟ್‌ಕಟ್‌ಗಳು ಸಕ್ರಿಯ';
+  }
+
+  @override
+  String dashActiveCountShort(int active, int total) {
+    return '$total ರಲ್ಲಿ $active ಸಕ್ರಿಯ';
+  }
+
+  @override
+  String get dashSelectAll => 'ಎಲ್ಲವನ್ನೂ ಆಯ್ಕೆಮಾಡಿ';
+
+  @override
+  String get dashDeselectAll => 'ಎಲ್ಲವನ್ನೂ ಆಯ್ಕೆ ರದ್ದುಮಾಡಿ';
+
+  @override
+  String get dashScNewInvoice => 'ಹೊಸ ಇನ್‌ವಾಯ್ಸ್';
+
+  @override
+  String get dashScSalesOrders => 'ಮಾರಾಟ ಆದೇಶಗಳು';
+
+  @override
+  String get dashScAddProduct => 'ಉತ್ಪನ್ನ ಸೇರಿಸಿ';
+
+  @override
+  String get dashScPosBilling => 'POS ಬಿಲ್ಲಿಂಗ್';
+
+  @override
+  String get dashScAttendance => 'ಹಾಜರಾತಿ';
+
+  @override
+  String get dashScSuppliers => 'ಪೂರೈಕೆದಾರರು';
+
+  @override
+  String get dashScAddCustomer => 'ಗ್ರಾಹಕರನ್ನು ಸೇರಿಸಿ';
+
+  @override
+  String get dashScNewPurchasePo => 'ಹೊಸ ಖರೀದಿ PO';
+
+  @override
+  String get dashScStaffClaim => 'ಸಿಬ್ಬಂದಿ ಕ್ಲೈಮ್';
+
+  @override
+  String get dashScOnboardStaff => 'ಸಿಬ್ಬಂದಿ ಸೇರ್ಪಡೆ';
+
+  @override
+  String get dashScGstRecords => 'GST ದಾಖಲೆಗಳು';
+
+  @override
+  String get dashScMarketingHub => 'ಮಾರ್ಕೆಟಿಂಗ್ ಹಬ್';
+
+  @override
+  String get dashScPurchaseBills => 'ಖರೀದಿ ಬಿಲ್‌ಗಳು';
+
+  @override
+  String get dashScNewPurchaseBill => 'ಹೊಸ ಖರೀದಿ ಬಿಲ್';
+
+  @override
+  String get dashScPurchaseReturns => 'ಖರೀದಿ ರಿಟರ್ನ್ಸ್';
+
+  @override
+  String get dashScNewPurchaseReturn => 'ಹೊಸ ಖರೀದಿ ರಿಟರ್ನ್';
+
+  @override
+  String get dashScSalesReturns => 'ಮಾರಾಟ ರಿಟರ್ನ್ಸ್';
+
+  @override
+  String get dashScStockManagement => 'ಸ್ಟಾಕ್ ನಿರ್ವಹಣೆ';
+
+  @override
+  String get dashScGodownWarehouse => 'ಗೋಡೌನ್/ಗೋದಾಮು';
+
+  @override
+  String get dashScBarcodeGenerator => 'ಬಾರ್‌ಕೋಡ್ ಜನರೇಟರ್';
+
+  @override
+  String get dashScPaymentsLedger => 'ಪಾವತಿಗಳ ಲೆಡ್ಜರ್';
+
+  @override
+  String get dashScCompanyWallet => 'ಕಂಪನಿ ವ್ಯಾಲೆಟ್';
+
+  @override
+  String get dashScLoyaltyRewards => 'ಲಾಯಲ್ಟಿ ರಿವಾರ್ಡ್ಸ್';
+
+  @override
+  String get dashScStaffPayroll => 'ಸಿಬ್ಬಂದಿ ವೇತನ';
+
+  @override
+  String get dashScDoubleEntry => 'ಡಬಲ್ ಎಂಟ್ರಿ ಅಕೌಂಟಿಂಗ್';
+
+  @override
+  String get dashScDeliveryChallan => 'ಡೆಲಿವರಿ ಚಲನ್';
+
+  @override
+  String get dashScThemeCustomization => 'ಥೀಮ್ ಕಸ್ಟಮೈಸೇಶನ್';
+
+  @override
+  String get dashCardFinancialOverviewDesc =>
+      'ನಿಮ್ಮ ಬಜೆಟ್‌ಗೆ ವಿರುದ್ಧವಾಗಿ ಬ್ಯಾಲೆನ್ಸ್, ನಗದು ಹರಿವು ಮತ್ತು ವೆಚ್ಚದ ಮೀಟರ್‌ಗಳು.';
+
+  @override
+  String get dashCardBalanceTrend => 'ಬ್ಯಾಲೆನ್ಸ್ ಟ್ರೆಂಡ್';
+
+  @override
+  String get dashCardBalanceTrendDesc =>
+      'ಹಿಂದಿನ ಅವಧಿಯ ಹೋಲಿಕೆಯೊಂದಿಗೆ ಖಾತೆ ಬ್ಯಾಲೆನ್ಸ್ ಟ್ರೆಂಡ್.';
+
+  @override
+  String get dashCardExpensesStructure => 'ವೆಚ್ಚದ ರಚನೆ';
+
+  @override
+  String get dashCardExpensesStructureDesc =>
+      'ವರ್ಗಗಳು ಮತ್ತು ಶೇಕಡಾವಾರುಗಳಲ್ಲಿ ಒಟ್ಟು ವೆಚ್ಚಗಳ ವಿಭಜನೆ.';
+
+  @override
+  String get dashCardCashFlowTrend => 'ನಗದು ಹರಿವು ಟ್ರೆಂಡ್';
+
+  @override
+  String get dashCardCashFlowTrendDesc =>
+      'ಆದಾಯ, ವೆಚ್ಚ ಮತ್ತು ನಿವ್ವಳ ನಗದು ಹರಿವನ್ನು ಹೋಲಿಸುವ ಚಾರ್ಟ್.';
+
+  @override
+  String get dashCardExpCatTrend => 'ವೆಚ್ಚ ವರ್ಗದ ಟ್ರೆಂಡ್';
+
+  @override
+  String get dashCardExpCatTrendDesc =>
+      'ವೆಚ್ಚದ ವರ್ಗಗಳಲ್ಲಿ ದಿನಾಂಕವಾರು ಖರ್ಚು ತೋರಿಸುವ ಚಾರ್ಟ್.';
+
+  @override
+  String get dashCardNatureOfSpending => 'ವೆಚ್ಚದ ಸ್ವರೂಪ';
+
+  @override
+  String get dashCardNatureOfSpendingDesc =>
+      'ಕಡ್ಡಾಯ, ಅಗತ್ಯ ಮತ್ತು ಬಯಕೆ ಆಧಾರದ ಮೇಲೆ ವೆಚ್ಚಗಳನ್ನು ವಿಶ್ಲೇಷಿಸಿ.';
+
+  @override
+  String get dashCardLastRecords => 'ಇತ್ತೀಚಿನ ದಾಖಲೆಗಳು';
+
+  @override
+  String get dashCardLastRecordsDesc =>
+      'ದಿನಾಂಕ ಮತ್ತು ಸಮಯದ ಪ್ರಕಾರ ವಿಂಗಡಿಸಲಾದ ಇತ್ತೀಚಿನ ಆದಾಯ ಮತ್ತು ವೆಚ್ಚದ ದಾಖಲೆಗಳು.';
+
+  @override
+  String get dashCardDailyAllowance => 'ದೈನಂದಿನ ವೆಚ್ಚ ಮಿತಿ';
+
+  @override
+  String get dashCardDailyAllowanceDesc =>
+      'ಉಳಿದ ಮಾಸಿಕ ಬಜೆಟ್ ಮತ್ತು ದಿನಗಳ ಆಧಾರದ ಮೇಲೆ ದೈನಂದಿನ ಮಿತಿ.';
+
+  @override
+  String get dashCardNoSpendStreak => 'ವೆಚ್ಚವಿಲ್ಲದ ಸರಣಿ';
+
+  @override
+  String get dashCardNoSpendStreakDesc =>
+      'ವೆಚ್ಚವಿಲ್ಲದ ಸತತ ದಿನಗಳು ಮತ್ತು ಸಾಪ್ತಾಹಿಕ ಪ್ರಗತಿಯನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ.';
+
+  @override
+  String get dashCardUpcomingCommitments => 'ಮುಂಬರುವ ಹಣಕಾಸು ಬದ್ಧತೆಗಳು';
+
+  @override
+  String get dashCardUpcomingCommitmentsDesc =>
+      'ಬಾಕಿ ಬಿಲ್‌ಗಳು, ನಿಗದಿತ ಪಾವತಿಗಳು, ನವೀಕರಣಗಳು ಮತ್ತು EMI ಬಾಕಿಗಳು.';
+
+  @override
+  String get dashCardSpendingCalendar => 'ವೆಚ್ಚದ ಕ್ಯಾಲೆಂಡರ್';
+
+  @override
+  String get dashCardSpendingCalendarDesc =>
+      'ದೈನಂದಿನ ವೆಚ್ಚದ ತೀವ್ರತೆ ಮತ್ತು ವಿವರಗಳನ್ನು ತೋರಿಸುವ ಮಾಸಿಕ ಕ್ಯಾಲೆಂಡರ್.';
+
+  @override
+  String get dashCardSavingsRateDesc =>
+      'ಆಯ್ಕೆಮಾಡಿದ ಅವಧಿಯಲ್ಲಿ ಉಳಿತಾಯ ಮಾಡಿದ ಆದಾಯದ ಶೇಕಡಾವಾರು.';
+
+  @override
+  String get dashAddAnalyticsCardsTitle =>
+      'ಹಣಕಾಸು ವಿಶ್ಲೇಷಣೆ ಕಾರ್ಡ್‌ಗಳನ್ನು ಸೇರಿಸಿ';
+
+  @override
+  String get dashAddAnalyticsCardsSub =>
+      'ನಿಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಸೇರಿಸಲು ವಿಜೆಟ್‌ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.';
+
+  @override
+  String get dashAlreadyAdded => 'ಈಗಾಗಲೇ ಸೇರಿಸಲಾಗಿದೆ';
+
+  @override
+  String get dashSamplePreview => 'ಮಾದರಿ ಮುನ್ನೋಟ';
+
+  @override
+  String dashCardsSelectedCount(int count) {
+    return '$count ಕಾರ್ಡ್‌ಗಳು ಆಯ್ಕೆಯಾಗಿವೆ';
+  }
+
+  @override
+  String get dashAddSelectedCards => 'ಆಯ್ಕೆಮಾಡಿದ ಕಾರ್ಡ್‌ಗಳನ್ನು ಸೇರಿಸಿ';
+
+  @override
+  String get dashSelectPeriod => 'ಅವಧಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ';
+
+  @override
+  String get dash7Days => '7 ದಿನಗಳು';
+
+  @override
+  String get dash30Days => '30 ದಿನಗಳು';
+
+  @override
+  String get dash90Days => '90 ದಿನಗಳು';
+
+  @override
+  String get dashCurrentBalance => 'ಪ್ರಸ್ತುತ ಬ್ಯಾಲೆನ್ಸ್';
+
+  @override
+  String dashPrevAmount(String amount) {
+    return 'ಹಿಂದಿನ: $amount';
+  }
+
+  @override
+  String get dashAvailableAccountBalance => 'ಲಭ್ಯವಿರುವ ಖಾತೆ ಬ್ಯಾಲೆನ್ಸ್';
+
+  @override
+  String get dashIncomeAboveZero => 'ಆದಾಯ (ಸೊನ್ನೆಗಿಂತ ಮೇಲೆ)';
+
+  @override
+  String get dashExpensesBelowZero => 'ವೆಚ್ಚಗಳು (ಸೊನ್ನೆಗಿಂತ ಕೆಳಗೆ)';
+
+  @override
+  String get dashNetCashFlow => 'ನಿವ್ವಳ ನಗದು ಹರಿವು';
+
+  @override
+  String get dashNoRecordsFound =>
+      'ಇನ್ನೂ ಯಾವುದೇ ಆದಾಯ ಅಥವಾ ವೆಚ್ಚದ ದಾಖಲೆಗಳು ಕಂಡುಬಂದಿಲ್ಲ.';
+
+  @override
+  String get dashNoMonthlyBudget => 'ಮಾಸಿಕ ಬಜೆಟ್ ಇನ್ನೂ ಹೊಂದಿಸಿಲ್ಲ.';
+
+  @override
+  String get dashSetBudget => 'ಬಜೆಟ್ ಹೊಂದಿಸಿ';
+
+  @override
+  String dashPerDayAmount(String amount) {
+    return '$amount / ದಿನ';
+  }
+
+  @override
+  String dashDaysLeftInclToday(int days) {
+    return 'ಇಂದು ಸೇರಿದಂತೆ $days ದಿನಗಳು ಬಾಕಿ';
+  }
+
+  @override
+  String get dashBudget => 'ಬಜೆಟ್';
+
+  @override
+  String get dashSpent => 'ಖರ್ಚು ಮಾಡಿದ್ದು';
+
+  @override
+  String get dashNext7D => 'ಮುಂದಿನ 7ದಿ';
+
+  @override
+  String get dashNext15D => 'ಮುಂದಿನ 15ದಿ';
+
+  @override
+  String get dashNext30D => 'ಮುಂದಿನ 30ದಿ';
+
+  @override
+  String dashTotalColonAmount(String amount) {
+    return 'ಒಟ್ಟು: $amount';
+  }
+
+  @override
+  String dashNoPendingCommitments(int days) {
+    return 'ಮುಂದಿನ $days ದಿನಗಳಲ್ಲಿ ಬಾಕಿ ಬದ್ಧತೆಗಳಿಲ್ಲ.';
+  }
+
+  @override
+  String get dashDuePrefix => 'ಬಾಕಿ ದಿನಾಂಕ';
+
+  @override
+  String get dashCurrentStreak => 'ಪ್ರಸ್ತುತ ಸರಣಿ';
+
+  @override
+  String get dashLongest => 'ಅತಿ ಉದ್ದ';
+
+  @override
+  String dashDaysCount(int days) {
+    return '$days ದಿನಗಳು';
+  }
+
+  @override
+  String get dashBasedOnRecordedExpenses => 'ದಾಖಲಾದ ವೆಚ್ಚಗಳ ಆಧಾರದ ಮೇಲೆ.';
+
+  @override
+  String get dashHighestPrefix => 'ಅತ್ಯಧಿಕ:';
+
+  @override
+  String dashNoSpendDaysCount(int days) {
+    return 'ವೆಚ್ಚವಿಲ್ಲದ ದಿನಗಳು: $days';
+  }
+
+  @override
+  String get dashMust => 'ಕಡ್ಡಾಯ';
+
+  @override
+  String get dashNeed => 'ಅಗತ್ಯ';
+
+  @override
+  String get dashWant => 'ಬಯಕೆ';
+
+  @override
+  String get dashUnclassified => 'ವರ್ಗೀಕರಿಸದ';
+
+  @override
+  String get dashDayMon => 'ಸೋಮ';
+
+  @override
+  String get dashDayTue => 'ಮಂಗಳ';
+
+  @override
+  String get dashDayWed => 'ಬುಧ';
+
+  @override
+  String get dashDayThu => 'ಗುರು';
+
+  @override
+  String get dashDayFri => 'ಶುಕ್ರ';
+
+  @override
+  String get dashDaySat => 'ಶನಿ';
+
+  @override
+  String get dashDaySun => 'ಭಾನು';
+
+  @override
+  String get dashMonthJanShort => 'ಜನ';
+
+  @override
+  String get dashMonthFebShort => 'ಫೆಬ್ರ';
+
+  @override
+  String get dashMonthMarShort => 'ಮಾರ್ಚ್';
+
+  @override
+  String get dashMonthAprShort => 'ಏಪ್ರಿ';
+
+  @override
+  String get dashMonthMayShort => 'ಮೇ';
+
+  @override
+  String get dashMonthJunShort => 'ಜೂನ್';
+
+  @override
+  String get dashMonthJulShort => 'ಜುಲೈ';
+
+  @override
+  String get dashMonthAugShort => 'ಆಗ';
+
+  @override
+  String get dashMonthSepShort => 'ಸೆಪ್ಟೆಂ';
+
+  @override
+  String get dashMonthOctShort => 'ಅಕ್ಟೋ';
+
+  @override
+  String get dashMonthNovShort => 'ನവം';
+
+  @override
+  String get dashMonthDecShort => 'ಡಿಸೆಂ';
 }

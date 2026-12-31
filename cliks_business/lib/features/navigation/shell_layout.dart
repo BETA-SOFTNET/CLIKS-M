@@ -9,6 +9,7 @@ import 'package:bit_tool_module/bit_tool_module.dart'
     show
         bitToolCalculatorMainViewProvider,
         bitToolMobileCalculatorSplitScreenProvider;
+import '../../core/localization/l10n_ext.dart';
 import '../../core/network/token_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/navigation/navigation_provider.dart';
@@ -900,16 +901,9 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
           Expanded(
             child: SafeArea(
               top: false,
-              bottom: !isFullScreen,
-              child: Padding(
-                padding: EdgeInsets.only(
-                  bottom: isFullScreen
-                      ? mobileFloatingNavBarClearance(context)
-                      : 0.0,
-                ),
-                child: BitToolCalculatorModule(
-                  tokenProvider: () => TokenService.getAccessToken(),
-                ),
+              bottom: true,
+              child: BitToolCalculatorModule(
+                tokenProvider: () => TokenService.getAccessToken(),
               ),
             ),
           ),
@@ -955,6 +949,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
           ),
           child: LayoutBuilder(
             builder: (context, barConstraints) {
+              final l10n = context.l10n;
               final tabRow = Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -963,7 +958,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                     navigation,
                     AppModule.books,
                     LucideIcons.bookOpen,
-                    'Books',
+                    l10n.navBooks,
                     isCompact,
                   ),
                   _buildBottomTab(
@@ -971,7 +966,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                     navigation,
                     AppModule.payments,
                     LucideIcons.wallet,
-                    'Payments',
+                    l10n.navPayments,
                     isCompact,
                   ),
                   _buildBottomTab(
@@ -979,7 +974,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                     navigation,
                     AppModule.social,
                     LucideIcons.messageCircle,
-                    'Social',
+                    l10n.navSocial,
                     isCompact,
                   ),
                   _buildBottomTab(
@@ -987,12 +982,12 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                     navigation,
                     AppModule.profile,
                     LucideIcons.user,
-                    'Profile',
+                    l10n.navProfile,
                     isCompact,
                   ),
                 ],
               );
-              if (barConstraints.maxWidth < 290) {
+              if (barConstraints.maxWidth < 360) {
                 return FittedBox(fit: BoxFit.scaleDown, child: tabRow);
               }
               return tabRow;
@@ -1012,49 +1007,59 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
     bool isCompact = false,
   ]) {
     final isActive = navigation.currentModule == module;
-    return GestureDetector(
-      onTap: () => _switchToModule(ref, module),
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeInOutCubic,
-        padding: EdgeInsets.symmetric(
-          horizontal: isCompact ? (isActive ? 16 : 12) : 18,
-          vertical: isCompact ? 10 : 11,
-        ),
-        decoration: BoxDecoration(
-          color: isActive ? AppColors.primaryGreen : Colors.transparent,
-          borderRadius: BorderRadius.circular(26),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: isActive ? Colors.white : AppColors.secondaryText,
-              size: isCompact ? 20 : 22,
+    return Semantics(
+      button: true,
+      selected: isActive,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: GestureDetector(
+          onTap: () => _switchToModule(ref, module),
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeInOutCubic,
+            padding: EdgeInsets.symmetric(
+              horizontal: isCompact ? (isActive ? 16 : 12) : 18,
+              vertical: isCompact ? 10 : 11,
             ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 350),
-              curve: Curves.easeInOutCubic,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (isActive) ...[
-                    SizedBox(width: isCompact ? 6 : 8),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: isCompact ? 13 : 14,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+            decoration: BoxDecoration(
+              color: isActive ? AppColors.primaryGreen : Colors.transparent,
+              borderRadius: BorderRadius.circular(26),
             ),
-          ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  color: isActive ? Colors.white : AppColors.secondaryText,
+                  size: isCompact ? 20 : 22,
+                ),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 350),
+                  curve: Curves.easeInOutCubic,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isActive) ...[
+                        SizedBox(width: isCompact ? 6 : 8),
+                        Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: isCompact ? 13 : 14,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

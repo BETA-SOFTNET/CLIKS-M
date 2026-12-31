@@ -3,8 +3,47 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/localization/l10n_ext.dart';
+import '../../../core/navigation/navigation_provider.dart';
 import '../models/books_console_models.dart';
 import '../viewmodels/books_console_view_model.dart';
+
+String _localizedShortcutLabel(
+  AppLocalizations l10n,
+  DashboardShortcutItem shortcut,
+) {
+  switch (shortcut.route) {
+    case AppRoute.accounting:
+      return l10n.navAccounts;
+    case AppRoute.purchase:
+    case AppRoute.purchaseDetails:
+      return l10n.navPurchases;
+    case AppRoute.income:
+      return l10n.navIncome;
+    case AppRoute.expenses:
+      return l10n.expenseTitle;
+    case AppRoute.people:
+      return l10n.navPeople;
+    case AppRoute.segregation:
+      return l10n.navSegregation;
+    case AppRoute.planner:
+      return l10n.navPlanner;
+    case AppRoute.splitCollect:
+      return l10n.navSplitCollect;
+    case AppRoute.falc:
+      return l10n.navFalc;
+    case AppRoute.reports:
+      return l10n.navReport;
+    case AppRoute.transaction:
+      return l10n.txnTitle;
+    case AppRoute.settings:
+      return l10n.navSettings;
+    case AppRoute.auditHub:
+      return l10n.navFinPro;
+    default:
+      return shortcut.label;
+  }
+}
 
 /// Formats an amount using Indian grouping (`₹0`, `₹1,50,000`).
 String formatBooksInr(num amount) {
@@ -109,9 +148,9 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
               color: Color(0xFF166534),
             ),
             const SizedBox(width: 6),
-            const Text(
-              'From:',
-              style: TextStyle(
+            Text(
+              context.l10n.dashFromLabel,
+              style: const TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFF475569),
@@ -130,9 +169,9 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
               }
             }),
             const SizedBox(width: 8),
-            const Text(
-              'To:',
-              style: TextStyle(
+            Text(
+              context.l10n.dashToLabel,
+              style: const TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFF475569),
@@ -158,16 +197,17 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 960;
-        const titleBlock = Column(
+        final titleBlock = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Books Console',
-              style: TextStyle(
+              l10n.dashboardTitle,
+              style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFF064E3B),
@@ -175,10 +215,10 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
                 height: 1.2,
               ),
             ),
-            SizedBox(height: 4),
+            const SizedBox(height: 4),
             Text(
-              'Monitor your personal finance & operational intelligence suite.',
-              style: TextStyle(
+              l10n.dashSubtitle,
+              style: const TextStyle(
                 fontSize: 12.5,
                 color: Color(0xFF64748B),
                 height: 1.35,
@@ -229,7 +269,7 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
                             const SizedBox(width: 5),
                           ],
                           Text(
-                            tf.label,
+                            tf.localizedLabel(l10n),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: tf == selectedTimeframe
@@ -252,7 +292,7 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
         final customiseButton = ElevatedButton.icon(
           onPressed: onCustomiseDashboard,
           icon: const Icon(LucideIcons.slidersHorizontal, size: 13.5),
-          label: const Text('Customise Dashboard'),
+          label: Text(l10n.dashCustomiseDashboard),
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF156B45),
             foregroundColor: Colors.white,
@@ -382,21 +422,25 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
                               color: Colors.white.withValues(alpha: 0.22),
                             ),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
+                              const Icon(
                                 LucideIcons.slidersHorizontal,
                                 size: 14,
                                 color: Colors.white,
                               ),
-                              SizedBox(width: 7),
-                              Text(
-                                'Customize',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
+                              const SizedBox(width: 7),
+                              Flexible(
+                                child: Text(
+                                  l10n.dashCustomize,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ],
@@ -442,9 +486,9 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Padding(
-                            padding: EdgeInsets.only(top: 2),
+                            padding: const EdgeInsets.only(top: 2),
                             child: titleBlock,
                           ),
                         ),
@@ -533,12 +577,13 @@ class _BooksConsoleKpiRowState extends State<BooksConsoleKpiRow> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final kpis = widget.kpis;
     final items = <_KpiCardSpec>[
       _KpiCardSpec(
-        label: 'TOTAL INCOME',
+        label: l10n.dashboardTotalIncome.toUpperCase(),
         value: formatBooksInr(kpis.totalIncome),
-        subtitle: 'Income recorded',
+        subtitle: l10n.dashIncomeRecorded,
         subtitleColor: const Color(0xFF16A34A),
         accentColor: const Color(0xFF16A34A),
         iconBg: const Color(0xFFDCFCE7),
@@ -546,9 +591,9 @@ class _BooksConsoleKpiRowState extends State<BooksConsoleKpiRow> {
         onTap: widget.onTapIncome,
       ),
       _KpiCardSpec(
-        label: 'TOTAL EXPENSES',
+        label: l10n.acctTotalExpensesUpper,
         value: formatBooksInr(kpis.totalExpenses),
-        subtitle: 'Recorded spend',
+        subtitle: l10n.dashRecordedSpend,
         subtitleColor: const Color(0xFF6B7280),
         accentColor: const Color(0xFFEF4444),
         iconBg: const Color(0xFFFEE2E2),
@@ -556,9 +601,11 @@ class _BooksConsoleKpiRowState extends State<BooksConsoleKpiRow> {
         onTap: widget.onTapExpenses,
       ),
       _KpiCardSpec(
-        label: 'NET BALANCE',
+        label: l10n.dashboardNetBalance.toUpperCase(),
         value: formatBooksInr(kpis.netBalance),
-        subtitle: kpis.netBalance >= 0 ? 'Safe to spend' : 'Deficit balance',
+        subtitle: kpis.netBalance >= 0
+            ? l10n.dashSafeToSpend
+            : l10n.dashDeficitBalance,
         subtitleColor: kpis.netBalance >= 0
             ? const Color(0xFF16A34A)
             : const Color(0xFFDC2626),
@@ -568,9 +615,9 @@ class _BooksConsoleKpiRowState extends State<BooksConsoleKpiRow> {
         onTap: widget.onTapNetBalance,
       ),
       _KpiCardSpec(
-        label: 'ACTIVE\nINVESTMENTS',
+        label: l10n.dashActiveInvestmentsUpper,
         value: formatBooksInr(kpis.activeInvestments),
-        subtitle: 'Portfolio value',
+        subtitle: l10n.dashPortfolioValue,
         subtitleColor: const Color(0xFF2563EB),
         accentColor: const Color(0xFF2563EB),
         iconBg: const Color(0xFFEFF6FF),
@@ -578,9 +625,9 @@ class _BooksConsoleKpiRowState extends State<BooksConsoleKpiRow> {
         onTap: widget.onTapInvestments,
       ),
       _KpiCardSpec(
-        label: 'ACTIVE PEOPLE',
-        value: '${kpis.activePeopleCount} Contacts',
-        subtitle: 'Saved contacts',
+        label: l10n.dashActivePeopleUpper,
+        value: l10n.dashContactsCount(kpis.activePeopleCount),
+        subtitle: l10n.dashSavedContacts,
         subtitleColor: const Color(0xFFD97706),
         accentColor: const Color(0xFFF59E0B),
         iconBg: const Color(0xFFFEF3C7),
@@ -588,9 +635,9 @@ class _BooksConsoleKpiRowState extends State<BooksConsoleKpiRow> {
         onTap: widget.onTapPeople,
       ),
       _KpiCardSpec(
-        label: 'ACTIVE\nSEGREGATIONS',
-        value: '${kpis.activeSegregationsCount} Records',
-        subtitle: 'Active goals',
+        label: l10n.dashActiveSegregationsUpper,
+        value: l10n.dashRecordsCount(kpis.activeSegregationsCount),
+        subtitle: l10n.dashActiveGoals,
         subtitleColor: const Color(0xFF059669),
         accentColor: const Color(0xFF10B981),
         iconBg: const Color(0xFFECFDF5),
@@ -914,10 +961,12 @@ class BooksConsoleQuickActionCenter extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Quick Action Center',
-                  style: TextStyle(
+                  context.l10n.dashQuickActionCenter,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF0F172A),
@@ -937,18 +986,18 @@ class BooksConsoleQuickActionCenter extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: const Color(0xFFBBF7D0)),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      const Icon(
                         LucideIcons.layoutGrid,
                         size: 13,
                         color: Color(0xFF166534),
                       ),
-                      SizedBox(width: 5),
+                      const SizedBox(width: 5),
                       Text(
-                        'Manage',
-                        style: TextStyle(
+                        context.l10n.dashManage,
+                        style: const TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF166534),
@@ -996,7 +1045,7 @@ class BooksConsoleQuickActionCenter extends StatelessWidget {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        shortcut.label,
+                        _localizedShortcutLabel(context.l10n, shortcut),
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -1020,9 +1069,9 @@ class BooksConsoleQuickActionCenter extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Quick Action Center',
-          style: TextStyle(
+        Text(
+          context.l10n.dashQuickActionCenter,
+          style: const TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
             color: Color(0xFF0F172A),
@@ -1039,7 +1088,7 @@ class BooksConsoleQuickActionCenter extends StatelessWidget {
                 onTap: () => onTapShortcut(shortcut),
               ),
             _DashedActionButton(
-              label: 'Manage Shortcuts',
+              label: context.l10n.dashManageShortcuts,
               icon: LucideIcons.plus,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
               onTap: onManageShortcuts,
@@ -1096,7 +1145,7 @@ class _ShortcutPillCard extends StatelessWidget {
               ),
               const SizedBox(width: 9),
               Text(
-                shortcut.label,
+                _localizedShortcutLabel(context.l10n, shortcut),
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -1138,16 +1187,17 @@ class BooksConsoleFinancialInsights extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Financial Insights',
-                style: TextStyle(
+                l10n.dashFinancialInsights,
+                style: const TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   color: Color(0xFF0F172A),
@@ -1157,7 +1207,7 @@ class BooksConsoleFinancialInsights extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             _DashedActionButton(
-              label: 'Add Cards',
+              label: l10n.dashAddCards,
               icon: LucideIcons.plus,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               onTap: onAddCards,
@@ -1180,9 +1230,9 @@ class BooksConsoleFinancialInsights extends StatelessWidget {
                 final headerLeft = Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Income vs Expense',
-                      style: TextStyle(
+                    Text(
+                      l10n.reportIncomeVsExpenseTitle,
+                      style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF064E3B),
@@ -1191,8 +1241,10 @@ class BooksConsoleFinancialInsights extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       data.hasTransactionsForYear
-                          ? 'Monthly income and expense activity for ${data.selectedYear}.'
-                          : 'No matching transactions for ${data.selectedYear}.',
+                          ? l10n.dashIncomeVsExpenseActivity(data.selectedYear)
+                          : l10n.dashNoMatchingTransactionsYear(
+                              data.selectedYear,
+                            ),
                       style: const TextStyle(
                         fontSize: 11,
                         color: Color(0xFF64748B),
@@ -1215,7 +1267,7 @@ class BooksConsoleFinancialInsights extends StatelessWidget {
                     _CompactDropdownChip<InsightSeriesFilter>(
                       icon: LucideIcons.filter,
                       value: seriesFilter,
-                      labelBuilder: (f) => f.label,
+                      labelBuilder: (f) => f.localizedLabel(l10n),
                       items: InsightSeriesFilter.values,
                       onSelected: onSelectFilter,
                     ),
@@ -1629,14 +1681,14 @@ class _ChartTooltipCard extends StatelessWidget {
           if (seriesFilter != InsightSeriesFilter.expensesOnly)
             _TooltipRow(
               dotColor: const Color(0xFF064E3B),
-              label: 'Inc: ${formatBooksInr(point.income)}',
+              label: context.l10n.dashIncShort(formatBooksInr(point.income)),
             ),
           if (seriesFilter == InsightSeriesFilter.incomeAndExpenses)
             const SizedBox(height: 3),
           if (seriesFilter != InsightSeriesFilter.incomeOnly)
             _TooltipRow(
               dotColor: const Color(0xFFD1FAE5),
-              label: 'Exp: ${formatBooksInr(point.expense)}',
+              label: context.l10n.dashExpShort(formatBooksInr(point.expense)),
             ),
         ],
       ),
@@ -1700,20 +1752,21 @@ class BooksConsoleFundSegregationCard extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
+          final l10n = context.l10n;
           final isCompact = constraints.maxWidth < 560;
           final tiles = [
             _SegregationMetricTile(
               icon: LucideIcons.wallet,
               iconColor: const Color(0xFF7C3AED),
               iconBg: const Color(0xFFF3E8FF),
-              label: 'ACTIVE WALLETS',
-              value: '${summary.activeWalletsCount} Established',
+              label: l10n.dashActiveWalletsUpper,
+              value: l10n.dashEstablishedCount(summary.activeWalletsCount),
             ),
             _SegregationMetricTile(
               icon: LucideIcons.plus,
               iconColor: const Color(0xFF15803D),
               iconBg: const Color(0xFFDCFCE7),
-              label: 'TARGET SAVED',
+              label: l10n.dashTargetSavedUpper,
               value: formatBooksInr(summary.targetSavedAmount),
             ),
           ];
@@ -1724,10 +1777,10 @@ class BooksConsoleFundSegregationCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Fund Segregation',
-                      style: TextStyle(
+                      l10n.segFundSegregationTitle,
+                      style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF0F172A),
@@ -1750,7 +1803,7 @@ class BooksConsoleFundSegregationCard extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    child: const Text('Manage'),
+                    child: Text(l10n.dashManage),
                   ),
                 ],
               ),
@@ -1963,12 +2016,13 @@ class BooksConsoleCustomizeDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      title: const Text(
-        'Customise Dashboard',
-        style: TextStyle(
+      title: Text(
+        l10n.dashCustomiseDashboard,
+        style: const TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w700,
           color: Color(0xFF064E3B),
@@ -1982,9 +2036,9 @@ class BooksConsoleCustomizeDialog extends StatelessWidget {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               activeThumbColor: const Color(0xFF156B45),
-              title: const Text(
-                'Summary KPI Cards',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              title: Text(
+                l10n.dashSummaryKpiCards,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               value: state.showKpiRow,
               onChanged: (v) => viewModel.updateSectionVisibility(showKpiRow: v),
@@ -1992,9 +2046,9 @@ class BooksConsoleCustomizeDialog extends StatelessWidget {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               activeThumbColor: const Color(0xFF156B45),
-              title: const Text(
-                'Quick Action Center',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              title: Text(
+                l10n.dashQuickActionCenter,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               value: state.showQuickActions,
               onChanged: (v) =>
@@ -2003,9 +2057,9 @@ class BooksConsoleCustomizeDialog extends StatelessWidget {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               activeThumbColor: const Color(0xFF156B45),
-              title: const Text(
-                'Income vs Expense Chart',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              title: Text(
+                l10n.dashIncomeVsExpenseChart,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               value: state.showIncomeVsExpense,
               onChanged: (v) =>
@@ -2014,9 +2068,9 @@ class BooksConsoleCustomizeDialog extends StatelessWidget {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               activeThumbColor: const Color(0xFF156B45),
-              title: const Text(
-                'Fund Segregation Card',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              title: Text(
+                l10n.dashFundSegregationCard,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               value: state.showFundSegregation,
               onChanged: (v) =>
@@ -2028,7 +2082,7 @@ class BooksConsoleCustomizeDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Done'),
+          child: Text(l10n.peopleDone),
         ),
       ],
     );
@@ -2107,22 +2161,22 @@ class _BooksConsoleShortcutsDialogState
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Configure Quick Actions',
-                          style: TextStyle(
+                          context.l10n.dashConfigureQuickActions,
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF064E3B),
                           ),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          'Pin your most frequent workflows straight to the Dashboard overview.',
-                          style: TextStyle(
+                          context.l10n.dashConfigureQuickActionsSub,
+                          style: const TextStyle(
                             fontSize: 12.5,
                             color: Color(0xFF64748B),
                             height: 1.35,
@@ -2202,7 +2256,7 @@ class _BooksConsoleShortcutsDialogState
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
-                                shortcut.label,
+                                _localizedShortcutLabel(context.l10n, shortcut),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -2264,9 +2318,9 @@ class _BooksConsoleShortcutsDialogState
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: const Text(
-                      'Cancel',
-                      style: TextStyle(
+                    child: Text(
+                      context.l10n.actionCancel,
+                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
@@ -2285,9 +2339,9 @@ class _BooksConsoleShortcutsDialogState
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      child: const Text(
-                        'Save Configuration',
-                        style: TextStyle(
+                      child: Text(
+                        context.l10n.dashSaveConfiguration,
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                         ),

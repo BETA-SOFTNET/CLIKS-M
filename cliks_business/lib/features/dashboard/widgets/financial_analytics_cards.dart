@@ -3,7 +3,116 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/localization/l10n_ext.dart';
 import '../models/books_console_models.dart';
+
+String _localizedCardTitle(AppLocalizations l10n, String id, String fallback) {
+  switch (id) {
+    case 'financial_overview':
+      return l10n.reportPdfFinancialOverview;
+    case 'balance_trend':
+      return l10n.dashCardBalanceTrend;
+    case 'expenses_structure':
+      return l10n.dashCardExpensesStructure;
+    case 'cash_flow_trend':
+      return l10n.dashCardCashFlowTrend;
+    case 'expense_category_trend':
+      return l10n.dashCardExpCatTrend;
+    case 'nature_of_spending':
+      return l10n.dashCardNatureOfSpending;
+    case 'last_records':
+      return l10n.dashCardLastRecords;
+    case 'daily_spending_allowance':
+      return l10n.dashCardDailyAllowance;
+    case 'no_spend_streak':
+      return l10n.dashCardNoSpendStreak;
+    case 'upcoming_commitments':
+      return l10n.dashCardUpcomingCommitments;
+    case 'spending_calendar':
+      return l10n.dashCardSpendingCalendar;
+    case 'savings_rate':
+      return l10n.falcLblSavingsRate;
+    default:
+      return fallback;
+  }
+}
+
+String _localizedCardDesc(AppLocalizations l10n, String id, String fallback) {
+  switch (id) {
+    case 'financial_overview':
+      return l10n.dashCardFinancialOverviewDesc;
+    case 'balance_trend':
+      return l10n.dashCardBalanceTrendDesc;
+    case 'expenses_structure':
+      return l10n.dashCardExpensesStructureDesc;
+    case 'cash_flow_trend':
+      return l10n.dashCardCashFlowTrendDesc;
+    case 'expense_category_trend':
+      return l10n.dashCardExpCatTrendDesc;
+    case 'nature_of_spending':
+      return l10n.dashCardNatureOfSpendingDesc;
+    case 'last_records':
+      return l10n.dashCardLastRecordsDesc;
+    case 'daily_spending_allowance':
+      return l10n.dashCardDailyAllowanceDesc;
+    case 'no_spend_streak':
+      return l10n.dashCardNoSpendStreakDesc;
+    case 'upcoming_commitments':
+      return l10n.dashCardUpcomingCommitmentsDesc;
+    case 'spending_calendar':
+      return l10n.dashCardSpendingCalendarDesc;
+    case 'savings_rate':
+      return l10n.dashCardSavingsRateDesc;
+    default:
+      return fallback;
+  }
+}
+
+String _localizedPeriodLabel(AppLocalizations l10n, String period) {
+  switch (period) {
+    case '7 Days':
+      return l10n.dash7Days;
+    case '30 Days':
+      return l10n.dash30Days;
+    case '90 Days':
+      return l10n.dash90Days;
+    case 'This Month':
+      return l10n.incomeDateThisMonth;
+    case 'This Year':
+      return l10n.incomeDateThisYear;
+    case 'All Time':
+      return l10n.dashAllTime;
+    case 'Monthly':
+      return l10n.incomeScheduleMonthly;
+    default:
+      return period;
+  }
+}
+
+List<String> _localizedShortDays(AppLocalizations l10n) => [
+  l10n.dashDayMon,
+  l10n.dashDayTue,
+  l10n.dashDayWed,
+  l10n.dashDayThu,
+  l10n.dashDayFri,
+  l10n.dashDaySat,
+  l10n.dashDaySun,
+];
+
+List<String> _localizedShortMonths(AppLocalizations l10n) => [
+  l10n.dashMonthJanShort,
+  l10n.dashMonthFebShort,
+  l10n.dashMonthMarShort,
+  l10n.dashMonthAprShort,
+  l10n.dashMonthMayShort,
+  l10n.dashMonthJunShort,
+  l10n.dashMonthJulShort,
+  l10n.dashMonthAugShort,
+  l10n.dashMonthSepShort,
+  l10n.dashMonthOctShort,
+  l10n.dashMonthNovShort,
+  l10n.dashMonthDecShort,
+];
 
 const List<FinancialAnalyticsCardSpec> kFinancialAnalyticsCatalog = [
   FinancialAnalyticsCardSpec(
@@ -153,22 +262,22 @@ class _AddFinancialAnalyticsCardsDialogState
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Add Financial Analytics Cards',
-                          style: TextStyle(
+                          context.l10n.dashAddAnalyticsCardsTitle,
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF064E3B),
                           ),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          'Choose widgets to add to your dashboard. Previews below show sample data.',
-                          style: TextStyle(
+                          context.l10n.dashAddAnalyticsCardsSub,
+                          style: const TextStyle(
                             fontSize: 12.5,
                             color: Color(0xFF64748B),
                           ),
@@ -272,7 +381,11 @@ class _AddFinancialAnalyticsCardsDialogState
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
-                                          spec.title,
+                                          _localizedCardTitle(
+                                            context.l10n,
+                                            spec.id,
+                                            spec.title,
+                                          ),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
@@ -294,9 +407,9 @@ class _AddFinancialAnalyticsCardsDialogState
                                             borderRadius:
                                                 BorderRadius.circular(20),
                                           ),
-                                          child: const Text(
-                                            'Already Added',
-                                            style: TextStyle(
+                                          child: Text(
+                                            context.l10n.dashAlreadyAdded,
+                                            style: const TextStyle(
                                               fontSize: 10,
                                               fontWeight: FontWeight.w700,
                                               color: Color(0xFF15803D),
@@ -344,9 +457,9 @@ class _AddFinancialAnalyticsCardsDialogState
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        const Text(
-                                          'SAMPLE PREVIEW',
-                                          style: TextStyle(
+                                        Text(
+                                          context.l10n.dashSamplePreview,
+                                          style: const TextStyle(
                                             fontSize: 9,
                                             fontWeight: FontWeight.w700,
                                             color: Color(0xFF94A3B8),
@@ -360,7 +473,11 @@ class _AddFinancialAnalyticsCardsDialogState
                                   ),
                                   const SizedBox(height: 10),
                                   Text(
-                                    spec.description,
+                                    _localizedCardDesc(
+                                      context.l10n,
+                                      spec.id,
+                                      spec.description,
+                                    ),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -397,7 +514,7 @@ class _AddFinancialAnalyticsCardsDialogState
                 runSpacing: 10,
                 children: [
                   Text(
-                    '${_selectedIds.length} cards selected',
+                    context.l10n.dashCardsSelectedCount(_selectedIds.length),
                     style: const TextStyle(
                       fontSize: 12.5,
                       color: Color(0xFF475569),
@@ -420,9 +537,9 @@ class _AddFinancialAnalyticsCardsDialogState
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        child: const Text(
-                          'Cancel',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                        child: Text(
+                          context.l10n.actionCancel,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -432,7 +549,7 @@ class _AddFinancialAnalyticsCardsDialogState
                             : () => Navigator.of(context)
                                 .pop(_selectedIds.toList()),
                         icon: const Icon(LucideIcons.plus, size: 15),
-                        label: const Text('Add Selected Cards'),
+                        label: Text(context.l10n.dashAddSelectedCards),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF17633D),
                           foregroundColor: Colors.white,
@@ -928,7 +1045,11 @@ class _FinancialInsightAddedCardsGridState
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            spec.title,
+                            _localizedCardTitle(
+                              context.l10n,
+                              spec.id,
+                              spec.title,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -940,7 +1061,7 @@ class _FinancialInsightAddedCardsGridState
                         ),
                         if (_periodTagFor(id) case final tag?) ...[
                           PopupMenuButton<String>(
-                            tooltip: 'Select period',
+                            tooltip: context.l10n.dashSelectPeriod,
                             padding: EdgeInsets.zero,
                             offset: const Offset(0, 30),
                             color: Colors.white,
@@ -959,7 +1080,10 @@ class _FinancialInsightAddedCardsGridState
                                       children: [
                                         Expanded(
                                           child: Text(
-                                            opt,
+                                            _localizedPeriodLabel(
+                                              ctx.l10n,
+                                              opt,
+                                            ),
                                             style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: opt == tag
@@ -998,7 +1122,7 @@ class _FinancialInsightAddedCardsGridState
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    tag,
+                                    _localizedPeriodLabel(context.l10n, tag),
                                     style: const TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w600,
@@ -1178,9 +1302,9 @@ class _FinancialInsightAddedCardsGridState
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Current Balance',
-                      style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    Text(
+                      context.l10n.dashCurrentBalance,
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -1197,7 +1321,7 @@ class _FinancialInsightAddedCardsGridState
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      'Prev: ${_formatInrWhole(prevBal)}',
+                      context.l10n.dashPrevAmount(_formatInrWhole(prevBal)),
                       style: const TextStyle(
                         fontSize: 11,
                         color: Color(0xFF64748B),
@@ -1242,7 +1366,7 @@ class _FinancialInsightAddedCardsGridState
                   child: _overviewRing(
                     _formatInrWhole(income),
                     '${income > 0 ? 100 : 0}%',
-                    'Income',
+                    context.l10n.navIncome,
                     const Color(0xFF10B981),
                   ),
                 ),
@@ -1250,7 +1374,7 @@ class _FinancialInsightAddedCardsGridState
                   child: _overviewRing(
                     _formatInrWhole(expenses),
                     '${expPct.toStringAsFixed(0)}%',
-                    'Expenses',
+                    context.l10n.expenseTitle,
                     const Color(0xFFEF4444),
                   ),
                 ),
@@ -1258,7 +1382,7 @@ class _FinancialInsightAddedCardsGridState
                   child: _overviewRing(
                     _formatInrWhole(net),
                     '${savingsPct.toStringAsFixed(0)}%',
-                    'Savings',
+                    context.l10n.falcSavings,
                     const Color(0xFF2563EB),
                   ),
                 ),
@@ -1275,11 +1399,11 @@ class _FinancialInsightAddedCardsGridState
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Flexible(
+                  Flexible(
                     child: Text(
-                      'Available Account Balance',
+                      context.l10n.dashAvailableAccountBalance,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF475569),
@@ -1399,13 +1523,13 @@ class _FinancialInsightAddedCardsGridState
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Wrap(
+            Wrap(
               spacing: 12,
               runSpacing: 6,
               children: [
-                _DotLabel(Color(0xFF10B981), 'Income (Above Zero)'),
-                _DotLabel(Color(0xFFEF4444), 'Expenses (Below Zero)'),
-                _DotLabel(Color(0xFF2563EB), 'Net Cash Flow'),
+                _DotLabel(const Color(0xFF10B981), context.l10n.dashIncomeAboveZero),
+                _DotLabel(const Color(0xFFEF4444), context.l10n.dashExpensesBelowZero),
+                _DotLabel(const Color(0xFF2563EB), context.l10n.dashNetCashFlow),
               ],
             ),
             const SizedBox(height: 16),
@@ -1599,9 +1723,9 @@ class _FinancialInsightAddedCardsGridState
               color: const Color(0xFFF8FAFC),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Text(
-              'No income or expense records found yet.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            child: Text(
+              context.l10n.dashNoRecordsFound,
+              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
             ),
           );
         }
@@ -1638,9 +1762,9 @@ class _FinancialInsightAddedCardsGridState
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'No monthly budget configured yet. Set a budget to calculate your daily spending allowance.',
-                style: TextStyle(
+              Text(
+                context.l10n.dashNoMonthlyBudget,
+                style: const TextStyle(
                   fontSize: 12,
                   color: Color(0xFF475569),
                   height: 1.4,
@@ -1656,9 +1780,9 @@ class _FinancialInsightAddedCardsGridState
                     borderRadius: BorderRadius.circular(9),
                   ),
                 ),
-                child: const Text(
-                  'Set Budget',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                child: Text(
+                  context.l10n.dashSetBudget,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -1684,19 +1808,28 @@ class _FinancialInsightAddedCardsGridState
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '${_formatInrWhole(dailyAllowance)} / day',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF15803D),
+                Flexible(
+                  child: Text(
+                    context.l10n.dashPerDayAmount(_formatInrWhole(dailyAllowance)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF15803D),
+                    ),
                   ),
                 ),
-                Text(
-                  '$daysLeft days left incl. today',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF64748B),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    context.l10n.dashDaysLeftInclToday(daysLeft),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF64748B),
+                    ),
                   ),
                 ),
               ],
@@ -1720,7 +1853,7 @@ class _FinancialInsightAddedCardsGridState
               children: [
                 Expanded(
                   child: _streakBox(
-                    'Budget',
+                    context.l10n.dashBudget,
                     _formatInrWhole(budget),
                     const Color(0xFFF8FAFC),
                     const Color(0xFF0F172A),
@@ -1729,7 +1862,7 @@ class _FinancialInsightAddedCardsGridState
                 const SizedBox(width: 8),
                 Expanded(
                   child: _streakBox(
-                    'Spent',
+                    context.l10n.dashSpent,
                     _formatInrWhole(spentThisMonth),
                     const Color(0xFFFEF2F2),
                     const Color(0xFFDC2626),
@@ -1738,7 +1871,7 @@ class _FinancialInsightAddedCardsGridState
                 const SizedBox(width: 8),
                 Expanded(
                   child: _streakBox(
-                    'Remaining',
+                    context.l10n.acctRemainingUpper,
                     _formatInrWhole(remaining),
                     const Color(0xFFECFDF5),
                     const Color(0xFF15803D),
@@ -1794,7 +1927,11 @@ class _FinancialInsightAddedCardsGridState
                         ),
                       ),
                       child: Text(
-                        i == 0 ? 'Next 7D' : (i == 1 ? 'Next 15D' : 'Next 30D'),
+                        i == 0
+                            ? context.l10n.dashNext7D
+                            : (i == 1
+                                ? context.l10n.dashNext15D
+                                : context.l10n.dashNext30D),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -1806,7 +1943,9 @@ class _FinancialInsightAddedCardsGridState
                     ),
                   ),
                 Text(
-                  'Total: ${_formatInrWhole(commitmentTotal)}',
+                  context.l10n.dashTotalColonAmount(
+                    _formatInrWhole(commitmentTotal),
+                  ),
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -1825,7 +1964,7 @@ class _FinancialInsightAddedCardsGridState
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  'No pending commitments in the next $windowDays days.',
+                  context.l10n.dashNoPendingCommitments(windowDays),
                   style: const TextStyle(
                     fontSize: 11.5,
                     color: Color(0xFF64748B),
@@ -1866,7 +2005,7 @@ class _FinancialInsightAddedCardsGridState
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${filteredCommitments[i].typeLabel} • Due ${_formatIsoDate(filteredCommitments[i].dueDate)} • ${filteredCommitments[i].status}',
+                                  '${filteredCommitments[i].typeLabel} • ${context.l10n.dashDuePrefix} ${_formatIsoDate(filteredCommitments[i].dueDate)} • ${filteredCommitments[i].status}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -1937,8 +2076,8 @@ class _FinancialInsightAddedCardsGridState
               children: [
                 Expanded(
                   child: _streakBox(
-                    'Current Streak',
-                    '$currentStreak days',
+                    context.l10n.dashCurrentStreak,
+                    context.l10n.dashDaysCount(currentStreak),
                     const Color(0xFFECFDF5),
                     const Color(0xFF15803D),
                   ),
@@ -1946,8 +2085,8 @@ class _FinancialInsightAddedCardsGridState
                 const SizedBox(width: 8),
                 Expanded(
                   child: _streakBox(
-                    'Longest',
-                    '$longestStreak days',
+                    context.l10n.dashLongest,
+                    context.l10n.dashDaysCount(longestStreak),
                     const Color(0xFFF8FAFC),
                     const Color(0xFF0F172A),
                   ),
@@ -1955,8 +2094,8 @@ class _FinancialInsightAddedCardsGridState
                 const SizedBox(width: 8),
                 Expanded(
                   child: _streakBox(
-                    'This Month',
-                    '$thisMonthNoSpend days',
+                    context.l10n.incomeDateThisMonth,
+                    context.l10n.dashDaysCount(thisMonthNoSpend),
                     const Color(0xFFF8FAFC),
                     const Color(0xFF15803D),
                   ),
@@ -1984,7 +2123,7 @@ class _FinancialInsightAddedCardsGridState
                           child: Column(
                             children: [
                               Text(
-                                _shortDays[d.weekday - 1],
+                                _localizedShortDays(context.l10n)[d.weekday - 1],
                                 style: TextStyle(
                                   fontSize: 9.5,
                                   fontWeight: FontWeight.w700,
@@ -2014,9 +2153,9 @@ class _FinancialInsightAddedCardsGridState
               ],
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Based on recorded expenses (excluding internal transfers).',
-              style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+            Text(
+              context.l10n.dashBasedOnRecordedExpenses,
+              style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
             ),
           ],
         );
@@ -2102,7 +2241,7 @@ class _FinancialInsightAddedCardsGridState
               runSpacing: 4,
               children: [
                 Text(
-                  'Total: ${_formatInrWhole(monthTotal)}',
+                  context.l10n.dashTotalColonAmount(_formatInrWhole(monthTotal)),
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -2111,7 +2250,7 @@ class _FinancialInsightAddedCardsGridState
                 ),
                 if (highestDay != null)
                   Text(
-                    'Highest: $year-${month.toString().padLeft(2, '0')}-${highestDay!.toString().padLeft(2, '0')} (${_formatInrWhole(highestAmt)})',
+                    '${context.l10n.dashHighestPrefix} $year-${month.toString().padLeft(2, '0')}-${highestDay!.toString().padLeft(2, '0')} (${_formatInrWhole(highestAmt)})',
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -2119,7 +2258,7 @@ class _FinancialInsightAddedCardsGridState
                     ),
                   ),
                 Text(
-                  'No-Spend Days: $noSpendDays',
+                  context.l10n.dashNoSpendDaysCount(noSpendDays),
                   style: const TextStyle(
                     fontSize: 11,
                     color: Color(0xFF64748B),
@@ -2129,14 +2268,14 @@ class _FinancialInsightAddedCardsGridState
             ),
             const SizedBox(height: 8),
             Row(
-              children: const [
-                Expanded(child: Center(child: Text('Sun', style: TextStyle(fontSize: 9.5, color: Color(0xFF64748B))))),
-                Expanded(child: Center(child: Text('Mon', style: TextStyle(fontSize: 9.5, color: Color(0xFF64748B))))),
-                Expanded(child: Center(child: Text('Tue', style: TextStyle(fontSize: 9.5, color: Color(0xFF64748B))))),
-                Expanded(child: Center(child: Text('Wed', style: TextStyle(fontSize: 9.5, color: Color(0xFF64748B))))),
-                Expanded(child: Center(child: Text('Thu', style: TextStyle(fontSize: 9.5, color: Color(0xFF64748B))))),
-                Expanded(child: Center(child: Text('Fri', style: TextStyle(fontSize: 9.5, color: Color(0xFF64748B))))),
-                Expanded(child: Center(child: Text('Sat', style: TextStyle(fontSize: 9.5, color: Color(0xFF64748B))))),
+              children: [
+                Expanded(child: Center(child: Text(context.l10n.dashDaySun, style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B))))),
+                Expanded(child: Center(child: Text(context.l10n.dashDayMon, style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B))))),
+                Expanded(child: Center(child: Text(context.l10n.dashDayTue, style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B))))),
+                Expanded(child: Center(child: Text(context.l10n.dashDayWed, style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B))))),
+                Expanded(child: Center(child: Text(context.l10n.dashDayThu, style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B))))),
+                Expanded(child: Center(child: Text(context.l10n.dashDayFri, style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B))))),
+                Expanded(child: Center(child: Text(context.l10n.dashDaySat, style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B))))),
               ],
             ),
             const SizedBox(height: 4),
@@ -2229,19 +2368,19 @@ class _FinancialInsightAddedCardsGridState
               child: Column(
                 children: [
                   _SampleRecordRow(
-                    'Total Income',
+                    context.l10n.dashboardTotalIncome,
                     _formatInrWhole(income),
                     const Color(0xFF0F172A),
                   ),
                   const SizedBox(height: 4),
                   _SampleRecordRow(
-                    'Total Expenses',
+                    context.l10n.dashboardTotalExpense,
                     _formatInrWhole(expenses),
                     const Color(0xFFEF4444),
                   ),
                   const SizedBox(height: 4),
                   _SampleRecordRow(
-                    'Net Savings',
+                    context.l10n.reportNetSavings,
                     _formatInrWhole(net),
                     const Color(0xFF16A34A),
                   ),
@@ -2253,7 +2392,14 @@ class _FinancialInsightAddedCardsGridState
 
       case 'nature_of_spending':
       default:
-        const labels = ['All', 'Must', 'Need', 'Want', 'Unclassified'];
+        final l10n = context.l10n;
+        final labels = [
+          l10n.incomeMobileTabAll,
+          l10n.dashMust,
+          l10n.dashNeed,
+          l10n.dashWant,
+          l10n.dashUnclassified,
+        ];
         const keys = ['all', 'must', 'need', 'want', 'unclassified'];
         double mustAmt = 0.0, needAmt = 0.0, wantAmt = 0.0, unclAmt = 0.0;
         for (final e in expenseRecords) {
@@ -2372,19 +2518,19 @@ class _FinancialInsightAddedCardsGridState
               children: [
                 _DotLabel(
                   const Color(0xFFDC2626),
-                  'Must: ${_formatInrWhole(mustAmt)} (${((mustAmt / safeTotal) * 100).toStringAsFixed(1)}%)',
+                  '${l10n.dashMust}: ${_formatInrWhole(mustAmt)} (${((mustAmt / safeTotal) * 100).toStringAsFixed(1)}%)',
                 ),
                 _DotLabel(
                   const Color(0xFFF59E0B),
-                  'Need: ${_formatInrWhole(needAmt)} (${((needAmt / safeTotal) * 100).toStringAsFixed(1)}%)',
+                  '${l10n.dashNeed}: ${_formatInrWhole(needAmt)} (${((needAmt / safeTotal) * 100).toStringAsFixed(1)}%)',
                 ),
                 _DotLabel(
                   const Color(0xFF16A34A),
-                  'Want: ${_formatInrWhole(wantAmt)} (${((wantAmt / safeTotal) * 100).toStringAsFixed(1)}%)',
+                  '${l10n.dashWant}: ${_formatInrWhole(wantAmt)} (${((wantAmt / safeTotal) * 100).toStringAsFixed(1)}%)',
                 ),
                 _DotLabel(
                   const Color(0xFF94A3B8),
-                  'Unclassified: ${_formatInrWhole(unclAmt)} (${((unclAmt / safeTotal) * 100).toStringAsFixed(1)}%)',
+                  '${l10n.dashUnclassified}: ${_formatInrWhole(unclAmt)} (${((unclAmt / safeTotal) * 100).toStringAsFixed(1)}%)',
                 ),
               ],
             ),
@@ -2438,13 +2584,13 @@ class _FinancialInsightAddedCardsGridState
                                 fontWeight: FontWeight.w600,
                                 color: Color(0xFF334155),
                               ),
-                              items: const [
-                                DropdownMenuItem(value: 'must', child: Text('Must')),
-                                DropdownMenuItem(value: 'need', child: Text('Need')),
-                                DropdownMenuItem(value: 'want', child: Text('Want')),
+                              items: [
+                                DropdownMenuItem(value: 'must', child: Text(l10n.dashMust)),
+                                DropdownMenuItem(value: 'need', child: Text(l10n.dashNeed)),
+                                DropdownMenuItem(value: 'want', child: Text(l10n.dashWant)),
                                 DropdownMenuItem(
                                   value: 'unclassified',
-                                  child: Text('Unclassified'),
+                                  child: Text(l10n.dashUnclassified),
                                 ),
                               ],
                               onChanged: (val) {
