@@ -73,17 +73,10 @@ class _ConnectedSettingsPageState extends ConsumerState<ConnectedSettingsPage> {
       if (file == null) return;
 
       setState(() => _isUploadingPhoto = true);
-      Uint8List? fileBytes = await file.readAsBytes();
+      final Uint8List fileBytes = await file.readAsBytes();
       final filePath = file.path;
 
-      if (fileBytes == null && filePath != null && !kIsWeb) {
-        final f = File(filePath);
-        if (f.existsSync()) {
-          fileBytes = await f.readAsBytes();
-        }
-      }
-
-      if (fileBytes == null && (filePath == null || filePath.isEmpty)) {
+      if (fileBytes.isEmpty && (filePath == null || filePath.isEmpty)) {
         if (mounted) {
           _showSnack(context, 'Could not read selected image.', isError: true);
         }
@@ -96,12 +89,12 @@ class _ConnectedSettingsPageState extends ConsumerState<ConnectedSettingsPage> {
           : activeAccount.id;
       final ext = (file.extension ?? 'jpg').toLowerCase();
       final mime = ext == 'png' ? 'image/png' : 'image/jpeg';
-      final localPreviewUri = fileBytes != null
+      final localPreviewUri = fileBytes.isNotEmpty
           ? 'data:$mime;base64,${base64Encode(fileBytes)}'
           : (filePath ?? '');
 
-      if (fileBytes != null && mounted) {
-        setState(() => _pickedImage = MemoryImage(fileBytes!));
+      if (fileBytes.isNotEmpty && mounted) {
+        setState(() => _pickedImage = MemoryImage(fileBytes));
       } else if (filePath != null && !kIsWeb && mounted) {
         setState(() => _pickedImage = FileImage(File(filePath)));
       }

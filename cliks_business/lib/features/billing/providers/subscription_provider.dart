@@ -50,12 +50,10 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
 
   SubscriptionNotifier({
     required this._repository,
-    required String accountKey,
+    required this._accountKey,
     bool isLoggedIn = false,
-    Future<void> Function()? onVerified,
-  }) : _accountKey = accountKey,
-       _onVerified = onVerified,
-       super(const SubscriptionState()) {
+    this._onVerified,
+  }) : super(const SubscriptionState()) {
     if (isLoggedIn || _accountKey.isNotEmpty) {
       refresh();
     }

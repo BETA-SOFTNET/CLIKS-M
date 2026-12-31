@@ -6,6 +6,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/navigation/navigation_provider.dart';
+import '../../billing/providers/subscription_provider.dart';
+import '../../billing/repositories/subscription_repository.dart';
 import '../pages/macos_storage_page.dart';
 import '../pages/mobile_storage_page.dart';
 import 'sidebar_utility_rail.dart';
@@ -1025,120 +1027,12 @@ class Sidebar extends ConsumerWidget {
             ),
           ),
 
-          // 2. Dual Badges Capsule (Subscription Button - Previous Original Design)
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0C1938),
-              borderRadius: BorderRadius.circular(12),
-              border: navigation.currentRoute == AppRoute.subscription
-                  ? Border.all(color: const Color(0xFFF2C94C), width: 1.5)
-                  : null,
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: Tooltip(
-                message: 'Subscription Plans',
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () {
-                    ref
-                        .read(navigationProvider.notifier)
-                        .setRoute(AppRoute.subscription);
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF292524),
-                            borderRadius: BorderRadius.circular(9),
-                            border: Border.all(
-                              color: const Color(0xFF92400E),
-                              width: 1,
-                            ),
-                          ),
-                          child: const Icon(
-                            LucideIcons.crown,
-                            size: 16,
-                            color: Color(0xFFF59E0B),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'BOOKS',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 11.5,
-                                  height: 1.15,
-                                  letterSpacing: 0.3,
-                                ),
-                              ),
-                              Text(
-                                'ELITE SUITE',
-                                style: TextStyle(
-                                  color: Color(0xFFFBBF24),
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 9.5,
-                                  height: 1.15,
-                                  letterSpacing: 0.3,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF0B1329),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: const Color(0xFFF59E0B),
-                              width: 1.8,
-                            ),
-                          ),
-                          child: const Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                '356',
-                                style: TextStyle(
-                                  color: Color(0xFFFBBF24),
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 10.5,
-                                  height: 1.0,
-                                ),
-                              ),
-                              Text(
-                                'DAYS',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 6.5,
-                                  height: 1.1,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+          // 2. Dual Badges Capsule (Subscription Button)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            child: Tooltip(
+              message: 'Subscription Plans',
+              child: _SubscriptionBadgesCard(isDesktop: true),
             ),
           ),
 
@@ -1880,7 +1774,7 @@ class _SidebarBottomFixed extends ConsumerWidget {
           ],
 
           // 2. Dual Badges Capsule (Subscription Button)
-          _buildSubscriptionBadgesCard(context, ref, navigation),
+          const _SubscriptionBadgesCard(),
           const SizedBox(height: 8),
 
           // 3 & 4. Settings and Help & Support in a Row (mobile view only)
@@ -2021,121 +1915,6 @@ class _SidebarBottomFixed extends ConsumerWidget {
     );
   }
 
-  Widget _buildSubscriptionBadgesCard(
-    BuildContext context,
-    WidgetRef ref,
-    NavigationState navigation,
-  ) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () {
-          final scaffold = Scaffold.maybeOf(context);
-          if (scaffold != null && scaffold.isDrawerOpen) {
-            Navigator.pop(context);
-          }
-          ref.read(navigationProvider.notifier).setRoute(AppRoute.subscription);
-        },
-        child: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: const Color(0xFF0B1329), // Dark navy
-            borderRadius: BorderRadius.circular(16),
-            border: navigation.currentRoute == AppRoute.subscription
-                ? Border.all(color: const Color(0xFFF59E0B), width: 1.5)
-                : null,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF292524),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: const Color(0xFF92400E),
-                    width: 1,
-                  ),
-                ),
-                child: const Icon(
-                  LucideIcons.crown,
-                  size: 17,
-                  color: Color(0xFFF59E0B),
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'BOOKS',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 12,
-                        height: 1.15,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                    Text(
-                      'ELITE SUITE',
-                      style: TextStyle(
-                        color: Color(0xFFFBBF24),
-                        fontWeight: FontWeight.w800,
-                        fontSize: 10,
-                        height: 1.15,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0B1329),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: const Color(0xFFF59E0B),
-                    width: 2.0,
-                  ),
-                ),
-                child: const Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '356',
-                      style: TextStyle(
-                        color: Color(0xFFFBBF24),
-                        fontWeight: FontWeight.w900,
-                        fontSize: 11,
-                        height: 1.0,
-                      ),
-                    ),
-                    Text(
-                      'DAYS',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 6.5,
-                        height: 1.1,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildActionCard({
     required BuildContext context,
     required IconData icon,
@@ -2175,6 +1954,201 @@ class _SidebarBottomFixed extends ConsumerWidget {
                 LucideIcons.chevronRight,
                 size: 13,
                 color: Color(0xFF94A3B8),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SubscriptionBadgesCard extends ConsumerWidget {
+  const _SubscriptionBadgesCard({this.isDesktop = false});
+
+  final bool isDesktop;
+
+  ({
+    String subtitle,
+    String daysText,
+    String daysUnit,
+    Color accentColor,
+    Color borderColor,
+  }) _resolveSubscriptionBadgeData(SubscriptionMeData? userPlan) {
+    if (userPlan == null) {
+      return (
+        subtitle: 'TRIAL PLAN',
+        daysText: '--',
+        daysUnit: 'DAYS',
+        accentColor: const Color(0xFFFBBF24),
+        borderColor: const Color(0xFFF59E0B),
+      );
+    }
+
+    int? days = userPlan.daysRemaining;
+    if (days == null && userPlan.effectiveExpiry != null) {
+      final diff = userPlan.effectiveExpiry!.difference(DateTime.now()).inDays;
+      days = diff < 0 ? 0 : diff;
+    }
+
+    if (userPlan.isTrialPlan) {
+      final expired = userPlan.trialExpired || (days != null && days <= 0);
+      final displayDays = expired ? 0 : (days ?? 0);
+      return (
+        subtitle: expired ? 'TRIAL EXPIRED' : 'TRIAL PLAN',
+        daysText: '$displayDays',
+        daysUnit: displayDays == 1 ? 'DAY' : 'DAYS',
+        accentColor: expired ? const Color(0xFFF87171) : const Color(0xFFFBBF24),
+        borderColor: expired ? const Color(0xFFEF4444) : const Color(0xFFF59E0B),
+      );
+    }
+
+    final planName = userPlan.displayPlanName.trim();
+    final isFree = planName.toLowerCase() == 'free' && days == null;
+    if (isFree) {
+      return (
+        subtitle: 'FREE PLAN',
+        daysText: 'FREE',
+        daysUnit: 'PLAN',
+        accentColor: const Color(0xFF34D399),
+        borderColor: const Color(0xFF10B981),
+      );
+    }
+
+    return (
+      subtitle: planName.toUpperCase(),
+      daysText: days != null ? '$days' : '--',
+      daysUnit: days == 1 ? 'DAY' : 'DAYS',
+      accentColor: const Color(0xFFFBBF24),
+      borderColor: const Color(0xFFF59E0B),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final navigation = ref.watch(navigationProvider);
+    final subState = ref.watch(subscriptionProvider);
+    final badge = _resolveSubscriptionBadgeData(subState.userPlan);
+    final radius = isDesktop ? 12.0 : 16.0;
+    final crownBoxSize = isDesktop ? 32.0 : 34.0;
+    final circleSize = isDesktop ? 36.0 : 38.0;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(radius),
+        onTap: () {
+          if (!isDesktop) {
+            final scaffold = Scaffold.maybeOf(context);
+            if (scaffold != null && scaffold.isDrawerOpen) {
+              Navigator.pop(context);
+            }
+          }
+          ref.read(navigationProvider.notifier).setRoute(AppRoute.subscription);
+        },
+        child: Container(
+          padding: isDesktop
+              ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
+              : const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: isDesktop ? const Color(0xFF0C1938) : const Color(0xFF0B1329),
+            borderRadius: BorderRadius.circular(radius),
+            border: navigation.currentRoute == AppRoute.subscription
+                ? Border.all(
+                    color: isDesktop
+                        ? const Color(0xFFF2C94C)
+                        : badge.borderColor,
+                    width: 1.5,
+                  )
+                : null,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: crownBoxSize,
+                height: crownBoxSize,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF292524),
+                  borderRadius: BorderRadius.circular(isDesktop ? 9 : 10),
+                  border: Border.all(
+                    color: const Color(0xFF92400E),
+                    width: 1,
+                  ),
+                ),
+                child: Icon(
+                  LucideIcons.crown,
+                  size: isDesktop ? 16 : 17,
+                  color: badge.borderColor,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'BOOKS',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: isDesktop ? 11.5 : 12,
+                        height: 1.15,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                    Text(
+                      badge.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: badge.accentColor,
+                        fontWeight: FontWeight.w800,
+                        fontSize: isDesktop ? 9.5 : 10,
+                        height: 1.15,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                width: circleSize,
+                height: circleSize,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0B1329),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: badge.borderColor,
+                    width: isDesktop ? 1.8 : 2.0,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      badge.daysText,
+                      style: TextStyle(
+                        color: badge.accentColor,
+                        fontWeight: FontWeight.w900,
+                        fontSize: isDesktop ? 10.5 : 11,
+                        height: 1.0,
+                      ),
+                    ),
+                    Text(
+                      badge.daysUnit,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 6.5,
+                        height: 1.1,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

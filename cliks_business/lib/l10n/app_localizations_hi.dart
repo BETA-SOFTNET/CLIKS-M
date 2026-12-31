@@ -8170,4 +8170,300 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get subFeatSecGrowthElite => 'SSL/TLS, समर्पित सहायता';
+
+  @override
+  String get plannerSubtitle =>
+      'आगामी ट्रांसफर और कलेक्शन को आसानी से शेड्यूल और प्रबंधित करें।';
+
+  @override
+  String get plannerTabPaymentPlanner => 'भुगतान प्लानर';
+
+  @override
+  String get plannerTabMyPlans => 'मेरी योजनाएं';
+
+  @override
+  String get plannerSchedulePayment => 'भुगतान शेड्यूल करें';
+
+  @override
+  String get plannerEditScheduledPayment =>
+      'शेड्यूल किया गया भुगतान संपादित करें';
+
+  @override
+  String get plannerScheduleNewPayment => 'नया भुगतान शेड्यूल करें';
+
+  @override
+  String get plannerSelectAccountFirst => 'पहले एक खाता चुनें।';
+
+  @override
+  String get plannerPaymentScheduledSuccess =>
+      'भुगतान सफलतापूर्वक शेड्यूल हो गया।';
+
+  @override
+  String get plannerPaymentUpdatedSuccess =>
+      'शेड्यूल किया गया भुगतान अपडेट हो गया।';
+
+  @override
+  String get plannerActionFailed =>
+      'कार्रवाई विफल रही। कृपया पुनः प्रयास करें।';
+
+  @override
+  String get plannerFailedToLoad => 'शेड्यूल किए गए भुगतान लोड करने में विफल।';
+
+  @override
+  String get plannerTotalScheduledUpper => 'कुल शेड्यूल';
+
+  @override
+  String get plannerTotalSendedUpper => 'कुल भेजा गया';
+
+  @override
+  String get plannerTotalReceivedUpper => 'कुल प्राप्त';
+
+  @override
+  String get plannerPendingTaskUpper => 'लंबित कार्य';
+
+  @override
+  String get plannerTotalScheduled => 'कुल शेड्यूल';
+
+  @override
+  String get plannerTotalSended => 'कुल भेजा गया';
+
+  @override
+  String get plannerTotalReceived => 'कुल प्राप्त';
+
+  @override
+  String get plannerPendingTask => 'लंबित कार्य';
+
+  @override
+  String plannerNPlans(int count) {
+    return '$count योजनाएं';
+  }
+
+  @override
+  String plannerNActive(int count) {
+    return '$count सक्रिय';
+  }
+
+  @override
+  String get plannerBannerUpper => 'आवर्ती भुगतान प्लानर';
+
+  @override
+  String get plannerAutoScheduleUpper => 'ऑटो-शेड्यूल';
+
+  @override
+  String get plannerFilterAll => 'सभी';
+
+  @override
+  String get plannerFilterSend => 'भेजें';
+
+  @override
+  String get plannerFilterReceived => 'प्राप्त';
+
+  @override
+  String get plannerSearchSchedules => 'शेड्यूल खोजें...';
+
+  @override
+  String get plannerMarkPending => 'लंबित चिह्नित करें';
+
+  @override
+  String get plannerMarkCompleted => 'पूर्ण चिह्नित करें';
+
+  @override
+  String get plannerStatusUpdated => 'स्थिति अपडेट की गई।';
+
+  @override
+  String get plannerPaymentDeleted => 'शेड्यूल किया गया भुगतान हटाया गया।';
+
+  @override
+  String get plannerNoScheduledPayments =>
+      'कोई शेड्यूल किया गया भुगतान नहीं मिला।';
+
+  @override
+  String get plannerSelectAccountTitle => 'एक खाता चुनें';
+
+  @override
+  String get plannerSelectAccountBody =>
+      'शेड्यूल किए गए भुगतान लोड और प्रबंधित करने के लिए शीर्ष बार में एक सक्रिय खाता चुनें।';
+
+  @override
+  String get plannerAccountChangedErr =>
+      'सक्रिय खाता बदल गया है। जारी रखने के लिए यह फ़ॉर्म फिर से खोलें।';
+
+  @override
+  String get plannerFailedToSchedule =>
+      'भुगतान शेड्यूल करने में विफल। कृपया पुनः प्रयास करें।';
+
+  @override
+  String get plannerIAmSending => 'मैं भेज रहा हूँ';
+
+  @override
+  String get plannerIAmReceiving => 'मैं प्राप्त कर रहा हूँ';
+
+  @override
+  String get plannerReferenceNameUpper => 'संदर्भ नाम';
+
+  @override
+  String get plannerReferenceNameHint => 'जैसे मासिक किराया, क्लाइंट भुगतान';
+
+  @override
+  String get plannerAmountInrUpper => 'राशि (₹)';
+
+  @override
+  String get plannerScheduledDateUpper => 'शेड्यूल तिथि';
+
+  @override
+  String get plannerAddGoalTitle => 'वित्तीय लक्ष्य जोड़ें';
+
+  @override
+  String get plannerGoalTitleLabel => 'लक्ष्य शीर्षक';
+
+  @override
+  String get plannerSaveGoalBtn => 'लक्ष्य सहेजें';
+
+  @override
+  String get myPlansSubtitle =>
+      'एक ही स्थान पर अपनी वित्तीय योजनाएं बनाएं, प्रबंधित करें और ट्रैक करें।';
+
+  @override
+  String get myPlansLocalNotice =>
+      'योजनाएं वर्तमान में इस डिवाइस पर संग्रहीत हैं।';
+
+  @override
+  String get myPlansAddPlan => 'योजना जोड़ें';
+
+  @override
+  String get myPlansEditPlan => 'योजना संपादित करें';
+
+  @override
+  String get myPlansDeletePlan => 'योजना हटाएं';
+
+  @override
+  String get myPlansEnterPlanName => 'कृपया एक योजना का नाम दर्ज करें।';
+
+  @override
+  String get myPlansTotalPlansUpper => 'कुल योजनाएं';
+
+  @override
+  String get myPlansTotalBudgetUpper => 'कुल नियोजित बजट';
+
+  @override
+  String get myPlansTotalSavedUpper => 'कुल बचत';
+
+  @override
+  String get myPlansTotalPaidUpper => 'कुल भुगतान राशि';
+
+  @override
+  String get myPlansCompletedUpper => 'पूर्ण योजनाएं';
+
+  @override
+  String get myPlansRemainingUpper => 'शेष आवश्यक धनराशि';
+
+  @override
+  String get myPlansEmptyInitial =>
+      'अभी तक कोई योजना नहीं है। शुरू करने के लिए योजना जोड़ें चुनें।';
+
+  @override
+  String get myPlansEmptyFiltered =>
+      'आपकी वर्तमान खोज या फ़िल्टर से कोई योजना मेल नहीं खाती।';
+
+  @override
+  String get myPlansSearchHint => 'योजनाएं खोजें';
+
+  @override
+  String get myPlansAllCategories => 'सभी श्रेणियां';
+
+  @override
+  String get myPlansAllStatuses => 'सभी स्थितियां';
+
+  @override
+  String get myPlansCatEducation => 'शिक्षा';
+
+  @override
+  String get myPlansCatWedding => 'विवाह';
+
+  @override
+  String get myPlansCatTravel => 'यात्रा';
+
+  @override
+  String get myPlansCatHealthcare => 'स्वास्थ्य सेवा';
+
+  @override
+  String get myPlansCatHome => 'घर';
+
+  @override
+  String get myPlansStatusUpcoming => 'आगामी';
+
+  @override
+  String get myPlansStatusInProgress => 'प्रगति पर';
+
+  @override
+  String get myPlansStatusCompleted => 'पूर्ण';
+
+  @override
+  String get myPlansPlannedBudget => 'नियोजित बजट';
+
+  @override
+  String get myPlansSaved => 'बचत';
+
+  @override
+  String get myPlansRemaining => 'शेष';
+
+  @override
+  String myPlansPctReady(String pct) {
+    return '$pct% तैयार';
+  }
+
+  @override
+  String get myPlansReset => 'रीसेट';
+
+  @override
+  String get myPlansSavePlan => 'योजना सहेजें';
+
+  @override
+  String get myPlansPlanDetails => 'योजना विवरण';
+
+  @override
+  String get myPlansPlanName => 'योजना का नाम';
+
+  @override
+  String get myPlansNameYourPlan => 'अपनी योजना को नाम दें';
+
+  @override
+  String get myPlansCategory => 'श्रेणी';
+
+  @override
+  String get myPlansTargetDate => 'लक्ष्य तिथि';
+
+  @override
+  String get myPlansOptionalTargetDate => 'वैकल्पिक लक्ष्य तिथि';
+
+  @override
+  String get myPlansStatus => 'स्थिति';
+
+  @override
+  String get myPlansNotesOptional => 'नोट्स (वैकल्पिक)';
+
+  @override
+  String get myPlansNotesHint => 'अपनी योजना के बारे में विवरण जोड़ें';
+
+  @override
+  String get myPlansPaymentsFunding => 'भुगतान और वित्तपोषण';
+
+  @override
+  String get myPlansCalcSummary => 'गणना सारांश';
+
+  @override
+  String get myPlansFinancialBreakdown => 'वित्तीय विवरण';
+
+  @override
+  String get myPlansEnterValidExpenses =>
+      'अपना वित्तपोषण विवरण देखने के लिए मान्य खर्च दर्ज करें।';
+
+  @override
+  String get subTrialWorkspaceRunning =>
+      'आपका कार्यक्षेत्र Books ट्रायल प्लान पर चल रहा है।';
+
+  @override
+  String subTrialDaysRemaining(int days) {
+    return '$days दिन शेष';
+  }
 }

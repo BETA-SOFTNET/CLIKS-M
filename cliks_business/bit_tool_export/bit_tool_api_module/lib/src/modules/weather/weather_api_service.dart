@@ -7,7 +7,7 @@ import 'weather_model.dart';
 class WeatherApiService {
   final BitToolApiClient _client;
 
-  WeatherApiService({required BitToolApiClient client}) : _client = client;
+  WeatherApiService({required this._client});
 
   /// Retrieves weather forecast data from Open-Meteo.
   Future<WeatherDataModel?> fetchForecast({

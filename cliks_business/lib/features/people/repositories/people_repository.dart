@@ -154,7 +154,7 @@ class PeopleRepository {
           for (var p = currentPage + 1; p <= maxPages; p++) {
             final nextParams = <String, String>{
               'page': '$p',
-              if (queryParams != null) ...queryParams,
+              ...?queryParams,
             };
             final nextJson = await _request(
               method: 'GET',

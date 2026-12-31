@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../models/planner_models.dart';
@@ -106,11 +107,11 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
 
   Future<void> _submit() async {
     if (!_canSubmit) return;
+    final l10n = context.l10n;
     if (ref.read(transactionAccountContextProvider).userAccountKey !=
         _accountKey) {
       setState(() {
-        _submitError =
-            'The active account changed. Reopen this form to continue.';
+        _submitError = l10n.plannerAccountChangedErr;
       });
       return;
     }
@@ -154,13 +155,14 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _submitError = 'Failed to schedule payment. Please try again.';
+        _submitError = l10n.plannerFailedToSchedule;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final compact = MediaQuery.sizeOf(context).width < 600;
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
@@ -185,8 +187,8 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                     Expanded(
                       child: Text(
                         widget.existingPayment != null
-                            ? 'Edit Scheduled Payment'
-                            : 'Schedule New Payment',
+                            ? l10n.plannerEditScheduledPayment
+                            : l10n.plannerScheduleNewPayment,
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -203,7 +205,7 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                         borderRadius: BorderRadius.circular(9),
                       ),
                       child: IconButton(
-                        tooltip: 'Close',
+                        tooltip: l10n.actionClose,
                         padding: EdgeInsets.zero,
                         onPressed: _isSubmitting
                             ? null
@@ -241,7 +243,7 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                   children: [
                     Expanded(
                       child: _buildDirectionButton(
-                        label: 'I am Sending',
+                        label: l10n.plannerIAmSending,
                         icon: LucideIcons.arrowUpRight,
                         selected: _isSending,
                         activeColor: const Color(0xFFDC2626),
@@ -255,7 +257,7 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: _buildDirectionButton(
-                        label: 'I am Receiving',
+                        label: l10n.plannerIAmReceiving,
                         icon: LucideIcons.arrowDownRight,
                         selected: !_isSending,
                         activeColor: const Color(0xFF17633D),
@@ -269,7 +271,7 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                _buildLabel('REFERENCE NAME'),
+                _buildLabel(l10n.plannerReferenceNameUpper),
                 TextField(
                   controller: _nameController,
                   enabled: !_isSubmitting,
@@ -279,7 +281,7 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                     color: Color(0xFF1E293B),
                   ),
                   decoration: _inputDecoration(
-                    'e.g. Monthly Rent, Client Payment',
+                    l10n.plannerReferenceNameHint,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -290,7 +292,7 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildLabel('AMOUNT (₹)'),
+                          _buildLabel(l10n.plannerAmountInrUpper),
                           TextField(
                             controller: _amountController,
                             enabled: !_isSubmitting,
@@ -319,7 +321,7 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildLabel('SCHEDULED DATE'),
+                          _buildLabel(l10n.plannerScheduledDateUpper),
                           InkWell(
                             onTap: _isSubmitting
                                 ? null
@@ -390,8 +392,8 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                           )
                         : Text(
                             widget.existingPayment != null
-                                ? 'Save Changes'
-                                : 'Schedule Payment',
+                                ? l10n.actionSaveChanges
+                                : l10n.plannerSchedulePayment,
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,

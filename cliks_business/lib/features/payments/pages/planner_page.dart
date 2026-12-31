@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../../navigation/shell_layout.dart';
 import '../models/planner_models.dart';
@@ -40,11 +41,12 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
   }
 
   Future<void> _openScheduleDialog({PlannedPaymentRecord? existing}) async {
+    final l10n = context.l10n;
     final accountCtx = ref.read(transactionAccountContextProvider);
     if (!accountCtx.isAccountSelected) {
       AppSnackbar.show(
         context,
-        'Select an account first.',
+        l10n.plannerSelectAccountFirst,
         type: SnackType.warning,
       );
       return;
@@ -58,8 +60,8 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
       AppSnackbar.show(
         context,
         existing == null
-            ? 'Payment scheduled successfully.'
-            : 'Scheduled payment updated.',
+            ? l10n.plannerPaymentScheduledSuccess
+            : l10n.plannerPaymentUpdatedSuccess,
         type: SnackType.success,
       );
     }
@@ -70,6 +72,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
     Future<void> Function() action, {
     String? successMessage,
   }) async {
+    final l10n = context.l10n;
     if (_busyIds.contains(id)) return;
     setState(() => _busyIds.add(id));
     try {
@@ -85,7 +88,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
       if (mounted) {
         AppSnackbar.show(
           context,
-          'Action failed. Please try again.',
+          l10n.plannerActionFailed,
           type: SnackType.error,
         );
       }
@@ -110,6 +113,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     ref.listen<TransactionAccountContext>(transactionAccountContextProvider, (
       prev,
       next,
@@ -140,9 +144,9 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
                 foregroundColor: Colors.white,
                 elevation: 3,
                 icon: const Icon(LucideIcons.plus, size: 18),
-                label: const Text(
-                  'Schedule Payment',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                label: Text(
+                  l10n.plannerSchedulePayment,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                 ),
               ),
             )
@@ -235,7 +239,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
                             PlannerDataStatus.error)
                           _buildErrorCard(
                             paymentsState.errorMessage ??
-                                'Failed to load scheduled payments.',
+                                l10n.plannerFailedToLoad,
                             onRetry: () => ref
                                 .read(plannedPaymentsProvider.notifier)
                                 .refresh(),
@@ -258,12 +262,13 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
   }
 
   Widget _buildPlannerHeader(bool isMobile, {required bool hasAccount}) {
+    final l10n = context.l10n;
     final actionButton = ElevatedButton.icon(
       onPressed: hasAccount ? () => _openScheduleDialog() : null,
       icon: const Icon(LucideIcons.plus, size: 15),
-      label: const Text(
-        'Schedule Payment',
-        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+      label: Text(
+        l10n.plannerSchedulePayment,
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
       ),
       style: ElevatedButton.styleFrom(
         backgroundColor: const Color(0xFF17633D),
@@ -295,13 +300,13 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
           ),
         ),
         const SizedBox(width: 12),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Planner',
-                style: TextStyle(
+                l10n.navPlanner,
+                style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF07543D),
@@ -309,10 +314,10 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
                   height: 1.15,
                 ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
-                'Schedule and manage upcoming transfers and collections with ease.',
-                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                l10n.plannerSubtitle,
+                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
               ),
             ],
           ),
@@ -331,6 +336,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
   }
 
   Widget _buildTopTabToggle({required bool isMobile}) {
+    final l10n = context.l10n;
     return Container(
       width: isMobile ? double.infinity : null,
       padding: const EdgeInsets.all(4),
@@ -345,14 +351,14 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
           if (isMobile)
             Expanded(
               child: _buildTopTabItem(
-                label: 'Payment Planner',
+                label: l10n.plannerTabPaymentPlanner,
                 selected: _activeTab == 0,
                 onTap: () => setState(() => _activeTab = 0),
               ),
             )
           else
             _buildTopTabItem(
-              label: 'Payment Planner',
+              label: l10n.plannerTabPaymentPlanner,
               selected: _activeTab == 0,
               onTap: () => setState(() => _activeTab = 0),
             ),
@@ -360,14 +366,14 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
           if (isMobile)
             Expanded(
               child: _buildTopTabItem(
-                label: 'My Plans',
+                label: l10n.plannerTabMyPlans,
                 selected: _activeTab == 1,
                 onTap: () => setState(() => _activeTab = 1),
               ),
             )
           else
             _buildTopTabItem(
-              label: 'My Plans',
+              label: l10n.plannerTabMyPlans,
               selected: _activeTab == 1,
               onTap: () => setState(() => _activeTab = 1),
             ),
@@ -409,6 +415,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
     required PlannerListState<PlannedPaymentRecord> state,
     required bool isNarrow,
   }) {
+    final l10n = context.l10n;
     final isLoading = state.status == PlannerDataStatus.loading;
     final hasError = state.status == PlannerDataStatus.error;
     final items = state.items;
@@ -485,14 +492,14 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
     }
 
     final c1 = card(
-      label: 'TOTAL SCHEDULED',
+      label: l10n.plannerTotalScheduledUpper,
       value: isLoading ? '...' : hasError ? '-' : '$totalScheduled',
       icon: LucideIcons.calendar,
       iconBg: const Color(0xFFDCFCE7),
       iconColor: const Color(0xFF16A34A),
     );
     final c2 = card(
-      label: 'TOTAL SENDED',
+      label: l10n.plannerTotalSendedUpper,
       value: isLoading
           ? '...'
           : hasError
@@ -503,7 +510,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
       iconColor: const Color(0xFFDC2626),
     );
     final c3 = card(
-      label: 'TOTAL RECEIVED',
+      label: l10n.plannerTotalReceivedUpper,
       value: isLoading
           ? '...'
           : hasError
@@ -514,7 +521,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
       iconColor: const Color(0xFF16A34A),
     );
     final c4 = card(
-      label: 'PENDING TASK',
+      label: l10n.plannerPendingTaskUpper,
       value: isLoading ? '...' : hasError ? '-' : '$pendingTasks',
       icon: LucideIcons.clock,
       iconBg: const Color(0xFFFEF3C7),
@@ -561,6 +568,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
     required PlannerListState<PlannedPaymentRecord> state,
     required int goalsCount,
   }) {
+    final l10n = context.l10n;
     final isLoading = state.status == PlannerDataStatus.loading;
     final hasError = state.status == PlannerDataStatus.error;
     final items = state.items;
@@ -575,16 +583,16 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
 
     final tiles = [
       (
-        label: 'Total Scheduled',
+        label: l10n.plannerTotalScheduled,
         value: isLoading
             ? '...'
             : hasError
             ? '-'
-            : '$totalScheduled Plans',
+            : l10n.plannerNPlans(totalScheduled),
         icon: LucideIcons.calendar,
       ),
       (
-        label: 'Total Sended',
+        label: l10n.plannerTotalSended,
         value: isLoading
             ? '...'
             : hasError
@@ -593,7 +601,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
         icon: LucideIcons.arrowUpRight,
       ),
       (
-        label: 'Total Received',
+        label: l10n.plannerTotalReceived,
         value: isLoading
             ? '...'
             : hasError
@@ -602,8 +610,8 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
         icon: LucideIcons.arrowDownLeft,
       ),
       (
-        label: 'Pending Task',
-        value: '$goalsCount Active',
+        label: l10n.plannerPendingTask,
+        value: l10n.plannerNActive(goalsCount),
         icon: LucideIcons.repeat,
       ),
     ];
@@ -698,7 +706,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'RECURRING PAYMENT PLANNER',
+                    l10n.plannerBannerUpper,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -729,7 +737,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'AUTO-SCHEDULE',
+                        l10n.plannerAutoScheduleUpper,
                         style: TextStyle(
                           fontSize: isMobile ? 9 : 10,
                           fontWeight: FontWeight.w700,
@@ -891,6 +899,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
     bool isMobile,
     List<PlannedPaymentRecord> items,
   ) {
+    final l10n = context.l10n;
     final allCount = items.length;
     final sendCount = items.where((s) => !s.isReceive).length;
     final receiveCount = items.where((s) => s.isReceive).length;
@@ -908,7 +917,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
           children: [
             _buildFilterChip(
               index: 0,
-              label: 'All',
+              label: l10n.plannerFilterAll,
               count: allCount,
               icon: LucideIcons.filter,
               iconColor: const Color(0xFF17633D),
@@ -918,7 +927,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
             const SizedBox(width: 4),
             _buildFilterChip(
               index: 1,
-              label: 'Send',
+              label: l10n.plannerFilterSend,
               count: sendCount,
               icon: LucideIcons.arrowUpRight,
               iconColor: const Color(0xFFEF4444),
@@ -928,7 +937,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
             const SizedBox(width: 4),
             _buildFilterChip(
               index: 2,
-              label: 'Received',
+              label: l10n.plannerFilterReceived,
               count: receiveCount,
               icon: LucideIcons.arrowDownRight,
               iconColor: const Color(0xFF16A34A),
@@ -948,7 +957,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
         onChanged: (val) => setState(() => _searchQuery = val),
         style: const TextStyle(fontSize: 12.5),
         decoration: InputDecoration(
-          hintText: 'Search schedules...',
+          hintText: l10n.plannerSearchSchedules,
           hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
           prefixIcon: const Icon(
             LucideIcons.search,
@@ -1041,6 +1050,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
   }
 
   Widget _buildSchedulesList(List<PlannedPaymentRecord> items) {
+    final l10n = context.l10n;
     final isMobile = MediaQuery.sizeOf(context).width < 600;
     return Column(
       children: items.map((item) {
@@ -1078,7 +1088,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              tooltip: item.isCompleted ? 'Mark pending' : 'Mark completed',
+              tooltip: item.isCompleted ? l10n.plannerMarkPending : l10n.plannerMarkCompleted,
               visualDensity: VisualDensity.compact,
               onPressed: isBusy
                   ? null
@@ -1090,7 +1100,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
                             paymentId: item.id,
                             status: item.isCompleted ? 'pending' : 'completed',
                           ),
-                      successMessage: 'Status updated.',
+                      successMessage: l10n.plannerStatusUpdated,
                     ),
               icon: Icon(
                 LucideIcons.checkCircle2,
@@ -1101,7 +1111,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
               ),
             ),
             IconButton(
-              tooltip: 'Edit',
+              tooltip: l10n.actionEdit,
               visualDensity: VisualDensity.compact,
               onPressed: isBusy
                   ? null
@@ -1113,7 +1123,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
               ),
             ),
             IconButton(
-              tooltip: 'Delete',
+              tooltip: l10n.actionDelete,
               visualDensity: VisualDensity.compact,
               onPressed: isBusy
                   ? null
@@ -1122,7 +1132,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
                       () => ref
                           .read(plannerMutationProvider)
                           .deletePlannedPayment(item.id),
-                      successMessage: 'Scheduled payment deleted.',
+                      successMessage: l10n.plannerPaymentDeleted,
                     ),
               icon: const Icon(
                 LucideIcons.trash2,
@@ -1406,20 +1416,21 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
   }
 
   Widget _buildEmptyStateCard(bool isMobile) {
+    final l10n = context.l10n;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
         horizontal: isMobile ? 20 : 32,
         vertical: 56,
       ),
-      child: const Column(
+      child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(LucideIcons.calendar, color: Color(0xFFCBD5E1), size: 34),
-          SizedBox(height: 12),
+          const Icon(LucideIcons.calendar, color: Color(0xFFCBD5E1), size: 34),
+          const SizedBox(height: 12),
           Text(
-            'No scheduled payments found.',
-            style: TextStyle(
+            l10n.plannerNoScheduledPayments,
+            style: const TextStyle(
               color: Color(0xFF94A3B8),
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
@@ -1431,6 +1442,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
   }
 
   Widget _buildErrorCard(String message, {required VoidCallback onRetry}) {
+    final l10n = context.l10n;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
@@ -1450,7 +1462,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
           OutlinedButton.icon(
             onPressed: onRetry,
             icon: const Icon(LucideIcons.refreshCw, size: 14),
-            label: const Text('Retry'),
+            label: Text(l10n.actionRetry),
           ),
         ],
       ),
@@ -1458,6 +1470,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
   }
 
   Widget _buildSelectAccountCard() {
+    final l10n = context.l10n;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(28),
@@ -1466,23 +1479,23 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFE5ECE7)),
       ),
-      child: const Column(
+      child: Column(
         children: [
-          Icon(LucideIcons.shieldAlert, size: 28, color: Color(0xFF17633D)),
-          SizedBox(height: 12),
+          const Icon(LucideIcons.shieldAlert, size: 28, color: Color(0xFF17633D)),
+          const SizedBox(height: 12),
           Text(
-            'Select an account',
-            style: TextStyle(
+            l10n.plannerSelectAccountTitle,
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: Color(0xFF0F172A),
             ),
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
-            'Choose an active account in the top bar to load and manage scheduled payments.',
+            l10n.plannerSelectAccountBody,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
           ),
         ],
       ),

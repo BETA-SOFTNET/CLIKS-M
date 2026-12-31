@@ -135,7 +135,7 @@ final initialLocaleProvider = Provider<Locale>(
 );
 
 class LocaleNotifier extends StateNotifier<Locale> {
-  LocaleNotifier(Locale initial) : super(initial);
+  LocaleNotifier(super.initial);
 
   String get currentCode => LocaleConfig.normalizeCode(state.languageCode);
 

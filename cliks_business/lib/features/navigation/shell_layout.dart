@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -682,7 +681,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
               ],
             ],
           ),
-          bottomNavigationBar: (!isDesktop && !isOverlay && !isSplitOnly)
+          bottomNavigationBar: (!isDesktop && !isOverlay && !isSplitCalculator)
               ? _buildStylishBottomBar(context, ref, navigation)
               : null,
           drawer: (isDesktop || navigation.currentModule == AppModule.profile)

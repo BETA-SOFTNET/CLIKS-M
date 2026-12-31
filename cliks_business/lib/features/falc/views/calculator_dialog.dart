@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/localization/l10n_ext.dart';
-import '../../../l10n/app_localizations.dart';
 import '../services/calculator_report_service.dart';
 import 'falc_download_dialog.dart';
 import '../calculators/core/calculators_definition.dart';

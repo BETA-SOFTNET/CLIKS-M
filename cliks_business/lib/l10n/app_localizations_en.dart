@@ -8176,4 +8176,295 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subFeatSecGrowthElite => 'SSL/TLS, Dedicated Support';
+
+  @override
+  String get plannerSubtitle =>
+      'Schedule and manage upcoming transfers and collections with ease.';
+
+  @override
+  String get plannerTabPaymentPlanner => 'Payment Planner';
+
+  @override
+  String get plannerTabMyPlans => 'My Plans';
+
+  @override
+  String get plannerSchedulePayment => 'Schedule Payment';
+
+  @override
+  String get plannerEditScheduledPayment => 'Edit Scheduled Payment';
+
+  @override
+  String get plannerScheduleNewPayment => 'Schedule New Payment';
+
+  @override
+  String get plannerSelectAccountFirst => 'Select an account first.';
+
+  @override
+  String get plannerPaymentScheduledSuccess =>
+      'Payment scheduled successfully.';
+
+  @override
+  String get plannerPaymentUpdatedSuccess => 'Scheduled payment updated.';
+
+  @override
+  String get plannerActionFailed => 'Action failed. Please try again.';
+
+  @override
+  String get plannerFailedToLoad => 'Failed to load scheduled payments.';
+
+  @override
+  String get plannerTotalScheduledUpper => 'TOTAL SCHEDULED';
+
+  @override
+  String get plannerTotalSendedUpper => 'TOTAL SENDED';
+
+  @override
+  String get plannerTotalReceivedUpper => 'TOTAL RECEIVED';
+
+  @override
+  String get plannerPendingTaskUpper => 'PENDING TASK';
+
+  @override
+  String get plannerTotalScheduled => 'Total Scheduled';
+
+  @override
+  String get plannerTotalSended => 'Total Sended';
+
+  @override
+  String get plannerTotalReceived => 'Total Received';
+
+  @override
+  String get plannerPendingTask => 'Pending Task';
+
+  @override
+  String plannerNPlans(int count) {
+    return '$count Plans';
+  }
+
+  @override
+  String plannerNActive(int count) {
+    return '$count Active';
+  }
+
+  @override
+  String get plannerBannerUpper => 'RECURRING PAYMENT PLANNER';
+
+  @override
+  String get plannerAutoScheduleUpper => 'AUTO-SCHEDULE';
+
+  @override
+  String get plannerFilterAll => 'All';
+
+  @override
+  String get plannerFilterSend => 'Send';
+
+  @override
+  String get plannerFilterReceived => 'Received';
+
+  @override
+  String get plannerSearchSchedules => 'Search schedules...';
+
+  @override
+  String get plannerMarkPending => 'Mark pending';
+
+  @override
+  String get plannerMarkCompleted => 'Mark completed';
+
+  @override
+  String get plannerStatusUpdated => 'Status updated.';
+
+  @override
+  String get plannerPaymentDeleted => 'Scheduled payment deleted.';
+
+  @override
+  String get plannerNoScheduledPayments => 'No scheduled payments found.';
+
+  @override
+  String get plannerSelectAccountTitle => 'Select an account';
+
+  @override
+  String get plannerSelectAccountBody =>
+      'Choose an active account in the top bar to load and manage scheduled payments.';
+
+  @override
+  String get plannerAccountChangedErr =>
+      'The active account changed. Reopen this form to continue.';
+
+  @override
+  String get plannerFailedToSchedule =>
+      'Failed to schedule payment. Please try again.';
+
+  @override
+  String get plannerIAmSending => 'I am Sending';
+
+  @override
+  String get plannerIAmReceiving => 'I am Receiving';
+
+  @override
+  String get plannerReferenceNameUpper => 'REFERENCE NAME';
+
+  @override
+  String get plannerReferenceNameHint => 'e.g. Monthly Rent, Client Payment';
+
+  @override
+  String get plannerAmountInrUpper => 'AMOUNT (₹)';
+
+  @override
+  String get plannerScheduledDateUpper => 'SCHEDULED DATE';
+
+  @override
+  String get plannerAddGoalTitle => 'Add Financial Goal';
+
+  @override
+  String get plannerGoalTitleLabel => 'Goal Title';
+
+  @override
+  String get plannerSaveGoalBtn => 'Save Goal';
+
+  @override
+  String get myPlansSubtitle =>
+      'Create, manage, and track your financial plans in one place.';
+
+  @override
+  String get myPlansLocalNotice => 'Plans are currently stored on this device.';
+
+  @override
+  String get myPlansAddPlan => 'Add Plan';
+
+  @override
+  String get myPlansEditPlan => 'Edit Plan';
+
+  @override
+  String get myPlansDeletePlan => 'Delete Plan';
+
+  @override
+  String get myPlansEnterPlanName => 'Please enter a plan name.';
+
+  @override
+  String get myPlansTotalPlansUpper => 'TOTAL PLANS';
+
+  @override
+  String get myPlansTotalBudgetUpper => 'TOTAL PLANNED BUDGET';
+
+  @override
+  String get myPlansTotalSavedUpper => 'TOTAL SAVED';
+
+  @override
+  String get myPlansTotalPaidUpper => 'TOTAL AMOUNT PAID';
+
+  @override
+  String get myPlansCompletedUpper => 'COMPLETED PLANS';
+
+  @override
+  String get myPlansRemainingUpper => 'REMAINING FUNDING REQUIRED';
+
+  @override
+  String get myPlansEmptyInitial =>
+      'No plans yet. Select Add Plan to get started.';
+
+  @override
+  String get myPlansEmptyFiltered =>
+      'No plans match your current search or filters.';
+
+  @override
+  String get myPlansSearchHint => 'Search Plans';
+
+  @override
+  String get myPlansAllCategories => 'All Categories';
+
+  @override
+  String get myPlansAllStatuses => 'All Statuses';
+
+  @override
+  String get myPlansCatEducation => 'Education';
+
+  @override
+  String get myPlansCatWedding => 'Wedding';
+
+  @override
+  String get myPlansCatTravel => 'Travel';
+
+  @override
+  String get myPlansCatHealthcare => 'Healthcare';
+
+  @override
+  String get myPlansCatHome => 'Home';
+
+  @override
+  String get myPlansStatusUpcoming => 'Upcoming';
+
+  @override
+  String get myPlansStatusInProgress => 'In Progress';
+
+  @override
+  String get myPlansStatusCompleted => 'Completed';
+
+  @override
+  String get myPlansPlannedBudget => 'Planned Budget';
+
+  @override
+  String get myPlansSaved => 'Saved';
+
+  @override
+  String get myPlansRemaining => 'Remaining';
+
+  @override
+  String myPlansPctReady(String pct) {
+    return '$pct% ready';
+  }
+
+  @override
+  String get myPlansReset => 'Reset';
+
+  @override
+  String get myPlansSavePlan => 'Save Plan';
+
+  @override
+  String get myPlansPlanDetails => 'Plan Details';
+
+  @override
+  String get myPlansPlanName => 'Plan Name';
+
+  @override
+  String get myPlansNameYourPlan => 'Name your plan';
+
+  @override
+  String get myPlansCategory => 'Category';
+
+  @override
+  String get myPlansTargetDate => 'Target Date';
+
+  @override
+  String get myPlansOptionalTargetDate => 'Optional target date';
+
+  @override
+  String get myPlansStatus => 'Status';
+
+  @override
+  String get myPlansNotesOptional => 'Notes (optional)';
+
+  @override
+  String get myPlansNotesHint => 'Add details about your plan';
+
+  @override
+  String get myPlansPaymentsFunding => 'Payments & Funding';
+
+  @override
+  String get myPlansCalcSummary => 'Calculation Summary';
+
+  @override
+  String get myPlansFinancialBreakdown => 'Financial Breakdown';
+
+  @override
+  String get myPlansEnterValidExpenses =>
+      'Enter valid expenses to see your funding breakdown.';
+
+  @override
+  String get subTrialWorkspaceRunning =>
+      'Your workspace is running the Books Trial Plan.';
+
+  @override
+  String subTrialDaysRemaining(int days) {
+    return '$days days remaining';
+  }
 }

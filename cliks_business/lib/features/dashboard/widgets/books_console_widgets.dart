@@ -1367,6 +1367,7 @@ class _IncomeVsExpenseChart extends StatelessWidget {
     final chartHeight = isCompact ? 220.0 : 270.0;
     const yAxisWidth = 72.0;
     const bottomAxisHeight = 26.0;
+    const tickRowHeight = 14.0;
     final plotHeight = chartHeight - bottomAxisHeight;
 
     return LayoutBuilder(
@@ -1394,38 +1395,41 @@ class _IncomeVsExpenseChart extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     for (var i = 5; i >= 0; i--)
-                      Row(
-                        children: [
-                          SizedBox(
-                            width: yAxisWidth - 8,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerRight,
-                              child: Text(
-                                formatBooksInr((maxY / 5) * i),
-                                maxLines: 1,
-                                softWrap: false,
-                                textAlign: TextAlign.right,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  color: Color(0xFF64748B),
-                                  fontFeatures: [FontFeature.tabularFigures()],
+                      SizedBox(
+                        height: tickRowHeight,
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: yAxisWidth - 8,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  formatBooksInr((maxY / 5) * i),
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  textAlign: TextAlign.right,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: Color(0xFF64748B),
+                                    fontFeatures: [FontFeature.tabularFigures()],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: CustomPaint(
-                              size: const Size(double.infinity, 1),
-                              painter: _HorizontalDashedLinePainter(
-                                color: i == 0
-                                    ? const Color(0xFFE2E8F0)
-                                    : const Color(0xFFF1F5F9),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: CustomPaint(
+                                size: const Size(double.infinity, 1),
+                                painter: _HorizontalDashedLinePainter(
+                                  color: i == 0
+                                      ? const Color(0xFFE2E8F0)
+                                      : const Color(0xFFF1F5F9),
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                   ],
                 ),
@@ -1435,7 +1439,7 @@ class _IncomeVsExpenseChart extends StatelessWidget {
               Positioned(
                 left: yAxisWidth,
                 right: 0,
-                top: 6,
+                top: 0,
                 bottom: 0,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -1453,14 +1457,19 @@ class _IncomeVsExpenseChart extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
                                 Expanded(
-                                  child: Align(
-                                    alignment: Alignment.bottomCenter,
-                                    child: _MonthBarPair(
-                                      point: series[i],
-                                      maxY: maxY,
-                                      maxBarHeight: plotHeight - 18,
-                                      seriesFilter: seriesFilter,
-                                      isHighlighted: activeIndex == i,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: tickRowHeight / 2,
+                                    ),
+                                    child: Align(
+                                      alignment: Alignment.bottomCenter,
+                                      child: _MonthBarPair(
+                                        point: series[i],
+                                        maxY: maxY,
+                                        maxBarHeight: plotHeight - tickRowHeight,
+                                        seriesFilter: seriesFilter,
+                                        isHighlighted: activeIndex == i,
+                                      ),
                                     ),
                                   ),
                                 ),

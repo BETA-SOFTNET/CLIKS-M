@@ -11,10 +11,9 @@ class CalendarApiService {
   final BitToolApiConfig _config;
 
   CalendarApiService({
-    required BitToolApiClient client,
-    BitToolApiConfig config = const BitToolApiConfig(),
-  })  : _client = client,
-        _config = config;
+    required this._client,
+    this._config = const BitToolApiConfig(),
+  });
 
   // --- Categories API ---
 

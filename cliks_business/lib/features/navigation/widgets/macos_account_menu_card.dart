@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/navigation/navigation_provider.dart';
 import '../../../data/account_provider.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -15,13 +16,16 @@ class MacOSAccountMenuCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final activeAccount = ref.watch(activeAccountProvider);
     final email = activeAccount.email.trim().isNotEmpty
         ? activeAccount.email.trim()
         : '';
     final username = email.contains('@')
         ? email.split('@').first
-        : (activeAccount.name.isNotEmpty ? activeAccount.name : 'User');
+        : (activeAccount.name.isNotEmpty
+            ? activeAccount.name
+            : l10n.topNavUserFallback);
     final initialLetter = username.isNotEmpty ? username[0].toUpperCase() : 'U';
 
     return Material(
@@ -119,9 +123,9 @@ class MacOSAccountMenuCard extends ConsumerWidget {
               InkWell(
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Account is set as Primary.'),
-                      duration: Duration(seconds: 1),
+                    SnackBar(
+                      content: Text(l10n.acctMenuPrimaryToast),
+                      duration: const Duration(seconds: 1),
                     ),
                   );
                 },
@@ -130,19 +134,23 @@ class MacOSAccountMenuCard extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Icon(
+                    children: [
+                      const Icon(
                         LucideIcons.checkCircle2,
                         size: 13,
                         color: Color(0xFF16A34A),
                       ),
-                      SizedBox(width: 5),
-                      Text(
-                        'Make it Primary',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF16A34A),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          l10n.acctMenuMakePrimary,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF16A34A),
+                          ),
                         ),
                       ),
                     ],
@@ -172,19 +180,23 @@ class MacOSAccountMenuCard extends ConsumerWidget {
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Icon(
+                    children: [
+                      const Icon(
                         LucideIcons.user,
                         size: 13,
                         color: Color(0xFF374151),
                       ),
-                      SizedBox(width: 6),
-                      Text(
-                        'Manage your account',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF374151),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          l10n.acctMenuManageAccount,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF374151),
+                          ),
                         ),
                       ),
                     ],
@@ -199,7 +211,7 @@ class MacOSAccountMenuCard extends ConsumerWidget {
               // 1. Manage Branches
               _buildMenuItem(
                 icon: LucideIcons.building2,
-                title: 'Manage Branches',
+                title: l10n.acctMenuManageBranches,
                 onTap: () {
                   ref.read(macosAccountMenuVisibleProvider.notifier).state = false;
                   ref.read(navigationProvider.notifier).setModuleAndRoute(
@@ -212,7 +224,7 @@ class MacOSAccountMenuCard extends ConsumerWidget {
               // 2. Manage SubIDs
               _buildMenuItem(
                 icon: LucideIcons.users,
-                title: 'Manage SubIDs',
+                title: l10n.acctMenuManageSubIds,
                 onTap: () {
                   ref.read(macosAccountMenuVisibleProvider.notifier).state = false;
                   Navigator.push(
@@ -227,7 +239,7 @@ class MacOSAccountMenuCard extends ConsumerWidget {
               // 3. Add another account
               _buildMenuItem(
                 icon: LucideIcons.userPlus,
-                title: 'Add another account',
+                title: l10n.acctMenuAddAnother,
                 onTap: () {
                   ref.read(macosAccountMenuVisibleProvider.notifier).state = false;
                   Navigator.of(context).push(
@@ -239,7 +251,7 @@ class MacOSAccountMenuCard extends ConsumerWidget {
               // 4. Sign out of all accounts
               _buildMenuItem(
                 icon: LucideIcons.logOut,
-                title: 'Sign out of all accounts',
+                title: l10n.acctMenuSignOutAll,
                 onTap: () async {
                   ref.read(macosAccountMenuVisibleProvider.notifier).state = false;
                   try {
@@ -281,19 +293,23 @@ class MacOSAccountMenuCard extends ConsumerWidget {
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Icon(
+                    children: [
+                      const Icon(
                         LucideIcons.logOut,
                         size: 15,
                         color: Color(0xFFDC2626),
                       ),
-                      SizedBox(width: 8),
-                      Text(
-                        'Sign out',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFFDC2626),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          l10n.acctMenuSignOut,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFDC2626),
+                          ),
                         ),
                       ),
                     ],

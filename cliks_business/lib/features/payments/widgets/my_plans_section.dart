@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import 'my_plans_storage.dart';
 
 class FinancialPlanItem {
@@ -350,13 +351,32 @@ class _MyPlansSectionState extends State<MyPlansSection> {
     setState(() => _isFormOpen = true);
   }
 
+  String _categoryLabel(AppLocalizations l10n, String cat) => switch (cat) {
+        'Education' => l10n.myPlansCatEducation,
+        'Wedding' => l10n.myPlansCatWedding,
+        'Travel' => l10n.myPlansCatTravel,
+        'Healthcare' => l10n.myPlansCatHealthcare,
+        'Home' => l10n.myPlansCatHome,
+        'All Categories' => l10n.myPlansAllCategories,
+        _ => cat,
+      };
+
+  String _statusLabel(AppLocalizations l10n, String status) => switch (status) {
+        'Upcoming' => l10n.myPlansStatusUpcoming,
+        'In Progress' => l10n.myPlansStatusInProgress,
+        'Completed' => l10n.myPlansStatusCompleted,
+        'All Statuses' => l10n.myPlansAllStatuses,
+        _ => status,
+      };
+
   void _savePlan() {
+    final l10n = context.l10n;
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a plan name.'),
-          backgroundColor: Color(0xFFDC2626),
+        SnackBar(
+          content: Text(l10n.myPlansEnterPlanName),
+          backgroundColor: const Color(0xFFDC2626),
         ),
       );
       return;
@@ -427,6 +447,7 @@ class _MyPlansSectionState extends State<MyPlansSection> {
   }
 
   Widget _buildOverview(double width) {
+    final l10n = context.l10n;
     final isMobile = width < 680;
     final filteredPlans = _plans.where((p) {
       if (_selectedCategoryFilter != 'All Categories' &&
@@ -464,42 +485,42 @@ class _MyPlansSectionState extends State<MyPlansSection> {
 
     final kpiCards = [
       _KpiData(
-        label: 'TOTAL PLANS',
+        label: l10n.myPlansTotalPlansUpper,
         value: '${_plans.length}',
         icon: LucideIcons.clipboardList,
         iconBg: const Color(0xFFECFDF5),
         iconColor: const Color(0xFF16A34A),
       ),
       _KpiData(
-        label: 'TOTAL PLANNED BUDGET',
+        label: l10n.myPlansTotalBudgetUpper,
         value: _formatInr(totalBudget),
         icon: LucideIcons.wallet,
         iconBg: const Color(0xFFEFF6FF),
         iconColor: const Color(0xFF2563EB),
       ),
       _KpiData(
-        label: 'TOTAL SAVED',
+        label: l10n.myPlansTotalSavedUpper,
         value: _formatInr(totalSaved),
         icon: LucideIcons.piggyBank,
         iconBg: const Color(0xFFECFDF5),
         iconColor: const Color(0xFF059669),
       ),
       _KpiData(
-        label: 'TOTAL AMOUNT PAID',
+        label: l10n.myPlansTotalPaidUpper,
         value: _formatInr(totalPaid),
         icon: LucideIcons.creditCard,
         iconBg: const Color(0xFFFEF2F2),
         iconColor: const Color(0xFFDC2626),
       ),
       _KpiData(
-        label: 'COMPLETED PLANS',
+        label: l10n.myPlansCompletedUpper,
         value: '$completedCount',
         icon: LucideIcons.circleCheck,
         iconBg: const Color(0xFFECFDF5),
         iconColor: const Color(0xFF16A34A),
       ),
       _KpiData(
-        label: 'REMAINING FUNDING REQUIRED',
+        label: l10n.myPlansRemainingUpper,
         value: _formatInr(totalRemaining),
         icon: LucideIcons.target,
         iconBg: const Color(0xFFFEF9C3),
@@ -518,7 +539,7 @@ class _MyPlansSectionState extends State<MyPlansSection> {
             child: ElevatedButton.icon(
               onPressed: () => _openAddPlanForm(),
               icon: const Icon(LucideIcons.plus, size: 15),
-              label: const Text('Add Plan'),
+              label: Text(l10n.myPlansAddPlan),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF17633D),
                 foregroundColor: Colors.white,
@@ -548,26 +569,26 @@ class _MyPlansSectionState extends State<MyPlansSection> {
                 constraints: BoxConstraints(
                   maxWidth: width - 160,
                 ),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'My Plans',
-                      style: TextStyle(
+                      l10n.plannerTabMyPlans,
+                      style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF17633D),
                       ),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
-                      'Create, manage, and track your financial plans in one place.',
-                      style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                      l10n.myPlansSubtitle,
+                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
-                      'Plans are currently stored on this device.',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                      l10n.myPlansLocalNotice,
+                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
                     ),
                   ],
                 ),
@@ -575,7 +596,7 @@ class _MyPlansSectionState extends State<MyPlansSection> {
               ElevatedButton.icon(
                 onPressed: () => _openAddPlanForm(),
                 icon: const Icon(LucideIcons.plus, size: 15),
-                label: const Text('Add Plan'),
+                label: Text(l10n.myPlansAddPlan),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF17633D),
                   foregroundColor: Colors.white,
@@ -615,8 +636,8 @@ class _MyPlansSectionState extends State<MyPlansSection> {
             ),
             child: Text(
               _plans.isEmpty
-                  ? 'No plans yet. Select Add Plan to get started.'
-                  : 'No plans match your current search or filters.',
+                  ? l10n.myPlansEmptyInitial
+                  : l10n.myPlansEmptyFiltered,
               style: const TextStyle(
                 fontSize: 13.5,
                 color: Color(0xFF64748B),
@@ -690,11 +711,12 @@ class _MyPlansSectionState extends State<MyPlansSection> {
   }
 
   Widget _buildFilterBar(bool isMobile) {
+    final l10n = context.l10n;
     final searchField = TextField(
       controller: _searchCtrl,
       onChanged: (v) => setState(() => _searchQuery = v),
       decoration: InputDecoration(
-        hintText: 'Search Plans',
+        hintText: l10n.myPlansSearchHint,
         hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
         prefixIcon: const Icon(
           LucideIcons.search,
@@ -731,7 +753,7 @@ class _MyPlansSectionState extends State<MyPlansSection> {
           .map(
             (c) => DropdownMenuItem(
               value: c,
-              child: Text(c, style: const TextStyle(fontSize: 13)),
+              child: Text(_categoryLabel(l10n, c), style: const TextStyle(fontSize: 13)),
             ),
           )
           .toList(),
@@ -748,7 +770,7 @@ class _MyPlansSectionState extends State<MyPlansSection> {
           .map(
             (s) => DropdownMenuItem(
               value: s,
-              child: Text(s, style: const TextStyle(fontSize: 13)),
+              child: Text(_statusLabel(l10n, s), style: const TextStyle(fontSize: 13)),
             ),
           )
           .toList(),
@@ -785,6 +807,7 @@ class _MyPlansSectionState extends State<MyPlansSection> {
   }
 
   Widget _buildPlanCard(FinancialPlanItem plan, bool isMobile) {
+    final l10n = context.l10n;
     final readiness = plan.fundingReadinessPct;
     return Container(
       width: double.infinity,
@@ -815,12 +838,12 @@ class _MyPlansSectionState extends State<MyPlansSection> {
                       ),
                     ),
                     _badge(
-                      plan.category,
+                      _categoryLabel(l10n, plan.category),
                       bg: const Color(0xFFECFDF5),
                       fg: const Color(0xFF17633D),
                     ),
                     _badge(
-                      plan.status,
+                      _statusLabel(l10n, plan.status),
                       bg: plan.status == 'Completed'
                           ? const Color(0xFFDCFCE7)
                           : const Color(0xFFF1F5F9),
@@ -832,12 +855,12 @@ class _MyPlansSectionState extends State<MyPlansSection> {
                 ),
               ),
               IconButton(
-                tooltip: 'Edit Plan',
+                tooltip: l10n.myPlansEditPlan,
                 icon: const Icon(LucideIcons.pencil, size: 16),
                 onPressed: () => _openAddPlanForm(plan),
               ),
               IconButton(
-                tooltip: 'Delete Plan',
+                tooltip: l10n.myPlansDeletePlan,
                 icon: const Icon(
                   LucideIcons.trash2,
                   size: 16,
@@ -868,11 +891,11 @@ class _MyPlansSectionState extends State<MyPlansSection> {
             spacing: 18,
             runSpacing: 8,
             children: [
-              _miniMetric('Planned Budget', _formatInr(plan.totalPlannedBudget)),
-              _miniMetric('Paid', _formatInr(plan.alreadyPaid)),
-              _miniMetric('Saved', _formatInr(plan.existingSavings)),
+              _miniMetric(l10n.myPlansPlannedBudget, _formatInr(plan.totalPlannedBudget)),
+              _miniMetric(l10n.subStatusPaid, _formatInr(plan.alreadyPaid)),
+              _miniMetric(l10n.myPlansSaved, _formatInr(plan.existingSavings)),
               _miniMetric(
-                'Remaining',
+                l10n.myPlansRemaining,
                 _formatInr(plan.remainingFundingRequired),
                 valueColor: const Color(0xFFB45309),
               ),
@@ -896,7 +919,7 @@ class _MyPlansSectionState extends State<MyPlansSection> {
               ),
               const SizedBox(width: 10),
               Text(
-                '${readiness.toStringAsFixed(1)}% ready',
+                l10n.myPlansPctReady(readiness.toStringAsFixed(1)),
                 style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
@@ -911,6 +934,7 @@ class _MyPlansSectionState extends State<MyPlansSection> {
   }
 
   Widget _buildAddPlanView(double width) {
+    final l10n = context.l10n;
     final isDesktop = width >= 920;
     final totalCost = _liveTotalCost;
     final scholarship = _parseDouble(_scholarshipCtrl);
@@ -943,7 +967,7 @@ class _MyPlansSectionState extends State<MyPlansSection> {
             ),
             const SizedBox(width: 8),
             Text(
-              _editingPlanId == null ? 'Add Plan' : 'Edit Plan',
+              _editingPlanId == null ? l10n.myPlansAddPlan : l10n.myPlansEditPlan,
               style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
@@ -959,7 +983,7 @@ class _MyPlansSectionState extends State<MyPlansSection> {
             OutlinedButton.icon(
               onPressed: () => setState(_resetFormFields),
               icon: const Icon(LucideIcons.rotateCcw, size: 14),
-              label: const Text('Reset'),
+              label: Text(l10n.myPlansReset),
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xFF0F172A),
                 side: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -982,7 +1006,7 @@ class _MyPlansSectionState extends State<MyPlansSection> {
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              child: const Text('Cancel'),
+              child: Text(l10n.actionCancel),
             ),
             ElevatedButton(
               onPressed: _savePlan,
@@ -994,9 +1018,9 @@ class _MyPlansSectionState extends State<MyPlansSection> {
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              child: const Text(
-                'Save Plan',
-                style: TextStyle(fontWeight: FontWeight.w700),
+              child: Text(
+                l10n.myPlansSavePlan,
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
           ],
@@ -1066,29 +1090,30 @@ class _MyPlansSectionState extends State<MyPlansSection> {
   }
 
   Widget _buildPlanDetailsCard(double width) {
+    final l10n = context.l10n;
     final twoCol = width >= 540;
     return _sectionCard(
-      title: 'Plan Details',
+      title: l10n.myPlansPlanDetails,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _twoOrOne(
             twoCol: twoCol,
             left: _fieldGroup(
-              'Plan Name',
+              l10n.myPlansPlanName,
               TextField(
                 controller: _nameCtrl,
-                decoration: _inputDeco(hint: 'Name your plan'),
+                decoration: _inputDeco(hint: l10n.myPlansNameYourPlan),
               ),
             ),
             right: _fieldGroup(
-              'Category',
+              l10n.myPlansCategory,
               DropdownButtonFormField<String>(
                 initialValue: _formCategory,
                 isExpanded: true,
                 decoration: _inputDeco(),
                 items: _categories
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                    .map((c) => DropdownMenuItem(value: c, child: Text(_categoryLabel(l10n, c))))
                     .toList(),
                 onChanged: (v) {
                   if (v != null) setState(() => _formCategory = v);
@@ -1100,7 +1125,7 @@ class _MyPlansSectionState extends State<MyPlansSection> {
           _twoOrOne(
             twoCol: twoCol,
             left: _fieldGroup(
-              'Target Date',
+              l10n.myPlansTargetDate,
               InkWell(
                 onTap: () async {
                   final picked = await showDatePicker(
@@ -1141,16 +1166,16 @@ class _MyPlansSectionState extends State<MyPlansSection> {
                   ),
                 ),
               ),
-              helper: 'Optional target date',
+              helper: l10n.myPlansOptionalTargetDate,
             ),
             right: _fieldGroup(
-              'Status',
+              l10n.myPlansStatus,
               DropdownButtonFormField<String>(
                 initialValue: _formStatus,
                 isExpanded: true,
                 decoration: _inputDeco(),
                 items: _statuses
-                    .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                    .map((s) => DropdownMenuItem(value: s, child: Text(_statusLabel(l10n, s))))
                     .toList(),
                 onChanged: (v) {
                   if (v != null) setState(() => _formStatus = v);
@@ -1160,11 +1185,11 @@ class _MyPlansSectionState extends State<MyPlansSection> {
           ),
           const SizedBox(height: 12),
           _fieldGroup(
-            'Notes (optional)',
+            l10n.myPlansNotesOptional,
             TextField(
               controller: _notesCtrl,
               maxLines: 3,
-              decoration: _inputDeco(hint: 'Add details about your plan'),
+              decoration: _inputDeco(hint: l10n.myPlansNotesHint),
             ),
           ),
         ],
@@ -1313,10 +1338,11 @@ class _MyPlansSectionState extends State<MyPlansSection> {
   }
 
   Widget _buildPaymentsFundingCard(double width) {
+    final l10n = context.l10n;
     final twoCol = width >= 540;
     final isEdu = _formCategory == 'Education';
     return _sectionCard(
-      title: 'Payments & Funding',
+      title: l10n.myPlansPaymentsFunding,
       child: Column(
         children: [
           _twoOrOne(
@@ -1388,6 +1414,7 @@ class _MyPlansSectionState extends State<MyPlansSection> {
     required double readinessPct,
     required double personalPct,
   }) {
+    final l10n = context.l10n;
     final cols = width >= 480 ? 3 : 2;
     final costLabel = _formCategory == 'Education'
         ? 'Total Education Cost'
@@ -1419,7 +1446,7 @@ class _MyPlansSectionState extends State<MyPlansSection> {
     ];
 
     return _sectionCard(
-      title: 'Calculation Summary',
+      title: l10n.myPlansCalcSummary,
       child: _buildResponsiveGrid(
         columns: cols,
         spacing: 10,
@@ -1472,12 +1499,13 @@ class _MyPlansSectionState extends State<MyPlansSection> {
     required double savings,
     required double remaining,
   }) {
+    final l10n = context.l10n;
     if (totalBudget <= 0) {
       return _sectionCard(
-        title: 'Financial Breakdown',
-        child: const Text(
-          'Enter valid expenses to see your funding breakdown.',
-          style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+        title: l10n.myPlansFinancialBreakdown,
+        child: Text(
+          l10n.myPlansEnterValidExpenses,
+          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
         ),
       );
     }
@@ -1491,7 +1519,7 @@ class _MyPlansSectionState extends State<MyPlansSection> {
     ];
 
     return _sectionCard(
-      title: 'Financial Breakdown',
+      title: l10n.myPlansFinancialBreakdown,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

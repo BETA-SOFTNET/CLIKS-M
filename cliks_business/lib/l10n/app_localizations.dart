@@ -15111,6 +15111,552 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SSL/TLS, Dedicated Support'**
   String get subFeatSecGrowthElite;
+
+  /// FinPro: Schedule and manage upcoming transfers and collections with ease.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule and manage upcoming transfers and collections with ease.'**
+  String get plannerSubtitle;
+
+  /// FinPro: Payment Planner
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Planner'**
+  String get plannerTabPaymentPlanner;
+
+  /// FinPro: My Plans
+  ///
+  /// In en, this message translates to:
+  /// **'My Plans'**
+  String get plannerTabMyPlans;
+
+  /// FinPro: Schedule Payment
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule Payment'**
+  String get plannerSchedulePayment;
+
+  /// FinPro: Edit Scheduled Payment
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Scheduled Payment'**
+  String get plannerEditScheduledPayment;
+
+  /// FinPro: Schedule New Payment
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule New Payment'**
+  String get plannerScheduleNewPayment;
+
+  /// FinPro: Select an account first.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an account first.'**
+  String get plannerSelectAccountFirst;
+
+  /// FinPro: Payment scheduled successfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment scheduled successfully.'**
+  String get plannerPaymentScheduledSuccess;
+
+  /// FinPro: Scheduled payment updated.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled payment updated.'**
+  String get plannerPaymentUpdatedSuccess;
+
+  /// FinPro: Action failed. Please try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Action failed. Please try again.'**
+  String get plannerActionFailed;
+
+  /// FinPro: Failed to load scheduled payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load scheduled payments.'**
+  String get plannerFailedToLoad;
+
+  /// FinPro: TOTAL SCHEDULED
+  ///
+  /// In en, this message translates to:
+  /// **'TOTAL SCHEDULED'**
+  String get plannerTotalScheduledUpper;
+
+  /// FinPro: TOTAL SENDED
+  ///
+  /// In en, this message translates to:
+  /// **'TOTAL SENDED'**
+  String get plannerTotalSendedUpper;
+
+  /// FinPro: TOTAL RECEIVED
+  ///
+  /// In en, this message translates to:
+  /// **'TOTAL RECEIVED'**
+  String get plannerTotalReceivedUpper;
+
+  /// FinPro: PENDING TASK
+  ///
+  /// In en, this message translates to:
+  /// **'PENDING TASK'**
+  String get plannerPendingTaskUpper;
+
+  /// FinPro: Total Scheduled
+  ///
+  /// In en, this message translates to:
+  /// **'Total Scheduled'**
+  String get plannerTotalScheduled;
+
+  /// FinPro: Total Sended
+  ///
+  /// In en, this message translates to:
+  /// **'Total Sended'**
+  String get plannerTotalSended;
+
+  /// FinPro: Total Received
+  ///
+  /// In en, this message translates to:
+  /// **'Total Received'**
+  String get plannerTotalReceived;
+
+  /// FinPro: Pending Task
+  ///
+  /// In en, this message translates to:
+  /// **'Pending Task'**
+  String get plannerPendingTask;
+
+  /// FinPro: {count} Plans
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Plans'**
+  String plannerNPlans(int count);
+
+  /// FinPro: {count} Active
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Active'**
+  String plannerNActive(int count);
+
+  /// FinPro: RECURRING PAYMENT PLANNER
+  ///
+  /// In en, this message translates to:
+  /// **'RECURRING PAYMENT PLANNER'**
+  String get plannerBannerUpper;
+
+  /// FinPro: AUTO-SCHEDULE
+  ///
+  /// In en, this message translates to:
+  /// **'AUTO-SCHEDULE'**
+  String get plannerAutoScheduleUpper;
+
+  /// FinPro: All
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get plannerFilterAll;
+
+  /// FinPro: Send
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get plannerFilterSend;
+
+  /// FinPro: Received
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get plannerFilterReceived;
+
+  /// FinPro: Search schedules...
+  ///
+  /// In en, this message translates to:
+  /// **'Search schedules...'**
+  String get plannerSearchSchedules;
+
+  /// FinPro: Mark pending
+  ///
+  /// In en, this message translates to:
+  /// **'Mark pending'**
+  String get plannerMarkPending;
+
+  /// FinPro: Mark completed
+  ///
+  /// In en, this message translates to:
+  /// **'Mark completed'**
+  String get plannerMarkCompleted;
+
+  /// FinPro: Status updated.
+  ///
+  /// In en, this message translates to:
+  /// **'Status updated.'**
+  String get plannerStatusUpdated;
+
+  /// FinPro: Scheduled payment deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled payment deleted.'**
+  String get plannerPaymentDeleted;
+
+  /// FinPro: No scheduled payments found.
+  ///
+  /// In en, this message translates to:
+  /// **'No scheduled payments found.'**
+  String get plannerNoScheduledPayments;
+
+  /// FinPro: Select an account
+  ///
+  /// In en, this message translates to:
+  /// **'Select an account'**
+  String get plannerSelectAccountTitle;
+
+  /// FinPro: Choose an active account in the top bar to load and manage scheduled payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an active account in the top bar to load and manage scheduled payments.'**
+  String get plannerSelectAccountBody;
+
+  /// FinPro: The active account changed. Reopen this form to continue.
+  ///
+  /// In en, this message translates to:
+  /// **'The active account changed. Reopen this form to continue.'**
+  String get plannerAccountChangedErr;
+
+  /// FinPro: Failed to schedule payment. Please try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to schedule payment. Please try again.'**
+  String get plannerFailedToSchedule;
+
+  /// FinPro: I am Sending
+  ///
+  /// In en, this message translates to:
+  /// **'I am Sending'**
+  String get plannerIAmSending;
+
+  /// FinPro: I am Receiving
+  ///
+  /// In en, this message translates to:
+  /// **'I am Receiving'**
+  String get plannerIAmReceiving;
+
+  /// FinPro: REFERENCE NAME
+  ///
+  /// In en, this message translates to:
+  /// **'REFERENCE NAME'**
+  String get plannerReferenceNameUpper;
+
+  /// FinPro: e.g. Monthly Rent, Client Payment
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Monthly Rent, Client Payment'**
+  String get plannerReferenceNameHint;
+
+  /// FinPro: AMOUNT (₹)
+  ///
+  /// In en, this message translates to:
+  /// **'AMOUNT (₹)'**
+  String get plannerAmountInrUpper;
+
+  /// FinPro: SCHEDULED DATE
+  ///
+  /// In en, this message translates to:
+  /// **'SCHEDULED DATE'**
+  String get plannerScheduledDateUpper;
+
+  /// FinPro: Add Financial Goal
+  ///
+  /// In en, this message translates to:
+  /// **'Add Financial Goal'**
+  String get plannerAddGoalTitle;
+
+  /// FinPro: Goal Title
+  ///
+  /// In en, this message translates to:
+  /// **'Goal Title'**
+  String get plannerGoalTitleLabel;
+
+  /// FinPro: Save Goal
+  ///
+  /// In en, this message translates to:
+  /// **'Save Goal'**
+  String get plannerSaveGoalBtn;
+
+  /// FinPro: Create, manage, and track your financial plans in one place.
+  ///
+  /// In en, this message translates to:
+  /// **'Create, manage, and track your financial plans in one place.'**
+  String get myPlansSubtitle;
+
+  /// FinPro: Plans are currently stored on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans are currently stored on this device.'**
+  String get myPlansLocalNotice;
+
+  /// FinPro: Add Plan
+  ///
+  /// In en, this message translates to:
+  /// **'Add Plan'**
+  String get myPlansAddPlan;
+
+  /// FinPro: Edit Plan
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Plan'**
+  String get myPlansEditPlan;
+
+  /// FinPro: Delete Plan
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Plan'**
+  String get myPlansDeletePlan;
+
+  /// FinPro: Please enter a plan name.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a plan name.'**
+  String get myPlansEnterPlanName;
+
+  /// FinPro: TOTAL PLANS
+  ///
+  /// In en, this message translates to:
+  /// **'TOTAL PLANS'**
+  String get myPlansTotalPlansUpper;
+
+  /// FinPro: TOTAL PLANNED BUDGET
+  ///
+  /// In en, this message translates to:
+  /// **'TOTAL PLANNED BUDGET'**
+  String get myPlansTotalBudgetUpper;
+
+  /// FinPro: TOTAL SAVED
+  ///
+  /// In en, this message translates to:
+  /// **'TOTAL SAVED'**
+  String get myPlansTotalSavedUpper;
+
+  /// FinPro: TOTAL AMOUNT PAID
+  ///
+  /// In en, this message translates to:
+  /// **'TOTAL AMOUNT PAID'**
+  String get myPlansTotalPaidUpper;
+
+  /// FinPro: COMPLETED PLANS
+  ///
+  /// In en, this message translates to:
+  /// **'COMPLETED PLANS'**
+  String get myPlansCompletedUpper;
+
+  /// FinPro: REMAINING FUNDING REQUIRED
+  ///
+  /// In en, this message translates to:
+  /// **'REMAINING FUNDING REQUIRED'**
+  String get myPlansRemainingUpper;
+
+  /// FinPro: No plans yet. Select Add Plan to get started.
+  ///
+  /// In en, this message translates to:
+  /// **'No plans yet. Select Add Plan to get started.'**
+  String get myPlansEmptyInitial;
+
+  /// FinPro: No plans match your current search or filters.
+  ///
+  /// In en, this message translates to:
+  /// **'No plans match your current search or filters.'**
+  String get myPlansEmptyFiltered;
+
+  /// FinPro: Search Plans
+  ///
+  /// In en, this message translates to:
+  /// **'Search Plans'**
+  String get myPlansSearchHint;
+
+  /// FinPro: All Categories
+  ///
+  /// In en, this message translates to:
+  /// **'All Categories'**
+  String get myPlansAllCategories;
+
+  /// FinPro: All Statuses
+  ///
+  /// In en, this message translates to:
+  /// **'All Statuses'**
+  String get myPlansAllStatuses;
+
+  /// FinPro: Education
+  ///
+  /// In en, this message translates to:
+  /// **'Education'**
+  String get myPlansCatEducation;
+
+  /// FinPro: Wedding
+  ///
+  /// In en, this message translates to:
+  /// **'Wedding'**
+  String get myPlansCatWedding;
+
+  /// FinPro: Travel
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get myPlansCatTravel;
+
+  /// FinPro: Healthcare
+  ///
+  /// In en, this message translates to:
+  /// **'Healthcare'**
+  String get myPlansCatHealthcare;
+
+  /// FinPro: Home
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get myPlansCatHome;
+
+  /// FinPro: Upcoming
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get myPlansStatusUpcoming;
+
+  /// FinPro: In Progress
+  ///
+  /// In en, this message translates to:
+  /// **'In Progress'**
+  String get myPlansStatusInProgress;
+
+  /// FinPro: Completed
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get myPlansStatusCompleted;
+
+  /// FinPro: Planned Budget
+  ///
+  /// In en, this message translates to:
+  /// **'Planned Budget'**
+  String get myPlansPlannedBudget;
+
+  /// FinPro: Saved
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get myPlansSaved;
+
+  /// FinPro: Remaining
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get myPlansRemaining;
+
+  /// FinPro: {pct}% ready
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% ready'**
+  String myPlansPctReady(String pct);
+
+  /// FinPro: Reset
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get myPlansReset;
+
+  /// FinPro: Save Plan
+  ///
+  /// In en, this message translates to:
+  /// **'Save Plan'**
+  String get myPlansSavePlan;
+
+  /// FinPro: Plan Details
+  ///
+  /// In en, this message translates to:
+  /// **'Plan Details'**
+  String get myPlansPlanDetails;
+
+  /// FinPro: Plan Name
+  ///
+  /// In en, this message translates to:
+  /// **'Plan Name'**
+  String get myPlansPlanName;
+
+  /// FinPro: Name your plan
+  ///
+  /// In en, this message translates to:
+  /// **'Name your plan'**
+  String get myPlansNameYourPlan;
+
+  /// FinPro: Category
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get myPlansCategory;
+
+  /// FinPro: Target Date
+  ///
+  /// In en, this message translates to:
+  /// **'Target Date'**
+  String get myPlansTargetDate;
+
+  /// FinPro: Optional target date
+  ///
+  /// In en, this message translates to:
+  /// **'Optional target date'**
+  String get myPlansOptionalTargetDate;
+
+  /// FinPro: Status
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get myPlansStatus;
+
+  /// FinPro: Notes (optional)
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get myPlansNotesOptional;
+
+  /// FinPro: Add details about your plan
+  ///
+  /// In en, this message translates to:
+  /// **'Add details about your plan'**
+  String get myPlansNotesHint;
+
+  /// FinPro: Payments & Funding
+  ///
+  /// In en, this message translates to:
+  /// **'Payments & Funding'**
+  String get myPlansPaymentsFunding;
+
+  /// FinPro: Calculation Summary
+  ///
+  /// In en, this message translates to:
+  /// **'Calculation Summary'**
+  String get myPlansCalcSummary;
+
+  /// FinPro: Financial Breakdown
+  ///
+  /// In en, this message translates to:
+  /// **'Financial Breakdown'**
+  String get myPlansFinancialBreakdown;
+
+  /// FinPro: Enter valid expenses to see your funding breakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter valid expenses to see your funding breakdown.'**
+  String get myPlansEnterValidExpenses;
+
+  /// FinPro: Your workspace is running the Books Trial Plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Your workspace is running the Books Trial Plan.'**
+  String get subTrialWorkspaceRunning;
+
+  /// FinPro: {days} days remaining
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days remaining'**
+  String subTrialDaysRemaining(int days);
 }
 
 class _AppLocalizationsDelegate

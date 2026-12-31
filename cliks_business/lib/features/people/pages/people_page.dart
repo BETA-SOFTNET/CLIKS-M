@@ -2316,6 +2316,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                       ),
                       child: Text(
                         (contact.classification ?? 'CONTACT').toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
@@ -2584,12 +2586,16 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
         children: [
           Icon(icon, size: 11, color: fg),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              color: fg,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: fg,
+              ),
             ),
           ),
         ],

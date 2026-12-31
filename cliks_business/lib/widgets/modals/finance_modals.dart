@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/navigation/navigation_provider.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/navigation/navigation_provider.dart';
 import '../../features/billing/providers/accounting_provider.dart';
 import '../../features/billing/providers/expenses_provider.dart';
 import '../app_ui_kit.dart';

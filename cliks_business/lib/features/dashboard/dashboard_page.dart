@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/navigation/navigation_provider.dart';
+import '../../core/navigation/navigation_provider.dart';
 import 'viewmodels/books_console_view_model.dart';
 import 'widgets/books_console_widgets.dart';
 import 'widgets/financial_analytics_cards.dart';

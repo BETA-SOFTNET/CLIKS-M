@@ -219,48 +219,48 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
     return _buildCompactTwoRowNavBar(context, ref, navigation, headerColor);
   }
 
-  String _compactNavTitle(NavigationState navigation) {
+  String _compactNavTitle(AppLocalizations l10n, NavigationState navigation) {
     if (navigation.currentModule == AppModule.payments) {
       switch (navigation.currentRoute) {
         case AppRoute.people:
-          return 'People';
+          return l10n.navPeople;
         case AppRoute.transaction:
-          return 'Transactions';
+          return l10n.txnTitle;
         case AppRoute.segregation:
-          return 'Segregation';
+          return l10n.navSegregation;
         case AppRoute.splitCollect:
-          return 'Split & Collect';
+          return l10n.navSplitCollect;
         case AppRoute.planner:
-          return 'Planner';
+          return l10n.navPlanner;
         default:
           break;
       }
     } else if (navigation.currentModule == AppModule.books) {
       switch (navigation.currentRoute) {
         case AppRoute.accounting:
-          return 'Accounts';
+          return l10n.navAccounts;
         case AppRoute.purchase:
         case AppRoute.purchaseDetails:
-          return 'Purchases';
+          return l10n.navPurchases;
         case AppRoute.income:
-          return 'Income';
+          return l10n.navIncome;
         case AppRoute.expenses:
-          return 'Expenses';
+          return l10n.expenseTitle;
         case AppRoute.falc:
-          return 'Falc';
+          return l10n.navFalc;
         case AppRoute.reports:
-          return 'Report';
+          return l10n.navReport;
         case AppRoute.taxDeductions:
-          return 'Tax & Deductions';
+          return l10n.acctTaxDeductions;
         default:
           break;
       }
     } else if (navigation.currentModule == AppModule.social) {
       switch (navigation.currentRoute) {
         case AppRoute.tradingDocs:
-          return 'Trading Docs';
+          return l10n.navTradingDocs;
         case AppRoute.betaClub:
-          return 'PLD';
+          return l10n.topNavPldShort;
         default:
           break;
       }
@@ -395,8 +395,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                                   }
                                 },
                                 decoration: InputDecoration(
-                                  hintText:
-                                      'Global Search — pages, tools, features',
+                                  hintText: context.l10n.topNavGlobalSearchHint,
                                   hintStyle: const TextStyle(
                                     color: Colors.white70,
                                     fontSize: 13,
@@ -408,8 +407,8 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                                   ),
                                   suffixIcon: IconButton(
                                     tooltip: current.text.isEmpty
-                                        ? 'Close search'
-                                        : 'Clear search',
+                                        ? context.l10n.txnCloseSearchTooltip
+                                        : context.l10n.txnClearSearchTooltip,
                                     onPressed: () {
                                       if (current.text.isNotEmpty) {
                                         fieldController.clear();
@@ -456,7 +455,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                     if (navigation.currentModule != AppModule.profile)
                       Builder(
                         builder: (buttonContext) => IconButton(
-                          tooltip: 'Open menu',
+                          tooltip: context.l10n.topNavOpenMenu,
                           onPressed: () =>
                               Scaffold.maybeOf(buttonContext)?.openDrawer(),
                           constraints: const BoxConstraints(
@@ -526,7 +525,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                                 const SizedBox(width: 4),
                               Flexible(
                                 child: Text(
-                                  _compactNavTitle(navigation),
+                                  _compactNavTitle(context.l10n, navigation),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -544,7 +543,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                     ),
                     const SizedBox(width: 6),
                     Tooltip(
-                      message: 'Global Search',
+                      message: context.l10n.topNavGlobalSearch,
                       child: InkWell(
                         key: const ValueKey('mobile-search-toggle'),
                         onTap: () {
@@ -570,7 +569,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                             .where((n) => !_isNotificationRead(n))
                             .length;
                         return Tooltip(
-                          message: 'Notifications',
+                          message: context.l10n.notificationsTitle,
                           child: InkWell(
                             onTap: () => _showMobileNotificationsSheet(
                               context,
@@ -589,7 +588,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                     ),
                     SizedBox(width: veryNarrow ? 2 : 5),
                     Tooltip(
-                      message: 'FIN PRO',
+                      message: context.l10n.navFinPro,
                       child: InkWell(
                         key: const ValueKey('mobile-fin-pro'),
                         onTap: () => ref
@@ -655,23 +654,33 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
               ),
               child: Row(
                 children: [
-                  Text(
-                    '${results.length} Features found',
-                    style: const TextStyle(
-                      color: Color(0xFF334155),
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const Spacer(),
-                  if (viewportWidth >= 480)
-                    const Text(
-                      '↑↓ Navigate  •  Enter Select  •  Esc Close',
-                      style: TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 10,
+                  Flexible(
+                    child: Text(
+                      optionsContext.l10n.topNavFeaturesFound(results.length),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF334155),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
                       ),
                     ),
+                  ),
+                  if (viewportWidth >= 480) ...[
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        optionsContext.l10n.topNavSearchNavHint,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(
+                          color: Color(0xFF94A3B8),
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -845,9 +854,10 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
     );
     if (query.isEmpty) return const <_SearchFeature>[];
     final words = query.split(' ');
+    final catalog = _buildSearchCatalog(context.l10n);
     final matches = <({int rank, int index, _SearchFeature feature})>[];
-    for (var i = 0; i < _searchFeatureCatalog.length; i++) {
-      final feature = _searchFeatureCatalog[i];
+    for (var i = 0; i < catalog.length; i++) {
+      final feature = catalog[i];
       final title = feature.title.toLowerCase();
       final searchable = ('$title ${feature.category} '
           '${feature.description} ${feature.keywords}').toLowerCase();
@@ -963,11 +973,9 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'No matching page. Try a menu name, or connect full Global Search to find records.',
-        ),
-        duration: Duration(seconds: 3),
+      SnackBar(
+        content: Text(context.l10n.topNavSearchNoMatch),
+        duration: const Duration(seconds: 3),
       ),
     );
   }
@@ -995,29 +1003,31 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const ListTile(
-                title: Text('Quick toolbar',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
+              ListTile(
+                title: Text(
+                  context.l10n.topNavQuickToolbar,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
               ),
               ListTile(
                 leading: const Icon(LucideIcons.settings),
-                title: const Text('Settings'),
+                title: Text(context.l10n.navSettings),
                 onTap: () => navigate(AppRoute.settings),
               ),
               ListTile(
                 leading: const Icon(LucideIcons.helpCircle),
-                title: const Text('Help & Support'),
+                title: Text(context.l10n.navHelpSupport),
                 onTap: () => navigate(AppRoute.help),
               ),
               ListTile(
                 leading: const Icon(LucideIcons.landmark),
-                title: const Text('FIN PRO'),
+                title: Text(context.l10n.navFinPro),
                 onTap: () => navigate(AppRoute.auditHub),
               ),
               if (currentRoute == AppRoute.pos)
                 ListTile(
                   leading: const Icon(LucideIcons.settings),
-                  title: const Text('POS Settings'),
+                  title: Text(context.l10n.topNavPosSettings),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     ref.read(mobilePosHeaderProvider).onOpenSettings?.call();
@@ -1042,7 +1052,9 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
         : '';
     final userDisplayName = userEmail.contains('@')
         ? userEmail.split('@').first
-        : (activeAccount.name.isNotEmpty ? activeAccount.name : 'User');
+        : (activeAccount.name.isNotEmpty
+            ? activeAccount.name
+            : context.l10n.topNavUserFallback);
 
     return Container(
       height: 64,
@@ -1208,7 +1220,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                           }
                         },
                         decoration: InputDecoration(
-                          hintText: 'Search pages, features and tools...',
+                          hintText: context.l10n.topNavSearchPagesHint,
                           hintStyle: TextStyle(
                             color: Colors.white.withValues(alpha: 0.6),
                             fontSize: 13,
@@ -1219,7 +1231,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                             size: 18,
                           ),
                           suffixIcon: IconButton(
-                            tooltip: 'Close search',
+                            tooltip: context.l10n.txnCloseSearchTooltip,
                             icon: const Icon(
                               LucideIcons.x,
                               color: Colors.white70,
@@ -1282,7 +1294,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                   if (!_isSearchExpanded) ...[
                     _buildMacOSCircleButton(
                       icon: LucideIcons.search,
-                      tooltip: 'Search',
+                      tooltip: context.l10n.peopleSearch,
                       onTap: () => setState(() => _isSearchExpanded = true),
                     ),
                     const SizedBox(width: 8),
@@ -1299,7 +1311,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                           .length;
                       return _buildMacOSCircleButton(
                         icon: LucideIcons.bell,
-                        tooltip: 'Notifications',
+                        tooltip: context.l10n.notificationsTitle,
                         onTap: () => _showDesktopNotificationsDialog(context),
                         child: Stack(
                           alignment: Alignment.center,
@@ -1356,19 +1368,19 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                             AppRoute.auditHub,
                           );
                     },
-                    tooltip: 'FIN-PRO Audit Hub',
-                    child: const Row(
+                    tooltip: context.l10n.topNavFinProAuditHub,
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
+                        const Icon(
                           LucideIcons.landmark,
                           color: Colors.white,
                           size: 16,
                         ),
-                        SizedBox(width: 7),
+                        const SizedBox(width: 7),
                         Text(
-                          'FIN PRO',
-                          style: TextStyle(
+                          context.l10n.navFinPro,
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
@@ -1382,7 +1394,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
 
                   // 4. User Profile Capsule button (ravinew2004 ▾ / ▴)
                   _buildMacOSCapsuleButton(
-                    tooltip: 'Account Settings',
+                    tooltip: context.l10n.topNavAccountSettings,
                     onTap: () {
                       ref.read(macosBetaAppsVisibleProvider.notifier).state =
                           false;
@@ -1424,8 +1436,8 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                   _buildMacOSCircleButton(
                     icon: LucideIcons.slidersHorizontal,
                     tooltip: ref.watch(macosBetaAppsVisibleProvider)
-                        ? 'Close Toolbar'
-                        : 'Open Toolbar',
+                        ? context.l10n.topNavCloseToolbar
+                        : context.l10n.topNavOpenToolbar,
                     isActive: ref.watch(macosBetaAppsVisibleProvider),
                     onTap: () {
                       ref.read(macosAccountMenuVisibleProvider.notifier).state =
@@ -1594,7 +1606,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
     showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Notifications',
+      barrierLabel: context.l10n.notificationsTitle,
       barrierColor: Colors.black12,
       transitionDuration: const Duration(milliseconds: 160),
       pageBuilder: (ctx, _, _) {
@@ -1675,20 +1687,26 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
   ) {
     if (notifications.isEmpty) {
       return [
-        const PopupMenuItem<String>(
+        PopupMenuItem<String>(
           enabled: false,
           child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
             child: Row(
               children: [
-                Icon(LucideIcons.bellOff, size: 16, color: Color(0xFF94A3B8)),
-                SizedBox(width: 10),
-                Text(
-                  'No notifications yet.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF64748B),
-                    fontWeight: FontWeight.w500,
+                const Icon(
+                  LucideIcons.bellOff,
+                  size: 16,
+                  color: Color(0xFF94A3B8),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    context.l10n.topNavNoNotifications,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF64748B),
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
@@ -1699,7 +1717,8 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
     }
 
     return notifications.take(8).map((n) {
-      final title = (n['title'] ?? n['type'] ?? 'Notification')
+      final fallbackTitle = context.l10n.topNavNotificationFallback;
+      final title = (n['title'] ?? n['type'] ?? fallbackTitle)
           .toString()
           .trim();
       final subtitle = (n['message'] ?? n['body'] ?? n['description'] ?? '')
@@ -1710,7 +1729,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
           ? rawTime.split('T').first
           : rawTime;
       return _buildNotificationItem(
-        title: title.isEmpty ? 'Notification' : title,
+        title: title.isEmpty ? fallbackTitle : title,
         subtitle: subtitle,
         time: time,
         icon: LucideIcons.bell,
@@ -1793,14 +1812,14 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
               color: Colors.white.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(LucideIcons.settings, size: 13, color: Colors.white),
-                SizedBox(width: 4),
+                const Icon(LucideIcons.settings, size: 13, color: Colors.white),
+                const SizedBox(width: 4),
                 Text(
-                  'Settings',
-                  style: TextStyle(
+                  context.l10n.navSettings,
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -1814,7 +1833,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
 
         // 2. 3-Dot Icon with the 4 POS Actions
         PopupMenuButton<String>(
-          tooltip: 'POS Menu',
+          tooltip: context.l10n.topNavPosMenu,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -1869,23 +1888,26 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
           },
           itemBuilder: (ctx) => [
             // 1. Select POS Warehouse
-            const PopupMenuItem<String>(
+            PopupMenuItem<String>(
               value: 'warehouse',
               height: 40,
               child: Row(
                 children: [
-                  Icon(
+                  const Icon(
                     LucideIcons.warehouse,
                     size: 15,
                     color: Color(0xFF166534),
                   ),
-                  SizedBox(width: 10),
-                  Text(
-                    'Select POS Warehouse',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1F2937),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      ctx.l10n.topNavSelectPosWarehouse,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1F2937),
+                      ),
                     ),
                   ),
                 ],
@@ -1903,10 +1925,11 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                     color: Color(0xFFEA580C),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Hold Carts',
-                      style: TextStyle(
+                      ctx.l10n.topNavHoldCarts,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF1F2937),
@@ -1936,42 +1959,52 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
               ),
             ),
             // 3. Sales History
-            const PopupMenuItem<String>(
+            PopupMenuItem<String>(
               value: 'history',
               height: 40,
               child: Row(
                 children: [
-                  Icon(LucideIcons.history, size: 15, color: Color(0xFF2563EB)),
-                  SizedBox(width: 10),
-                  Text(
-                    'Sales History',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1F2937),
+                  const Icon(
+                    LucideIcons.history,
+                    size: 15,
+                    color: Color(0xFF2563EB),
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      ctx.l10n.topNavSalesHistory,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1F2937),
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
             // 4. Quick Add Product
-            const PopupMenuItem<String>(
+            PopupMenuItem<String>(
               value: 'quick_add',
               height: 40,
               child: Row(
                 children: [
-                  Icon(
+                  const Icon(
                     LucideIcons.plusCircle,
                     size: 15,
                     color: Color(0xFF166534),
                   ),
-                  SizedBox(width: 10),
-                  Text(
-                    'Quick Add Product',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1F2937),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      ctx.l10n.topNavQuickAddProduct,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1F2937),
+                      ),
                     ),
                   ),
                 ],
@@ -2008,232 +2041,232 @@ class _SearchFeature {
   });
 }
 
-const _searchFeatureCatalog = <_SearchFeature>[
+List<_SearchFeature> _buildSearchCatalog(AppLocalizations l10n) => <_SearchFeature>[
   _SearchFeature(
-    title: 'Accounting & Ledger',
-    description: 'Double-entry general ledger, daybook & chart of accounts',
-    category: 'FINANCE',
-    kind: 'Page',
+    title: l10n.topNavSearchTitleAccounting,
+    description: l10n.topNavSearchDescAccounting,
+    category: l10n.acctTitle,
+    kind: l10n.topNavKindPage,
     keywords: 'account accounts accounting ledger',
     icon: LucideIcons.calculator,
     module: AppModule.books,
     route: AppRoute.accounting,
   ),
   _SearchFeature(
-    title: 'User Profile & KYC',
-    description: 'Profile details, business name, avatar and email',
-    category: 'SYSTEM',
-    kind: 'Page',
+    title: l10n.topNavSearchTitleProfileKyc,
+    description: l10n.topNavSearchDescProfileKyc,
+    category: l10n.topNavCatSystem,
+    kind: l10n.topNavKindPage,
     keywords: 'account user profile kyc',
     icon: LucideIcons.userRound,
     module: AppModule.profile,
     route: AppRoute.profile,
   ),
   _SearchFeature(
-    title: 'Books Workspace',
-    description: 'Enterprise ERP, Invoicing & Accounts',
-    category: 'BOOKS',
-    kind: 'Module',
+    title: l10n.topNavSearchTitleBooksWs,
+    description: l10n.topNavSearchDescBooksWs,
+    category: l10n.navBooks,
+    kind: l10n.topNavKindModule,
     keywords: 'account books workspace dashboard',
     icon: LucideIcons.bookOpen,
     module: AppModule.books,
     route: AppRoute.dashboard,
   ),
   _SearchFeature(
-    title: 'FIN-PRO CA Audit Hub',
-    description: 'Chartered Accountant portal, Section 43B(h) MSME & Form 3CD',
-    category: 'AUDIT',
-    kind: 'Page',
+    title: l10n.topNavFinProAuditHub,
+    description: l10n.topNavSearchDescFinPro,
+    category: l10n.topNavCatAudit,
+    kind: l10n.topNavKindPage,
     keywords: 'account ca auditor audit finance finpro fin pro',
     icon: LucideIcons.briefcase,
     module: AppModule.books,
     route: AppRoute.auditHub,
   ),
   _SearchFeature(
-    title: 'Planner',
-    description: 'Plan scheduled and upcoming payments',
-    category: 'PAYMENTS',
-    kind: 'Page',
+    title: l10n.navPlanner,
+    description: l10n.topNavSearchDescPlanner,
+    category: l10n.navPayments,
+    kind: l10n.topNavKindPage,
     keywords: 'planner schedule reminder',
     icon: LucideIcons.calendarDays,
     module: AppModule.payments,
     route: AppRoute.planner,
   ),
   _SearchFeature(
-    title: 'Education Fee & Semester Planner',
-    description: 'Plan education expenses and semester payments',
-    category: 'PAYMENTS',
-    kind: 'Page',
+    title: l10n.topNavSearchTitleEduPlanner,
+    description: l10n.topNavSearchDescEduPlanner,
+    category: l10n.navPayments,
+    kind: l10n.topNavKindPage,
     keywords: 'education fee semester planner college',
     icon: LucideIcons.graduationCap,
     module: AppModule.payments,
     route: AppRoute.educationPlanner,
   ),
   _SearchFeature(
-    title: 'Dashboard',
-    description: 'Overview of your books and balances',
-    category: 'BOOKS',
-    kind: 'Page',
+    title: l10n.navDashboard,
+    description: l10n.topNavSearchDescDashboard,
+    category: l10n.navBooks,
+    kind: l10n.topNavKindPage,
     keywords: 'dashboard home overview',
     icon: LucideIcons.layoutDashboard,
     module: AppModule.books,
     route: AppRoute.dashboard,
   ),
   _SearchFeature(
-    title: 'Falc',
-    description: 'Financial calculators for savings, loans and taxes',
-    category: 'FINANCE',
-    kind: 'Page',
+    title: l10n.navFalc,
+    description: l10n.topNavSearchDescFalc,
+    category: l10n.acctTitle,
+    kind: l10n.topNavKindPage,
     keywords: 'falc emi calculator loan finance',
     icon: LucideIcons.calculator,
     module: AppModule.books,
     route: AppRoute.falc,
   ),
   _SearchFeature(
-    title: 'Income',
-    description: 'Income and received payments',
-    category: 'BOOKS',
-    kind: 'Page',
+    title: l10n.navIncome,
+    description: l10n.topNavSearchDescIncome,
+    category: l10n.navBooks,
+    kind: l10n.topNavKindPage,
     keywords: 'income revenue',
     icon: LucideIcons.banknote,
     module: AppModule.books,
     route: AppRoute.income,
   ),
   _SearchFeature(
-    title: 'Expenses',
-    description: 'Record and review your business expenses',
-    category: 'BOOKS',
-    kind: 'Page',
+    title: l10n.expenseTitle,
+    description: l10n.topNavSearchDescExpenses,
+    category: l10n.navBooks,
+    kind: l10n.topNavKindPage,
     keywords: 'expense spending cost',
     icon: LucideIcons.trendingDown,
     module: AppModule.books,
     route: AppRoute.expenses,
   ),
   _SearchFeature(
-    title: 'Purchases',
-    description: 'Purchase invoices and details',
-    category: 'BOOKS',
-    kind: 'Page',
+    title: l10n.navPurchases,
+    description: l10n.topNavSearchDescPurchases,
+    category: l10n.navBooks,
+    kind: l10n.topNavKindPage,
     keywords: 'purchase bills suppliers',
     icon: LucideIcons.shoppingCart,
     module: AppModule.books,
     route: AppRoute.purchaseDetails,
   ),
   _SearchFeature(
-    title: 'Reports & Analytics',
-    description: 'Business reports and financial insights',
-    category: 'BOOKS',
-    kind: 'Page',
+    title: l10n.topNavSearchTitleReports,
+    description: l10n.topNavSearchDescReports,
+    category: l10n.navBooks,
+    kind: l10n.topNavKindPage,
     keywords: 'report analytics performance',
     icon: LucideIcons.barChart3,
     module: AppModule.books,
     route: AppRoute.reports,
   ),
   _SearchFeature(
-    title: 'Payments Workspace',
-    description: 'Transactions, planning and finance tools',
-    category: 'PAYMENTS',
-    kind: 'Module',
+    title: l10n.topNavSearchTitlePaymentsWs,
+    description: l10n.topNavSearchDescPaymentsWs,
+    category: l10n.navPayments,
+    kind: l10n.topNavKindModule,
     keywords: 'payments workspace transactions',
     icon: LucideIcons.wallet,
     module: AppModule.payments,
     route: AppRoute.transaction,
   ),
   _SearchFeature(
-    title: 'Transactions',
-    description: 'Review and manage payment transactions',
-    category: 'PAYMENTS',
-    kind: 'Page',
+    title: l10n.txnTitle,
+    description: l10n.topNavSearchDescTransactions,
+    category: l10n.navPayments,
+    kind: l10n.topNavKindPage,
     keywords: 'transaction payment history',
     icon: LucideIcons.history,
     module: AppModule.payments,
     route: AppRoute.transaction,
   ),
   _SearchFeature(
-    title: 'Segregation',
-    description: 'Categorize and organize payments',
-    category: 'PAYMENTS',
-    kind: 'Page',
+    title: l10n.navSegregation,
+    description: l10n.topNavSearchDescSegregation,
+    category: l10n.navPayments,
+    kind: l10n.topNavKindPage,
     keywords: 'segregation categories',
     icon: LucideIcons.split,
     module: AppModule.payments,
     route: AppRoute.segregation,
   ),
   _SearchFeature(
-    title: 'Split & Collect',
-    description: 'Split shared expenses and collect payments',
-    category: 'PAYMENTS',
-    kind: 'Page',
+    title: l10n.navSplitCollect,
+    description: l10n.topNavSearchDescSplitCollect,
+    category: l10n.navPayments,
+    kind: l10n.topNavKindPage,
     keywords: 'split collect share',
     icon: LucideIcons.gitPullRequest,
     module: AppModule.payments,
     route: AppRoute.splitCollect,
   ),
   _SearchFeature(
-    title: 'Financial Tools',
-    description: 'Simulators, financial plans and investment tools',
-    category: 'PAYMENTS',
-    kind: 'Page',
+    title: l10n.topNavSearchTitleFinTools,
+    description: l10n.topNavSearchDescFinTools,
+    category: l10n.navPayments,
+    kind: l10n.topNavKindPage,
     keywords: 'financial tools calculator simulator',
     icon: LucideIcons.calculator,
     module: AppModule.payments,
     route: AppRoute.financialTools,
   ),
   _SearchFeature(
-    title: 'People',
-    description: 'People, contacts and related records',
-    category: 'PAYMENTS',
-    kind: 'Page',
+    title: l10n.navPeople,
+    description: l10n.topNavSearchDescPeople,
+    category: l10n.navPayments,
+    kind: l10n.topNavKindPage,
     keywords: 'people contact directory',
     icon: LucideIcons.users,
     module: AppModule.payments,
     route: AppRoute.people,
   ),
   _SearchFeature(
-    title: 'Trading Docs',
-    description: 'Financial learning and trading resources',
-    category: 'SOCIAL',
-    kind: 'Page',
+    title: l10n.navTradingDocs,
+    description: l10n.topNavSearchDescTradingDocs,
+    category: l10n.navSocial,
+    kind: l10n.topNavKindPage,
     keywords: 'trading documents lessons',
     icon: LucideIcons.fileText,
     module: AppModule.social,
     route: AppRoute.tradingDocs,
   ),
   _SearchFeature(
-    title: 'Partner Launch Desk',
-    description: 'Partner Launch Desk — coming soon',
-    category: 'SOCIAL',
-    kind: 'Page',
+    title: l10n.topNavSearchTitlePld,
+    description: l10n.topNavSearchDescPld,
+    category: l10n.navSocial,
+    kind: l10n.topNavKindPage,
     keywords: 'partner launch desk pld',
     icon: LucideIcons.userCheck,
     module: AppModule.social,
     route: AppRoute.betaClub,
   ),
   _SearchFeature(
-    title: 'Refer & Earn',
-    description: 'Invite and refer contacts',
-    category: 'SOCIAL',
-    kind: 'Page',
+    title: l10n.navReferEarn,
+    description: l10n.topNavSearchDescReferEarn,
+    category: l10n.navSocial,
+    kind: l10n.topNavKindPage,
     keywords: 'refer referrals rewards invite',
     icon: LucideIcons.gift,
     module: AppModule.social,
     route: AppRoute.referral,
   ),
   _SearchFeature(
-    title: 'Settings',
-    description: 'Configure your application preferences',
-    category: 'SYSTEM',
-    kind: 'Page',
+    title: l10n.navSettings,
+    description: l10n.topNavSearchDescSettings,
+    category: l10n.topNavCatSystem,
+    kind: l10n.topNavKindPage,
     keywords: 'settings preferences config',
     icon: LucideIcons.settings,
     module: AppModule.books,
     route: AppRoute.settings,
   ),
   _SearchFeature(
-    title: 'Help & Support',
-    description: 'Support and guidance',
-    category: 'SYSTEM',
-    kind: 'Page',
+    title: l10n.navHelpSupport,
+    description: l10n.topNavSearchDescHelp,
+    category: l10n.topNavCatSystem,
+    kind: l10n.topNavKindPage,
     keywords: 'help support faq',
     icon: LucideIcons.helpCircle,
     module: AppModule.books,
@@ -2374,13 +2407,13 @@ class _PointsChip extends ConsumerWidget {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: AppColors.yellow.withValues(alpha: 0.3)),
         ),
-        child: const Row(
+        child: Row(
           children: [
-            Icon(LucideIcons.coins, color: AppColors.yellow, size: 16),
-            SizedBox(width: 6),
+            const Icon(LucideIcons.coins, color: AppColors.yellow, size: 16),
+            const SizedBox(width: 6),
             Text(
-              '1,000 Pts',
-              style: TextStyle(
+              context.l10n.topNavPointsLabel('1,000'),
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -2455,10 +2488,10 @@ class _NotificationsPanelContentState
       return true;
     }).toList();
 
-    Widget filterPill(String label) {
-      final active = _selectedFilter == label;
+    Widget filterPill(String filterKey, String label) {
+      final active = _selectedFilter == filterKey;
       return InkWell(
-        onTap: () => setState(() => _selectedFilter = label),
+        onTap: () => setState(() => _selectedFilter = filterKey),
         borderRadius: BorderRadius.circular(20),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -2478,6 +2511,7 @@ class _NotificationsPanelContentState
       );
     }
 
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       child: Column(
@@ -2486,10 +2520,12 @@ class _NotificationsPanelContentState
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Notifications',
-                  style: TextStyle(
+                  l10n.notificationsTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF0F172A),
@@ -2507,7 +2543,7 @@ class _NotificationsPanelContentState
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    '$unreadCount unread',
+                    l10n.topNavUnreadCount(unreadCount),
                     style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
@@ -2517,35 +2553,39 @@ class _NotificationsPanelContentState
                 ),
                 const SizedBox(width: 8),
               ],
-              InkWell(
-                onTap: unreadCount > 0
-                    ? () => ref
-                        .read(topNotificationsProvider.notifier)
-                        .markAllRead()
-                    : null,
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: unreadCount > 0
-                          ? const Color(0xFFCBD5E1)
-                          : const Color(0xFFE2E8F0),
+              Flexible(
+                child: InkWell(
+                  onTap: unreadCount > 0
+                      ? () => ref
+                          .read(topNotificationsProvider.notifier)
+                          .markAllRead()
+                      : null,
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 5,
                     ),
-                  ),
-                  child: Text(
-                    'Mark all as read',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: unreadCount > 0
-                          ? const Color(0xFF2563EB)
-                          : const Color(0xFF94A3B8),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: unreadCount > 0
+                            ? const Color(0xFFCBD5E1)
+                            : const Color(0xFFE2E8F0),
+                      ),
+                    ),
+                    child: Text(
+                      l10n.topNavMarkAllRead,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: unreadCount > 0
+                            ? const Color(0xFF2563EB)
+                            : const Color(0xFF94A3B8),
+                      ),
                     ),
                   ),
                 ),
@@ -2554,13 +2594,13 @@ class _NotificationsPanelContentState
           ),
           if (widget.showFilterPills) ...[
             const SizedBox(height: 10),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                filterPill('All'),
-                const SizedBox(width: 8),
-                filterPill('Payments'),
-                const SizedBox(width: 8),
-                filterPill('Ledger'),
+                filterPill('All', l10n.peopleAll),
+                filterPill('Payments', l10n.navPayments),
+                filterPill('Ledger', l10n.topNavLedger),
               ],
             ),
           ],
@@ -2579,19 +2619,19 @@ class _NotificationsPanelContentState
               ),
             )
           else if (filtered.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
               child: Column(
                 children: [
-                  Icon(
+                  const Icon(
                     LucideIcons.bellOff,
                     size: 22,
                     color: Color(0xFF94A3B8),
                   ),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   Text(
-                    'No notifications yet.',
-                    style: TextStyle(
+                    l10n.topNavNoNotifications,
+                    style: const TextStyle(
                       fontSize: 12.5,
                       color: Color(0xFF64748B),
                       fontWeight: FontWeight.w500,
@@ -2617,7 +2657,9 @@ class _NotificationsPanelContentState
                           .trim();
                   final displayText = message.isNotEmpty
                       ? message
-                      : (title.isNotEmpty ? title : 'Notification');
+                      : (title.isNotEmpty
+                          ? title
+                          : l10n.topNavNotificationFallback);
                   final rawTime =
                       (n['created_at'] ?? n['createdAt'] ?? n['time'] ?? '')
                           .toString()
@@ -2666,18 +2708,18 @@ class _NotificationsPanelContentState
                               ),
                             ),
                             if (isRead)
-                              const Row(
+                              Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     LucideIcons.check,
                                     size: 13,
                                     color: Color(0xFF94A3B8),
                                   ),
-                                  SizedBox(width: 4),
+                                  const SizedBox(width: 4),
                                   Text(
-                                    'Read',
-                                    style: TextStyle(
+                                    l10n.topNavRead,
+                                    style: const TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
                                       color: Color(0xFF94A3B8),
@@ -2695,23 +2737,23 @@ class _NotificationsPanelContentState
                                         )
                                         .markRead(notifId),
                                 borderRadius: BorderRadius.circular(6),
-                                child: const Padding(
-                                  padding: EdgeInsets.symmetric(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
                                     horizontal: 4,
                                     vertical: 2,
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(
+                                      const Icon(
                                         LucideIcons.check,
                                         size: 13,
                                         color: Color(0xFF2563EB),
                                       ),
-                                      SizedBox(width: 4),
+                                      const SizedBox(width: 4),
                                       Text(
-                                        'Mark as read',
-                                        style: TextStyle(
+                                        l10n.topNavMarkAsRead,
+                                        style: const TextStyle(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w600,
                                           color: Color(0xFF2563EB),

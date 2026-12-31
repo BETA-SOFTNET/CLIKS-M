@@ -36,9 +36,11 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
         return 'Book Plus';
       case 'growth':
       case 'growth plan':
+      case 'growth tier':
         return 'Growth';
       case 'elite':
       case 'elite plan':
+      case 'elite suite':
         return 'Elite';
       default:
         return planTitle.trim();
@@ -63,10 +65,16 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
             active == 'book plus';
       case 'growth':
       case 'growth plan':
-        return active == 'growth' || active == 'growth plan';
+      case 'growth tier':
+        return active == 'growth' ||
+            active == 'growth plan' ||
+            active == 'growth tier';
       case 'elite':
       case 'elite plan':
-        return active == 'elite' || active == 'elite plan';
+      case 'elite suite':
+        return active == 'elite' ||
+            active == 'elite plan' ||
+            active == 'elite suite';
       default:
         return false;
     }
@@ -86,6 +94,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
         return 199;
       case 'elite':
       case 'elite plan':
+      case 'elite suite':
         return 299;
       case 'fin-pro standard':
         return 417;
@@ -877,18 +886,30 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
         ? userPlan.displayPlanName
         : (subState.isLoading ? l10n.subLoading : l10n.subFreePlan);
     final nextRenewalStr = _formatDate(userPlan?.effectiveExpiry);
+    final daysRemaining = userPlan?.daysRemaining ?? userPlan?.business.durationDays;
     final subtitleText = userPlan == null
         ? l10n.subConnectAccountPrompt
-        : (userPlan.personalPlanSource == 'bundled' &&
-                userPlan.business.plan != null)
-            ? l10n.subIncludedViaBundle(userPlan.business.plan!, userPlan.email)
-            : l10n.subActiveForUser(
-                userPlan.email.isNotEmpty ? userPlan.email : userPlan.name,
-                userPlan.tier,
-              );
-    final renewalAmtStr = userPlan?.business.active == true
-        ? (userPlan!.business.plan ?? l10n.acctActive)
-        : '—';
+        : userPlan.isTrialPlan
+            ? (daysRemaining != null && daysRemaining > 0
+                ? '${l10n.subTrialWorkspaceRunning} (${l10n.subTrialDaysRemaining(daysRemaining)})'
+                : l10n.subTrialWorkspaceRunning)
+            : (userPlan.personalPlanSource == 'bundled' &&
+                    userPlan.business.plan != null)
+                ? l10n.subIncludedViaBundle(
+                    userPlan.business.plan!,
+                    userPlan.email,
+                  )
+                : l10n.subActiveForUser(
+                    userPlan.email.isNotEmpty ? userPlan.email : userPlan.name,
+                    userPlan.tier,
+                  );
+    final renewalAmtStr = userPlan?.isTrialPlan == true &&
+            daysRemaining != null &&
+            daysRemaining > 0
+        ? l10n.subTrialDaysRemaining(daysRemaining)
+        : (userPlan?.business.active == true
+            ? (userPlan!.business.plan ?? l10n.acctActive)
+            : '—');
 
     final renewalDetails = Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -979,7 +1000,14 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
         ],
       ),
       child: isMobile
-          ? summary
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                summary,
+                const SizedBox(height: 12),
+                renewalDetails,
+              ],
+            )
           : Row(
               children: [
                 Expanded(child: summary),

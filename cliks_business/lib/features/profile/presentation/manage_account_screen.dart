@@ -1,11 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import '../../../../core/navigation/navigation_provider.dart';
+import '../../../core/navigation/navigation_provider.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/token_service.dart';
@@ -1657,28 +1656,17 @@ class _ManageAccountScreenState extends ConsumerState<ManageAccountScreen> {
 
       if (file != null) {
         setState(() => _isLoading = true);
-        Uint8List? fileBytes = await file.readAsBytes();
+        final Uint8List fileBytes = await file.readAsBytes();
         final filePath = file.path;
 
-        if (fileBytes == null && filePath != null) {
-          try {
-            final f = File(filePath);
-            if (f.existsSync()) {
-              fileBytes = await f.readAsBytes();
-            }
-          } catch (e) {
-            print('[FILE READ ERROR] $e');
-          }
-        }
-
-        if (fileBytes != null || (filePath != null && filePath.isNotEmpty)) {
+        if (fileBytes.isNotEmpty || (filePath != null && filePath.isNotEmpty)) {
           final activeAccount = ref.read(activeAccountProvider);
           final accountId = activeAccount.email.isNotEmpty
               ? activeAccount.email
               : activeAccount.id;
           final ext = (file.extension ?? 'jpg').toLowerCase();
           final mime = ext == 'png' ? 'image/png' : 'image/jpeg';
-          final localPreviewUri = fileBytes != null
+          final localPreviewUri = fileBytes.isNotEmpty
               ? 'data:$mime;base64,${base64Encode(fileBytes)}'
               : (filePath ?? '');
 

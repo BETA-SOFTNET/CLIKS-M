@@ -175,9 +175,8 @@ class CliksSettingsNotifier extends StateNotifier<CliksSettingsState> {
   CliksSettingsNotifier({
     required this._repository,
     required String accountKey,
-    Future<void> Function(String languageCode)? onLanguageApplied,
-  }) : _onLanguageApplied = onLanguageApplied,
-       super(CliksSettingsState(accountKey: accountKey)) {
+    this._onLanguageApplied,
+  }) : super(CliksSettingsState(accountKey: accountKey)) {
     if (accountKey.isNotEmpty) {
       refresh();
     }

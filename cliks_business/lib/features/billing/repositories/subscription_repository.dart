@@ -7,24 +7,49 @@ class SubscriptionPlanDetail {
   final bool active;
   final String? plan;
   final DateTime? expiresAt;
+  final DateTime? startDate;
+  final int? durationDays;
+  final bool trialUsed;
+  final bool trialExpired;
 
   const SubscriptionPlanDetail({
     this.active = false,
     this.plan,
     this.expiresAt,
+    this.startDate,
+    this.durationDays,
+    this.trialUsed = false,
+    this.trialExpired = false,
   });
 
   factory SubscriptionPlanDetail.fromJson(Map<String, dynamic>? json) {
     if (json == null) return const SubscriptionPlanDetail();
     final active = json['active'] == true;
     final plan = json['plan']?.toString().trim();
-    final rawExp = json['expires_at']?.toString().trim();
-    final expiresAt =
-        (rawExp != null && rawExp.isNotEmpty) ? DateTime.tryParse(rawExp) : null;
+    DateTime? parseDate(List<String> keys) {
+      for (final k in keys) {
+        final raw = json[k]?.toString().trim();
+        if (raw != null && raw.isNotEmpty) {
+          final parsed = DateTime.tryParse(raw);
+          if (parsed != null) return parsed;
+        }
+      }
+      return null;
+    }
+
+    final rawDur = json['duration_days'];
+    final durationDays = rawDur is int
+        ? rawDur
+        : int.tryParse(rawDur?.toString().trim() ?? '');
+
     return SubscriptionPlanDetail(
       active: active,
       plan: (plan != null && plan.isNotEmpty) ? plan : null,
-      expiresAt: expiresAt,
+      expiresAt: parseDate(['expires_at', 'expiryDate', 'valid_until']),
+      startDate: parseDate(['startDate', 'start_date']),
+      durationDays: durationDays,
+      trialUsed: json['trial_used'] == true,
+      trialExpired: json['trial_expired'] == true,
     );
   }
 }
@@ -34,22 +59,34 @@ class SubscriptionMeData {
   final String name;
   final String email;
   final String tier;
+  final String? licenseTier;
   final String? effectivePersonalPlan;
   final String? bundledPersonalPlan;
   final String? personalPlanSource;
+  final int? daysRemaining;
+  final bool trialUsed;
+  final bool trialExpired;
+  final DateTime? trialStartedAt;
   final SubscriptionPlanDetail business;
   final SubscriptionPlanDetail personal;
+  final SubscriptionPlanDetail finPro;
 
   const SubscriptionMeData({
     this.id = '',
     this.name = '',
     this.email = '',
     this.tier = '',
+    this.licenseTier,
     this.effectivePersonalPlan,
     this.bundledPersonalPlan,
     this.personalPlanSource,
+    this.daysRemaining,
+    this.trialUsed = false,
+    this.trialExpired = false,
+    this.trialStartedAt,
     this.business = const SubscriptionPlanDetail(),
     this.personal = const SubscriptionPlanDetail(),
+    this.finPro = const SubscriptionPlanDetail(),
   });
 
   factory SubscriptionMeData.fromJson(Map<String, dynamic> json) {
@@ -62,23 +99,47 @@ class SubscriptionMeData {
     final personalMap = activeSubs['personal'] is Map
         ? Map<String, dynamic>.from(activeSubs['personal'] as Map)
         : null;
+    final finProMap = activeSubs['fin_pro'] is Map
+        ? Map<String, dynamic>.from(activeSubs['fin_pro'] as Map)
+        : null;
 
     String? optStr(dynamic v) {
       final s = v?.toString().trim();
       return (s != null && s.isNotEmpty) ? s : null;
     }
 
+    int? optInt(dynamic v) {
+      if (v is int) return v;
+      return int.tryParse(v?.toString().trim() ?? '');
+    }
+
+    final rawTrialStart = optStr(json['trial_started_at']);
+
     return SubscriptionMeData(
       id: json['id']?.toString().trim() ?? '',
       name: json['name']?.toString().trim() ?? '',
       email: json['email']?.toString().trim() ?? '',
       tier: json['tier']?.toString().trim() ?? '',
+      licenseTier: optStr(json['license_tier']),
       effectivePersonalPlan: optStr(json['effective_personal_plan']),
       bundledPersonalPlan: optStr(json['bundled_personal_plan']),
       personalPlanSource: optStr(json['personal_plan_source']),
+      daysRemaining: optInt(
+        json['subscription_days_remaining'] ?? json['days_remaining'],
+      ),
+      trialUsed: json['trial_used'] == true,
+      trialExpired: json['trial_expired'] == true,
+      trialStartedAt:
+          rawTrialStart != null ? DateTime.tryParse(rawTrialStart) : null,
       business: SubscriptionPlanDetail.fromJson(businessMap),
       personal: SubscriptionPlanDetail.fromJson(personalMap),
+      finPro: SubscriptionPlanDetail.fromJson(finProMap),
     );
+  }
+
+  bool get isTrialPlan {
+    final p = displayPlanName.trim().toLowerCase();
+    return p == 'trial plan' || p == 'trial';
   }
 
   String get displayPlanName {
@@ -187,15 +248,24 @@ class SubscriptionRepository {
     return response;
   }
 
-  /// `GET /auth/me`
+  /// `GET /profile` (with `/auth/me` fallback)
   Future<SubscriptionMeData> getCurrentUserPlan({
     required String accountKey,
   }) async {
-    final response = await _request(
-      method: 'GET',
-      path: '/auth/me',
-      accountKey: accountKey,
-    );
+    Map<String, dynamic> response;
+    try {
+      response = await _request(
+        method: 'GET',
+        path: '/profile',
+        accountKey: accountKey,
+      );
+    } catch (_) {
+      response = await _request(
+        method: 'GET',
+        path: '/auth/me',
+        accountKey: accountKey,
+      );
+    }
     final rawData = response['data'];
     if (rawData is! Map) {
       throw const FormatException(

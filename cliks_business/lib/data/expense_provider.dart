@@ -551,7 +551,7 @@ class ExpenseRepository {
         if (trimmedAccountId != null && trimmedAccountId.isNotEmpty)
           'account_id': numericAccountId ?? trimmedAccountId,
         if (isRecurring != null) 'is_recurring': isRecurring ? 1 : 0,
-        if (isRecurring != null) 'recurring': isRecurring,
+        'recurring': ?isRecurring,
         if (recurringType != null && recurringType.trim().isNotEmpty) ...{
           'recurring_type': recurringType.trim(),
           'schedule': recurringType.trim(),
@@ -580,13 +580,13 @@ class ExpenseRepository {
             'type': 'Expense',
             if (trimmedAccountId != null && trimmedAccountId.isNotEmpty)
               'account_id': numericAccountId ?? trimmedAccountId,
-            if (isRecurring != null) 'recurring': isRecurring,
-            if (isRecurring != null) 'is_recurring': isRecurring,
+            'recurring': ?isRecurring,
+            'is_recurring': ?isRecurring,
             if (recurringType != null && recurringType.trim().isNotEmpty) ...{
               'schedule': recurringType.trim(),
               'frequency': recurringType.trim().toLowerCase(),
             },
-            if (time != null && time.trim().isNotEmpty) 'time': time.trim(),
+            'time': ?(time != null && time.trim().isNotEmpty ? time.trim() : null),
           },
         );
       } catch (_) {

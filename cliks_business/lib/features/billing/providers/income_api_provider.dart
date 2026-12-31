@@ -114,9 +114,8 @@ class IncomeNotifier extends StateNotifier<IncomeState> {
     required this._repository,
     required String accountKey,
     String? initialFinancialAccountId,
-    VoidCallback? onMutated,
+    this._onMutated,
   }) : _accountKey = accountKey,
-       _onMutated = onMutated,
        super(
          IncomeState(
            accountKey: accountKey,
