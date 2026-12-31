@@ -76,11 +76,15 @@ void main() {
             200,
           );
         }
-        if (path.endsWith('/finance-plus/loyalty-stats')) {
+        if (path.endsWith('/finance-plus/loyalty')) {
           return http.Response(
             jsonEncode({
               'success': true,
-              'data': {'total_earned': 1200, 'total_redeemed': 750},
+              'data': {
+                'available_points': 450,
+                'lifetime_earned': '1200',
+                'total_redeemed': '750',
+              },
             }),
             200,
           );
@@ -141,6 +145,8 @@ void main() {
       expect(wallet.valueInr, 450);
 
       final stats = await repo.getLoyaltyStats(accountKey: 'user@bnxmail.com');
+      expect(stats.availablePoints, 450);
+      expect(stats.lifetimeEarned, 1200);
       expect(stats.totalEarned, 1200);
       expect(stats.totalRedeemed, 750);
 
@@ -370,11 +376,15 @@ void main() {
             200,
           );
         }
-        if (path.endsWith('/finance-plus/loyalty-stats')) {
+        if (path.endsWith('/finance-plus/loyalty')) {
           return http.Response(
             jsonEncode({
               'success': true,
-              'data': {'total_earned': 1200, 'total_redeemed': 750},
+              'data': {
+                'available_points': 450,
+                'lifetime_earned': '1200',
+                'total_redeemed': '750',
+              },
             }),
             200,
           );

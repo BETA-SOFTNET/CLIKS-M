@@ -610,13 +610,87 @@ class ExpenseRepository {
     return null;
   }
 
-  Future<void> delete(String id) async {
+  Future<void> delete(String id, {ExpenseRecord? record}) async {
     if (id.startsWith('tx:')) {
       final rawTxId = id.substring(3).trim();
       await _request('DELETE', '/transactions/${Uri.encodeComponent(rawTxId)}');
+      if (record != null) {
+        try {
+          final expRows = await _fetchPaginatedRows(
+            path: '/expenses',
+            strictListFormat: false,
+          );
+          final targetStrict = _strictCompositeKey(record);
+          final targetRelaxed = _relaxedCompositeKey(record);
+          for (final row in expRows) {
+            final expId = row['id']?.toString().trim() ?? '';
+            if (expId.isEmpty) continue;
+            final txRef = (row['transaction_id'] ??
+                    row['transactionId'] ??
+                    row['tx_id'] ??
+                    row['txId'])
+                ?.toString()
+                .trim();
+            final parsed = ExpenseRecord.fromJson(row);
+            if (txRef == rawTxId ||
+                _strictCompositeKey(parsed) == targetStrict ||
+                _relaxedCompositeKey(parsed) == targetRelaxed) {
+              try {
+                await _request(
+                  'DELETE',
+                  '/expenses/${Uri.encodeComponent(expId)}',
+                );
+              } catch (_) {}
+              break;
+            }
+          }
+        } catch (_) {}
+      }
       return;
     }
+
     await _request('DELETE', '/expenses/${Uri.encodeComponent(id)}');
+    try {
+      final txRows = await _fetchPaginatedRows(
+        path: '/transactions',
+        strictListFormat: false,
+      );
+      final targetStrict = record != null ? _strictCompositeKey(record) : null;
+      final targetRelaxed =
+          record != null ? _relaxedCompositeKey(record) : null;
+      for (final tx in txRows) {
+        final type = (tx['type'] ?? '').toString().trim().toLowerCase();
+        if (type != 'expense' && type != 'outflow' && type != 'debit') {
+          continue;
+        }
+        final txId = tx['id']?.toString().trim() ?? '';
+        if (txId.isEmpty) continue;
+        final refExpId = (tx['expense_id'] ??
+                tx['expenseId'] ??
+                tx['reference_id'] ??
+                tx['ref_id'] ??
+                tx['source_id'])
+            ?.toString()
+            .trim();
+        final parsed = ExpenseRecord.fromJson(
+          {...tx, 'id': 'tx:$txId'},
+          originEndpoint: 'transactions',
+        );
+        final matchesId = refExpId == id;
+        final matchesRecord = record != null &&
+            (_strictCompositeKey(parsed) == targetStrict ||
+                _relaxedCompositeKey(parsed) == targetRelaxed);
+        if (matchesId || matchesRecord) {
+          try {
+            await _request(
+              'DELETE',
+              '/transactions/${Uri.encodeComponent(txId)}',
+            );
+          } catch (_) {}
+          break;
+        }
+      }
+    } catch (_) {}
   }
 }
 

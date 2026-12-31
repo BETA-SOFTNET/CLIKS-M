@@ -75,19 +75,36 @@ class SplitExpenseEntry {
   final String description;
   final int amountPaise;
   final String? paidBy;
+  final String? paidById;
+  final String? paidTo;
+  final String? paidToId;
   final String? splitType;
   final String? date;
   final String? attachmentUrl;
+  final Map<String, int> sharesPaise;
 
   const SplitExpenseEntry({
     required this.id,
     required this.description,
     required this.amountPaise,
     this.paidBy,
+    this.paidById,
+    this.paidTo,
+    this.paidToId,
     this.splitType,
     this.date,
     this.attachmentUrl,
+    this.sharesPaise = const {},
   });
+
+  bool get isSettlement {
+    final idLower = id.trim().toLowerCase();
+    final typeLower = (splitType ?? '').trim().toLowerCase();
+    final descLower = description.trim().toLowerCase();
+    return idLower.startsWith('exp-settle-') ||
+        typeLower == 'settlement' ||
+        descLower.startsWith('settlement');
+  }
 
   factory SplitExpenseEntry.fromJson(Map<String, dynamic> json) {
     final amountPaise =
@@ -96,6 +113,21 @@ class SplitExpenseEntry {
           fieldName: 'amount',
         ) ??
         0;
+    final rawShares = json['shares'];
+    final sharesPaise = <String, int>{};
+    if (rawShares is Map) {
+      for (final entry in rawShares.entries) {
+        final key = entry.key.toString().trim();
+        if (key.isEmpty) continue;
+        final paise = MoneyAmount.parseJsonNullablePaise(
+          entry.value,
+          fieldName: 'shares.$key',
+        );
+        if (paise != null && paise > 0) {
+          sharesPaise[key] = paise;
+        }
+      }
+    }
     return SplitExpenseEntry(
       id: _parseRequiredId(
         json['id'] ?? json['_id'] ?? json['expense_id'],
@@ -108,6 +140,15 @@ class SplitExpenseEntry {
       paidBy: _parseNullableString(
         json['paid_by_name'] ?? json['paid_by'] ?? json['paidBy'],
       ),
+      paidById: _parseNullableString(
+        json['paid_by_id'] ?? json['paidById'] ?? json['paid_by'],
+      ),
+      paidTo: _parseNullableString(
+        json['paid_to_name'] ?? json['paid_to'] ?? json['paidTo'],
+      ),
+      paidToId: _parseNullableString(
+        json['paid_to_id'] ?? json['paidToId'] ?? json['paid_to'],
+      ),
       splitType: _parseNullableString(
         json['splitType'] ?? json['split_type'] ?? json['splitMode'],
       ),
@@ -119,6 +160,7 @@ class SplitExpenseEntry {
             json['attachment'] ??
             json['url'],
       ),
+      sharesPaise: sharesPaise,
     );
   }
 }
@@ -267,4 +309,265 @@ class SplitGroup {
       expenses: expenses,
     );
   }
+
+  String participantKey(SplitParticipant p) =>
+      (p.id ?? p.bnxmail ?? p.name).trim();
+
+  SplitParticipant? _matchParticipant(String? identifier) {
+    final target = (identifier ?? '').trim().toLowerCase();
+    if (target.isEmpty) return null;
+    for (final p in participants) {
+      if ((p.id ?? '').trim().toLowerCase() == target ||
+          (p.bnxmail ?? '').trim().toLowerCase() == target ||
+          p.name.trim().toLowerCase() == target) {
+        return p;
+      }
+    }
+    return null;
+  }
+
+  SplitParticipant? resolvePayer(SplitExpenseEntry entry) {
+    return _matchParticipant(entry.paidById) ??
+        _matchParticipant(entry.paidBy);
+  }
+
+  SplitParticipant? resolveSettlementRecipient(SplitExpenseEntry entry) {
+    final direct =
+        _matchParticipant(entry.paidToId) ?? _matchParticipant(entry.paidTo);
+    if (direct != null) return direct;
+    final match = RegExp(
+      r'\bpaid\s+(.+)$',
+      caseSensitive: false,
+    ).firstMatch(entry.description.trim());
+    if (match != null) {
+      return _matchParticipant(match.group(1));
+    }
+    return null;
+  }
+
+  SplitBalanceSummary computeBalanceSummary({
+    List<SplitMemberPair> pairs = const [],
+  }) {
+    final chargedMap = <String, int>{};
+    final paidMap = <String, int>{};
+    final settledPaidMap = <String, int>{};
+    final settledReceivedMap = <String, int>{};
+
+    for (final p in participants) {
+      final k = participantKey(p);
+      chargedMap[k] = 0;
+      paidMap[k] = 0;
+      settledPaidMap[k] = 0;
+      settledReceivedMap[k] = 0;
+    }
+
+    final regularExpenses = <SplitExpenseEntry>[];
+    final settlements = <SplitExpenseEntry>[];
+
+    for (final entry in expenses) {
+      if (entry.isSettlement) {
+        settlements.add(entry);
+        final payer = resolvePayer(entry);
+        final recipient = resolveSettlementRecipient(entry);
+        if (payer != null) {
+          final k = participantKey(payer);
+          settledPaidMap[k] = (settledPaidMap[k] ?? 0) + entry.amountPaise;
+        }
+        if (recipient != null) {
+          final k = participantKey(recipient);
+          settledReceivedMap[k] =
+              (settledReceivedMap[k] ?? 0) + entry.amountPaise;
+        }
+      } else {
+        regularExpenses.add(entry);
+        if (participants.isEmpty) continue;
+        final payer = resolvePayer(entry);
+        if (payer != null) {
+          final pk = participantKey(payer);
+          paidMap[pk] = (paidMap[pk] ?? 0) + entry.amountPaise;
+        }
+        if (entry.sharesPaise.isNotEmpty) {
+          for (final share in entry.sharesPaise.entries) {
+            final target = _matchParticipant(share.key);
+            if (target != null) {
+              final k = participantKey(target);
+              chargedMap[k] = (chargedMap[k] ?? 0) + share.value;
+            }
+          }
+        } else {
+          final count = participants.length;
+          final baseShare = entry.amountPaise ~/ count;
+          var remainder = entry.amountPaise % count;
+          for (final p in participants) {
+            final k = participantKey(p);
+            final extra = remainder > 0 ? 1 : 0;
+            if (remainder > 0) remainder--;
+            chargedMap[k] = (chargedMap[k] ?? 0) + baseShare + extra;
+          }
+        }
+      }
+    }
+
+    final balances = <String, SplitMemberBalance>{};
+    final netByKey = <String, int>{};
+    final participantByKey = <String, SplitParticipant>{};
+
+    for (final p in participants) {
+      final k = participantKey(p);
+      participantByKey[k] = p;
+      final charged = chargedMap[k] ?? 0;
+      final paid = paidMap[k] ?? 0;
+      final net =
+          (paid - charged) +
+          ((settledPaidMap[k] ?? 0) - (settledReceivedMap[k] ?? 0));
+      balances[k] = SplitMemberBalance(
+        participant: p,
+        chargedPaise: charged,
+        paidPaise: paid,
+        netBalancePaise: net,
+      );
+      netByKey[k] = net;
+    }
+
+    // Apply Pair / Combine rules: combine net balances of paired members
+    // under the designated payment handler for simplified debt calculation.
+    final effectiveNet = Map<String, int>.from(netByKey);
+    final effectiveParticipant = Map<String, SplitParticipant>.from(
+      participantByKey,
+    );
+    for (final pair in pairs) {
+      if (pair.memberKeys.length < 2) continue;
+      final handler = participantByKey[pair.handlerKey];
+      if (handler == null) continue;
+      var combinedNet = 0;
+      for (final mk in pair.memberKeys) {
+        combinedNet += effectiveNet.remove(mk) ?? 0;
+      }
+      final label = (pair.name ?? '').trim().isNotEmpty
+          ? '${handler.name} (${pair.name!.trim()})'
+          : handler.name;
+      effectiveParticipant[pair.handlerKey] = SplitParticipant(
+        id: handler.id,
+        name: label,
+        bnxmail: handler.bnxmail,
+        role: handler.role,
+        status: handler.status,
+        isAdmin: handler.isAdmin,
+      );
+      effectiveNet[pair.handlerKey] = combinedNet;
+    }
+
+    final debtors = <({SplitParticipant participant, int amount})>[];
+    final creditors = <({SplitParticipant participant, int amount})>[];
+
+    for (final entry in effectiveNet.entries) {
+      final p = effectiveParticipant[entry.key];
+      if (p == null) continue;
+      final net = entry.value;
+      if (net < 0) {
+        debtors.add((participant: p, amount: -net));
+      } else if (net > 0) {
+        creditors.add((participant: p, amount: net));
+      }
+    }
+
+    debtors.sort((a, b) => b.amount.compareTo(a.amount));
+    creditors.sort((a, b) => b.amount.compareTo(a.amount));
+
+    final debts = <SimplifiedDebt>[];
+    var i = 0;
+    var j = 0;
+    final debtorRem = debtors.map((d) => d.amount).toList();
+    final creditorRem = creditors.map((c) => c.amount).toList();
+
+    while (i < debtors.length && j < creditors.length) {
+      final transfer = debtorRem[i] < creditorRem[j]
+          ? debtorRem[i]
+          : creditorRem[j];
+      if (transfer > 0) {
+        debts.add(
+          SimplifiedDebt(
+            from: debtors[i].participant,
+            to: creditors[j].participant,
+            amountPaise: transfer,
+          ),
+        );
+      }
+      debtorRem[i] -= transfer;
+      creditorRem[j] -= transfer;
+      if (debtorRem[i] == 0) i++;
+      if (creditorRem[j] == 0) j++;
+    }
+
+    final totalSettledPaise = settlements.fold<int>(
+      0,
+      (sum, s) => sum + s.amountPaise,
+    );
+
+    return SplitBalanceSummary(
+      balancesByKey: balances,
+      simplifiedDebts: debts,
+      regularExpenses: regularExpenses,
+      settlements: settlements,
+      totalSettledPaise: totalSettledPaise,
+    );
+  }
+}
+
+@immutable
+class SplitMemberBalance {
+  final SplitParticipant participant;
+  final int chargedPaise;
+  final int paidPaise;
+  final int netBalancePaise;
+
+  const SplitMemberBalance({
+    required this.participant,
+    required this.chargedPaise,
+    required this.paidPaise,
+    required this.netBalancePaise,
+  });
+}
+
+@immutable
+class SimplifiedDebt {
+  final SplitParticipant from;
+  final SplitParticipant to;
+  final int amountPaise;
+
+  const SimplifiedDebt({
+    required this.from,
+    required this.to,
+    required this.amountPaise,
+  });
+}
+
+@immutable
+class SplitMemberPair {
+  final String? name;
+  final List<String> memberKeys;
+  final String handlerKey;
+
+  const SplitMemberPair({
+    this.name,
+    required this.memberKeys,
+    required this.handlerKey,
+  });
+}
+
+@immutable
+class SplitBalanceSummary {
+  final Map<String, SplitMemberBalance> balancesByKey;
+  final List<SimplifiedDebt> simplifiedDebts;
+  final List<SplitExpenseEntry> regularExpenses;
+  final List<SplitExpenseEntry> settlements;
+  final int totalSettledPaise;
+
+  const SplitBalanceSummary({
+    required this.balancesByKey,
+    required this.simplifiedDebts,
+    required this.regularExpenses,
+    required this.settlements,
+    required this.totalSettledPaise,
+  });
 }

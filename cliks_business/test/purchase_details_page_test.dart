@@ -21,11 +21,15 @@ PurchaseDetailsRepository _emptyMockPurchaseRepo() {
         200,
       );
     }
-    if (path.endsWith('/finance-plus/loyalty-stats')) {
+    if (path.endsWith('/finance-plus/loyalty')) {
       return http.Response(
         jsonEncode({
           'success': true,
-          'data': {'total_earned': 0, 'total_redeemed': 0},
+          'data': {
+            'available_points': 0,
+            'lifetime_earned': '0',
+            'total_redeemed': '0',
+          },
         }),
         200,
       );

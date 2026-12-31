@@ -138,27 +138,44 @@ class SplitRepository {
     await _request(method: 'DELETE', path: '/split-expenses/$splitId');
   }
 
-  Future<void> addExpense({
+  Future<SplitExpenseEntry?> addExpense({
     required String splitId,
     required String description,
     required int amountPaise,
     required dynamic paidBy,
     String splitType = 'equal',
+    String? date,
+    Map<String, double>? shares,
+    String? documentName,
+    String? documentUrl,
   }) async {
     if (paidBy == null || paidBy.toString().trim().isEmpty) {
       throw const ApiException(statusCode: 400, message: 'Select who paid.');
     }
-    await _request(
+    final json = await _request(
       method: 'POST',
       path: '/split-expenses/$splitId/expenses',
       body: <String, dynamic>{
         'title': description.trim(),
         'description': description.trim(),
         'amount': MoneyAmount.toJsonNumber(amountPaise),
+        'paidBy': paidBy,
         'paid_by': paidBy,
+        'splitType': splitType,
         'split_type': splitType,
+        if (date != null && date.trim().isNotEmpty) 'date': date.trim(),
+        if (shares != null && shares.isNotEmpty) 'shares': shares,
+        'documentName': documentName ?? '',
+        'documentUrl': documentUrl ?? '',
       },
     );
+    final raw = json['data'];
+    if (raw is Map) {
+      return SplitExpenseEntry.fromJson(
+        raw is Map<String, dynamic> ? raw : Map<String, dynamic>.from(raw),
+      );
+    }
+    return null;
   }
 
   Future<void> updateExpense({
@@ -217,6 +234,8 @@ class SplitRepository {
   Future<SplitGroup?> respondToInvitation({
     required String splitId,
     required String action,
+    String? email,
+    String? memberId,
   }) async {
     final normalized = switch (action.trim().toLowerCase()) {
       'accept' || 'accepted' => 'accepted',
@@ -224,10 +243,17 @@ class SplitRepository {
       'reject' || 'rejected' => 'rejected',
       final other => other,
     };
+    final cleanEmail = (email ?? '').trim();
+    final cleanId = (memberId ?? '').trim();
     final json = await _request(
       method: 'PATCH',
       path: '/split-expenses/$splitId/respond-invite',
-      body: <String, dynamic>{'status': normalized},
+      body: <String, dynamic>{
+        'status': normalized,
+        if (cleanEmail.isNotEmpty) 'email': cleanEmail,
+        if (cleanEmail.isNotEmpty) 'bnxmail': cleanEmail,
+        if (cleanId.isNotEmpty) 'memberId': cleanId,
+      },
     );
     final raw = json['data'];
     if (raw is Map) {
@@ -238,7 +264,7 @@ class SplitRepository {
     return null;
   }
 
-  Future<void> updateMemberRole({
+  Future<SplitGroup?> updateMemberRole({
     required String splitId,
     String? memberId,
     String? email,
@@ -251,7 +277,7 @@ class SplitRepository {
     };
     final cleanEmail = (email ?? '').trim();
     final cleanId = (memberId ?? '').trim();
-    await _request(
+    final json = await _request(
       method: 'PATCH',
       path: '/split-expenses/$splitId/member-role',
       body: <String, dynamic>{
@@ -261,15 +287,23 @@ class SplitRepository {
         if (cleanId.isNotEmpty) 'memberId': cleanId,
       },
     );
+    final raw = json['data'];
+    if (raw is Map) {
+      return SplitGroup.fromJson(
+        raw is Map<String, dynamic> ? raw : Map<String, dynamic>.from(raw),
+      );
+    }
+    return null;
   }
 
   Future<void> removeParticipant({
     required String splitId,
     required String participantId,
   }) async {
+    final encodedId = Uri.encodeComponent(participantId.trim());
     await _request(
       method: 'DELETE',
-      path: '/split-expenses/$splitId/participants/$participantId',
+      path: '/split-expenses/$splitId/participants/$encodedId',
     );
   }
 

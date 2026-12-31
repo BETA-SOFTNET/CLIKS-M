@@ -121,20 +121,46 @@ class PeopleRepository {
 
  
 
-  Future<List<PeopleContact>> listPeople() async {
-    final json = await _request(method: 'GET', path: '/people');
+  Future<({List<PeopleContact> items, PeopleListSummary? summary})>
+  listPeopleWithSummary({String? search}) async {
+    final trimmedSearch = search?.trim();
+    final queryParams = (trimmedSearch != null && trimmedSearch.isNotEmpty)
+        ? <String, String>{'search': trimmedSearch}
+        : null;
+    final json = await _request(
+      method: 'GET',
+      path: '/people',
+      queryParams: queryParams,
+    );
     try {
       final items = List<PeopleContact>.from(
         _parseListData(json, PeopleContact.fromJson, label: 'contacts'),
       );
+      PeopleListSummary? summary;
       final meta = json['meta'];
       if (meta is Map) {
-        final totalPages = int.tryParse((meta['totalPages'] ?? '').toString()) ?? 1;
-        final currentPage = int.tryParse((meta['page'] ?? '1').toString()) ?? 1;
+        final rawSummary = meta['summary'];
+        if (rawSummary is Map) {
+          summary = PeopleListSummary.fromJson(
+            Map<String, dynamic>.from(rawSummary),
+          );
+        }
+        final totalPages =
+            int.tryParse((meta['totalPages'] ?? '').toString()) ?? 1;
+        final currentPage =
+            int.tryParse((meta['page'] ?? '1').toString()) ?? 1;
         if (totalPages > currentPage) {
           final maxPages = totalPages.clamp(1, 50);
           for (var p = currentPage + 1; p <= maxPages; p++) {
-            final nextJson = await _request(method: 'GET', path: '/people?page=$p');
+            final nextParams = <String, String>{
+              'page': '$p',
+              if (queryParams != null) ...queryParams,
+            };
+            final nextJson = await _request(
+              method: 'GET',
+              path: '/people',
+              queryParams: nextParams,
+            );
             final nextItems = _parseListData(
               nextJson,
               PeopleContact.fromJson,
@@ -145,10 +171,15 @@ class PeopleRepository {
           }
         }
       }
-      return items;
+      return (items: items, summary: summary);
     } on FormatException catch (e) {
       throw ApiException(statusCode: 0, message: e.message);
     }
+  }
+
+  Future<List<PeopleContact>> listPeople({String? search}) async {
+    final result = await listPeopleWithSummary(search: search);
+    return result.items;
   }
 
   Future<PeopleContact> createPerson({
@@ -163,12 +194,12 @@ class PeopleRepository {
       path: '/people',
       body: <String, dynamic>{
         'name': name.trim(),
-        'role_type': roleType.trim(),
+        'role_type': roleType.trim().toLowerCase(),
         if (company != null && company.trim().isNotEmpty)
           'company': company.trim(),
         'phone': phone.trim(),
-        'email': bnxmail.trim(),
-        'bnxmail': bnxmail.trim(),
+        'email': bnxmail.trim().toLowerCase(),
+        'bnxmail': bnxmail.trim().toLowerCase(),
       },
     );
     try {
@@ -634,13 +665,24 @@ class PeopleRepository {
   Future<FinancialGroup> createGroup({
     required String name,
     required String description,
+    String? groupType,
+    double? targetAmount,
   }) async {
+    final trimmedType = groupType?.trim();
     final json = await _request(
       method: 'POST',
       path: '/people/groups',
       body: <String, dynamic>{
         'name': name.trim(),
         'description': description.trim(),
+        if (trimmedType != null && trimmedType.isNotEmpty) ...{
+          'group_type': trimmedType,
+          'type': trimmedType,
+        },
+        if (targetAmount != null && targetAmount > 0) ...{
+          'target_pool': targetAmount,
+          'target_amount': targetAmount,
+        },
       },
     );
     try {

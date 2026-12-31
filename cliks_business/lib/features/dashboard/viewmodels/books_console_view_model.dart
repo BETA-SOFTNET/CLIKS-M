@@ -273,6 +273,7 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
       final to = state.customToDate ?? DateTime(now.year, now.month, now.day);
       state = state.copyWith(
         timeframe: timeframe,
+        selectedYear: from.year,
         customFromDate: from,
         customToDate: to,
         clearError: true,
@@ -281,8 +282,15 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
       return;
     }
     if (state.timeframe == timeframe) return;
+    final nextYear = (timeframe == BooksConsoleTimeframe.today ||
+            timeframe == BooksConsoleTimeframe.thisMonth)
+        ? DateTime.now().year
+        : (timeframe == BooksConsoleTimeframe.fy2026_27
+              ? 2026
+              : state.selectedYear);
     state = state.copyWith(
       timeframe: timeframe,
+      selectedYear: nextYear,
       clearCustomDate: true,
       clearError: true,
     );
@@ -307,6 +315,7 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
     }
     state = state.copyWith(
       timeframe: BooksConsoleTimeframe.calendar,
+      selectedYear: nextFrom.year,
       customFromDate: nextFrom,
       customToDate: nextTo,
       clearError: true,

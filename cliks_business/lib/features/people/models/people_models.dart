@@ -41,25 +41,41 @@ String _parseRequiredString(dynamic raw, {required String fieldName}) {
 @immutable
 class PeopleContact {
   final int id;
+  final int? userId;
   final String name;
   final String? phone;
   final String? bnxmail;
   final String? email;
   final String? company;
   final String? classification;
+  final String? relationship;
+  final String? contactInfo;
+  final String? notes;
+  final int? totalLentPaise;
+  final int? totalBorrowedPaise;
   final int? netBalancePaise;
   final String? status;
+  final String? createdAt;
+  final String? updatedAt;
 
   const PeopleContact({
     required this.id,
+    this.userId,
     required this.name,
     this.phone,
     this.bnxmail,
     this.email,
     this.company,
     this.classification,
+    this.relationship,
+    this.contactInfo,
+    this.notes,
+    this.totalLentPaise,
+    this.totalBorrowedPaise,
     this.netBalancePaise,
     this.status,
+    this.createdAt,
+    this.updatedAt,
   });
 
   String get displayEmail => bnxmail ?? email ?? '';
@@ -67,6 +83,7 @@ class PeopleContact {
   factory PeopleContact.fromJson(Map<String, dynamic> json) {
     return PeopleContact(
       id: _parseRequiredInt(json['id'] ?? json['person_id'], fieldName: 'id'),
+      userId: _parseNullableInt(json['user_id'], fieldName: 'user_id'),
       name: _parseRequiredString(
         json['name'] ??
             json['full_name'] ??
@@ -84,6 +101,17 @@ class PeopleContact {
             json['role'] ??
             json['category'],
       ),
+      relationship: _parseNullableString(json['relationship']),
+      contactInfo: _parseNullableString(json['contact_info']),
+      notes: _parseNullableString(json['notes']),
+      totalLentPaise: MoneyAmount.parseJsonNullablePaise(
+        json['total_lent'] ?? json['totalLent'],
+        fieldName: 'total_lent',
+      ),
+      totalBorrowedPaise: MoneyAmount.parseJsonNullablePaise(
+        json['total_borrowed'] ?? json['totalBorrowed'],
+        fieldName: 'total_borrowed',
+      ),
       netBalancePaise: MoneyAmount.parseJsonNullablePaise(
         json['net_balance'] ?? json['netBalance'] ?? json['balance'],
         fieldName: 'net_balance',
@@ -97,6 +125,44 @@ class PeopleContact {
                 ? 'connected'
                 : (json['is_connected'] == false ? 'pending' : null)),
       ),
+      createdAt: _parseNullableString(json['created_at']),
+      updatedAt: _parseNullableString(json['updated_at']),
+    );
+  }
+}
+
+@immutable
+class PeopleListSummary {
+  final int totalContacts;
+  final int totalReceivablesPaise;
+  final int totalPayablesPaise;
+
+  const PeopleListSummary({
+    required this.totalContacts,
+    required this.totalReceivablesPaise,
+    required this.totalPayablesPaise,
+  });
+
+  factory PeopleListSummary.fromJson(Map<String, dynamic> json) {
+    return PeopleListSummary(
+      totalContacts:
+          _parseNullableInt(
+            json['total_contacts'] ?? json['totalContacts'],
+            fieldName: 'total_contacts',
+          ) ??
+          0,
+      totalReceivablesPaise:
+          MoneyAmount.parseJsonNullablePaise(
+            json['total_receivables'] ?? json['totalReceivables'],
+            fieldName: 'total_receivables',
+          ) ??
+          0,
+      totalPayablesPaise:
+          MoneyAmount.parseJsonNullablePaise(
+            json['total_payables'] ?? json['totalPayables'],
+            fieldName: 'total_payables',
+          ) ??
+          0,
     );
   }
 }

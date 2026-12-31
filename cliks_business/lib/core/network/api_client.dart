@@ -641,6 +641,10 @@ class ApiClient {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       'Authorization': 'Bearer $token',
+      if (method.toUpperCase() == 'GET') ...const <String, String>{
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+      },
     };
 
     final encodedBody = body != null ? json.encode(body) : null;

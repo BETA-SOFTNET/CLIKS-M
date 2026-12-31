@@ -2,8 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/sync/app_data_sync_service.dart';
 import '../../auth/notifiers/auth_notifier.dart';
 import '../repositories/subscription_repository.dart';
+import 'fin_pro_provider.dart';
 import 'income_api_provider.dart';
 
 final subscriptionRepositoryProvider = Provider<SubscriptionRepository>((ref) {
@@ -43,13 +45,17 @@ class SubscriptionState {
 class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
   final SubscriptionRepository _repository;
   final String _accountKey;
+  final Future<void> Function()? _onVerified;
   int _gen = 0;
 
   SubscriptionNotifier({
     required this._repository,
-    required this._accountKey,
+    required String accountKey,
     bool isLoggedIn = false,
-  }) : super(const SubscriptionState()) {
+    Future<void> Function()? onVerified,
+  }) : _accountKey = accountKey,
+       _onVerified = onVerified,
+       super(const SubscriptionState()) {
     if (isLoggedIn || _accountKey.isNotEmpty) {
       refresh();
     }
@@ -109,6 +115,9 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
         planName: planName,
       );
       await refresh();
+      if (result.status.trim().toUpperCase() == 'PAID') {
+        await _onVerified?.call();
+      }
       return result;
     } finally {
       if (mounted) state = state.copyWith(isMutating: false);
@@ -127,5 +136,9 @@ final subscriptionProvider =
         repository: repo,
         accountKey: accountKey,
         isLoggedIn: isLoggedIn,
+        onVerified: () async {
+          ref.read(appDataSyncServiceProvider).invalidateFinancialSummaries();
+          await ref.read(finProProvider.notifier).refresh();
+        },
       );
     });

@@ -112,11 +112,31 @@ class _CreateGroupDialogState extends ConsumerState<CreateGroupDialog> {
       _isSubmitting = true;
     });
 
+    String mapFinancialModelToType(String model) {
+      switch (model) {
+        case 'Savings & Contribution Pool':
+          return 'savings_pool';
+        case 'Project Expenses':
+          return 'project_expenses';
+        case 'Lending & Credit Circle':
+          return 'lending_circle';
+        case 'Business Syndicate':
+        default:
+          return 'syndicate';
+      }
+    }
+
+    final targetAmount = double.tryParse(
+      _targetAmountController.text.trim().replaceAll(',', ''),
+    );
+
     try {
       final mutation = ref.read(peopleMutationProvider);
       final FinancialGroup created = await mutation.createGroup(
         name: name,
         description: _descController.text.trim(),
+        groupType: mapFinancialModelToType(_financialModel),
+        targetAmount: targetAmount,
       );
       for (final partner in _invitedPartners) {
         try {

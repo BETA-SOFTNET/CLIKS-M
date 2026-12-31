@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/sync/app_data_sync_service.dart';
 import '../models/planner_models.dart';
 import '../models/transaction_models.dart';
 import '../repositories/planner_repository.dart';
@@ -169,6 +170,7 @@ class PlannerMutationController {
         startingKey) {
       _ref.invalidate(plannedPaymentsProvider);
       _ref.invalidate(financialGoalsProvider);
+      _ref.read(appDataSyncServiceProvider).invalidateFinancialSummaries();
     }
   }
 

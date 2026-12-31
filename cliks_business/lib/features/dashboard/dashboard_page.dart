@@ -53,6 +53,12 @@ class DashboardPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen<NavigationState>(navigationProvider, (prev, next) {
+      if (prev?.currentRoute != AppRoute.dashboard &&
+          next.currentRoute == AppRoute.dashboard) {
+        ref.read(booksConsoleViewModelProvider.notifier).refresh();
+      }
+    });
     final state = ref.watch(booksConsoleViewModelProvider);
     final viewModel = ref.read(booksConsoleViewModelProvider.notifier);
     final nav = ref.read(navigationProvider.notifier);

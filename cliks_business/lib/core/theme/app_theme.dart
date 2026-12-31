@@ -3,10 +3,30 @@ import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
 class AppTheme {
+  static const List<String> scriptFontFallback = <String>[
+    'Roboto',
+    'Noto Sans',
+    'Noto Sans Tamil',
+    'Noto Sans Devanagari',
+    'Noto Sans Telugu',
+    'Noto Sans Malayalam',
+    'Noto Sans Kannada',
+    'Noto Sans Bengali',
+    'Noto Sans Gujarati',
+    'Noto Sans Gurmukhi',
+    'Noto Nastaliq Urdu',
+    'Noto Sans Oriya',
+    'sans-serif',
+  ];
+
   static ThemeData get lightTheme {
+    final baseTextTheme = GoogleFonts.outfitTextTheme().apply(
+      fontFamilyFallback: scriptFontFallback,
+    );
     return ThemeData(
       useMaterial3: true,
       fontFamily: GoogleFonts.outfit().fontFamily,
+      fontFamilyFallback: scriptFontFallback,
       primaryColor: AppColors.primaryGreen,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primaryGreen,

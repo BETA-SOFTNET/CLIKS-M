@@ -396,7 +396,57 @@ class FinanceRepository {
     );
   }
 
-  // --- Settings (`PATCH /finance-plus/settings`) ---
+  // --- Settings (`PUT` / `PATCH /finance-plus/settings`) ---
+  Future<double?> fetchMonthlyBudgetLimit({
+    required String accountKey,
+  }) async {
+    try {
+      final res = await _request(
+        method: 'GET',
+        path: '/home',
+        accountKey: accountKey,
+      );
+      final data = res['data'];
+      if (data is Map) {
+        final settings = data['settings'] is Map
+            ? data['settings'] as Map
+            : data;
+        final raw = data['globalBudget'] ??
+            settings['globalBudget'] ??
+            data['global_budget'] ??
+            settings['global_budget'] ??
+            settings['monthly_budget_limit'] ??
+            settings['monthly_budget'] ??
+            settings['budget_limit'] ??
+            data['monthly_budget_limit'] ??
+            data['monthly_budget'];
+        if (raw is num) return raw.toDouble();
+        if (raw != null) return double.tryParse(raw.toString().trim());
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<void> updateMonthlyBudgetLimit({
+    required String accountKey,
+    required double monthlyBudgetLimit,
+    String? currency,
+    String? fiscalYearStart,
+  }) async {
+    await _request(
+      method: 'PUT',
+      path: '/finance-plus/settings',
+      accountKey: accountKey,
+      body: {
+        'global_budget': monthlyBudgetLimit,
+        if (currency != null && currency.trim().isNotEmpty)
+          'currency': currency.trim(),
+        if (fiscalYearStart != null && fiscalYearStart.trim().isNotEmpty)
+          'fiscal_year_start': fiscalYearStart.trim(),
+      },
+    );
+  }
+
   Future<void> updateSettings({
     required String accountKey,
     required String currency,

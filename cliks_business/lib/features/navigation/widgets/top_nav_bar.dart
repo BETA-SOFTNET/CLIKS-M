@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/navigation/navigation_provider.dart';
@@ -24,18 +25,25 @@ class TopNotificationsNotifier
 
   final bool _isLoggedIn;
   final String _email;
+  bool _isLoading = false;
+  int _gen = 0;
 
   Future<void> load() async {
     if (!_isLoggedIn || _email.isEmpty) {
       if (mounted) state = const AsyncValue.data(<Map<String, dynamic>>[]);
       return;
     }
+    if (_isLoading) return;
+    _isLoading = true;
+    final gen = ++_gen;
+    final targetEmail = _email;
     try {
       final res = await ApiClient.requestCliksJson(
         method: 'GET',
         path: '/notifications',
-        accountKey: _email,
+        accountKey: targetEmail,
       );
+      if (!mounted || gen != _gen || _email != targetEmail) return;
       final raw = res['data'];
       List<Map<String, dynamic>> items = const <Map<String, dynamic>>[];
       if (raw is List) {
@@ -62,11 +70,13 @@ class TopNotificationsNotifier
       }
       if (mounted) state = AsyncValue.data(items);
     } catch (_) {
-      if (mounted) {
+      if (mounted && gen == _gen) {
         state = AsyncValue.data(
           state.valueOrNull ?? const <Map<String, dynamic>>[],
         );
       }
+    } finally {
+      _isLoading = false;
     }
   }
 
@@ -1099,7 +1109,11 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _buildMacOSModulePill(
-                        label: 'Books',
+                        label: Localizations.of<AppLocalizations>(
+                              context,
+                              AppLocalizations,
+                            )?.navBooks ??
+                            'Books',
                         isActive: navigation.currentModule == AppModule.books,
                         onTap: () => ref
                             .read(navigationProvider.notifier)
@@ -1109,7 +1123,11 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                             ),
                       ),
                       _buildMacOSModulePill(
-                        label: 'Payments',
+                        label: Localizations.of<AppLocalizations>(
+                              context,
+                              AppLocalizations,
+                            )?.navPayments ??
+                            'Payments',
                         isActive:
                             navigation.currentModule == AppModule.payments,
                         onTap: () => ref
@@ -1120,7 +1138,11 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                             ),
                       ),
                       _buildMacOSModulePill(
-                        label: 'Social',
+                        label: Localizations.of<AppLocalizations>(
+                              context,
+                              AppLocalizations,
+                            )?.navSocial ??
+                            'Social',
                         isActive: navigation.currentModule == AppModule.social,
                         onTap: () => ref
                             .read(navigationProvider.notifier)

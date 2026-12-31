@@ -20,6 +20,10 @@ class AccountingPage extends ConsumerStatefulWidget {
 
 class _AccountingPageState extends ConsumerState<AccountingPage> {
   double _monthlyBudgetLimit = 0.0;
+  String? _budgetStatusMessage;
+  bool _isEditingBudget = false;
+  bool _savingBudget = false;
+  final TextEditingController _budgetInlineController = TextEditingController();
   final double _estimatedTaxDue = 0.0;
   final double _totalTaxPaid = 0.0;
 
@@ -43,8 +47,16 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     if (clean.isEmpty || _loadedBillsAccountKey == clean) return;
     _loadedBillsAccountKey = clean;
     final loaded = await TokenService.getCachedBills(clean);
+    final serverLimit = await ref
+        .read(financeRepositoryProvider)
+        .fetchMonthlyBudgetLimit(accountKey: clean);
     if (!mounted || _loadedBillsAccountKey != clean) return;
-    setState(() => _cachedBills = loaded);
+    setState(() {
+      _cachedBills = loaded;
+      if (serverLimit != null && serverLimit >= 0) {
+        _monthlyBudgetLimit = serverLimit;
+      }
+    });
   }
 
   Future<void> _saveCachedBills(
@@ -132,6 +144,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
 
   @override
   void dispose() {
+    _budgetInlineController.dispose();
     _extraRepaymentController.dispose();
     _billNameController.dispose();
     _billAmountController.dispose();
@@ -204,49 +217,160 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
   // Dialogs wired to real APIs
   // ---------------------------------------------------------------------------
 
+  void _startInlineBudgetEdit() {
+    _budgetInlineController.text = _monthlyBudgetLimit == 0
+        ? '0'
+        : _monthlyBudgetLimit.toStringAsFixed(0);
+    setState(() {
+      _isEditingBudget = true;
+      _budgetStatusMessage = null;
+    });
+  }
+
+  Future<void> _saveInlineBudget() async {
+    if (_savingBudget) return;
+    final parsed = double.tryParse(_budgetInlineController.text.trim());
+    if (parsed == null || parsed < 0) {
+      _showFeedback('Enter a valid monthly budget amount.');
+      return;
+    }
+    final accountKey = (ref.read(financeAccountKeyProvider) ?? '').trim();
+    setState(() => _savingBudget = true);
+    try {
+      await ref
+          .read(financeRepositoryProvider)
+          .updateMonthlyBudgetLimit(
+            accountKey: accountKey,
+            monthlyBudgetLimit: parsed,
+            currency: _currency,
+            fiscalYearStart: _fiscalYearStart,
+          );
+      if (!mounted) return;
+      setState(() {
+        _monthlyBudgetLimit = parsed;
+        _isEditingBudget = false;
+        _savingBudget = false;
+        _budgetStatusMessage = 'Monthly budget updated.';
+      });
+      _showFeedback('Monthly budget updated.');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _savingBudget = false);
+      _showFeedback(e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
   void _showEditBudgetDialog() {
     final controller = TextEditingController(
       text: _monthlyBudgetLimit == 0
           ? ''
           : _monthlyBudgetLimit.toStringAsFixed(0),
     );
+    var saving = false;
+    String? err;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'Set Monthly Budget Limit',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-        ),
-        content: TextField(
-          controller: controller,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            prefixText: '₹ ',
-            labelText: 'Monthly Limit',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+          title: const Text(
+            'Set Monthly Budget Limit',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
-          ElevatedButton(
-            onPressed: () {
-              final val = double.tryParse(controller.text.trim()) ?? 0.0;
-              setState(() => _monthlyBudgetLimit = val < 0 ? 0.0 : val);
-              Navigator.pop(ctx);
-              _showFeedback('Monthly budget limit updated.');
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF14532D),
-              foregroundColor: Colors.white,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  prefixText: '₹ ',
+                  labelText: 'Monthly Limit',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              if (err != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  err!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFFDC2626),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
             ),
-            child: const Text('Save'),
-          ),
-        ],
+            ElevatedButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final parsed = double.tryParse(controller.text.trim());
+                      if (parsed == null || parsed < 0) {
+                        setModalState(
+                          () => err = 'Enter a valid monthly budget amount.',
+                        );
+                        return;
+                      }
+                      final accountKey =
+                          (ref.read(financeAccountKeyProvider) ?? '').trim();
+                      setModalState(() {
+                        saving = true;
+                        err = null;
+                      });
+                      try {
+                        await ref
+                            .read(financeRepositoryProvider)
+                            .updateMonthlyBudgetLimit(
+                              accountKey: accountKey,
+                              monthlyBudgetLimit: parsed,
+                              currency: _currency,
+                              fiscalYearStart: _fiscalYearStart,
+                            );
+                        if (!mounted) return;
+                        setState(() {
+                          _monthlyBudgetLimit = parsed;
+                          _budgetStatusMessage = 'Monthly budget updated.';
+                        });
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        _showFeedback('Monthly budget updated.');
+                      } catch (e) {
+                        setModalState(() {
+                          saving = false;
+                          err = e.toString().replaceFirst('Exception: ', '');
+                        });
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF14532D),
+                foregroundColor: Colors.white,
+              ),
+              child: saving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Save'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2196,22 +2320,140 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                       color: Color(0xFF64748B),
                     ),
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '₹${_formatCommaDouble(_monthlyBudgetLimit)}',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
+                  const SizedBox(height: 4),
+                  if (_isEditingBudget)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          '₹',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
                         ),
+                        const SizedBox(width: 6),
+                        SizedBox(
+                          width: 112,
+                          height: 36,
+                          child: TextField(
+                            controller: _budgetInlineController,
+                            autofocus: true,
+                            enabled: !_savingBudget,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            onSubmitted: (_) => _saveInlineBudget(),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0F172A),
+                            ),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              filled: true,
+                              fillColor: Colors.white,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFF16A34A),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFF16A34A),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFF16A34A),
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        InkWell(
+                          onTap: _savingBudget ? null : _saveInlineBudget,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF10B981),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: _savingBudget
+                                ? const Padding(
+                                    padding: EdgeInsets.all(8),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(
+                                    LucideIcons.check,
+                                    size: 16,
+                                    color: Colors.white,
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        InkWell(
+                          onTap: _savingBudget
+                              ? null
+                              : () => setState(() => _isEditingBudget = false),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEF4444),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(
+                              LucideIcons.x,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '₹${_formatCommaDouble(_monthlyBudgetLimit)}',
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: _startInlineBudgetEdit,
+                          icon: const Icon(LucideIcons.pencil, size: 14),
+                        ),
+                      ],
+                    ),
+                  if (_budgetStatusMessage != null && !_isEditingBudget)
+                    Text(
+                      _budgetStatusMessage!,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF15803D),
                       ),
-                      IconButton(
-                        onPressed: _showEditBudgetDialog,
-                        icon: const Icon(LucideIcons.pencil, size: 14),
-                      ),
-                    ],
-                  ),
+                    ),
                 ],
               ),
               Column(
@@ -4161,54 +4403,251 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     final diff = _monthlyBudgetLimit - totalExpenses;
     final isOver = hasLimit && diff < 0;
 
-    final summaryText = !hasLimit
-        ? 'No monthly limit set • Spent ${_formatINR(totalExpenses)}'
-        : isOver
-            ? 'Over Budget • ${_formatINR(diff.abs())} over ${_formatINR(_monthlyBudgetLimit)} limit'
-            : 'Within Budget • ${_formatINR(diff)} left of ${_formatINR(_monthlyBudgetLimit)} limit';
-
     return _buildMobileSectionCard(
-      icon: LucideIcons.pieChart,
+      icon: LucideIcons.target,
       title: 'Budget Planner',
-      actionLabel: 'Set Limit',
-      onAction: _showEditBudgetDialog,
+      actionLabel: _isEditingBudget ? 'Cancel' : 'Edit Limit',
+      onAction: _isEditingBudget
+          ? () => setState(() => _isEditingBudget = false)
+          : _startInlineBudgetEdit,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            summaryText,
+          const Text(
+            'MONTHLY BUDGET LIMIT',
             style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: isOver ? const Color(0xFFDC2626) : _mTextMuted,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF64748B),
             ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(99),
-                  child: LinearProgressIndicator(
-                    value: ratio,
-                    minHeight: 6,
-                    backgroundColor: _mInnerFill,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      isOver ? const Color(0xFFDC2626) : _mPrimaryGreen,
+          const SizedBox(height: 4),
+          if (_isEditingBudget)
+            Row(
+              children: [
+                const Text(
+                  '₹',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: SizedBox(
+                    height: 36,
+                    child: TextField(
+                      controller: _budgetInlineController,
+                      autofocus: true,
+                      enabled: !_savingBudget,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      onSubmitted: (_) => _saveInlineBudget(),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A),
+                      ),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF16A34A),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF16A34A),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(
+                            color: Color(0xFF16A34A),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
+                const SizedBox(width: 6),
+                InkWell(
+                  onTap: _savingBudget ? null : _saveInlineBudget,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10B981),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: _savingBudget
+                        ? const Padding(
+                            padding: EdgeInsets.all(8),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(
+                            LucideIcons.check,
+                            size: 16,
+                            color: Colors.white,
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                InkWell(
+                  onTap: _savingBudget
+                      ? null
+                      : () => setState(() => _isEditingBudget = false),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      LucideIcons.x,
+                      size: 16,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            )
+          else
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '₹${_formatCommaDouble(_monthlyBudgetLimit)}',
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                IconButton(
+                  onPressed: _startInlineBudgetEdit,
+                  padding: const EdgeInsets.all(6),
+                  constraints: const BoxConstraints(),
+                  icon: const Icon(LucideIcons.pencil, size: 14),
+                ),
+              ],
+            ),
+          if (_budgetStatusMessage != null && !_isEditingBudget) ...[
+            const SizedBox(height: 2),
+            Text(
+              _budgetStatusMessage!,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF15803D),
               ),
-              const SizedBox(width: 10),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'EXPENSES',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '₹${_formatCommaDouble(totalExpenses)}',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'REMAINING',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${diff < 0 ? '-' : ''}₹${_formatCommaDouble(diff.abs())}',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: isOver
+                            ? const Color(0xFFDC2626)
+                            : const Color(0xFF10B981),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Usage',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF475569),
+                ),
+              ),
               Text(
                 '$pct%',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   color: isOver ? const Color(0xFFDC2626) : _mTextPrimary,
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 6,
+              backgroundColor: _mInnerFill,
+              valueColor: AlwaysStoppedAnimation<Color>(
+                isOver ? const Color(0xFFDC2626) : _mPrimaryGreen,
+              ),
+            ),
           ),
         ],
       ),

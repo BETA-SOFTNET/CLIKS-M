@@ -1222,9 +1222,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   Widget _buildProfileHeader(bool isMobile) {
     final activeAccount = ref.watch(activeAccountProvider);
-    final effectiveAvatar = (_profileAvatar != null && _profileAvatar!.isNotEmpty)
-        ? _profileAvatar
-        : activeAccount.avatarUrl;
+    final effectiveAvatar =
+        (activeAccount.avatarUrl != null &&
+            activeAccount.avatarUrl!.isNotEmpty)
+        ? activeAccount.avatarUrl
+        : ((_profileAvatar != null && _profileAvatar!.isNotEmpty)
+              ? _profileAvatar
+              : null);
     final allAccounts = ref.watch(accountsProvider);
     final currentUsername = activeAccount.name.isNotEmpty
         ? activeAccount.name

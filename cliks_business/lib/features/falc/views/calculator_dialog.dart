@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../services/calculator_report_service.dart';
+import 'falc_download_dialog.dart';
 import '../calculators/core/calculators_definition.dart';
 import '../calculators/core/calculator_registry.dart';
 import '../calculators/core/calculator_empty_results.dart';
@@ -1650,14 +1651,30 @@ class _CalculatorDialogState
         ),
         onPressed: !canExport
             ? null
-            : () => _runReportAction(() async {
-                  await _reportService.savePdf(
-                    definition: definition,
-                    inputs: inputs,
-                    result: result,
-                  );
-                  return 'PDF export completed.';
-                }),
+            : () => showFalcDownloadDialog(
+                  context: context,
+                  filename: _reportService.pdfFileName(definition),
+                  onDownload: (password) async {
+                    final shared = await _reportService.savePdf(
+                      definition: definition,
+                      inputs: inputs,
+                      result: result,
+                      password: password,
+                    );
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          shared
+                              ? (password != null
+                                  ? 'Password-protected PDF export completed.'
+                                  : 'PDF export completed.')
+                              : 'PDF export cancelled.',
+                        ),
+                      ),
+                    );
+                  },
+                ),
         icon: const Icon(
           LucideIcons.download,
           size: 16,

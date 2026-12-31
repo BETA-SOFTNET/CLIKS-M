@@ -348,6 +348,11 @@ class BitToolContact {
   final String notes;
   final bool isFavorite;
   final String externalId;
+  final String userEmail;
+  final String applicationName;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final DateTime? deletedAt;
 
   const BitToolContact({
     required this.id,
@@ -360,6 +365,11 @@ class BitToolContact {
     this.notes = '',
     this.isFavorite = false,
     this.externalId = '',
+    this.userEmail = '',
+    this.applicationName = 'Cliks',
+    this.createdAt,
+    this.updatedAt,
+    this.deletedAt,
   });
 
   String get fullName =>
@@ -389,6 +399,13 @@ class BitToolContact {
       notes: '${json['notes'] ?? ''}',
       isFavorite: json['isFavorite'] == true,
       externalId: '${json['externalId'] ?? ''}',
+      userEmail: '${json['userEmail'] ?? ''}',
+      applicationName: '${json['applicationName'] ?? 'Cliks'}',
+      createdAt: DateTime.tryParse('${json['createdAt'] ?? ''}'),
+      updatedAt: DateTime.tryParse('${json['updatedAt'] ?? ''}'),
+      deletedAt: json['deletedAt'] == null
+          ? null
+          : DateTime.tryParse('${json['deletedAt']}'),
     );
   }
 }

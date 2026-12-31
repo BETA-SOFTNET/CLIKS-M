@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/sync/app_data_sync_service.dart';
 import '../models/split_models.dart';
 import '../models/transaction_models.dart';
 import '../repositories/split_repository.dart';
@@ -143,6 +144,7 @@ class SplitMutationController {
     if (_ref.read(transactionAccountContextProvider).userAccountKey ==
         startingKey) {
       _ref.invalidate(splitGroupsProvider);
+      _ref.read(appDataSyncServiceProvider).invalidateFinancialSummaries();
     }
   }
 
@@ -192,16 +194,20 @@ class SplitMutationController {
     }
   }
 
-  Future<void> addExpense({
+  Future<SplitExpenseEntry?> addExpense({
     required String splitId,
     required String description,
     required int amountPaise,
     required dynamic paidBy,
     String splitType = 'equal',
+    String? date,
+    Map<String, double>? shares,
+    String? documentName,
+    String? documentUrl,
   }) async {
     final ctx = _requireContext();
     try {
-      await _ref
+      final created = await _ref
           .read(splitRepositoryProvider)
           .addExpense(
             splitId: splitId,
@@ -209,8 +215,13 @@ class SplitMutationController {
             amountPaise: amountPaise,
             paidBy: paidBy,
             splitType: splitType,
+            date: date,
+            shares: shares,
+            documentName: documentName,
+            documentUrl: documentUrl,
           );
       _refreshIfSameContext(ctx.userAccountKey);
+      return created;
     } on ApiException catch (e) {
       throw SplitMutationException(e.message);
     }
@@ -234,12 +245,19 @@ class SplitMutationController {
   Future<void> inviteParticipant({
     required String splitId,
     required String bnxmail,
+    String? name,
+    String? role,
   }) async {
     final ctx = _requireContext();
     try {
       await _ref
           .read(splitRepositoryProvider)
-          .inviteParticipant(splitId: splitId, bnxmail: bnxmail);
+          .inviteParticipant(
+            splitId: splitId,
+            bnxmail: bnxmail,
+            name: name,
+            role: role,
+          );
       _refreshIfSameContext(ctx.userAccountKey);
     } on ApiException catch (e) {
       throw SplitMutationException(e.message);
@@ -249,12 +267,19 @@ class SplitMutationController {
   Future<void> respondToInvitation({
     required String splitId,
     required String action,
+    String? email,
+    String? memberId,
   }) async {
     final ctx = _requireContext();
     try {
       await _ref
           .read(splitRepositoryProvider)
-          .respondToInvitation(splitId: splitId, action: action);
+          .respondToInvitation(
+            splitId: splitId,
+            action: action,
+            email: email,
+            memberId: memberId,
+          );
       _refreshIfSameContext(ctx.userAccountKey);
     } on ApiException catch (e) {
       throw SplitMutationException(e.message);
@@ -276,7 +301,7 @@ class SplitMutationController {
     }
   }
 
-  Future<void> updateMemberRole({
+  Future<SplitGroup?> updateMemberRole({
     required String splitId,
     String? memberId,
     String? email,
@@ -284,13 +309,14 @@ class SplitMutationController {
   }) async {
     final ctx = _requireContext();
     try {
-      await _ref.read(splitRepositoryProvider).updateMemberRole(
+      final updated = await _ref.read(splitRepositoryProvider).updateMemberRole(
             splitId: splitId,
             memberId: memberId,
             email: email,
             role: role,
           );
       _refreshIfSameContext(ctx.userAccountKey);
+      return updated;
     } on ApiException catch (e) {
       throw SplitMutationException(e.message);
     }

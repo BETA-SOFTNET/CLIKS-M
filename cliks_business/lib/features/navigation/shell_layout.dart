@@ -13,6 +13,7 @@ import 'package:bit_tool_module/bit_tool_module.dart'
 import '../../core/network/token_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/navigation/navigation_provider.dart';
+import '../../core/sync/app_data_sync_service.dart';
 import '../../data/account_provider.dart';
 import 'widgets/sidebar.dart';
 import 'widgets/top_nav_bar.dart';
@@ -105,6 +106,21 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
   bool _userExplicitlyChoseSplit = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(appDataSyncServiceProvider).startPolling();
+    });
+  }
+
+  @override
+  void dispose() {
+    ref.read(appDataSyncServiceProvider).stopPolling();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final navigation = ref.watch(navigationProvider);
     final isDesktop = MediaQuery.of(context).size.width >= 1100;
@@ -133,6 +149,11 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
       if (prev != next) {
         if (ref.read(macosAccountMenuVisibleProvider)) {
           ref.read(macosAccountMenuVisibleProvider.notifier).state = false;
+        }
+        if (prev?.currentRoute != next.currentRoute) {
+          ref
+              .read(appDataSyncServiceProvider)
+              .onRouteChanged(next.currentRoute);
         }
         if ((prev?.currentRoute != next.currentRoute ||
                 prev?.currentModule != next.currentModule) &&
@@ -368,6 +389,8 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                             const Sidebar(),
                           Expanded(
                             child: RefreshIndicator(
+                              notificationPredicate: (notification) =>
+                                  notification.metrics.axis == Axis.vertical,
                               color: AppColors.primaryGreen,
                               backgroundColor: Colors.white,
                               strokeWidth: 2.5,
@@ -376,9 +399,12 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                                 setState(() {
                                   _refreshKey++;
                                 });
-                                await Future.delayed(
-                                  const Duration(milliseconds: 600),
-                                );
+                                await ref
+                                    .read(appDataSyncServiceProvider)
+                                    .refreshForRoute(
+                                      navigation.currentRoute,
+                                      force: true,
+                                    );
                               },
                               child: GestureDetector(
                                 onTap: () {

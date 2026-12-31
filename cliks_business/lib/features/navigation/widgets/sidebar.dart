@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/navigation/navigation_provider.dart';
 import '../pages/macos_storage_page.dart';
@@ -273,7 +274,11 @@ class Sidebar extends ConsumerWidget {
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
-                                'Dashboard',
+                                Localizations.of<AppLocalizations>(
+                                      context,
+                                      AppLocalizations,
+                                    )?.navDashboard ??
+                                    'Dashboard',
                                 style: TextStyle(
                                   color:
                                       (navigation.currentRoute ==
@@ -293,7 +298,11 @@ class Sidebar extends ConsumerWidget {
                   const SizedBox(height: 4),
                   _SidebarItem(
                     icon: LucideIcons.calculator,
-                    label: 'Accounts',
+                    label: Localizations.of<AppLocalizations>(
+                          context,
+                          AppLocalizations,
+                        )?.navAccounts ??
+                        'Accounts',
                     isSelected: navigation.currentRoute == AppRoute.accounting,
                     onTap: () {
                       final scaffold = Scaffold.maybeOf(context);
@@ -307,7 +316,11 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _SidebarItem(
                     icon: LucideIcons.banknote,
-                    label: 'Income',
+                    label: Localizations.of<AppLocalizations>(
+                          context,
+                          AppLocalizations,
+                        )?.navIncome ??
+                        'Income',
                     isSelected: navigation.currentRoute == AppRoute.income,
                     onTap: () {
                       final scaffold = Scaffold.maybeOf(context);
@@ -321,7 +334,11 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _SidebarItem(
                     icon: LucideIcons.trendingDown,
-                    label: 'Expense',
+                    label: Localizations.of<AppLocalizations>(
+                          context,
+                          AppLocalizations,
+                        )?.navExpense ??
+                        'Expense',
                     isSelected: navigation.currentRoute == AppRoute.expenses,
                     onTap: () {
                       final scaffold = Scaffold.maybeOf(context);
@@ -335,7 +352,11 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _SidebarItem(
                     icon: LucideIcons.shoppingCart,
-                    label: 'Purchases',
+                    label: Localizations.of<AppLocalizations>(
+                          context,
+                          AppLocalizations,
+                        )?.navPurchases ??
+                        'Purchases',
                     isSelected:
                         navigation.currentRoute == AppRoute.purchaseDetails ||
                         navigation.currentRoute == AppRoute.purchase,
@@ -352,7 +373,11 @@ class Sidebar extends ConsumerWidget {
 
                   _SidebarItem(
                     icon: LucideIcons.calculator,
-                    label: 'Falc',
+                    label: Localizations.of<AppLocalizations>(
+                          context,
+                          AppLocalizations,
+                        )?.navFalc ??
+                        'Falc',
                     isSelected: navigation.currentRoute == AppRoute.falc,
                     onTap: () {
                       final scaffold = Scaffold.maybeOf(context);
@@ -366,7 +391,11 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _SidebarItem(
                     icon: LucideIcons.barChart3,
-                    label: 'Report',
+                    label: Localizations.of<AppLocalizations>(
+                          context,
+                          AppLocalizations,
+                        )?.navReport ??
+                        'Report',
                     isSelected: navigation.currentRoute == AppRoute.reports,
                     onTap: () {
                       final scaffold = Scaffold.maybeOf(context);
@@ -1861,7 +1890,11 @@ class _SidebarBottomFixed extends ConsumerWidget {
                 child: _buildActionCard(
                   context: context,
                   icon: LucideIcons.settings,
-                  label: 'Settings',
+                  label: Localizations.of<AppLocalizations>(
+                        context,
+                        AppLocalizations,
+                      )?.navSettings ??
+                      'Settings',
                   onTap: () {
                     final scaffold = Scaffold.maybeOf(context);
                     if (scaffold != null && scaffold.isDrawerOpen) {
@@ -1878,7 +1911,11 @@ class _SidebarBottomFixed extends ConsumerWidget {
                 child: _buildActionCard(
                   context: context,
                   icon: LucideIcons.helpCircle,
-                  label: 'Help & Support',
+                  label: Localizations.of<AppLocalizations>(
+                        context,
+                        AppLocalizations,
+                      )?.navHelpSupport ??
+                      'Help & Support',
                   onTap: () {
                     final scaffold = Scaffold.maybeOf(context);
                     if (scaffold != null && scaffold.isDrawerOpen) {
@@ -2204,7 +2241,11 @@ class _MacOSReferAndEarnTileState extends State<_MacOSReferAndEarnTile> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Refer & Earn',
+                  Localizations.of<AppLocalizations>(
+                        context,
+                        AppLocalizations,
+                      )?.navReferEarn ??
+                      'Refer & Earn',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 13.5,

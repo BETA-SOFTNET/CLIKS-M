@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/network/api_exception.dart';
 import '../models/purchase_details_models.dart';
 import '../providers/purchase_details_provider.dart';
@@ -768,20 +769,24 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
           ),
         ),
         const SizedBox(width: 14),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Purchases & Loyalty Points',
-                style: TextStyle(
+                Localizations.of<AppLocalizations>(
+                      context,
+                      AppLocalizations,
+                    )?.purchasesTitle ??
+                    'Purchases & Loyalty Points',
+                style: const TextStyle(
                   fontSize: 23,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF0F3F2B),
                   letterSpacing: -0.4,
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
                 'Track your cross-store purchase bills, store-wise loyalty balances, and warranty products in one place.',
                 style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
@@ -818,6 +823,8 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
   }) {
     final integrationsList =
         state.integrations.data ?? const <B2cIntegration>[];
+    final activeIntegrationsCount =
+        integrationsList.where((item) => item.isActive).length;
 
     final integrationsCard = Container(
       padding: const EdgeInsets.all(20),
@@ -839,7 +846,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'Store Integrations',
+                  'Active Store Integrations',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -853,7 +860,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: integrationsList.isEmpty
+                  color: activeIntegrationsCount == 0
                       ? const Color(0xFFF1F5F9)
                       : const Color(0xFFDCFCE7),
                   borderRadius: BorderRadius.circular(20),
@@ -865,7 +872,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                       width: 6,
                       height: 6,
                       decoration: BoxDecoration(
-                        color: integrationsList.isEmpty
+                        color: activeIntegrationsCount == 0
                             ? const Color(0xFF94A3B8)
                             : const Color(0xFF16A34A),
                         shape: BoxShape.circle,
@@ -873,11 +880,11 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      '${integrationsList.length} Active',
+                      '$activeIntegrationsCount Active Stores',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: integrationsList.isEmpty
+                        color: activeIntegrationsCount == 0
                             ? const Color(0xFF475569)
                             : const Color(0xFF166534),
                       ),
@@ -893,6 +900,31 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
               padding: EdgeInsets.symmetric(vertical: 28),
               child: Center(
                 child: CircularProgressIndicator(color: Color(0xFF14532D)),
+              ),
+            )
+          else if (state.integrations.errorMessage != null &&
+              integrationsList.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: Column(
+                  children: [
+                    Text(
+                      state.integrations.errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFFDC2626),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => notifier.refreshIntegrations(),
+                      icon: const Icon(LucideIcons.refreshCw, size: 14),
+                      label: const Text('Retry'),
+                    ),
+                  ],
+                ),
               ),
             )
           else if (integrationsList.isEmpty)
@@ -926,7 +958,8 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
             )
           else
             ...integrationsList.map((item) {
-              final isPending = item.status.toLowerCase() == 'pending';
+              final isPending = item.isPending;
+              final isRejected = item.status.trim().toLowerCase() == 'rejected';
               final isResponding =
                   state.respondingIntegrationIds.contains(item.id);
               return Container(
@@ -977,7 +1010,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                 'accept',
                               ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF14532D),
+                          backgroundColor: const Color(0xFF16A34A),
                           foregroundColor: Colors.white,
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(
@@ -1002,6 +1035,32 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                 style: TextStyle(fontSize: 11.5),
                               ),
                       ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: isResponding
+                            ? null
+                            : () => _respondToIntegration(
+                                accountKey,
+                                item,
+                                'reject',
+                              ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFEF4444),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: const Text(
+                          'Reject',
+                          style: TextStyle(fontSize: 11.5),
+                        ),
+                      ),
                     ] else
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -1009,15 +1068,19 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFDCFCE7),
+                          color: isRejected
+                              ? const Color(0xFFFEE2E2)
+                              : const Color(0xFFDCFCE7),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           item.status.toUpperCase(),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF15803D),
+                            color: isRejected
+                                ? const Color(0xFFDC2626)
+                                : const Color(0xFF15803D),
                           ),
                         ),
                       ),
@@ -1031,6 +1094,9 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
 
     final wallet = state.wallet.data;
     final stats = state.loyaltyStats.data;
+    final availablePoints = wallet?.pointsBalance ?? stats?.availablePoints;
+    final earnedPoints = stats?.lifetimeEarned ?? wallet?.totalEarned;
+    final redeemedPoints = stats?.totalRedeemed ?? wallet?.totalRedeemed;
 
     final walletCard = Container(
       padding: const EdgeInsets.all(20),
@@ -1063,7 +1129,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
             ],
           ),
           const SizedBox(height: 14),
-          if (state.wallet.isLoading && wallet == null)
+          if (state.wallet.isLoading &&
+              wallet == null &&
+              state.loyaltyStats.isLoading &&
+              stats == null)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 28),
               child: Center(
@@ -1101,25 +1170,14 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
                               child: Text(
-                                wallet == null
+                                availablePoints == null
                                     ? '0 pts'
-                                    : '${_formatCommaInt(wallet.totalPoints)} pts',
+                                    : '${_formatCommaInt(availablePoints)} pts',
                                 style: const TextStyle(
                                   fontSize: 28,
                                   fontWeight: FontWeight.w800,
                                   color: Color(0xFF0F3F2B),
                                 ),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              wallet == null
-                                  ? '≈ ₹0 Cashback Value'
-                                  : '≈ ₹${_formatCommaDouble(wallet.valueInr)} Cashback Value',
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF16A34A),
                               ),
                             ),
                           ],
@@ -1142,45 +1200,90 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: InkWell(
-                      onTap: () => _showPointsRulesDialog(wallet),
-                      borderRadius: BorderRadius.circular(8),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 2,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              LucideIcons.info,
-                              size: 13,
-                              color: Color(0xFF15803D),
+                  if (earnedPoints != null && redeemedPoints != null) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
                             ),
-                            SizedBox(width: 5),
-                            Text(
-                              'How it works',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF15803D),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.7),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: const Color(0xFFD1FAE5),
                               ),
                             ),
-                            SizedBox(width: 4),
-                            Icon(
-                              LucideIcons.arrowRight,
-                              size: 13,
-                              color: Color(0xFF15803D),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'LIFETIME EARNED',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF15803D),
+                                    letterSpacing: 0.3,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${_formatCommaInt(earnedPoints)} pts',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF0F3F2B),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.7),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: const Color(0xFFD1FAE5),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'TOTAL REDEEMED',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFFB45309),
+                                    letterSpacing: 0.3,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${_formatCommaInt(redeemedPoints)} pts',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF78350F),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -1314,6 +1417,34 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
             padding: EdgeInsets.symmetric(vertical: 48),
             child: Center(
               child: CircularProgressIndicator(color: Color(0xFF14532D)),
+            ),
+          )
+        else if (state.merchants.errorMessage != null && merchants.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFFECACA)),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  state.merchants.errorMessage!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    color: Color(0xFFDC2626),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => notifier.refreshMerchants(),
+                  icon: const Icon(LucideIcons.refreshCw, size: 14),
+                  label: const Text('Retry'),
+                ),
+              ],
             ),
           )
         else if (merchants.isEmpty)
@@ -1514,6 +1645,12 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
   ) {
     final purchases = state.scopedPurchases;
     final stats = state.loyaltyStats.data;
+    final wallet = state.wallet.data;
+    final availablePoints = stats?.availablePoints ?? wallet?.pointsBalance;
+    final earnedPoints = stats?.lifetimeEarned ?? wallet?.totalEarned;
+    final redeemedPoints = stats?.totalRedeemed ?? wallet?.totalRedeemed;
+    final isStatsLoading =
+        state.loyaltyStats.isLoading && state.wallet.isLoading;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -1549,23 +1686,65 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
             runSpacing: 12,
             children: [
               _statChip(
-                'Total Earned (Customer-wide)',
-                stats == null
-                    ? 'Unavailable'
-                    : '${_formatCommaInt(stats.totalEarned)} pts',
+                'Available Points',
+                availablePoints == null
+                    ? (isStatsLoading ? 'Loading...' : 'Unavailable')
+                    : '${_formatCommaInt(availablePoints)} pts',
+                const Color(0xFF14532D),
+              ),
+              _statChip(
+                'Lifetime Earned',
+                earnedPoints == null
+                    ? (isStatsLoading ? 'Loading...' : 'Unavailable')
+                    : '${_formatCommaInt(earnedPoints)} pts',
                 const Color(0xFF16A34A),
               ),
               _statChip(
-                'Total Redeemed (Customer-wide)',
-                stats == null
-                    ? 'Unavailable'
-                    : '${_formatCommaInt(stats.totalRedeemed)} pts',
+                'Total Redeemed',
+                redeemedPoints == null
+                    ? (isStatsLoading ? 'Loading...' : 'Unavailable')
+                    : '${_formatCommaInt(redeemedPoints)} pts',
                 const Color(0xFFD97706),
               ),
             ],
           ),
           const SizedBox(height: 18),
-          if (purchases.isEmpty)
+          if (state.purchases.isLoading && purchases.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(
+                child: CircularProgressIndicator(color: Color(0xFF14532D)),
+              ),
+            )
+          else if (state.purchases.errorMessage != null && purchases.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 28),
+              child: Center(
+                child: Column(
+                  children: [
+                    Text(
+                      state.purchases.errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        color: Color(0xFFDC2626),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => ref
+                          .read(
+                            purchaseDetailsNotifierProvider(accountKey).notifier,
+                          )
+                          .refreshPurchases(),
+                      icon: const Icon(LucideIcons.refreshCw, size: 14),
+                      label: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else if (purchases.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 28),
               child: Center(
@@ -1928,6 +2107,30 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                 child: CircularProgressIndicator(color: Color(0xFF14532D)),
               ),
             )
+          else if (state.purchases.errorMessage != null && filtered.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 48),
+              child: Center(
+                child: Column(
+                  children: [
+                    Text(
+                      state.purchases.errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFFDC2626),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => notifier.refreshPurchases(),
+                      icon: const Icon(LucideIcons.refreshCw, size: 14),
+                      label: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            )
           else if (filtered.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 48),
@@ -2053,52 +2256,58 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        if (inv.gstAmount != null) ...[
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        Expanded(
+                          child: Wrap(
+                            spacing: 20,
+                            runSpacing: 8,
                             children: [
-                              const Text(
-                                'GST TAX',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF64748B),
+                              if (inv.gstAmount != null)
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'GST TAX',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                    ),
+                                    Text(
+                                      '₹${_formatCommaDouble(inv.gstAmount!)}',
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              Text(
-                                '₹${_formatCommaDouble(inv.gstAmount!)}',
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF0F172A),
-                                ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'POINTS EARNED',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                  Text(
+                                    '+${inv.pointsEarned} pts',
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF7C3AED),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                          const SizedBox(width: 48),
-                        ],
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'POINTS EARNED',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF64748B),
-                              ),
-                            ),
-                            Text(
-                              '+${inv.pointsEarned} pts',
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF7C3AED),
-                              ),
-                            ),
-                          ],
                         ),
-                        const Spacer(),
+                        const SizedBox(width: 10),
                         OutlinedButton(
                           onPressed: () =>
                               _openInvoiceDetailsModal(accountKey, inv),

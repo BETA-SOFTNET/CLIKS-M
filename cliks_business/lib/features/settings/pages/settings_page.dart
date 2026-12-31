@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/localization/l10n_ext.dart';
 import '../../billing/repositories/fin_pro_repository.dart';
 import './settings_models.dart';
 
@@ -179,8 +180,14 @@ class _SettingsPageState extends State<SettingsPage> {
       });
     } catch (_) {
       if (mounted && generation == _generation) {
+        final l10n = Localizations.of<AppLocalizations>(
+          context,
+          AppLocalizations,
+        );
         setState(
-          () => _error = 'Changes could not be saved. Please try again.',
+          () => _error =
+              l10n?.settingsSaveError ??
+              'Changes could not be saved. Please try again.',
         );
       }
     } finally {
@@ -331,24 +338,26 @@ class _SettingsPageState extends State<SettingsPage> {
     borderSide: BorderSide(color: color, width: width),
   );
 
-  Widget _header() => LayoutBuilder(
-    builder: (context, constraints) {
-      final heading = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            header: true,
-            child: const Text(
-              'Settings',
-              style: TextStyle(
-                color: SettingsPalette.heading,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                height: 1.2,
-                letterSpacing: -0.4,
+  Widget _header() {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final heading = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                l10n?.settingsTitle ?? 'Settings',
+                style: const TextStyle(
+                  color: SettingsPalette.heading,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  height: 1.2,
+                  letterSpacing: -0.4,
+                ),
               ),
             ),
-          ),
           const SizedBox(height: 3),
           const Text(
             'Manage your application preferences and system configuration.',
@@ -389,7 +398,11 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   )
                 : const Icon(LucideIcons.save, size: 14),
-            label: Text(_saving ? 'Saving…' : 'Save Changes'),
+            label: Text(
+              _saving
+                  ? (l10n?.actionSaving ?? 'Saving…')
+                  : (l10n?.actionSaveChanges ?? 'Save Changes'),
+            ),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.transparent,
               foregroundColor: Colors.white,
@@ -427,6 +440,7 @@ class _SettingsPageState extends State<SettingsPage> {
       );
     },
   );
+  }
 
   Widget _navigation() => Align(
     alignment: Alignment.centerLeft,
@@ -567,6 +581,7 @@ class _SettingsPageState extends State<SettingsPage> {
       label: label,
       helper: helper,
       child: DropdownButtonFormField<String>(
+        menuMaxHeight: 340,
         decoration: const InputDecoration(
           contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         ),
@@ -712,20 +727,38 @@ class _SettingsPageState extends State<SettingsPage> {
     ],
   );
 
-  Widget _general() => SettingsCard(
-    title: 'Application Settings',
-    bottomPadding: 22,
-    child: SettingsGrid(
-      children: [
-        _text('Application Name', SettingField.applicationName),
-        _dropdown('Default Currency', SettingField.currency),
-        _dropdown('Timezone', SettingField.timezone),
-        _dropdown('Language', SettingField.language),
-        _dropdown('Date Format', SettingField.dateFormat),
-        _dropdown('Number Format', SettingField.numberFormat),
-      ],
-    ),
-  );
+  Widget _general() {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    return SettingsCard(
+      title: l10n?.settingsAppSection ?? 'Application Settings',
+      bottomPadding: 22,
+      child: SettingsGrid(
+        children: [
+          _text('Application Name', SettingField.applicationName),
+          _dropdown(
+            l10n?.settingsDefaultCurrency ?? 'Default Currency',
+            SettingField.currency,
+          ),
+          _dropdown(
+            l10n?.settingsTimezone ?? 'Timezone',
+            SettingField.timezone,
+          ),
+          _dropdown(
+            l10n?.settingsLanguageLabel ?? 'Language',
+            SettingField.language,
+          ),
+          _dropdown(
+            l10n?.settingsDateFormat ?? 'Date Format',
+            SettingField.dateFormat,
+          ),
+          _dropdown(
+            l10n?.settingsNumberFormat ?? 'Number Format',
+            SettingField.numberFormat,
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _security() => SettingsCard(
     title: 'Security Settings',

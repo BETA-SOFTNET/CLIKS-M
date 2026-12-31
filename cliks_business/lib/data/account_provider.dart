@@ -465,6 +465,47 @@ class AccountsNotifier extends StateNotifier<List<AccountModel>> {
       print('[AVATAR REMOVE ERROR] Failed to remove avatar: $e');
     }
   }
+
+  bool _isRefreshingProfile = false;
+  int _profileRefreshGen = 0;
+
+  /// Refreshes ONLY the currently active account's profile from the backend
+  /// without touching the saved account registry or duplicating entries.
+  Future<void> refreshActiveProfile() async {
+    if (_isRefreshingProfile) return;
+    final active = activeAccount;
+    if (active.id == 'loading') return;
+    final targetEmail = active.email.trim().toLowerCase();
+    if (targetEmail.isEmpty) return;
+
+    _isRefreshingProfile = true;
+    final gen = ++_profileRefreshGen;
+    try {
+      final profile = await UserRepository.getProfile(email: targetEmail);
+      if (!mounted || gen != _profileRefreshGen || profile == null) return;
+      final currentActiveEmail = activeAccount.email.trim().toLowerCase();
+      if (currentActiveEmail != targetEmail) return;
+
+      state = state
+          .map((acc) {
+            if (acc.email.trim().toLowerCase() != targetEmail) return acc;
+            return acc.copyWith(
+              name: profile.name.isNotEmpty ? profile.name : acc.name,
+              avatarUrl: profile.avatarUrl,
+              phone: (profile.phone != null && profile.phone!.isNotEmpty)
+                  ? profile.phone
+                  : acc.phone,
+              recoveryEmail: (profile.recoveryEmail != null &&
+                      profile.recoveryEmail!.isNotEmpty)
+                  ? profile.recoveryEmail
+                  : acc.recoveryEmail,
+            );
+          })
+          .toList(growable: false);
+    } finally {
+      _isRefreshingProfile = false;
+    }
+  }
 }
 
 final accountsProvider =

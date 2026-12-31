@@ -99,21 +99,22 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
     }
 
     final rawPhone = _phoneController.text.trim();
+    final phoneDigits = rawPhone.replaceAll(RegExp(r'\D'), '');
     if (rawPhone.isEmpty) {
       phoneErr = 'Mobile number is required';
       isValid = false;
-    } else if (rawPhone.length != 10) {
-      phoneErr = 'Enter a valid 10-digit mobile number';
+    } else if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+      phoneErr = 'Enter a valid phone number';
       isValid = false;
     }
 
-    final rawEmail = _bnxmailController.text.trim();
-    final emailRegex = RegExp(r'^[\w\.-]+@([\w-]+\.)+[\w-]{2,}$');
+    final rawEmail = _bnxmailController.text.trim().toLowerCase();
+    final emailRegex = RegExp(r'^[\w\.-]+@bnxmail\.com$');
     if (rawEmail.isEmpty) {
-      emailErr = 'E-mail / @bnxmail.com address is required';
+      emailErr = 'E-mail (@bnxmail.com) address is required';
       isValid = false;
     } else if (!emailRegex.hasMatch(rawEmail)) {
-      emailErr = 'Enter a valid email address (e.g. name@bnxmail.com)';
+      emailErr = 'Only @bnxmail.com accepted (e.g. name@bnxmail.com)';
       isValid = false;
     }
 
@@ -153,10 +154,12 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
       widget.onContactCreated?.call(<String, dynamic>{
         'id': saved.id,
         'name': saved.name,
-        'role_type': _roleType,
-        'company': rawCompany,
+        'role_type': saved.classification ?? _roleType.toLowerCase(),
+        'company': saved.company ?? rawCompany,
         'phone': saved.phone ?? rawPhone,
+        'email': saved.displayEmail.isEmpty ? rawEmail : saved.displayEmail,
         'bnxmail': saved.displayEmail.isEmpty ? rawEmail : saved.displayEmail,
+        'status': saved.status ?? 'pending',
       });
       Navigator.of(context).pop(saved);
     } on PeopleMutationException catch (e) {
@@ -529,12 +532,12 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                     _buildFieldLabel('Phone Contact *'),
                     _buildTextField(
                       controller: _phoneController,
-                      hint: '10-digit mobile number',
+                      hint: '+91 ...',
                       errorText: _phoneError,
                       keyboardType: TextInputType.phone,
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(10),
+                        LengthLimitingTextInputFormatter(15),
                       ],
                       onChanged: (_) {
                         if (_phoneError != null) {
@@ -543,10 +546,10 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                       },
                     ),
                     const SizedBox(height: 14),
-                    _buildFieldLabel('E-Mail Address *'),
+                    _buildFieldLabel('E-Mail Address (bnxmail) *'),
                     _buildTextField(
                       controller: _bnxmailController,
-                      hint: 'karthik@bnxmail.com',
+                      hint: 'username@bnxmail.com',
                       errorText: _emailError,
                       keyboardType: TextInputType.emailAddress,
                       onChanged: (_) {
@@ -554,6 +557,26 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                           setState(() => _emailError = null);
                         }
                       },
+                    ),
+                    const SizedBox(height: 6),
+                    const Row(
+                      children: [
+                        Icon(
+                          LucideIcons.mail,
+                          size: 13,
+                          color: Color(0xFF64748B),
+                        ),
+                        SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Only @bnxmail.com accepted. Request will be sent for approval.',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 22),
                     SizedBox(
@@ -582,7 +605,9 @@ class _EnrollContactDialogState extends ConsumerState<EnrollContactDialog> {
                                 ),
                               )
                             : Text(
-                                _isEditing ? 'Save Changes' : 'Add Contact',
+                                _isEditing
+                                    ? 'Save Changes'
+                                    : 'Create Contact Node',
                                 style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w700,

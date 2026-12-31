@@ -13,6 +13,7 @@ import '../../../widgets/modals/add_transaction_modal.dart';
 import '../../dashboard/analytics/dashboard_analytics_aggregator.dart';
 import '../../dashboard/viewmodels/books_console_view_model.dart';
 import '../models/income_models.dart';
+import '../providers/books_reports_provider.dart';
 import '../providers/income_api_provider.dart';
 
 /// Books **Expenses** page matching `cliks.beta-softnet.com/books/expenses`:
@@ -160,14 +161,88 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     );
   }
 
+  Future<bool> _confirmDeleteExpense({
+    required String title,
+    String? amountText,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Delete Expense?',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF0F172A),
+          ),
+        ),
+        content: Text(
+          amountText != null && amountText.isNotEmpty
+              ? 'Are you sure you want to delete "$title" ($amountText)? This action cannot be undone.'
+              : 'Are you sure you want to delete "$title"? This action cannot be undone.',
+          style: const TextStyle(
+            fontSize: 13.5,
+            color: Color(0xFF475569),
+            height: 1.4,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF475569),
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text(
+              'Delete',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
   Future<void> _deleteExpense(ExpenseRecord expense) async {
     if (_deletingIds.contains(expense.id)) return;
+    final label = (expense.title ?? '').trim().isNotEmpty
+        ? expense.title!.trim()
+        : expense.category;
+    final confirmed = await _confirmDeleteExpense(
+      title: label,
+      amountText: expense.amount != null
+          ? '₹${_formatAmount(expense.amount!)}'
+          : null,
+    );
+    if (!confirmed || !mounted) return;
     setState(() => _deletingIds.add(expense.id));
     try {
-      await ref.read(expenseRepositoryProvider).delete(expense.id);
+      await ref
+          .read(expenseRepositoryProvider)
+          .delete(expense.id, record: expense);
       if (mounted) {
         ref.invalidate(expenseEntriesProvider);
         ref.read(booksConsoleViewModelProvider.notifier).refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Expense deleted.')),
+        );
       }
     } catch (error) {
       if (mounted) {
@@ -1577,6 +1652,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                   const SizedBox(width: 8),
                   InkWell(
                     onTap: () async {
+                      final confirmed = await _confirmDeleteExpense(
+                        title: item.name,
+                        amountText: '₹${_formatAmount(item.amount)}',
+                      );
+                      if (!confirmed || !mounted) return;
                       setState(() {
                         if (isFixed) {
                           _fixedExpenses.removeWhere((e) => e.id == item.id);
@@ -1594,11 +1674,25 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                               .delete(item.id);
                           if (mounted) {
                             ref.invalidate(expenseEntriesProvider);
+                            ref.invalidate(booksReportsProvider);
                             ref
                                 .read(booksConsoleViewModelProvider.notifier)
                                 .refresh();
                           }
-                        } catch (_) {}
+                        } catch (error) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  expenseErrorMessage(
+                                    error,
+                                    'Could not delete the expense.',
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        }
                       }
                     },
                     borderRadius: BorderRadius.circular(8),
@@ -1917,6 +2011,13 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                       ),
                                       visualDensity: VisualDensity.compact,
                                       onPressed: () async {
+                                        final confirmed =
+                                            await _confirmDeleteExpense(
+                                          title: item.name,
+                                          amountText:
+                                              '₹${_formatAmount(item.amount)}',
+                                        );
+                                        if (!confirmed || !mounted) return;
                                         setState(() {
                                           if (isFixed) {
                                             _fixedExpenses.removeWhere(
@@ -1946,7 +2047,22 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                                   )
                                                   .refresh();
                                             }
-                                          } catch (_) {}
+                                          } catch (error) {
+                                            if (mounted) {
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    expenseErrorMessage(
+                                                      error,
+                                                      'Could not delete the expense.',
+                                                    ),
+                                                  ),
+                                                ),
+                                              );
+                                            }
+                                          }
                                         }
                                       },
                                       icon: const Icon(
@@ -2200,7 +2316,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
         (label: 'Date', value: dateLabel, isAmount: false),
         (label: 'Time', value: timeLabel, isAmount: false),
         (
-          label: 'Notes',
+          label: 'Source Name',
           value: (item.notes != null && item.notes!.trim().isNotEmpty)
               ? item.notes!.trim()
               : '-',

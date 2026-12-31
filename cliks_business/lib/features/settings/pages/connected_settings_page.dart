@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/localization/l10n_ext.dart';
+import '../../../core/localization/locale_provider.dart';
 import '../../../core/navigation/navigation_provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../data/account_provider.dart';
@@ -135,7 +137,8 @@ class _ConnectedSettingsPageState extends ConsumerState<ConnectedSettingsPage> {
     final verification = finProState.bundle.verification;
     final notifier = ref.read(cliksSettingsProvider.notifier);
     final activeAccount = ref.watch(activeAccountProvider);
-    final baseSnapshot = state.toSnapshot();
+    final activeLangCode = ref.watch(localeProvider).languageCode;
+    final baseSnapshot = state.toSnapshot(activeLanguageCode: activeLangCode);
     final resolvedImage =
         baseSnapshot.profileImage ??
         _resolveProfileImage(activeAccount.avatarUrl);
@@ -168,7 +171,11 @@ class _ConnectedSettingsPageState extends ConsumerState<ConnectedSettingsPage> {
             onSave: (changes) async {
               await notifier.saveChanges(changes);
               if (context.mounted) {
-                _showSnack(context, 'Settings saved successfully.');
+                final updatedLocale = ref.read(localeProvider);
+                final msg = lookupAppLocalizations(
+                  updatedLocale,
+                ).settingsSavedSuccess;
+                _showSnack(context, msg);
               }
             },
             onUploadProfileImage: _uploadProfileImage,

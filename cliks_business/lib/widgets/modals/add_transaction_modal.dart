@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/sync/app_data_sync_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../app_inline_dropdown.dart';
 import '../../data/account_provider.dart';
 import '../../data/expense_provider.dart';
 import '../../data/income_provider.dart';
-import '../../features/dashboard/viewmodels/books_console_view_model.dart';
 import '../../features/payments/models/transaction_models.dart';
 import '../../features/payments/providers/transaction_providers.dart';
 
@@ -305,7 +305,7 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
       );
       if (!mounted) return;
       ref.invalidate(expenseEntriesProvider);
-      ref.read(booksConsoleViewModelProvider.notifier).refresh();
+      ref.read(appDataSyncServiceProvider).invalidateFinancialSummaries();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -360,6 +360,7 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
       if (active.isAccountSelected && active.userAccountKey == accountKey) {
         ref.invalidate(recordedPaymentsProvider);
         ref.read(paymentReportProvider.notifier).refresh();
+        ref.read(appDataSyncServiceProvider).invalidateFinancialSummaries();
         ref.read(recordedPaymentCreatedProvider.notifier).state = (
           id: id,
           isIncome: isIncome,

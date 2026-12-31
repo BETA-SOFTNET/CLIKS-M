@@ -114,6 +114,8 @@ class PeopleListNotifier<T> extends StateNotifier<PeopleListState<T>> {
   }
 }
 
+final peopleSummaryProvider = StateProvider<PeopleListSummary?>((ref) => null);
+
 final peopleContactsProvider =
     StateNotifierProvider.autoDispose<
       PeopleListNotifier<PeopleContact>,
@@ -124,7 +126,11 @@ final peopleContactsProvider =
       return PeopleListNotifier<PeopleContact>(
         repo,
         ctx,
-        (r) => r.listPeople(),
+        (r) async {
+          final res = await r.listPeopleWithSummary();
+          ref.read(peopleSummaryProvider.notifier).state = res.summary;
+          return res.items;
+        },
       );
     });
 
@@ -510,6 +516,8 @@ class PeopleMutationController {
   Future<FinancialGroup> createGroup({
     required String name,
     required String description,
+    String? groupType,
+    double? targetAmount,
   }) async {
     final ctx = _requireActiveContext();
     final repo = _ref.read(peopleRepositoryProvider);
@@ -517,6 +525,8 @@ class PeopleMutationController {
       final created = await repo.createGroup(
         name: name,
         description: description,
+        groupType: groupType,
+        targetAmount: targetAmount,
       );
       _refreshIfSameContext(ctx.userAccountKey);
       return created;
@@ -532,7 +542,7 @@ class PeopleMutationController {
       await repo.deleteGroup(groupId);
       if (_ref.read(transactionAccountContextProvider).userAccountKey ==
           ctx.userAccountKey) {
-        _ref.invalidate(financialGroupDetailProvider(groupId));
+        _ref.invalidate(peopleGroupDetailProvider(groupId));
         _refreshIfSameContext(ctx.userAccountKey);
       }
     } on ApiException catch (e) {

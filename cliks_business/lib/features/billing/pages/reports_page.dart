@@ -1992,9 +1992,13 @@ class _TblHead extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      softWrap: false,
       style: const TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.35,
         color: Color(0xFF475569),
       ),
     );
@@ -4006,13 +4010,37 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
     );
   }
 
+  double get _tableMinWidth {
+    if (_isAccountBalance) return 440;
+    if (_isCategoryExpenses ||
+        _isIncomeSourceAnalysis ||
+        _isUpcomingRenewalCosts ||
+        _isIncomeVsExpense) {
+      return 540;
+    }
+    if (_isReceivablesReport || _isPayablesReport || _isSplitCollectReport) {
+      return 780;
+    }
+    return 660;
+  }
+
+  List<Widget> _spacedCells(List<Widget> cells) {
+    if (cells.isEmpty) return cells;
+    final out = <Widget>[];
+    for (var i = 0; i < cells.length; i++) {
+      if (i > 0) out.add(const SizedBox(width: 12));
+      out.add(cells[i]);
+    }
+    return out;
+  }
+
   Widget _simpleApiRow(List<Widget> children) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
       ),
-      child: Row(children: children),
+      child: Row(children: _spacedCells(children)),
     );
   }
 
@@ -4044,16 +4072,32 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
-            ),
-            child: Row(
-              children: _isCategoryExpenses
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final minWidth = _tableMinWidth;
+            final tableWidth = constraints.maxWidth >= minWidth
+                ? constraints.maxWidth
+                : minWidth;
+            final tableContent = SizedBox(
+              width: tableWidth,
+              child: Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(14),
+                      ),
+                    ),
+                    child: Row(
+                      children: _spacedCells(
+                        _isCategoryExpenses
                   ? const [
                       Expanded(flex: 3, child: _TblHead('CATEGORY')),
                       Expanded(
@@ -4286,9 +4330,9 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                     ]
                   : const [
                       Expanded(flex: 2, child: _TblHead('DATE')),
-                      Expanded(flex: 2, child: _TblHead('SOURCE')),
+                      Expanded(flex: 3, child: _TblHead('SOURCE')),
                       Expanded(flex: 2, child: _TblHead('CATEGORY')),
-                      Expanded(flex: 2, child: _TblHead('PAYMENT METHOD')),
+                      Expanded(flex: 3, child: _TblHead('PAYMENT METHOD')),
                       Expanded(
                         flex: 2,
                         child: Align(
@@ -4297,8 +4341,9 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                         ),
                       ),
                     ],
-            ),
-          ),
+                      ),
+                    ),
+                  ),
           const Divider(height: 1, color: Color(0xFFE2E8F0)),
           if (_isAccountBalance) ...[
             if (widget.reportsData.accounts.isEmpty)
@@ -4635,7 +4680,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                     ),
                   ),
                   child: Row(
-                    children: [
+                    children: _spacedCells([
                       Expanded(
                         flex: 3,
                         child: Text(
@@ -4683,7 +4728,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                           ),
                         ),
                       ),
-                    ],
+                    ]),
                   ),
                 );
               }),
@@ -4709,7 +4754,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                     ),
                   ),
                   child: Row(
-                    children: [
+                    children: _spacedCells([
                       Expanded(
                         flex: 3,
                         child: Text(
@@ -4757,7 +4802,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                           ),
                         ),
                       ),
-                    ],
+                    ]),
                   ),
                 );
               }),
@@ -4765,7 +4810,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
               child: Row(
-                children: [
+                children: _spacedCells([
                   const Expanded(flex: 2, child: Text('Dec 2026')),
                   Expanded(
                     flex: 2,
@@ -4791,7 +4836,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                       ),
                     ),
                   ),
-                ],
+                ]),
               ),
             )
           else if (_isExpenseStatement) ...[
@@ -4813,16 +4858,22 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                     ),
                   ),
                   child: Row(
-                    children: [
+                    children: _spacedCells([
                       Expanded(
                         flex: 2,
-                        child: Text(e.date, style: const TextStyle(fontSize: 12)),
+                        child: Text(
+                          e.date,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       ),
                       Expanded(
                         flex: 3,
                         child: Text(
                           e.title,
                           style: const TextStyle(fontSize: 12.5),
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -4830,6 +4881,8 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                         flex: 2,
                         child: Text(
                           e.category,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12),
                         ),
                       ),
@@ -4837,6 +4890,8 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                         flex: 2,
                         child: Text(
                           e.paymentMode,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12),
                         ),
                       ),
@@ -4846,6 +4901,8 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                           alignment: Alignment.centerRight,
                           child: Text(
                             '₹${widget.formatCommaDouble(e.amount)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
@@ -4853,7 +4910,7 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                           ),
                         ),
                       ),
-                    ],
+                    ]),
                   ),
                 ),
               ),
@@ -4876,19 +4933,22 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                     ),
                   ),
                   child: Row(
-                    children: [
+                    children: _spacedCells([
                       Expanded(
                         flex: 2,
                         child: Text(
                           _displayDate(r.date),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12),
                         ),
                       ),
                       Expanded(
-                        flex: 2,
+                        flex: 3,
                         child: Text(
                           r.sourceName,
                           style: const TextStyle(fontSize: 12.5),
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -4896,13 +4956,17 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                         flex: 2,
                         child: Text(
                           r.category,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12),
                         ),
                       ),
                       Expanded(
-                        flex: 2,
+                        flex: 3,
                         child: Text(
                           r.paymentMode,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12),
                         ),
                       ),
@@ -4912,6 +4976,8 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                           alignment: Alignment.centerRight,
                           child: Text(
                             '₹${widget.formatCommaDouble(r.amount)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
@@ -4919,12 +4985,23 @@ class _ReportDetailDialogState extends State<_ReportDetailDialog> {
                           ),
                         ),
                       ),
-                    ],
+                    ]),
                   ),
                 ),
               ),
           ],
-        ],
+                ],
+              ),
+            );
+            if (constraints.maxWidth < tableWidth) {
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: tableContent,
+              );
+            }
+            return tableContent;
+          },
+        ),
       ),
     );
   }

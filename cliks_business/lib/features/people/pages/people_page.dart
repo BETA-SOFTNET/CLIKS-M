@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../../payments/models/transaction_models.dart';
 import '../../payments/providers/transaction_providers.dart';
@@ -112,7 +113,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       AppSnackbar.show(
         context,
         existing == null
-            ? "Contact '${result.name}' added."
+            ? (result.status?.toLowerCase() == 'pending'
+                ? 'Person created and invitation request sent'
+                : "Contact '${result.name}' added.")
             : "Contact '${result.name}' updated.",
         type: SnackType.success,
       );
@@ -282,17 +285,32 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       );
     }
 
-    final summary = PeopleSummaryMetrics.compute(
+    final apiSummary = ref.watch(peopleSummaryProvider);
+    final computedSummary = PeopleSummaryMetrics.compute(
       contacts: contactsState.items,
       transactions: transactionsState.items,
     );
+    final summary = apiSummary == null
+        ? computedSummary
+        : PeopleSummaryMetrics(
+            toReceivePaise: computedSummary.toReceivePaise != 0
+                ? computedSummary.toReceivePaise
+                : apiSummary.totalReceivablesPaise,
+            toPayPaise: computedSummary.toPayPaise != 0
+                ? computedSummary.toPayPaise
+                : apiSummary.totalPayablesPaise,
+            totalLentPaise: computedSummary.totalLentPaise,
+            receivedBackPaise: computedSummary.receivedBackPaise,
+            totalBorrowedPaise: computedSummary.totalBorrowedPaise,
+            paidBackPaise: computedSummary.paidBackPaise,
+          );
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7FAF8),
       floatingActionButton: isMobile
           ? _buildMobileSpeedDialFab(
               context,
-              contactsCount: contactsState.items.length,
+              contactsCount: apiSummary?.totalContacts ?? contactsState.items.length,
             )
           : null,
       body: SingleChildScrollView(
@@ -796,13 +814,17 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
           child: const Icon(LucideIcons.users, color: Colors.white, size: 20),
         ),
         const SizedBox(width: 12),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'People Network',
-                style: TextStyle(
+                Localizations.of<AppLocalizations>(
+                      context,
+                      AppLocalizations,
+                    )?.peopleTitle ??
+                    'People Network',
+                style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                   color: _darkGreenText,
@@ -810,7 +832,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                   height: 1.15,
                 ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
                 'Track peer-to-peer relationships, log personal advances, track friendly loans, and set ledger alerts.',
                 style: TextStyle(
@@ -2674,10 +2696,14 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                     group.memberCount ?? group.effectiveMemberCount;
                 final pendingCount = group.pendingMemberCount ?? 0;
                 final rawType = (group.groupType ?? '').trim();
-                final typeLabel =
-                    rawType.isEmpty || rawType.toLowerCase() == 'syndicate'
-                        ? 'BUSINESS SYNDICATE'
-                        : rawType.toUpperCase();
+                final typeLabel = switch (rawType.toLowerCase()) {
+                  '' || 'syndicate' || 'business_syndicate' =>
+                    'BUSINESS SYNDICATE',
+                  'savings_pool' => 'SAVINGS & CONTRIBUTION POOL',
+                  'project_expenses' => 'PROJECT EXPENSES',
+                  'lending_circle' => 'LENDING & CREDIT CIRCLE',
+                  _ => rawType.replaceAll('_', ' ').toUpperCase(),
+                };
                 return Container(
                   width: isMobile ? double.infinity : 310,
                   padding: const EdgeInsets.all(18),
@@ -3690,12 +3716,18 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
               ),
               Expanded(
                 flex: 2,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Text(
-                      amountText,
-                      style: TextStyle(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          amountText,
+                          style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                         color: isBorrowed
@@ -3711,7 +3743,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         size: 14,
                         color: Color(0xFF94A3B8),
                       ),
-                      onPressed: () => _runBusyAction(
+                    onPressed: () => _runBusyAction(
                         'del_tx_${tx.id}',
                         () => ref
                             .read(peopleMutationProvider)
@@ -3722,7 +3754,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         successMessage: 'Transaction deleted.',
                       ),
                     ),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -3774,7 +3808,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
           selectedFilter: _reminderSort,
           onFilterSelected: (val) => setState(() => _reminderSort = val),
         ),
-        const _TableColumnSpec('', flex: 2, alignEnd: true, showFilter: false),
+        const _TableColumnSpec('', flex: 3, alignEnd: true, showFilter: false),
       ],
       stateStatus: state.status,
       errorMessage: state.errorMessage,
@@ -3856,10 +3890,16 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 ),
               ),
               Expanded(
-                flex: 2,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
+                flex: 3,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
                     Material(
                       color: const Color(0xFFECFDF5),
                       borderRadius: BorderRadius.circular(8),
@@ -3946,7 +3986,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                             : 'Alert marked completed.',
                       ),
                     ),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],

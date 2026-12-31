@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/localization/locale_provider.dart';
+import '../../../core/network/api_exception.dart';
 import '../../billing/providers/income_api_provider.dart';
 import '../pages/settings_models.dart';
 import '../repositories/settings_repository.dart';
@@ -42,26 +44,18 @@ class CliksSettingsState {
     return 'INR';
   }
 
-  static String _languageLabel(String raw) {
-    final l = raw.trim().toLowerCase();
-    if (l == 'en-gb' || l == 'english (uk)') return 'English (UK)';
-    if (l == 'hi' || l == 'hindi') return 'Hindi';
-    if (l == 'ta' || l == 'tamil') return 'Tamil';
-    return 'English (US)';
-  }
+  static String _languageLabel(String raw) => LocaleConfig.labelForCode(raw);
 
-  static String _languageCode(String label) {
-    final l = label.trim().toLowerCase();
-    if (l == 'english (uk)' || l == 'en-gb') return 'en-GB';
-    if (l == 'hindi' || l == 'hi') return 'hi';
-    if (l == 'tamil' || l == 'ta') return 'ta';
-    return 'en';
-  }
+  static String _languageCode(String label) => LocaleConfig.normalizeCode(label);
 
-  SettingsSnapshot toSnapshot() {
+  SettingsSnapshot toSnapshot({String? activeLanguageCode}) {
     final s = bundle.settings;
     final p = bundle.profile;
     final st = bundle.storage;
+    final effectiveLanguage =
+        (activeLanguageCode != null && activeLanguageCode.isNotEmpty)
+            ? activeLanguageCode
+            : s.language;
     return SettingsSnapshot(
       accountKey: accountKey,
       fields: {
@@ -74,7 +68,7 @@ class CliksSettingsState {
         SettingField.currency: _currencyLabel(s.currency),
         SettingField.timezone:
             extraFields[SettingField.timezone] ?? 'Asia/Kolkata (IST)',
-        SettingField.language: _languageLabel(s.language),
+        SettingField.language: _languageLabel(effectiveLanguage),
         SettingField.dateFormat:
             extraFields[SettingField.dateFormat] ?? 'DD/MM/YYYY',
         SettingField.numberFormat:
@@ -133,12 +127,7 @@ class CliksSettingsState {
           'EUR — Euro',
           'GBP — British Pound',
         ],
-        SettingField.language: [
-          'English (US)',
-          'English (UK)',
-          'Hindi',
-          'Tamil',
-        ],
+        SettingField.language: LocaleConfig.dropdownLabels,
         SettingField.timezone: [
           'Asia/Kolkata (IST)',
           'UTC',
@@ -180,12 +169,15 @@ class CliksSettingsState {
 
 class CliksSettingsNotifier extends StateNotifier<CliksSettingsState> {
   final SettingsRepository _repository;
+  final Future<void> Function(String languageCode)? _onLanguageApplied;
   int _gen = 0;
 
   CliksSettingsNotifier({
     required this._repository,
     required String accountKey,
-  }) : super(CliksSettingsState(accountKey: accountKey)) {
+    Future<void> Function(String languageCode)? onLanguageApplied,
+  }) : _onLanguageApplied = onLanguageApplied,
+       super(CliksSettingsState(accountKey: accountKey)) {
     if (accountKey.isNotEmpty) {
       refresh();
     }
@@ -240,7 +232,7 @@ class CliksSettingsNotifier extends StateNotifier<CliksSettingsState> {
       final rawLanguage = changes[SettingField.language]?.toString();
       final language = rawLanguage != null
           ? CliksSettingsState._languageCode(rawLanguage)
-          : nextSettings.language;
+          : LocaleConfig.normalizeCode(nextSettings.language);
       final notificationsEnabled =
           changes[SettingField.emailNotifications] is bool
           ? changes[SettingField.emailNotifications] as bool
@@ -249,13 +241,38 @@ class CliksSettingsNotifier extends StateNotifier<CliksSettingsState> {
           ? ((changes[SettingField.darkMode] == true) ? 'dark' : 'light')
           : nextSettings.theme;
 
-      nextSettings = await _repository.updateSettings(
-        accountKey: state.accountKey,
-        currency: currency,
-        language: language,
-        notificationsEnabled: notificationsEnabled,
-        theme: theme,
-      );
+      try {
+        nextSettings = await _repository.updateSettings(
+          accountKey: state.accountKey,
+          currency: currency,
+          language: language,
+          notificationsEnabled: notificationsEnabled,
+          theme: theme,
+        );
+      } on ApiException catch (e) {
+        // If the backend validates language against a smaller enum and
+        // rejects a supported frontend locale with HTTP 400, persist the
+        // remaining settings with `'en'` on the server while keeping the
+        // chosen language locally in SharedPreferences.
+        if (e.statusCode == 400 &&
+            rawLanguage != null &&
+            language != 'en' &&
+            e.message.toLowerCase().contains('language')) {
+          nextSettings = await _repository.updateSettings(
+            accountKey: state.accountKey,
+            currency: currency,
+            language: 'en',
+            notificationsEnabled: notificationsEnabled,
+            theme: theme,
+          );
+        } else {
+          rethrow;
+        }
+      }
+
+      if (rawLanguage != null) {
+        await _onLanguageApplied?.call(language);
+      }
     }
 
     final nextExtra = Map<String, Object?>.from(state.extraFields)
@@ -277,6 +294,12 @@ final cliksSettingsProvider =
       (ref) {
         final accountKey = ref.watch(incomeAccountKeyProvider) ?? '';
         final repo = ref.watch(settingsRepositoryProvider);
-        return CliksSettingsNotifier(repository: repo, accountKey: accountKey);
+        return CliksSettingsNotifier(
+          repository: repo,
+          accountKey: accountKey,
+          onLanguageApplied: (code) => ref
+              .read(localeProvider.notifier)
+              .setLocaleCode(code, accountKey: accountKey),
+        );
       },
     );

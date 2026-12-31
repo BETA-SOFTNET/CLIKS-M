@@ -205,14 +205,65 @@ class PurchaseInvoiceDetail {
 }
 
 @immutable
+class LoyaltyWalletTransaction {
+  final String id;
+  final String type;
+  final int points;
+  final String? description;
+  final String? merchantName;
+  final DateTime? createdAt;
+
+  const LoyaltyWalletTransaction({
+    required this.id,
+    required this.type,
+    required this.points,
+    this.description,
+    this.merchantName,
+    this.createdAt,
+  });
+
+  factory LoyaltyWalletTransaction.fromJson(Map<String, dynamic> json) {
+    final rawId = json['id'] ?? json['_id'] ?? '';
+    final type = (json['type'] ?? json['transaction_type'] ?? 'earn')
+        .toString()
+        .trim();
+    final points =
+        _parseNullableInt(json['points'] ?? json['amount'] ?? 0) ?? 0;
+    final rawMerchant =
+        json['merchant_name'] ?? json['merchant'] ?? json['business_name'];
+    return LoyaltyWalletTransaction(
+      id: rawId.toString().trim(),
+      type: type.isEmpty ? 'earn' : type,
+      points: points,
+      description: json['description']?.toString().trim() ??
+          json['note']?.toString().trim(),
+      merchantName: rawMerchant?.toString().trim(),
+      createdAt: DateTime.tryParse(
+        (json['created_at'] ?? json['date'] ?? '').toString().trim(),
+      ),
+    );
+  }
+}
+
+@immutable
 class LoyaltyWalletSummary {
   final int totalPoints;
+  final int pointsBalance;
+  final int totalEarned;
+  final int totalRedeemed;
+  final int? userId;
   final double valueInr;
+  final List<LoyaltyWalletTransaction> transactions;
 
   const LoyaltyWalletSummary({
     required this.totalPoints,
+    int? pointsBalance,
+    this.totalEarned = 0,
+    this.totalRedeemed = 0,
+    this.userId,
     required this.valueInr,
-  });
+    this.transactions = const <LoyaltyWalletTransaction>[],
+  }) : pointsBalance = pointsBalance ?? totalPoints;
 
   factory LoyaltyWalletSummary.fromJson(Map<String, dynamic> json) {
     final walletMap = json['wallet'] is Map
@@ -223,42 +274,86 @@ class LoyaltyWalletSummary {
           json['points_balance'] ??
           walletMap?['points_balance'],
     );
-    final val = _parseNullableDouble(
-          json['value_inr'] ?? walletMap?['value_inr'],
-        ) ??
-        0.0;
     if (pts == null) {
       throw const FormatException(
         'Loyalty wallet response is missing total_points.',
       );
     }
-    return LoyaltyWalletSummary(totalPoints: pts, valueInr: val);
+    final pointsBalance =
+        _parseNullableInt(
+          json['points_balance'] ?? walletMap?['points_balance'],
+        ) ??
+        pts;
+    final totalEarned =
+        _parseNullableInt(json['total_earned'] ?? walletMap?['total_earned']) ??
+        0;
+    final totalRedeemed =
+        _parseNullableInt(
+          json['total_redeemed'] ?? walletMap?['total_redeemed'],
+        ) ??
+        0;
+    final userId = _parseNullableInt(walletMap?['user_id'] ?? json['user_id']);
+    final val = _parseNullableDouble(
+          json['value_inr'] ?? walletMap?['value_inr'],
+        ) ??
+        0.0;
+    final rawTx = json['transactions'];
+    final transactions = rawTx is List
+        ? rawTx
+              .whereType<Map>()
+              .map(
+                (e) => LoyaltyWalletTransaction.fromJson(
+                  Map<String, dynamic>.from(e),
+                ),
+              )
+              .toList(growable: false)
+        : const <LoyaltyWalletTransaction>[];
+
+    return LoyaltyWalletSummary(
+      totalPoints: pts,
+      pointsBalance: pointsBalance,
+      totalEarned: totalEarned,
+      totalRedeemed: totalRedeemed,
+      userId: userId,
+      valueInr: val,
+      transactions: transactions,
+    );
   }
 }
 
 @immutable
 class LoyaltyStatsSummary {
+  final int availablePoints;
   final int totalEarned;
   final int totalRedeemed;
 
   const LoyaltyStatsSummary({
+    this.availablePoints = 0,
     required this.totalEarned,
     required this.totalRedeemed,
   });
 
+  int get lifetimeEarned => totalEarned;
+
   factory LoyaltyStatsSummary.fromJson(Map<String, dynamic> json) {
+    final available =
+        _parseNullableInt(json['available_points'] ?? json['points']) ?? 0;
     final earned = _parseNullableInt(
-      json['total_earned'] ?? json['lifetime_earned'] ?? json['earned_points'],
+      json['lifetime_earned'] ?? json['total_earned'] ?? json['earned_points'],
     );
     final redeemed = _parseNullableInt(
       json['total_redeemed'] ?? json['redeemed_points'],
     );
     if (earned == null || redeemed == null) {
       throw const FormatException(
-        'Loyalty stats response is missing total_earned or total_redeemed.',
+        'Loyalty stats response is missing lifetime_earned or total_redeemed.',
       );
     }
-    return LoyaltyStatsSummary(totalEarned: earned, totalRedeemed: redeemed);
+    return LoyaltyStatsSummary(
+      availablePoints: available,
+      totalEarned: earned,
+      totalRedeemed: redeemed,
+    );
   }
 }
 
@@ -287,12 +382,16 @@ class LoyaltyMerchant {
   });
 
   factory LoyaltyMerchant.fromJson(Map<String, dynamic> json) {
-    final rawId = json['id'] ?? json['_id'] ?? json['merchant_id'];
+    final rawId =
+        json['id'] ?? json['_id'] ?? json['merchant_id'] ?? json['business_id'];
     final id = rawId?.toString().trim() ?? '';
     if (id.isEmpty) {
       throw const FormatException('Merchant record is missing its id.');
     }
-    final name = (json['name'] ?? json['merchant_name'] ?? '').toString().trim();
+    final name =
+        (json['name'] ?? json['merchant_name'] ?? json['business_name'] ?? '')
+            .toString()
+            .trim();
     if (name.isEmpty) {
       throw const FormatException('Merchant record is missing its name.');
     }
@@ -318,13 +417,37 @@ class B2cIntegration {
   final String name;
   final String status;
   final String? subtitle;
+  final int? businessId;
+  final int? businessCustomerId;
+  final int? websiteUserId;
+  final String? customerName;
+  final String? customerEmail;
+  final DateTime? requestedAt;
+  final DateTime? respondedAt;
 
   const B2cIntegration({
     required this.id,
     required this.name,
     required this.status,
     this.subtitle,
+    this.businessId,
+    this.businessCustomerId,
+    this.websiteUserId,
+    this.customerName,
+    this.customerEmail,
+    this.requestedAt,
+    this.respondedAt,
   });
+
+  bool get isPending => status.trim().toLowerCase() == 'pending';
+
+  bool get isActive {
+    final normalized = status.trim().toLowerCase();
+    return normalized == 'active' ||
+        normalized == 'accepted' ||
+        normalized == 'approved' ||
+        normalized == 'connected';
+  }
 
   factory B2cIntegration.fromJson(Map<String, dynamic> json) {
     final rawId = json['id'] ?? json['_id'];
@@ -332,16 +455,36 @@ class B2cIntegration {
     if (id.isEmpty) {
       throw const FormatException('Integration record is missing its id.');
     }
-    final name = (json['name'] ?? json['merchant_name'] ?? '').toString().trim();
+    final name =
+        (json['business_name'] ?? json['name'] ?? json['merchant_name'] ?? '')
+            .toString()
+            .trim();
     if (name.isEmpty) {
       throw const FormatException('Integration record is missing its name.');
     }
-    final status = (json['status'] ?? 'pending').toString().trim();
+    final rawStatus =
+        (json['raw_status'] ?? json['status'] ?? 'pending').toString().trim();
+    final status = rawStatus.isEmpty ? 'pending' : rawStatus;
+    final rawSubtitle = json['subtitle']?.toString().trim();
+    final subtitle = (rawSubtitle != null && rawSubtitle.isNotEmpty)
+        ? rawSubtitle
+        : (status.toLowerCase() == 'pending' ? 'Requested by merchant' : null);
     return B2cIntegration(
       id: id,
       name: name,
-      status: status.isEmpty ? 'pending' : status,
-      subtitle: json['subtitle']?.toString().trim(),
+      status: status,
+      subtitle: subtitle,
+      businessId: _parseNullableInt(json['business_id']),
+      businessCustomerId: _parseNullableInt(json['business_customer_id']),
+      websiteUserId: _parseNullableInt(json['website_user_id']),
+      customerName: json['customer_name']?.toString().trim(),
+      customerEmail: json['customer_email']?.toString().trim(),
+      requestedAt: DateTime.tryParse(
+        json['requested_at']?.toString().trim() ?? '',
+      ),
+      respondedAt: DateTime.tryParse(
+        json['responded_at']?.toString().trim() ?? '',
+      ),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/sync/app_data_sync_service.dart';
 import '../models/segregation_models.dart';
 import '../models/transaction_models.dart';
 import '../repositories/segregation_repository.dart';
@@ -147,6 +148,7 @@ class SegregationMutationController {
     if (_ref.read(transactionAccountContextProvider).userAccountKey ==
         startingKey) {
       _ref.invalidate(goalWalletsProvider);
+      _ref.read(appDataSyncServiceProvider).invalidateFinancialSummaries();
     }
   }
 
