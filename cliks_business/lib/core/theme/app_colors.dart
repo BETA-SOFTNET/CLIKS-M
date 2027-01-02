@@ -69,4 +69,128 @@ class AppColors {
 
   /// Shadow color for statistics hero cards across sections
   static Color get heroShadowColor => primaryGreen.withValues(alpha: 0.25);
+
+  // ─── Dark Mode Palette Tokens ───
+  static const Color darkBackground = Color(0xFF101714);
+  static const Color darkCardSurface = Color(0xFF1B2520);
+  static const Color darkSecondarySurface = Color(0xFF26332C);
+  static const Color darkPrimaryGreen = Color(0xFF4CAF80);
+  static const Color darkPrimaryText = Color(0xFFF1F5F2);
+  static const Color darkSecondaryText = Color(0xFFADBDB3);
+  static const Color darkBorder = Color(0xFF35443C);
+  static const Color darkError = Color(0xFFF87171);
+
+  /// Semantic theme colors resolved from the active [BuildContext] theme.
+  static AppThemeColors of(BuildContext context) =>
+      Theme.of(context).extension<AppThemeColors>() ??
+      (Theme.of(context).brightness == Brightness.dark
+          ? AppThemeColors.dark
+          : AppThemeColors.light);
+}
+
+/// Semantic [ThemeExtension] exposing adaptive light/dark colors across the app.
+@immutable
+class AppThemeColors extends ThemeExtension<AppThemeColors> {
+  final Color background;
+  final Color cardSurface;
+  final Color secondarySurface;
+  final Color primaryGreen;
+  final Color primaryText;
+  final Color secondaryText;
+  final Color border;
+  final Color error;
+  final Color hoverBackground;
+  final Color sidebarBackground;
+  final Color headerBackground;
+
+  const AppThemeColors({
+    required this.background,
+    required this.cardSurface,
+    required this.secondarySurface,
+    required this.primaryGreen,
+    required this.primaryText,
+    required this.secondaryText,
+    required this.border,
+    required this.error,
+    required this.hoverBackground,
+    required this.sidebarBackground,
+    required this.headerBackground,
+  });
+
+  bool get isDark => background == AppColors.darkBackground;
+
+  static const AppThemeColors light = AppThemeColors(
+    background: AppColors.background,
+    cardSurface: AppColors.cardBackground,
+    secondarySurface: Color(0xFFF8FAFC),
+    primaryGreen: AppColors.primaryGreen,
+    primaryText: AppColors.darkText,
+    secondaryText: AppColors.secondaryText,
+    border: AppColors.border,
+    error: AppColors.red,
+    hoverBackground: AppColors.hoverBackground,
+    sidebarBackground: AppColors.sidebarBackground,
+    headerBackground: AppColors.headerBackground,
+  );
+
+  static const AppThemeColors dark = AppThemeColors(
+    background: AppColors.darkBackground,
+    cardSurface: AppColors.darkCardSurface,
+    secondarySurface: AppColors.darkSecondarySurface,
+    primaryGreen: AppColors.darkPrimaryGreen,
+    primaryText: AppColors.darkPrimaryText,
+    secondaryText: AppColors.darkSecondaryText,
+    border: AppColors.darkBorder,
+    error: AppColors.darkError,
+    hoverBackground: Color(0xFF21312A),
+    sidebarBackground: Color(0xFF141F1A),
+    headerBackground: Color(0xFF0C2E1A),
+  );
+
+  @override
+  AppThemeColors copyWith({
+    Color? background,
+    Color? cardSurface,
+    Color? secondarySurface,
+    Color? primaryGreen,
+    Color? primaryText,
+    Color? secondaryText,
+    Color? border,
+    Color? error,
+    Color? hoverBackground,
+    Color? sidebarBackground,
+    Color? headerBackground,
+  }) {
+    return AppThemeColors(
+      background: background ?? this.background,
+      cardSurface: cardSurface ?? this.cardSurface,
+      secondarySurface: secondarySurface ?? this.secondarySurface,
+      primaryGreen: primaryGreen ?? this.primaryGreen,
+      primaryText: primaryText ?? this.primaryText,
+      secondaryText: secondaryText ?? this.secondaryText,
+      border: border ?? this.border,
+      error: error ?? this.error,
+      hoverBackground: hoverBackground ?? this.hoverBackground,
+      sidebarBackground: sidebarBackground ?? this.sidebarBackground,
+      headerBackground: headerBackground ?? this.headerBackground,
+    );
+  }
+
+  @override
+  AppThemeColors lerp(ThemeExtension<AppThemeColors>? other, double t) {
+    if (other is! AppThemeColors) return this;
+    return AppThemeColors(
+      background: Color.lerp(background, other.background, t)!,
+      cardSurface: Color.lerp(cardSurface, other.cardSurface, t)!,
+      secondarySurface: Color.lerp(secondarySurface, other.secondarySurface, t)!,
+      primaryGreen: Color.lerp(primaryGreen, other.primaryGreen, t)!,
+      primaryText: Color.lerp(primaryText, other.primaryText, t)!,
+      secondaryText: Color.lerp(secondaryText, other.secondaryText, t)!,
+      border: Color.lerp(border, other.border, t)!,
+      error: Color.lerp(error, other.error, t)!,
+      hoverBackground: Color.lerp(hoverBackground, other.hoverBackground, t)!,
+      sidebarBackground: Color.lerp(sidebarBackground, other.sidebarBackground, t)!,
+      headerBackground: Color.lerp(headerBackground, other.headerBackground, t)!,
+    );
+  }
 }

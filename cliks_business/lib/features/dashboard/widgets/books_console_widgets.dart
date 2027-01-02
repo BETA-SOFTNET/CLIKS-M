@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/localization/l10n_ext.dart';
 import '../../../core/navigation/navigation_provider.dart';
+import '../../../core/theme/app_colors.dart';
 import '../models/books_console_models.dart';
 import '../viewmodels/books_console_view_model.dart';
 
@@ -12,6 +13,9 @@ String _localizedShortcutLabel(
   AppLocalizations l10n,
   DashboardShortcutItem shortcut,
 ) {
+  if (shortcut.id == 'loan_map') {
+    return shortcut.label;
+  }
   switch (shortcut.route) {
     case AppRoute.accounting:
       return l10n.navAccounts;
@@ -198,6 +202,7 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = AppColors.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 960;
@@ -207,10 +212,12 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
           children: [
             Text(
               l10n.dashboardTitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF064E3B),
+                color: theme.isDark
+                    ? theme.primaryText
+                    : const Color(0xFF064E3B),
                 letterSpacing: -0.3,
                 height: 1.2,
               ),
@@ -218,9 +225,11 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               l10n.dashSubtitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
-                color: Color(0xFF64748B),
+                color: theme.isDark
+                    ? theme.secondaryText
+                    : const Color(0xFF64748B),
                 height: 1.35,
               ),
             ),
@@ -230,9 +239,13 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
         final timeframePills = Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.92),
+            color: theme.isDark
+                ? theme.cardSurface
+                : Colors.white.withValues(alpha: 0.92),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFFD5E3DA)),
+            border: Border.all(
+              color: theme.isDark ? theme.border : const Color(0xFFD5E3DA),
+            ),
           ),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -264,7 +277,9 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
                               size: 13,
                               color: tf == selectedTimeframe
                                   ? Colors.white
-                                  : const Color(0xFF334155),
+                                  : (theme.isDark
+                                        ? theme.secondaryText
+                                        : const Color(0xFF334155)),
                             ),
                             const SizedBox(width: 5),
                           ],
@@ -277,7 +292,9 @@ class BooksConsoleHeaderBanner extends StatelessWidget {
                                   : FontWeight.w600,
                               color: tf == selectedTimeframe
                                   ? Colors.white
-                                  : const Color(0xFF334155),
+                                  : (theme.isDark
+                                        ? theme.secondaryText
+                                        : const Color(0xFF334155)),
                             ),
                           ),
                         ],
@@ -661,6 +678,9 @@ class _BooksConsoleKpiRowState extends State<BooksConsoleKpiRow> {
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (_, index) {
                     final item = items[index];
+                    final isDark =
+                        Theme.of(context).brightness == Brightness.dark;
+                    final themeColors = AppColors.of(context);
                     return InkWell(
                       onTap: item.onTap,
                       borderRadius: BorderRadius.circular(11),
@@ -668,9 +688,15 @@ class _BooksConsoleKpiRowState extends State<BooksConsoleKpiRow> {
                         width: 132,
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: isDark
+                              ? themeColors.cardSurface
+                              : Colors.white,
                           borderRadius: BorderRadius.circular(11),
-                          border: Border.all(color: const Color(0xFFE5E7EB)),
+                          border: Border.all(
+                            color: isDark
+                                ? themeColors.border
+                                : const Color(0xFFE5E7EB),
+                          ),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.02),
@@ -690,10 +716,12 @@ class _BooksConsoleKpiRowState extends State<BooksConsoleKpiRow> {
                                     item.label.replaceAll('\n', ' '),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 9,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFF6B7280),
+                                      color: isDark
+                                          ? themeColors.secondaryText
+                                          : const Color(0xFF6B7280),
                                       letterSpacing: 0.3,
                                     ),
                                   ),
@@ -703,7 +731,11 @@ class _BooksConsoleKpiRowState extends State<BooksConsoleKpiRow> {
                                   width: 22,
                                   height: 22,
                                   decoration: BoxDecoration(
-                                    color: item.iconBg,
+                                    color: isDark
+                                        ? item.accentColor.withValues(
+                                            alpha: 0.18,
+                                          )
+                                        : item.iconBg,
                                     shape: BoxShape.circle,
                                   ),
                                   child: Icon(
@@ -719,10 +751,12 @@ class _BooksConsoleKpiRowState extends State<BooksConsoleKpiRow> {
                               alignment: Alignment.centerLeft,
                               child: Text(
                                 item.value,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF111827),
+                                  color: isDark
+                                      ? themeColors.primaryText
+                                      : const Color(0xFF111827),
                                 ),
                               ),
                             ),
@@ -837,86 +871,103 @@ class _KpiSummaryCardState extends State<_KpiSummaryCard> {
         child: InkWell(
           onTap: widget.spec.onTap,
           borderRadius: BorderRadius.circular(11),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 84),
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(
-                color: _hovered
-                    ? widget.spec.accentColor.withValues(alpha: 0.45)
-                    : const Color(0xFFE5E7EB),
-              ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x050F172A),
-                  blurRadius: 6,
-                  offset: Offset(0, 2),
+          child: Builder(
+            builder: (context) {
+              final theme = AppColors.of(context);
+              return Container(
+                constraints: const BoxConstraints(minHeight: 84),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: theme.isDark ? theme.cardSurface : Colors.white,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: _hovered
+                        ? widget.spec.accentColor.withValues(alpha: 0.45)
+                        : (theme.isDark
+                              ? theme.border
+                              : const Color(0xFFE5E7EB)),
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x050F172A),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(height: 2.5, color: widget.spec.accentColor),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(13, 10, 12, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(height: 2.5, color: widget.spec.accentColor),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(13, 10, 12, 12),
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              widget.spec.label,
-                              style: const TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF475569),
-                                letterSpacing: 0.35,
-                                height: 1.25,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  widget.spec.label,
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: theme.isDark
+                                        ? theme.secondaryText
+                                        : const Color(0xFF475569),
+                                    letterSpacing: 0.35,
+                                    height: 1.25,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                              const SizedBox(width: 6),
+                              Container(
+                                width: 26,
+                                height: 26,
+                                decoration: BoxDecoration(
+                                  color: theme.isDark
+                                      ? widget.spec.accentColor.withValues(
+                                          alpha: 0.16,
+                                        )
+                                      : widget.spec.iconBg,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  widget.spec.icon,
+                                  size: 13,
+                                  color: widget.spec.accentColor,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 6),
-                          Container(
-                            width: 26,
-                            height: 26,
-                            decoration: BoxDecoration(
-                              color: widget.spec.iconBg,
-                              shape: BoxShape.circle,
+                          const SizedBox(height: 8),
+                          Text(
+                            widget.spec.value,
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: theme.isDark
+                                  ? theme.primaryText
+                                  : const Color(0xFF0F172A),
+                              height: 1.15,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
-                            child: Icon(
-                              widget.spec.icon,
-                              size: 13,
-                              color: widget.spec.accentColor,
-                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        widget.spec.value,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
-                          height: 1.15,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -966,10 +1017,12 @@ class BooksConsoleQuickActionCenter extends StatelessWidget {
                   context.l10n.dashQuickActionCenter,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.of(context).primaryText
+                        : const Color(0xFF0F172A),
                   ),
                 ),
               ),
@@ -982,25 +1035,35 @@ class BooksConsoleQuickActionCenter extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.of(context).cardSurface
+                        : const Color(0xFFECFDF5),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFBBF7D0)),
+                    border: Border.all(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppColors.of(context).border
+                          : const Color(0xFFBBF7D0),
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         LucideIcons.layoutGrid,
                         size: 13,
-                        color: Color(0xFF166534),
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? AppColors.of(context).primaryText
+                            : const Color(0xFF166534),
                       ),
                       const SizedBox(width: 5),
                       Text(
                         context.l10n.dashManage,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF166534),
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.of(context).primaryText
+                              : const Color(0xFF166534),
                         ),
                       ),
                     ],
@@ -1024,6 +1087,7 @@ class BooksConsoleQuickActionCenter extends StatelessWidget {
               ),
               itemBuilder: (context, index) {
                 final shortcut = shortcuts[index];
+                final isDark = Theme.of(context).brightness == Brightness.dark;
                 return InkWell(
                   onTap: () => onTapShortcut(shortcut),
                   borderRadius: BorderRadius.circular(12),
@@ -1034,7 +1098,9 @@ class BooksConsoleQuickActionCenter extends StatelessWidget {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: shortcut.iconBackground,
+                          color: isDark
+                              ? shortcut.iconColor.withValues(alpha: 0.16)
+                              : shortcut.iconBackground,
                           borderRadius: BorderRadius.circular(13),
                         ),
                         child: Icon(
@@ -1049,10 +1115,12 @@ class BooksConsoleQuickActionCenter extends StatelessWidget {
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF334155),
+                          color: isDark
+                              ? AppColors.of(context).primaryText
+                              : const Color(0xFF334155),
                           height: 1.15,
                         ),
                       ),
@@ -1071,10 +1139,12 @@ class BooksConsoleQuickActionCenter extends StatelessWidget {
       children: [
         Text(
           context.l10n.dashQuickActionCenter,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
+            color: AppColors.of(context).isDark
+                ? AppColors.of(context).primaryText
+                : const Color(0xFF0F172A),
           ),
         ),
         const SizedBox(height: 10),
@@ -1108,8 +1178,9 @@ class _ShortcutPillCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = AppColors.of(context);
     return Material(
-      color: Colors.white,
+      color: theme.isDark ? theme.cardSurface : Colors.white,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
@@ -1118,7 +1189,9 @@ class _ShortcutPillCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
+            border: Border.all(
+              color: theme.isDark ? theme.border : const Color(0xFFE5E7EB),
+            ),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x040F172A),
@@ -1134,7 +1207,9 @@ class _ShortcutPillCard extends StatelessWidget {
                 width: 26,
                 height: 26,
                 decoration: BoxDecoration(
-                  color: shortcut.iconBackground,
+                  color: theme.isDark
+                      ? shortcut.iconColor.withValues(alpha: 0.16)
+                      : shortcut.iconBackground,
                   borderRadius: BorderRadius.circular(7),
                 ),
                 child: Icon(
@@ -1146,10 +1221,12 @@ class _ShortcutPillCard extends StatelessWidget {
               const SizedBox(width: 9),
               Text(
                 _localizedShortcutLabel(context.l10n, shortcut),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF1E293B),
+                  color: theme.isDark
+                      ? theme.primaryText
+                      : const Color(0xFF1E293B),
                 ),
               ),
             ],
@@ -1188,6 +1265,8 @@ class BooksConsoleFinancialInsights extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themeColors = AppColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1197,10 +1276,12 @@ class BooksConsoleFinancialInsights extends StatelessWidget {
             Expanded(
               child: Text(
                 l10n.dashFinancialInsights,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
+                  color: isDark
+                      ? themeColors.primaryText
+                      : const Color(0xFF0F172A),
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1220,9 +1301,11 @@ class BooksConsoleFinancialInsights extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? themeColors.cardSurface : Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE5E7EB)),
+              border: Border.all(
+                color: isDark ? themeColors.border : const Color(0xFFE5E7EB),
+              ),
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -1232,44 +1315,46 @@ class BooksConsoleFinancialInsights extends StatelessWidget {
                   children: [
                     Text(
                       l10n.reportIncomeVsExpenseTitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF064E3B),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      data.hasTransactionsForYear
-                          ? l10n.dashIncomeVsExpenseActivity(data.selectedYear)
-                          : l10n.dashNoMatchingTransactionsYear(
-                              data.selectedYear,
-                            ),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF64748B),
+                        color: isDark
+                            ? themeColors.primaryGreen
+                            : const Color(0xFF064E3B),
                       ),
                     ),
                   ],
                 );
 
-                final controls = Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                final minTopYear = DateTime.now().year > 2027
+                    ? DateTime.now().year
+                    : 2027;
+                final effectiveYears = <int>{
+                  for (var y = minTopYear; y >= 2024; y--) y,
+                  ...availableYears,
+                  data.selectedYear,
+                }.toList()
+                  ..sort((a, b) => b.compareTo(a));
+
+                final controls = Row(
+                  mainAxisSize: isCompact ? MainAxisSize.max : MainAxisSize.min,
                   children: [
                     _CompactDropdownChip<int>(
                       icon: LucideIcons.calendar,
                       value: data.selectedYear,
                       labelBuilder: (y) => '$y',
-                      items: availableYears,
+                      items: effectiveYears,
                       onSelected: onSelectYear,
                     ),
-                    _CompactDropdownChip<InsightSeriesFilter>(
-                      icon: LucideIcons.filter,
-                      value: seriesFilter,
-                      labelBuilder: (f) => f.localizedLabel(l10n),
-                      items: InsightSeriesFilter.values,
-                      onSelected: onSelectFilter,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: _CompactDropdownChip<InsightSeriesFilter>(
+                        icon: LucideIcons.filter,
+                        value: seriesFilter,
+                        labelBuilder: (f) => f.localizedLabel(l10n),
+                        items: InsightSeriesFilter.values,
+                        onSelected: onSelectFilter,
+                      ),
                     ),
                   ],
                 );
@@ -1326,10 +1411,11 @@ class _CompactDropdownChip<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = AppColors.of(context);
     return PopupMenuButton<T>(
       initialValue: value,
       onSelected: onSelected,
-      color: Colors.white,
+      color: theme.isDark ? theme.cardSurface : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       itemBuilder: (context) => [
         for (final item in items)
@@ -1342,8 +1428,12 @@ class _CompactDropdownChip<T> extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: item == value ? FontWeight.w700 : FontWeight.w500,
                 color: item == value
-                    ? const Color(0xFF064E3B)
-                    : const Color(0xFF334155),
+                    ? (theme.isDark
+                          ? theme.primaryGreen
+                          : const Color(0xFF064E3B))
+                    : (theme.isDark
+                          ? theme.primaryText
+                          : const Color(0xFF334155)),
               ),
             ),
           ),
@@ -1352,28 +1442,44 @@ class _CompactDropdownChip<T> extends StatelessWidget {
         height: 32,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: theme.isDark ? theme.secondarySurface : Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(
+            color: theme.isDark ? theme.border : const Color(0xFFE2E8F0),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 13, color: const Color(0xFF475569)),
+            Icon(
+              icon,
+              size: 13,
+              color: theme.isDark
+                  ? theme.secondaryText
+                  : const Color(0xFF475569),
+            ),
             const SizedBox(width: 6),
-            Text(
-              labelBuilder(value),
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w500,
-                color: Color(0xFF1E293B),
+            Flexible(
+              child: Text(
+                labelBuilder(value),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  color: theme.isDark
+                      ? theme.primaryText
+                      : const Color(0xFF1E293B),
+                ),
               ),
             ),
             const SizedBox(width: 5),
-            const Icon(
+            Icon(
               LucideIcons.chevronDown,
               size: 13,
-              color: Color(0xFF64748B),
+              color: theme.isDark
+                  ? theme.secondaryText
+                  : const Color(0xFF64748B),
             ),
           ],
         ),
@@ -1415,9 +1521,10 @@ class _IncomeVsExpenseChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = AppColors.of(context);
     final maxY = _computeMaxY();
     final chartHeight = isCompact ? 220.0 : 270.0;
-    const yAxisWidth = 72.0;
+    final yAxisWidth = isCompact ? 48.0 : 64.0;
     const bottomAxisHeight = 26.0;
     const tickRowHeight = 14.0;
     final plotHeight = chartHeight - bottomAxisHeight;
@@ -1452,31 +1559,37 @@ class _IncomeVsExpenseChart extends StatelessWidget {
                         child: Row(
                           children: [
                             SizedBox(
-                              width: yAxisWidth - 8,
+                              width: yAxisWidth - 6,
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
+                                alignment: Alignment.centerLeft,
                                 child: Text(
                                   formatBooksInr((maxY / 5) * i),
                                   maxLines: 1,
                                   softWrap: false,
-                                  textAlign: TextAlign.right,
-                                  style: const TextStyle(
+                                  textAlign: TextAlign.left,
+                                  style: TextStyle(
                                     fontSize: 10,
-                                    color: Color(0xFF64748B),
-                                    fontFeatures: [FontFeature.tabularFigures()],
+                                    color: theme.isDark
+                                        ? theme.secondaryText
+                                        : const Color(0xFF64748B),
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
                             Expanded(
                               child: CustomPaint(
                                 size: const Size(double.infinity, 1),
                                 painter: _HorizontalDashedLinePainter(
-                                  color: i == 0
-                                      ? const Color(0xFFE2E8F0)
-                                      : const Color(0xFFF1F5F9),
+                                  color: theme.isDark
+                                      ? theme.border
+                                      : (i == 0
+                                            ? const Color(0xFFE2E8F0)
+                                            : const Color(0xFFF1F5F9)),
                                 ),
                               ),
                             ),
@@ -1528,21 +1641,29 @@ class _IncomeVsExpenseChart extends StatelessWidget {
                                 SizedBox(
                                   height: bottomAxisHeight,
                                   child: Center(
-                                    child: Text(
-                                      isCompact
-                                          ? series[i].shortLabel
-                                          : series[i].monthName,
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: activeIndex == i
-                                            ? FontWeight.w700
-                                            : FontWeight.w400,
-                                        color: activeIndex == i
-                                            ? const Color(0xFF064E3B)
-                                            : const Color(0xFF64748B),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 1,
                                       ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          isCompact
+                                              ? series[i].shortLabel
+                                              : series[i].monthName,
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: TextStyle(
+                                            fontSize: isCompact ? 9.5 : 10,
+                                            fontWeight: activeIndex == i
+                                                ? FontWeight.w700
+                                                : FontWeight.w400,
+                                            color: activeIndex == i
+                                                ? const Color(0xFF064E3B)
+                                                : const Color(0xFF64748B),
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1651,13 +1772,16 @@ class _ChartTooltipCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = AppColors.of(context);
     return Container(
       width: 124,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.secondarySurface : Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFF1F5F9)),
+        border: Border.all(
+          color: theme.isDark ? theme.border : const Color(0xFFF1F5F9),
+        ),
         boxShadow: const [
           BoxShadow(
             color: Color(0x180F172A),
@@ -1671,10 +1795,12 @@ class _ChartTooltipCard extends StatelessWidget {
         children: [
           Text(
             point.monthName,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF064E3B),
+              color: theme.isDark
+                  ? theme.primaryGreen
+                  : const Color(0xFF064E3B),
             ),
           ),
           const SizedBox(height: 6),
@@ -1716,10 +1842,12 @@ class _TooltipRow extends StatelessWidget {
         Flexible(
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w500,
-              color: Color(0xFF334155),
+              color: AppColors.of(context).isDark
+                  ? AppColors.of(context).primaryText
+                  : const Color(0xFF334155),
             ),
             overflow: TextOverflow.ellipsis,
           ),
@@ -1742,13 +1870,16 @@ class BooksConsoleFundSegregationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = AppColors.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(
+          color: theme.isDark ? theme.border : const Color(0xFFE5E7EB),
+        ),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -1780,10 +1911,12 @@ class BooksConsoleFundSegregationCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       l10n.segFundSegregationTitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
+                        color: theme.isDark
+                            ? theme.primaryText
+                            : const Color(0xFF0F172A),
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1791,7 +1924,9 @@ class BooksConsoleFundSegregationCard extends StatelessWidget {
                   TextButton(
                     onPressed: onManage,
                     style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFF15803D),
+                      foregroundColor: theme.isDark
+                          ? theme.primaryGreen
+                          : const Color(0xFF15803D),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
                         vertical: 2,
@@ -1845,12 +1980,15 @@ class _SegregationMetricTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: theme.isDark ? theme.secondarySurface : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFF1F5F9)),
+        border: Border.all(
+          color: theme.isDark ? theme.border : const Color(0xFFF1F5F9),
+        ),
       ),
       child: Row(
         children: [
@@ -1858,7 +1996,9 @@ class _SegregationMetricTile extends StatelessWidget {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: iconBg,
+              color: theme.isDark
+                  ? iconColor.withValues(alpha: 0.16)
+                  : iconBg,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(icon, size: 15, color: iconColor),
@@ -1870,20 +2010,24 @@ class _SegregationMetricTile extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF64748B),
+                    color: theme.isDark
+                        ? theme.secondaryText
+                        : const Color(0xFF64748B),
                     letterSpacing: 0.3,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
+                    color: theme.isDark
+                        ? theme.primaryText
+                        : const Color(0xFF0F172A),
                   ),
                 ),
               ],
@@ -1910,13 +2054,14 @@ class _DashedActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = AppColors.of(context);
     return CustomPaint(
-      painter: const _DashedRoundedBorderPainter(
-        color: Color(0xFFCBD5E1),
+      painter: _DashedRoundedBorderPainter(
+        color: theme.isDark ? theme.border : const Color(0xFFCBD5E1),
         radius: 9,
       ),
       child: Material(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(9),
         child: InkWell(
           onTap: onTap,
@@ -1926,14 +2071,22 @@ class _DashedActionButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 13, color: const Color(0xFF475569)),
+                Icon(
+                  icon,
+                  size: 13,
+                  color: theme.isDark
+                      ? theme.secondaryText
+                      : const Color(0xFF475569),
+                ),
                 const SizedBox(width: 6),
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF334155),
+                    color: theme.isDark
+                        ? theme.primaryText
+                        : const Color(0xFF334155),
                   ),
                 ),
               ],

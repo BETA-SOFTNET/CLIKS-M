@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/localization/l10n_ext.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../billing/repositories/fin_pro_repository.dart';
 import './settings_models.dart';
 
@@ -20,6 +21,7 @@ class SettingsPage extends StatefulWidget {
     this.settings,
     this.icaiVerification,
     this.onSave,
+    this.onDarkModePreview,
     this.onUploadProfileImage,
     this.onUpgradePlan,
     this.onVerifyIcai,
@@ -38,6 +40,7 @@ class SettingsPage extends StatefulWidget {
   /// Receives changed fields only. Await the real persistence handler; throw on
   /// failure. No simulated success notification is displayed by this widget.
   final Future<void> Function(Map<String, Object?> changes)? onSave;
+  final ValueChanged<bool>? onDarkModePreview;
   final FutureOr<void> Function()? onUploadProfileImage;
   final FutureOr<void> Function()? onUpgradePlan;
   final FutureOr<void> Function()? onVerifyIcai;
@@ -135,6 +138,9 @@ class _SettingsPageState extends State<SettingsPage> {
       _dirty.add(key);
       _error = null;
     });
+    if (key == SettingField.darkMode && value is bool) {
+      widget.onDarkModePreview?.call(value);
+    }
   }
 
   Future<void> _save() async {
@@ -239,41 +245,55 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final base = Theme.of(context);
+    final isDark = base.brightness == Brightness.dark;
+    final themeColors = AppColors.of(context);
     final theme = base.copyWith(
       textTheme: base.textTheme.apply(
         fontFamily: 'Inter',
-        bodyColor: SettingsPalette.text,
-        displayColor: SettingsPalette.text,
+        bodyColor: isDark ? themeColors.primaryText : SettingsPalette.text,
+        displayColor: isDark ? themeColors.primaryText : SettingsPalette.text,
         letterSpacingFactor: 0,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: isDark ? themeColors.secondarySurface : Colors.white,
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 9,
         ),
-        hintStyle: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12.5),
-        border: _border(),
-        enabledBorder: _border(),
-        disabledBorder: _border(),
-        focusedBorder: _border(SettingsPalette.green, 1.5),
-        hoverColor: const Color(0xFFF8FAFC),
+        hintStyle: TextStyle(
+          color: isDark ? themeColors.secondaryText : const Color(0xFF9CA3AF),
+          fontSize: 12.5,
+        ),
+        border: _border(isDark ? themeColors.border : SettingsPalette.inputBorder),
+        enabledBorder: _border(
+          isDark ? themeColors.border : SettingsPalette.inputBorder,
+        ),
+        disabledBorder: _border(
+          isDark ? themeColors.border : SettingsPalette.inputBorder,
+        ),
+        focusedBorder: _border(
+          isDark ? themeColors.primaryGreen : SettingsPalette.green,
+          1.5,
+        ),
+        hoverColor: isDark
+            ? themeColors.hoverBackground
+            : const Color(0xFFF8FAFC),
       ),
     );
 
     return Theme(
       data: theme,
       child: DefaultTextStyle(
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: 'Inter',
           fontSize: 12.5,
-          color: SettingsPalette.text,
+          color: isDark ? themeColors.primaryText : SettingsPalette.text,
           height: 1.4,
         ),
         child: ColoredBox(
-          color: Colors.white,
+          color: isDark ? themeColors.background : Colors.white,
           child: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -340,6 +360,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Widget _header() {
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themeColors = AppColors.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final heading = Column(
@@ -349,8 +371,10 @@ class _SettingsPageState extends State<SettingsPage> {
               header: true,
               child: Text(
                 l10n?.settingsTitle ?? 'Settings',
-                style: const TextStyle(
-                  color: SettingsPalette.heading,
+                style: TextStyle(
+                  color: isDark
+                      ? themeColors.primaryText
+                      : SettingsPalette.heading,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                   height: 1.2,
@@ -358,15 +382,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
             ),
-          const SizedBox(height: 3),
-          const Text(
-            'Manage your application preferences and system configuration.',
-            style: TextStyle(
-              color: Color(0xFF475569),
-              fontSize: 12,
-              height: 1.4,
-            ),
-          ),
         ],
       );
       final button = SizedBox(
@@ -442,14 +457,19 @@ class _SettingsPageState extends State<SettingsPage> {
   );
   }
 
-  Widget _navigation() => Align(
+  Widget _navigation() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themeColors = AppColors.of(context);
+    return Align(
     alignment: Alignment.centerLeft,
     child: Container(
       padding: const EdgeInsets.all(3.5),
       decoration: BoxDecoration(
-        color: SettingsPalette.tabs,
+        color: isDark ? themeColors.secondarySurface : SettingsPalette.tabs,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE5EEEE)),
+        border: Border.all(
+          color: isDark ? themeColors.border : const Color(0xFFE5EEEE),
+        ),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -462,7 +482,9 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Container(
                 key: _tabKeys[index],
                 decoration: BoxDecoration(
-                  color: active ? Colors.white : Colors.transparent,
+                  color: active
+                      ? (isDark ? themeColors.cardSurface : Colors.white)
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(7.5),
                   boxShadow: active
                       ? const [
@@ -479,8 +501,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   onPressed: () => _select(index),
                   style: TextButton.styleFrom(
                     foregroundColor: active
-                        ? SettingsPalette.heading
-                        : const Color(0xFF475F59),
+                        ? (isDark
+                              ? themeColors.primaryGreen
+                              : SettingsPalette.heading)
+                        : (isDark
+                              ? themeColors.secondaryText
+                              : const Color(0xFF475F59)),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 7,
@@ -517,6 +543,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     ),
   );
+  }
 
   Widget _text(
     String label,
@@ -592,10 +619,12 @@ class _SettingsPageState extends State<SettingsPage> {
           style: TextStyle(fontSize: 12.5, color: Color(0xFF737373)),
         ),
         isExpanded: true,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: 'Inter',
           fontSize: 12.5,
-          color: SettingsPalette.text,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? AppColors.of(context).primaryText
+              : SettingsPalette.text,
         ),
         icon: const Icon(LucideIcons.chevronDown, size: 14),
         items: [

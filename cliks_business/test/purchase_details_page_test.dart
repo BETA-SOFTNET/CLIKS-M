@@ -65,6 +65,7 @@ void main() {
             ),
           ],
           child: const MaterialApp(
+          locale: Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: PurchaseDetailsPage())),
@@ -101,6 +102,7 @@ void main() {
             ),
           ],
           child: const MaterialApp(
+          locale: Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: PurchaseDetailsPage())),
@@ -108,7 +110,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Purchases & Loyalty Points'), findsOneWidget);
+      expect(find.text('Sync Data'), findsOneWidget);
+      expect(find.text('Link Store'), findsOneWidget);
       expect(find.text('Active Store Integrations'), findsOneWidget);
       expect(find.text('Overall Loyalty Points Wallet'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -131,6 +134,7 @@ void main() {
             ),
           ],
           child: const MaterialApp(
+          locale: Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: PurchaseDetailsPage())),
@@ -138,6 +142,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Points Rules'));
       await tester.tap(find.text('Points Rules'));
       await tester.pumpAndSettle();
       expect(find.text('Loyalty Wallet Summary'), findsOneWidget);

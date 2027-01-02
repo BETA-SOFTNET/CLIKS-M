@@ -1,11 +1,41 @@
+import 'dart:convert';
+
+import 'package:clicks_business_frontend/core/network/api_client.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:clicks_business_frontend/features/billing/pages/subscription_page.dart';
 import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
+  setUp(() {
+    ApiClient.setHttpClient(
+      MockClient((request) async {
+        if (request.url.path.contains('/subscription/me')) {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {
+                'plan': 'free',
+                'status': 'active',
+                'personal_plan': {'active': true, 'plan': 'free'},
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response(jsonEncode({'success': true, 'data': {}}), 200);
+      }),
+    );
+  });
+
+  tearDown(() {
+    ApiClient.setHttpClient(null);
+  });
+
   group('SubscriptionPage without Payment Gateway', () {
     testWidgets(
       'SubscriptionPage renders without payment gateway banner on Desktop (macOS)',
@@ -22,6 +52,7 @@ void main() {
           await tester.pumpWidget(
             const ProviderScope(
               child: MaterialApp(
+          locale: Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: SubscriptionPage())),
@@ -65,6 +96,7 @@ void main() {
           await tester.pumpWidget(
             const ProviderScope(
               child: MaterialApp(
+          locale: Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: SubscriptionPage())),
@@ -105,6 +137,7 @@ void main() {
           await tester.pumpWidget(
             const ProviderScope(
               child: MaterialApp(
+          locale: Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: SubscriptionPage())),

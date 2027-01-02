@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/theme_provider.dart';
 import '../../billing/providers/income_api_provider.dart';
 import '../pages/settings_models.dart';
 import '../repositories/settings_repository.dart';
@@ -48,7 +49,10 @@ class CliksSettingsState {
 
   static String _languageCode(String label) => LocaleConfig.normalizeCode(label);
 
-  SettingsSnapshot toSnapshot({String? activeLanguageCode}) {
+  SettingsSnapshot toSnapshot({
+    String? activeLanguageCode,
+    bool? activeDarkMode,
+  }) {
     final s = bundle.settings;
     final p = bundle.profile;
     final st = bundle.storage;
@@ -84,7 +88,8 @@ class CliksSettingsState {
             (extraFields[SettingField.emailDigest] as bool?) ?? true,
         SettingField.twoFactor:
             (extraFields[SettingField.twoFactor] as bool?) ?? false,
-        SettingField.darkMode: s.theme.toLowerCase() == 'dark',
+        SettingField.darkMode:
+            activeDarkMode ?? (s.theme.toLowerCase() == 'dark'),
         SettingField.compactMode:
             (extraFields[SettingField.compactMode] as bool?) ?? false,
         SettingField.developerMode:
@@ -170,12 +175,14 @@ class CliksSettingsState {
 class CliksSettingsNotifier extends StateNotifier<CliksSettingsState> {
   final SettingsRepository _repository;
   final Future<void> Function(String languageCode)? _onLanguageApplied;
+  final Future<void> Function(bool isDarkMode)? _onThemeApplied;
   int _gen = 0;
 
   CliksSettingsNotifier({
     required this._repository,
     required String accountKey,
     this._onLanguageApplied,
+    this._onThemeApplied,
   }) : super(CliksSettingsState(accountKey: accountKey)) {
     if (accountKey.isNotEmpty) {
       refresh();
@@ -272,6 +279,9 @@ class CliksSettingsNotifier extends StateNotifier<CliksSettingsState> {
       if (rawLanguage != null) {
         await _onLanguageApplied?.call(language);
       }
+      if (changes.containsKey(SettingField.darkMode)) {
+        await _onThemeApplied?.call(theme == 'dark');
+      }
     }
 
     final nextExtra = Map<String, Object?>.from(state.extraFields)
@@ -299,6 +309,9 @@ final cliksSettingsProvider =
           onLanguageApplied: (code) => ref
               .read(localeProvider.notifier)
               .setLocaleCode(code, accountKey: accountKey),
+          onThemeApplied: (isDark) => ref
+              .read(themeModeProvider.notifier)
+              .setDarkMode(isDark, accountKey: accountKey),
         );
       },
     );

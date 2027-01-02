@@ -8,6 +8,7 @@ import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 Widget _wrapWithMobileShell(Widget child, Key barKey) {
   return ProviderScope(
     child: MaterialApp(
+          locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
@@ -104,21 +105,28 @@ void main() {
       await tester.drag(scrollable, const Offset(0, -600));
       await tester.pumpAndSettle();
 
-      final cardRect = tester.getRect(
-        find
-            .ancestor(
-              of: find.text('Gold Purchase Calculator'),
-              matching: find.byType(AnimatedContainer),
-            )
-            .first,
+      final cardFinder = find
+          .ancestor(
+            of: find.text('Gold Purchase Calculator'),
+            matching: find.byType(AnimatedContainer),
+          )
+          .first;
+      await tester.ensureVisible(cardFinder);
+      await tester.pumpAndSettle();
+
+      final cardRect = tester.getRect(cardFinder);
+      final chevronRect = tester.getRect(
+        find.descendant(
+          of: cardFinder,
+          matching: find.byIcon(Icons.chevron_right_rounded),
+        ),
       );
-      final calcButtonRect = tester.getRect(find.text('Calculate').last);
       final navBarRect = tester.getRect(find.byKey(barKey));
 
       expect(cardRect.bottom, lessThan(navBarRect.top));
-      expect(calcButtonRect.bottom, lessThan(navBarRect.top));
+      expect(chevronRect.bottom, lessThan(navBarRect.top));
 
-      await tester.tap(find.text('Calculate').last);
+      await tester.tap(cardFinder);
       await tester.pumpAndSettle();
 
       expect(

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/theme/app_colors.dart';
 
 abstract final class SettingsPalette {
   static const heading = Color(0xFF064E3B);
@@ -29,14 +30,18 @@ class SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return LayoutBuilder(
       builder: (context, constraints) {
         final padding = constraints.maxWidth < 600 ? 16.0 : 22.0;
         return Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: SettingsPalette.border),
+            color: themeColors.cardSurface,
+            border: Border.all(
+              color: isDark ? themeColors.border : SettingsPalette.border,
+            ),
             borderRadius: BorderRadius.circular(14),
             boxShadow: const [
               BoxShadow(
@@ -54,16 +59,22 @@ class SettingsCard extends StatelessWidget {
                 header: true,
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
+                    color: isDark
+                        ? themeColors.primaryText
+                        : const Color(0xFF0F172A),
                     height: 1.35,
                   ),
                 ),
               ),
               const SizedBox(height: 10),
-              const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: isDark ? themeColors.border : const Color(0xFFF1F5F9),
+              ),
               const SizedBox(height: 16),
               child,
             ],
@@ -116,13 +127,15 @@ class SettingsField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label.toUpperCase(),
-          style: const TextStyle(
-            color: SettingsPalette.secondary,
+          style: TextStyle(
+            color: isDark ? themeColors.secondaryText : SettingsPalette.secondary,
             fontSize: 10,
             fontWeight: FontWeight.w700,
             height: 1.3,
@@ -135,8 +148,8 @@ class SettingsField extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             helper!,
-            style: const TextStyle(
-              color: SettingsPalette.green,
+            style: TextStyle(
+              color: isDark ? themeColors.primaryGreen : SettingsPalette.green,
               fontSize: 11,
               height: 1.35,
             ),
@@ -162,6 +175,8 @@ class SettingsToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 46),
       child: Row(
@@ -174,18 +189,22 @@ class SettingsToggle extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: SettingsPalette.text,
+                      color: isDark
+                          ? themeColors.primaryText
+                          : SettingsPalette.text,
                       height: 1.35,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     description,
-                    style: const TextStyle(
-                      color: SettingsPalette.description,
+                    style: TextStyle(
+                      color: isDark
+                          ? themeColors.secondaryText
+                          : SettingsPalette.description,
                       fontSize: 11.5,
                       height: 1.35,
                     ),
@@ -221,8 +240,12 @@ class SettingsToggle extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
                       color: value == true
-                          ? SettingsPalette.green
-                          : const Color(0xFFCBD5E1),
+                          ? (isDark
+                                ? themeColors.primaryGreen
+                                : SettingsPalette.green)
+                          : (isDark
+                                ? themeColors.secondarySurface
+                                : const Color(0xFFCBD5E1)),
                     ),
                     child: AnimatedAlign(
                       duration: const Duration(milliseconds: 140),
@@ -271,10 +294,14 @@ class SettingsActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Material(
-      color: SettingsPalette.soft,
+      color: isDark ? themeColors.secondarySurface : SettingsPalette.soft,
       shape: RoundedRectangleBorder(
-        side: const BorderSide(color: SettingsPalette.border),
+        side: BorderSide(
+          color: isDark ? themeColors.border : SettingsPalette.border,
+        ),
         borderRadius: BorderRadius.circular(10),
       ),
       child: InkWell(
@@ -292,7 +319,9 @@ class SettingsActionTile extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 1),
                   child: Icon(
                     icon,
-                    color: SettingsPalette.secondary,
+                    color: isDark
+                        ? themeColors.secondaryText
+                        : SettingsPalette.secondary,
                     size: 15,
                   ),
                 ),
@@ -303,18 +332,22 @@ class SettingsActionTile extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF0F172A),
+                          color: isDark
+                              ? themeColors.primaryText
+                              : const Color(0xFF0F172A),
                           height: 1.3,
                         ),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         description,
-                        style: const TextStyle(
-                          color: SettingsPalette.description,
+                        style: TextStyle(
+                          color: isDark
+                              ? themeColors.secondaryText
+                              : SettingsPalette.description,
                           fontSize: 11,
                           height: 1.35,
                         ),

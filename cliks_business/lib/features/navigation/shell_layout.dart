@@ -908,6 +908,8 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
     // Elevate floating tabs slightly above the system footer / navigation bar area
     final double bottomPadding =
         bottomPaddingOverride ?? mobileFloatingNavBarBottomGap(context);
+    final themeColors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       color: Colors.transparent,
       padding: EdgeInsets.fromLTRB(0, 6, 0, bottomPadding),
@@ -922,11 +924,12 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
             horizontal: isCompact ? 12 : 16,
           ),
           decoration: BoxDecoration(
-            color: AppColors.cardBackground,
+            color: themeColors.cardSurface,
             borderRadius: BorderRadius.circular(36),
+            border: isDark ? Border.all(color: themeColors.border) : null,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.10),
+                color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.10),
                 blurRadius: 18,
                 offset: const Offset(0, 4),
               ),
@@ -939,6 +942,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _buildBottomTab(
+                    context,
                     ref,
                     navigation,
                     AppModule.books,
@@ -947,6 +951,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                     isCompact,
                   ),
                   _buildBottomTab(
+                    context,
                     ref,
                     navigation,
                     AppModule.payments,
@@ -955,6 +960,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                     isCompact,
                   ),
                   _buildBottomTab(
+                    context,
                     ref,
                     navigation,
                     AppModule.social,
@@ -963,6 +969,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                     isCompact,
                   ),
                   _buildBottomTab(
+                    context,
                     ref,
                     navigation,
                     AppModule.profile,
@@ -984,6 +991,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
   }
 
   Widget _buildBottomTab(
+    BuildContext context,
     WidgetRef ref,
     NavigationState navigation,
     AppModule module,
@@ -992,6 +1000,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
     bool isCompact = false,
   ]) {
     final isActive = navigation.currentModule == module;
+    final themeColors = AppColors.of(context);
     return Semantics(
       button: true,
       selected: isActive,
@@ -1017,7 +1026,7 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
               children: [
                 Icon(
                   icon,
-                  color: isActive ? Colors.white : AppColors.secondaryText,
+                  color: isActive ? Colors.white : themeColors.secondaryText,
                   size: isCompact ? 20 : 22,
                 ),
                 AnimatedSize(

@@ -8,7 +8,46 @@ import 'package:clicks_business_frontend/core/network/token_service.dart';
 import 'package:clicks_business_frontend/data/repositories/user_repository.dart';
 import 'package:clicks_business_frontend/data/repositories/storage_repository.dart';
 
+class _InMemorySecureStore implements SecureKeyValueStore {
+  final Map<String, String> data = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => data[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    data[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    data.remove(key);
+  }
+
+  @override
+  Future<Map<String, String>> readAll() async =>
+      Map<String, String>.from(data);
+}
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late _InMemorySecureStore secureStore;
+
+  setUp(() async {
+    secureStore = _InMemorySecureStore();
+    TokenService.setSecureStoreForTest(secureStore);
+    await TokenService.clearAll();
+    await TokenService.setExplicitlyLoggedOut(false);
+    ApiClient.setBaseUrl('https://api.bnxmail.com');
+  });
+
+  tearDown(() async {
+    ApiClient.setHttpClient(null);
+    await TokenService.clearAll();
+    TokenService.setSecureStoreForTest(null);
+  });
+
   test('Verify dynamic live API integration without hardcoding', () async {
     var token = await TokenService.getAccessToken();
     var email = await TokenService.getUserEmail();

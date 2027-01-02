@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:clicks_business_frontend/core/navigation/navigation_provider.dart';
 import 'package:clicks_business_frontend/data/income_provider.dart';
 import 'package:clicks_business_frontend/features/billing/pages/reports_page.dart';
 import 'package:clicks_business_frontend/features/billing/providers/accounting_provider.dart';
@@ -199,6 +198,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final app = const MaterialApp(
+          locale: Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: ReportsPage());
@@ -211,7 +211,7 @@ void main() {
     }
 
     testWidgets(
-      'renders all 4 report sections, empty state, and makes zero HTTP calls',
+      'renders all report sections, empty state, and makes zero HTTP calls',
       (tester) async {
         final spyHttp = _SpyHttpOverrides();
         final prevHttp = HttpOverrides.current;
@@ -220,68 +220,47 @@ void main() {
 
         await pumpReports(tester, size: const Size(1440, 900));
 
-        expect(find.text('Finance Analytics'), findsOneWidget);
-        expect(find.text('Income vs Expense comparison'), findsOneWidget);
-        expect(find.text('Stock'), findsOneWidget);
-        expect(find.text('People'), findsOneWidget);
-        expect(find.text('Finance'), findsOneWidget);
-        expect(find.text('Financial Contacts'), findsOneWidget);
+        expect(find.text('Financial Reports'), findsOneWidget);
+        expect(find.text('TOTAL INCOME'), findsOneWidget);
+        expect(find.text('TOTAL EXPENSES'), findsOneWidget);
+        expect(find.text('NET SAVINGS'), findsOneWidget);
+        expect(find.text('All Reports'), findsOneWidget);
         expect(find.text('Interactive Analytics'), findsOneWidget);
-        expect(find.text('Category Breakdown'), findsOneWidget);
         expect(find.text('Monthly Savings Growth'), findsOneWidget);
         expect(find.text('Reports Engine'), findsOneWidget);
         expect(find.text('Monthly Statement Summary'), findsOneWidget);
-        expect(
-          find.text('No transaction history found for selected timeframe.'),
-          findsOneWidget,
-        );
         expect(find.text('Export CSV'), findsOneWidget);
         expect(find.text('Export Excel'), findsOneWidget);
-        expect(find.text('Export PDF / Print'), findsOneWidget);
+        expect(find.text('Export PDF'), findsOneWidget);
         expect(spyHttp.requests, 0);
       },
     );
 
     testWidgets(
-      'overview View Details buttons route to Stock, People, and Accounting',
+      'category filter tabs filter groups and tapping a report card opens detail modal',
       (tester) async {
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
+        await pumpReports(tester, size: const Size(1440, 900));
 
-        await pumpReports(
-          tester,
-          size: const Size(1440, 900),
-          container: container,
-        );
-
-        final viewDetailsButtons = find.text('View Details');
-        expect(viewDetailsButtons, findsNWidgets(4));
-
-        await tester.ensureVisible(viewDetailsButtons.at(0));
-        await tester.tap(viewDetailsButtons.at(0));
+        await tester.tap(find.text('Tax & Deductions').first);
         await tester.pumpAndSettle();
-        expect(container.read(navigationProvider).currentRoute, AppRoute.stock);
 
-        await tester.ensureVisible(viewDetailsButtons.at(1));
-        await tester.tap(viewDetailsButtons.at(1));
-        await tester.pumpAndSettle();
-        expect(
-          container.read(navigationProvider).currentRoute,
-          AppRoute.people,
-        );
+        expect(find.text('Tax & Deductions Report'), findsOneWidget);
+        expect(find.text('Income Statement'), findsNothing);
 
-        await tester.ensureVisible(viewDetailsButtons.at(2));
-        await tester.tap(viewDetailsButtons.at(2));
+        await tester.ensureVisible(find.text('Tax & Deductions Report'));
+        await tester.tap(find.text('Tax & Deductions Report'));
         await tester.pumpAndSettle();
-        expect(
-          container.read(navigationProvider).currentRoute,
-          AppRoute.accounting,
-        );
+
+        expect(find.byType(Dialog), findsOneWidget);
+        expect(find.text('Close'), findsOneWidget);
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+        expect(find.byType(Dialog), findsNothing);
       },
     );
 
     testWidgets(
-      'switches analytics filter, statement month to Aug (live ₹42,500), reacts to new Income, and opens Export dialog',
+      'switches statement month to Aug (live ₹42,500), reacts to new Income, and opens Export PDF dialog',
       (tester) async {
         final testIncomes = StateProvider<List<IncomeRecord>>((ref) => const []);
         final container = ProviderContainer(
@@ -314,30 +293,20 @@ void main() {
           container: container,
         );
 
-        // Change Finance Analytics filter to Expenses only
-        await tester.tap(find.text('Income and expenses'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Expenses only').last);
-        await tester.pumpAndSettle();
-        expect(find.text('Expenses only'), findsOneWidget);
-
-        // Scroll down to Reports Engine and switch month from Jun -> Aug
-        final junDropdown = find.text('Jun').last;
-        await tester.ensureVisible(junDropdown);
-        await tester.tap(junDropdown);
+        // Scroll down to Reports Engine and switch month from Dec -> Aug
+        final decDropdown = find.text('Dec').last;
+        await tester.ensureVisible(decDropdown);
+        await tester.tap(decDropdown);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Aug').last);
         await tester.pumpAndSettle();
 
         // Accounting entries total ₹42,500 in Aug 2026
         expect(find.text('Aug 2026'), findsOneWidget);
-        expect(
-          find.text('No transaction history found for selected timeframe.'),
-          findsNothing,
-        );
+        expect(find.text('Office Rent'), findsOneWidget);
         expect(find.text('₹42,500'), findsWidgets);
 
-        // Add live Income record in Aug 2026 and verify reactive statement update
+        // Add live Income record and verify reactive KPI/summary update
         container.read(testIncomes.notifier).state = [
           IncomeRecord(
             id: 'live-aug-1',
@@ -350,17 +319,19 @@ void main() {
           ),
         ];
         await tester.pumpAndSettle();
-        expect(find.text('Festival Sales Spike'), findsOneWidget);
         expect(find.text('₹1,00,000'), findsWidgets);
 
-        // Open Export CSV preview modal
-        final exportCsv = find.text('Export CSV');
-        await tester.ensureVisible(exportCsv);
-        await tester.tap(exportCsv);
+        // Open Export PDF modal
+        final exportPdf = find.text('Export PDF');
+        await tester.ensureVisible(exportPdf);
+        await tester.tap(exportPdf);
         await tester.pumpAndSettle();
-        expect(find.textContaining('Export CSV — Aug 2026'), findsOneWidget);
-        expect(find.text('Close'), findsOneWidget);
-        await tester.tap(find.text('Close'));
+        expect(
+          find.textContaining('Monthly_Statement_Aug_2026.pdf'),
+          findsOneWidget,
+        );
+        expect(find.text('Cancel'), findsOneWidget);
+        await tester.tap(find.text('Cancel'));
         await tester.pumpAndSettle();
 
         // Switch to Annual Report
@@ -371,7 +342,6 @@ void main() {
         await tester.tap(find.text('Annual Report').last);
         await tester.pumpAndSettle();
         expect(find.text('Annual Statement Summary'), findsOneWidget);
-        expect(find.text('Year 2026'), findsOneWidget);
       },
     );
 
@@ -387,10 +357,11 @@ void main() {
           await pumpReports(tester, size: size);
 
           // Scroll to the bottom to exercise every nested card & footer button
-          await tester.ensureVisible(find.text('Export PDF / Print'));
+          await tester.ensureVisible(find.text('Export PDF'));
           await tester.pumpAndSettle();
 
           expect(find.text('Reports Engine'), findsOneWidget);
+          expect(tester.takeException(), isNull);
         },
       );
     }

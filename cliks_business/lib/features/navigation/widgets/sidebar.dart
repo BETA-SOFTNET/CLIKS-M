@@ -35,11 +35,12 @@ class Sidebar extends ConsumerWidget {
     final double screenWidth = MediaQuery.of(context).size.width;
     final double drawerWidth = (screenWidth * 0.85).clamp(295.0, 315.0);
 
+    final themeColors = AppColors.of(context);
     return Container(
       width: drawerWidth,
-      decoration: const BoxDecoration(
-        color: AppColors.sidebarBackground,
-        border: Border(right: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: themeColors.sidebarBackground,
+        border: Border(right: BorderSide(color: themeColors.border)),
       ),
       child: Column(
         children: [
@@ -592,11 +593,17 @@ class Sidebar extends ConsumerWidget {
     WidgetRef ref,
     NavigationState navigation,
   ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themeColors = AppColors.of(context);
     return Container(
       width: 260,
-      decoration: const BoxDecoration(
-        color: Color(0xFFF0FDF4),
-        border: Border(right: BorderSide(color: Color(0xFFDCF2E4))),
+      decoration: BoxDecoration(
+        color: isDark ? themeColors.sidebarBackground : const Color(0xFFF0FDF4),
+        border: Border(
+          right: BorderSide(
+            color: isDark ? themeColors.border : const Color(0xFFDCF2E4),
+          ),
+        ),
       ),
       child: Column(
         children: [
@@ -924,10 +931,17 @@ class Sidebar extends ConsumerWidget {
     WidgetRef ref,
     NavigationState navigation,
   ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themeColors = AppColors.of(context);
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFDCF2E4), width: 1)),
+      decoration: BoxDecoration(
+        color: isDark ? themeColors.background : Colors.white,
+        border: Border(
+          top: BorderSide(
+            color: isDark ? themeColors.border : const Color(0xFFDCF2E4),
+            width: 1,
+          ),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1344,23 +1358,30 @@ class _MacOSSidebarTileState extends State<_MacOSSidebarTile> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themeColors = AppColors.of(context);
+    final activeGreen = isDark
+        ? themeColors.primaryGreen
+        : const Color(0xFF166534);
     final Color bgColor;
     if (widget.isSelected) {
-      bgColor = const Color(0xFFDCF2E4);
+      bgColor = isDark
+          ? themeColors.primaryGreen.withValues(alpha: 0.16)
+          : const Color(0xFFDCF2E4);
     } else if (_isPressed) {
-      bgColor = const Color(0xFF166534).withValues(alpha: 0.12);
+      bgColor = activeGreen.withValues(alpha: 0.12);
     } else if (_isHovered) {
-      bgColor = const Color(0xFF166534).withValues(alpha: 0.07);
+      bgColor = activeGreen.withValues(alpha: 0.08);
     } else {
       bgColor = Colors.transparent;
     }
 
-    final Color contentColor = widget.isSelected
-        ? const Color(0xFF166534)
-        : (_isHovered ? const Color(0xFF166534) : const Color(0xFF111827));
-    final Color iconColor = widget.isSelected
-        ? const Color(0xFF166534)
-        : (_isHovered ? const Color(0xFF166534) : const Color(0xFF4B5563));
+    final Color contentColor = widget.isSelected || _isHovered
+        ? activeGreen
+        : (isDark ? themeColors.primaryText : const Color(0xFF111827));
+    final Color iconColor = widget.isSelected || _isHovered
+        ? activeGreen
+        : (isDark ? themeColors.secondaryText : const Color(0xFF4B5563));
 
     return Padding(
       padding: widget.margin,
@@ -1561,6 +1582,11 @@ class _SidebarItemState extends State<_SidebarItem> {
   Widget build(BuildContext context) {
     final trailingWidget = widget.trailing;
     final isHighlighted = widget.isSelected || _isHovered;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themeColors = AppColors.of(context);
+    final activeGreen = isDark
+        ? themeColors.primaryGreen
+        : const Color(0xFF166534);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1.5),
@@ -1582,11 +1608,19 @@ class _SidebarItemState extends State<_SidebarItem> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
             decoration: BoxDecoration(
               color: widget.isSelected
-                  ? const Color(0xFFDCF2E4)
+                  ? (isDark
+                        ? themeColors.primaryGreen.withValues(alpha: 0.14)
+                        : const Color(0xFFDCF2E4))
                   : (_isHovered
-                        ? const Color(0xFF166534).withValues(alpha: 0.06)
+                        ? activeGreen.withValues(alpha: 0.08)
                         : Colors.transparent),
               borderRadius: BorderRadius.circular(10),
+              border: widget.isSelected && isDark
+                  ? Border.all(
+                      color: themeColors.primaryGreen.withValues(alpha: 0.45),
+                      width: 1,
+                    )
+                  : null,
             ),
             child: Row(
               children: [
@@ -1594,8 +1628,10 @@ class _SidebarItemState extends State<_SidebarItem> {
                   widget.icon,
                   size: 19,
                   color: isHighlighted
-                      ? const Color(0xFF166534)
-                      : AppColors.secondaryText,
+                      ? activeGreen
+                      : (isDark
+                            ? themeColors.secondaryText
+                            : AppColors.secondaryText),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -1603,8 +1639,10 @@ class _SidebarItemState extends State<_SidebarItem> {
                     widget.label,
                     style: TextStyle(
                       color: isHighlighted
-                          ? const Color(0xFF166534)
-                          : AppColors.darkText,
+                          ? activeGreen
+                          : (isDark
+                                ? themeColors.primaryText
+                                : AppColors.darkText),
                       fontWeight: widget.isSelected
                           ? FontWeight.w700
                           : FontWeight.w500,
@@ -1694,6 +1732,11 @@ class _SidebarSubItemState extends State<_SidebarSubItem> {
   @override
   Widget build(BuildContext context) {
     final isHighlighted = widget.isSelected || _isHovered;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themeColors = AppColors.of(context);
+    final activeGreen = isDark
+        ? themeColors.primaryGreen
+        : const Color(0xFF166534);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1.5),
@@ -1715,9 +1758,11 @@ class _SidebarSubItemState extends State<_SidebarSubItem> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               color: widget.isSelected
-                  ? const Color(0xFFDCF2E4)
+                  ? (isDark
+                        ? themeColors.primaryGreen.withValues(alpha: 0.16)
+                        : const Color(0xFFDCF2E4))
                   : (_isHovered
-                        ? const Color(0xFF166534).withValues(alpha: 0.06)
+                        ? activeGreen.withValues(alpha: 0.08)
                         : Colors.transparent),
               borderRadius: BorderRadius.circular(9),
             ),
@@ -1728,8 +1773,10 @@ class _SidebarSubItemState extends State<_SidebarSubItem> {
                     widget.label,
                     style: TextStyle(
                       color: isHighlighted
-                          ? const Color(0xFF166534)
-                          : AppColors.secondaryText,
+                          ? activeGreen
+                          : (isDark
+                                ? themeColors.secondaryText
+                                : AppColors.secondaryText),
                       fontSize: 13,
                       fontWeight: widget.isSelected
                           ? FontWeight.w700
@@ -1758,11 +1805,18 @@ class _SidebarBottomFixed extends ConsumerWidget {
     final navigation = ref.watch(navigationProvider);
     final double bottomPadding = MediaQuery.of(context).padding.bottom;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themeColors = AppColors.of(context);
     return Container(
       padding: EdgeInsets.fromLTRB(12, 10, 12, 10 + bottomPadding),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFDCF2E4), width: 1)),
+      decoration: BoxDecoration(
+        color: isDark ? themeColors.cardSurface : Colors.white,
+        border: Border(
+          top: BorderSide(
+            color: isDark ? themeColors.border : const Color(0xFFDCF2E4),
+            width: 1,
+          ),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1921,6 +1975,8 @@ class _SidebarBottomFixed extends ConsumerWidget {
     required String label,
     required VoidCallback onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themeColors = AppColors.of(context);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1929,31 +1985,44 @@ class _SidebarBottomFixed extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: isDark ? themeColors.cardSurface : Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+            border: Border.all(
+              color: isDark ? themeColors.border : const Color(0xFFE2E8F0),
+              width: 1,
+            ),
           ),
           child: Row(
             children: [
-              Icon(icon, size: 15, color: const Color(0xFF334155)),
+              Icon(
+                icon,
+                size: 15,
+                color: isDark
+                    ? themeColors.primaryText
+                    : const Color(0xFF334155),
+              ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF1E293B),
+                  style: TextStyle(
+                    color: isDark
+                        ? themeColors.primaryText
+                        : const Color(0xFF1E293B),
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                   ),
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 LucideIcons.chevronRight,
                 size: 13,
-                color: Color(0xFF94A3B8),
+                color: isDark
+                    ? themeColors.secondaryText
+                    : const Color(0xFF94A3B8),
               ),
             ],
           ),

@@ -11,6 +11,7 @@ import 'core/network/api_client.dart';
 import 'core/network/token_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/app_colors.dart';
+import 'core/theme/theme_provider.dart';
 import 'data/account_provider.dart';
 import 'features/auth/notifiers/auth_notifier.dart';
 import 'features/auth/pages/login_screen.dart';
@@ -54,6 +55,9 @@ Future<void> main() async {
   final initialLocale = await LocaleConfig.loadInitialLocale(
     accountKey: savedEmail,
   );
+  final initialThemeMode = await ThemeConfig.loadInitialThemeMode(
+    accountKey: savedEmail,
+  );
 
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -67,6 +71,7 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         initialLocaleProvider.overrideWithValue(initialLocale),
+        initialThemeModeProvider.overrideWithValue(initialThemeMode),
         bitToolTokenProvider.overrideWith((ref) => _resolveBitToolToken),
       ],
       child: const CliksBusinessApp(),
@@ -88,12 +93,14 @@ class _CliksBusinessAppState extends ConsumerState<CliksBusinessApp> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
     final currentLocale = ref.watch(localeProvider);
+    final currentThemeMode = ref.watch(themeModeProvider);
 
     ref.listen<String>(
       activeAccountProvider.select((a) => a.email.trim().toLowerCase()),
       (prev, next) {
         if (next.isNotEmpty && next != prev) {
           ref.read(localeProvider.notifier).loadForAccount(next);
+          ref.read(themeModeProvider.notifier).loadForAccount(next);
         }
       },
     );
@@ -103,6 +110,8 @@ class _CliksBusinessAppState extends ConsumerState<CliksBusinessApp> {
       onGenerateTitle: (ctx) => AppLocalizations.of(ctx).appTitle,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: currentThemeMode,
       locale: currentLocale,
       supportedLocales: LocaleConfig.supportedLocales,
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[

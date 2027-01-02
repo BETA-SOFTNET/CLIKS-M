@@ -51,20 +51,20 @@ const List<DashboardShortcutItem> defaultDashboardShortcuts = [
     route: AppRoute.expenses,
   ),
   DashboardShortcutItem(
+    id: 'report',
+    label: 'Report',
+    icon: LucideIcons.barChart3,
+    iconColor: Color(0xFF4F46E5),
+    iconBackground: Color(0xFFEDE9FE),
+    route: AppRoute.reports,
+  ),
+  DashboardShortcutItem(
     id: 'refer_earn',
     label: 'Refer & Earn',
     icon: LucideIcons.gift,
     iconColor: Color(0xFF9333EA),
     iconBackground: Color(0xFFF3E8FF),
     route: AppRoute.referral,
-  ),
-  DashboardShortcutItem(
-    id: 'loyalty_rewards',
-    label: 'Loyalty Rewards',
-    icon: LucideIcons.award,
-    iconColor: Color(0xFFD97706),
-    iconBackground: Color(0xFFFEF3C7),
-    route: AppRoute.purchaseDetails,
   ),
   DashboardShortcutItem(
     id: 'people',
@@ -234,6 +234,9 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
   BooksConsoleState build() {
     const initialTimeframe = BooksConsoleTimeframe.fy2026_27;
     const initialYear = 2026;
+    final currentYear = DateTime.now().year;
+    final maxYear = currentYear > 2027 ? currentYear : 2027;
+    final years = <int>[for (var y = maxYear; y >= 2024; y--) y];
     final repo = ref.watch(booksConsoleRepositoryProvider);
     final activeAccount = ref.watch(activeAccountProvider);
     final rawEmail = activeAccount.email.trim().toLowerCase();
@@ -255,7 +258,7 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
     return BooksConsoleState(
       timeframe: initialTimeframe,
       selectedYear: initialYear,
-      availableYears: const [2026, 2025, 2024],
+      availableYears: years,
       seriesFilter: InsightSeriesFilter.incomeAndExpenses,
       hoveredMonthIndex: null,
       isLoading: false,
@@ -266,6 +269,7 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
         'purchases',
         'income',
         'expense',
+        'report',
         'people',
         'segregation',
       ],

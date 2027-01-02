@@ -1768,12 +1768,14 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                     color: Color(0xFF6D28D9),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    _l10n?.reportReportsEngine ?? 'Reports Engine',
-                    style: const TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                  Flexible(
+                    child: Text(
+                      _l10n?.reportReportsEngine ?? 'Reports Engine',
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F172A),
+                      ),
                     ),
                   ),
                 ],

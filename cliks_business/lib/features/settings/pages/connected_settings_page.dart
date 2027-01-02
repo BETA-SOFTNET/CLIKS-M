@@ -10,6 +10,7 @@ import '../../../core/localization/l10n_ext.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../core/navigation/navigation_provider.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/theme/theme_provider.dart';
 import '../../../data/account_provider.dart';
 import '../../billing/providers/fin_pro_provider.dart';
 import '../providers/settings_provider.dart';
@@ -131,7 +132,14 @@ class _ConnectedSettingsPageState extends ConsumerState<ConnectedSettingsPage> {
     final notifier = ref.read(cliksSettingsProvider.notifier);
     final activeAccount = ref.watch(activeAccountProvider);
     final activeLangCode = ref.watch(localeProvider).languageCode;
-    final baseSnapshot = state.toSnapshot(activeLanguageCode: activeLangCode);
+    final isDarkMode = ref.watch(themeModeProvider) == ThemeMode.dark;
+    final accountThemeKey = activeAccount.email.isNotEmpty
+        ? activeAccount.email
+        : activeAccount.id;
+    final baseSnapshot = state.toSnapshot(
+      activeLanguageCode: activeLangCode,
+      activeDarkMode: isDarkMode,
+    );
     final resolvedImage =
         baseSnapshot.profileImage ??
         _resolveProfileImage(activeAccount.avatarUrl);
@@ -171,6 +179,9 @@ class _ConnectedSettingsPageState extends ConsumerState<ConnectedSettingsPage> {
                 _showSnack(context, msg);
               }
             },
+            onDarkModePreview: (isDark) => ref
+                .read(themeModeProvider.notifier)
+                .setDarkMode(isDark, accountKey: accountThemeKey),
             onUploadProfileImage: _uploadProfileImage,
             onUpgradePlan: () => ref
                 .read(navigationProvider.notifier)

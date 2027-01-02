@@ -211,20 +211,22 @@ class BitToolApiClient {
     final code = response.statusCode;
     final body = response.body.trim();
 
-    if (code == 204 || body.isEmpty) {
+    if (code == 204 || (code >= 200 && code < 300 && body.isEmpty)) {
       return {'success': true, 'statusCode': code};
     }
 
     dynamic decoded;
-    try {
-      decoded = jsonDecode(body);
-    } catch (_) {
-      if (code >= 200 && code < 300) {
-        return body;
+    if (body.isNotEmpty) {
+      try {
+        decoded = jsonDecode(body);
+      } catch (_) {
+        if (code >= 200 && code < 300) {
+          return body;
+        }
+        throw BitToolInvalidResponseException(
+          'Server returned status $code with non-JSON body: $body',
+        );
       }
-      throw BitToolInvalidResponseException(
-        'Server returned status $code with non-JSON body: $body',
-      );
     }
 
     if (code >= 200 && code < 300) {

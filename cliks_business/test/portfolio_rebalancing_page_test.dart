@@ -1,5 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
+import 'package:bit_tool_module/bit_tool_module.dart';
+import 'package:clicks_business_frontend/core/network/api_client.dart';
 import 'package:clicks_business_frontend/l10n/app_localizations.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import 'package:clicks_business_frontend/core/navigation/navigation_provider.dart';
 import 'package:clicks_business_frontend/features/navigation/widgets/sidebar.dart';
@@ -356,6 +361,7 @@ void main() {
 
         await tester.pumpWidget(
           const MaterialApp(
+          locale: Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: PortfolioRebalancingPage())),
@@ -398,6 +404,7 @@ void main() {
 
         await tester.pumpWidget(
           const MaterialApp(
+          locale: Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: PortfolioRebalancingPage())),
@@ -447,6 +454,7 @@ void main() {
 
         await tester.pumpWidget(
           const MaterialApp(
+          locale: Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: PortfolioRebalancingPage())),
@@ -482,7 +490,19 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        final container = ProviderContainer();
+        final mockClient = MockClient((_) async {
+          return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+        });
+        ApiClient.setHttpClient(mockClient);
+        addTearDown(() => ApiClient.setHttpClient(null));
+
+        final container = ProviderContainer(
+          overrides: [
+            bitToolApiModuleProvider.overrideWithValue(
+              BitToolApiModule(customHttpClient: mockClient),
+            ),
+          ],
+        );
         addTearDown(container.dispose);
         container
             .read(navigationProvider.notifier)
@@ -492,6 +512,7 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: MaterialApp(
+          locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: ThemeData(platform: TargetPlatform.macOS),
@@ -509,12 +530,12 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Portfolio Rebalancing Calculator'), findsNothing);
-        expect(find.text('Financial Tools'), findsOneWidget);
-        await tester.tap(find.text('Financial Tools'));
+        expect(find.text('Planner'), findsOneWidget);
+        await tester.tap(find.text('Planner'));
         await tester.pumpAndSettle();
         expect(
           container.read(navigationProvider).currentRoute,
-          AppRoute.financialTools,
+          AppRoute.planner,
         );
         expect(
           container.read(navigationProvider).currentModule,
@@ -522,7 +543,13 @@ void main() {
         );
 
         tester.view.physicalSize = const Size(390, 844);
-        final mobileContainer = ProviderContainer();
+        final mobileContainer = ProviderContainer(
+          overrides: [
+            bitToolApiModuleProvider.overrideWithValue(
+              BitToolApiModule(customHttpClient: mockClient),
+            ),
+          ],
+        );
         addTearDown(mobileContainer.dispose);
         mobileContainer
             .read(navigationProvider.notifier)
@@ -532,6 +559,7 @@ void main() {
           UncontrolledProviderScope(
             container: mobileContainer,
             child: MaterialApp(
+          locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: ThemeData(platform: TargetPlatform.android),
@@ -542,13 +570,19 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Portfolio Rebalancing Calculator'), findsNothing);
-        expect(find.text('Financial Tools'), findsOneWidget);
-        await tester.tap(find.text('Financial Tools'));
+        expect(find.text('Planner'), findsOneWidget);
+        await tester.tap(find.text('Planner'));
         await tester.pumpAndSettle();
         expect(
           mobileContainer.read(navigationProvider).currentRoute,
-          AppRoute.financialTools,
+          AppRoute.planner,
         );
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 1));
+        container.dispose();
+        mobileContainer.dispose();
+        await tester.pump(const Duration(milliseconds: 1));
       },
     );
 
@@ -570,6 +604,7 @@ void main() {
 
           await tester.pumpWidget(
             const MaterialApp(
+          locale: Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: PortfolioRebalancingPage())),
