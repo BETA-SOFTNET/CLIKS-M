@@ -8,6 +8,7 @@ import 'package:clicks_business_frontend/features/dashboard/analytics/dashboard_
 import 'package:clicks_business_frontend/features/dashboard/dashboard_page.dart';
 import 'package:clicks_business_frontend/features/dashboard/widgets/configure_quick_actions_dialog.dart';
 import 'package:clicks_business_frontend/widgets/modals/add_transaction_modal.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   group('DashboardAnalyticsAggregator Pure Logic & Date Tests', () {
@@ -306,7 +307,9 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: MaterialApp(
-              theme: ThemeData(platform: TargetPlatform.macOS),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.macOS),
               home: const Scaffold(body: DashboardPage()),
             ),
           ),
@@ -371,7 +374,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: DashboardPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: DashboardPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -389,7 +395,10 @@ void main() {
 
       await tester.pumpWidget(
         const ProviderScope(
-          child: MaterialApp(home: Scaffold(body: DashboardPage())),
+          child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: DashboardPage())),
         ),
       );
       await tester.pumpAndSettle();
@@ -412,7 +421,10 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: Scaffold(body: DashboardPage())),
+          child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: DashboardPage())),
         ),
       );
       await tester.pumpAndSettle();
@@ -457,7 +469,10 @@ void main() {
 
       await tester.pumpWidget(
         const ProviderScope(
-          child: MaterialApp(home: Scaffold(body: DashboardPage())),
+          child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: DashboardPage())),
         ),
       );
       await tester.pumpAndSettle();

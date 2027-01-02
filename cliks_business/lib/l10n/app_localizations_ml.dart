@@ -9564,4 +9564,192 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get subMobCalcNps => 'NPS';
+
+  @override
+  String get profManageAccount => 'അക്കൗണ്ട് നിയന്ത്രിക്കുക';
+
+  @override
+  String get profSignOutThisAccount => 'ഈ അക്കൗണ്ടിൽ നിന്ന് സൈൻ ഔട്ട് ചെയ്യുക';
+
+  @override
+  String get profSignOutThisConfirm =>
+      'ഈ അക്കൗണ്ടിൽ നിന്ന് സൈൻ ഔട്ട് ചെയ്യണമെന്ന് ഉറപ്പാണോ?';
+
+  @override
+  String get profSignedOutSuccess => 'വിജയകരമായി സൈൻ ഔട്ട് ചെയ്തു.';
+
+  @override
+  String get profSignOutAllTitle =>
+      'എല്ലാ അക്കൗണ്ടുകളിൽ നിന്നും സൈൻ ഔട്ട് ചെയ്യണോ?';
+
+  @override
+  String get profSignOutAllConfirm =>
+      'ബന്ധിപ്പിച്ച എല്ലാ അക്കൗണ്ടുകളിൽ നിന്നും സൈൻ ഔട്ട് ചെയ്യണമെന്ന് ഉറപ്പാണോ?';
+
+  @override
+  String get profSignOutAllBtn => 'എല്ലാം സൈൻ ഔട്ട്';
+
+  @override
+  String get profSignedOutAllSuccess =>
+      'എല്ലാ അക്കൗണ്ടുകളിൽ നിന്നും സൈൻ ഔട്ട് ചെയ്തു.';
+
+  @override
+  String get profLocationIndia => 'IN ഇന്ത്യ';
+
+  @override
+  String get profEnterpriseCoreFooter => 'CLIKS v2.4.0 • എന്റർപ്രൈസ് കോർ';
+
+  @override
+  String get profAddAccount => 'അക്കൗണ്ട് ചേർക്കുക';
+
+  @override
+  String get profSignInBeta =>
+      'നിങ്ങളുടെ BETA അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക.';
+
+  @override
+  String get profSignIn => 'സൈൻ ഇൻ';
+
+  @override
+  String get profCreateAccount => 'അക്കൗണ്ട് സൃഷ്ടിക്കുക';
+
+  @override
+  String get profCreateAccountSub =>
+      'വ്യക്തിഗത, ചൈൽഡ് അല്ലെങ്കിൽ ബിസിനസ് അക്കൗണ്ട്';
+
+  @override
+  String get profSecurityProtocolsUpper => 'സുരക്ഷാ പ്രോട്ടോക്കോളുകൾ';
+
+  @override
+  String get profTwoFactorSoon => 'ടു-ഫാക്ടർ ഓതന്റിക്കേഷൻ (ഉടൻ വരുന്നു)';
+
+  @override
+  String get profTwoFactorSub =>
+      'ഡബിൾ-ലെയർ MFA നിലവിൽ പ്ലാറ്റ്‌ഫോമിൽ പിന്തുണയ്ക്കുന്നില്ല';
+
+  @override
+  String get profBiometricLogin => 'ബയോമെട്രിക് ഹാർഡ്‌വെയർ ലോഗിൻ';
+
+  @override
+  String get profBiometricSub => 'FaceID / TouchID ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യുക';
+
+  @override
+  String get profUpdateCorpPassword =>
+      'കോർപ്പറേറ്റ് പാസ്‌വേഡ് അപ്ഡേറ്റ് ചെയ്യുക';
+
+  @override
+  String get profUpdateCorpPasswordSub =>
+      'ആക്സസ് ക്രെഡൻഷ്യലുകൾ സുരക്ഷിതമായി മാറ്റുക';
+
+  @override
+  String get profNotifsPrefsUpper => 'അറിയിപ്പുകളും മുൻഗണനകളും';
+
+  @override
+  String get profSmsGateway => 'SMS തത്സമയ ഗേറ്റ്‌വേ';
+
+  @override
+  String get profSmsGatewaySub =>
+      'SMS വഴി അക്കൗണ്ടിംഗ് സ്ഥിരീകരണങ്ങൾ സ്വീകരിക്കുക';
+
+  @override
+  String get profEmailReportsSync => 'ഇമെയിൽ റിപ്പോർട്ട് സിങ്ക്';
+
+  @override
+  String get profEmailReportsSyncSub =>
+      'പ്രതിമാസ പൊരുത്തപ്പെടുത്തലുകൾ സ്വീകരിക്കുക';
+
+  @override
+  String get profDirectPushNotifs => 'ഡയറക്ട് പുഷ് അറിയിപ്പുകൾ';
+
+  @override
+  String get profDirectPushNotifsSub =>
+      'ഇൻവോയ്സ് തീർപ്പാക്കലുകൾക്കുള്ള തൽക്ഷണ അലേർട്ടുകൾ';
+
+  @override
+  String get profSystemSupportUpper => 'സിസ്റ്റവും പിന്തുണയും';
+
+  @override
+  String get profSettingsSub =>
+      'ക്രമീകരണങ്ങളും ആപ്പ് സെറ്റിംഗുകളും നിയന്ത്രിക്കുക';
+
+  @override
+  String get profHelpSub => 'FAQ കാണുക, പിന്തുണയുമായി ബന്ധപ്പെടുക';
+
+  @override
+  String get profNotSignedIn => 'സൈൻ ഇൻ ചെയ്തിട്ടില്ല';
+
+  @override
+  String get profIdentityAccessControl => 'ഐഡന്റിറ്റി & ആക്സസ് നിയന്ത്രണം';
+
+  @override
+  String get profSuperAdminUpper => 'സൂപ്പർ അഡ്മിൻ';
+
+  @override
+  String get profLinkedProfiles => 'ലിങ്ക് ചെയ്ത പ്രൊഫൈലുകൾ';
+
+  @override
+  String profActiveCount(int count) {
+    return '$count സജീവം';
+  }
+
+  @override
+  String get profSecurityTier => 'സുരക്ഷാ തലം';
+
+  @override
+  String get profBiometricEnforced => 'ബയോമെട്രിക് നിർബന്ധം';
+
+  @override
+  String get profStandardAuth => 'സ്റ്റാൻഡേർഡ് ഓത്ത്';
+
+  @override
+  String get profTerritoryNode => 'പ്രദേശ നോഡ്';
+
+  @override
+  String get profIndiaNode => 'ഇന്ത്യ (IN)';
+
+  @override
+  String get profHideProfiles => 'പ്രൊഫൈലുകൾ മറയ്ക്കുക';
+
+  @override
+  String get profSwitchProfile => 'പ്രൊഫൈൽ മാറ്റുക';
+
+  @override
+  String get profAvailableProfiles => 'ലഭ്യമായ ഐഡന്റിറ്റി പ്രൊഫൈലുകൾ';
+
+  @override
+  String get profNewProfile => 'പുതിയ പ്രൊഫൈൽ';
+
+  @override
+  String get profCreatedOn => 'സൃഷ്ടിച്ച തീയതി';
+
+  @override
+  String get profSignOutSessionSub =>
+      'നിങ്ങളുടെ സജീവ കോർപ്പറേറ്റ് സെഷനിൽ നിന്ന് സൈൻ ഔട്ട് ചെയ്യുക';
+
+  @override
+  String get profTerminateSessionTitle => 'സെഷൻ അവസാനിപ്പിക്കണോ?';
+
+  @override
+  String get profTerminateSessionBody =>
+      'സജീവ ബിസിനസ് സെഷനിൽ നിന്ന് വിച്ഛേദിക്കണമെന്ന് ഉറപ്പാണോ?';
+
+  @override
+  String get profTerminateBtn => 'അവസാനിപ്പിക്കുക';
+
+  @override
+  String get profTerminateSecureSession => 'സുരക്ഷിത സെഷൻ അവസാനിപ്പിക്കുക';
+
+  @override
+  String get profCurrentPassword => 'നിലവിലെ പാസ്‌വേഡ്';
+
+  @override
+  String get profEnterCurrentPassword => 'നിലവിലെ പാസ്‌വേഡ് നൽകുക';
+
+  @override
+  String get profNewPassword => 'പുതിയ പാസ്‌വേഡ്';
+
+  @override
+  String get profEnterNewPassword => 'പുതിയ സുരക്ഷിത പാസ്‌വേഡ് നൽകുക';
+
+  @override
+  String get profUpdateBtn => 'അപ്ഡേറ്റ് ചെയ്യുക';
 }

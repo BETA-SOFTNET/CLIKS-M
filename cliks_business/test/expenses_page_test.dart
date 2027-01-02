@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 import 'package:clicks_business_frontend/data/expense_provider.dart';
 import 'package:clicks_business_frontend/core/network/api_client.dart';
@@ -94,7 +95,10 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      const app = MaterialApp(home: ExpensesPage());
+      const app = MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ExpensesPage());
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container ?? createContainer(),

@@ -22,15 +22,55 @@ String _buildJwt({
   return '$header.$payload.sig';
 }
 
+class _InMemorySecureStore implements SecureKeyValueStore {
+  final Map<String, String> data = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => data[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    data[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    data.remove(key);
+  }
+
+  @override
+  Future<Map<String, String>> readAll() async =>
+      Map<String, String>.from(data);
+}
+
+class _FailingSecureStore implements SecureKeyValueStore {
+  @override
+  Future<String?> read(String key) async => throw StateError('Keychain locked');
+
+  @override
+  Future<void> write(String key, String value) async =>
+      throw StateError('Keychain locked');
+
+  @override
+  Future<void> delete(String key) async => throw StateError('Keychain locked');
+
+  @override
+  Future<Map<String, String>> readAll() async =>
+      throw StateError('Keychain locked');
+}
+
 void main() {
   late int futureExp;
   late int pastExp;
+  late _InMemorySecureStore secureStore;
 
   setUp(() async {
     final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     futureExp = nowSec + 3600;
     pastExp = nowSec - 3600;
 
+    secureStore = _InMemorySecureStore();
+    TokenService.setSecureStoreForTest(secureStore);
     await TokenService.clearAll();
     await TokenService.setExplicitlyLoggedOut(false);
     ApiClient.setBaseUrl('https://api.bnxmail.com');
@@ -38,6 +78,7 @@ void main() {
 
   tearDown(() async {
     await TokenService.clearAll();
+    TokenService.setSecureStoreForTest(null);
   });
 
   test(
@@ -454,6 +495,61 @@ void main() {
           isA<ApiException>().having((e) => e.statusCode, 'statusCode', 401),
         ),
       );
+    },
+  );
+
+  test(
+    'secure token read/write/delete, expectedAccount isolation, and logout cleanup',
+    () async {
+      final aliceToken = _buildJwt(expSeconds: futureExp, email: 'alice@bnxmail.com');
+      final bobToken = _buildJwt(expSeconds: futureExp, email: 'bob@bnxmail.com');
+
+      await TokenService.saveUserInfo(email: 'alice@bnxmail.com', name: 'Alice');
+      await TokenService.saveTokens(
+        accessToken: aliceToken,
+        refreshToken: 'refresh-alice',
+        expectedAccount: 'alice@bnxmail.com',
+      );
+      expect(await TokenService.getAccessToken(), aliceToken);
+
+      // Registry metadata must not contain inline tokens.
+      final rawReg = secureStore.data['bnx_saved_accounts_registry'] ?? '';
+      expect(rawReg.contains(aliceToken), isFalse);
+      expect(rawReg.contains('refresh-alice'), isFalse);
+
+      // Stale expectedAccount write must not overwrite Bob's active tokens.
+      await TokenService.saveUserInfo(email: 'bob@bnxmail.com', name: 'Bob');
+      await TokenService.saveTokens(
+        accessToken: bobToken,
+        refreshToken: 'refresh-bob',
+        expectedAccount: 'bob@bnxmail.com',
+      );
+      await TokenService.saveTokens(
+        accessToken: aliceToken,
+        refreshToken: 'refresh-alice',
+        expectedAccount: 'alice@bnxmail.com',
+      );
+      expect(await TokenService.getAccessToken(), bobToken);
+
+      // Logout clears Bob's active and per-account tokens.
+      await TokenService.clearTokens();
+      expect(await TokenService.getAccessToken(), isNull);
+      expect(await TokenService.getRefreshToken(), isNull);
+      expect(await TokenService.getAccountTokens('bob@bnxmail.com'), isNull);
+      // Alice's isolated per-account tokens remain intact.
+      final aliceStored = await TokenService.getAccountTokens('alice@bnxmail.com');
+      expect(aliceStored?['accessToken'], aliceToken);
+      expect(aliceStored?['refreshToken'], 'refresh-alice');
+    },
+  );
+
+  test(
+    'secure storage failure fails safely without plaintext fallback',
+    () async {
+      TokenService.setSecureStoreForTest(_FailingSecureStore());
+      expect(await TokenService.getAccessToken(), isNull);
+      expect(TokenService.hasStorageFailure, isTrue);
+      expect(await TokenService.isLoggedIn(), isFalse);
     },
   );
 }

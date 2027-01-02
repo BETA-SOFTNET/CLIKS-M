@@ -88,7 +88,10 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
     );
   }
 
-  Future<Map<String, dynamic>?> _safeGet(String path) async {
+  Future<Map<String, dynamic>?> _safeGet(
+    String path, {
+    bool allowNotFound = true,
+  }) async {
     final key = accountKey?.trim().toLowerCase() ?? '';
     if (key.isEmpty) return null;
     try {
@@ -104,7 +107,9 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       if (res['success'] == false) return null;
       return res;
     } on ApiException catch (e) {
-      if (e.statusCode == 404 || e.statusCode == 405) return null;
+      if (allowNotFound && (e.statusCode == 404 || e.statusCode == 405)) {
+        return null;
+      }
       rethrow;
     }
   }
@@ -158,8 +163,11 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
     return null;
   }
 
-  Future<List<Map<String, dynamic>>> _fetchPaginatedList(String path) async {
-    final firstRes = await _safeGet(path);
+  Future<List<Map<String, dynamic>>> _fetchPaginatedList(
+    String path, {
+    bool allowNotFound = true,
+  }) async {
+    final firstRes = await _safeGet(path, allowNotFound: allowNotFound);
     final items = List<Map<String, dynamic>>.from(_extractList(firstRes));
     if (firstRes == null) return items;
 
@@ -254,8 +262,8 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       _fetchPaginatedList('/goal-wallets'), // 1
       _fetchPaginatedList('/investments'), // 2
       _fetchPaginatedList('/people'), // 3
-      _fetchPaginatedList('/expenses'), // 4
-      _fetchPaginatedList('/income'), // 5
+      _fetchPaginatedList('/expenses', allowNotFound: false), // 4
+      _fetchPaginatedList('/income', allowNotFound: false), // 5
       _fetchPaginatedList('/accounts'), // 6
       _fetchPaginatedList('/budgets'), // 7
       _fetchPaginatedList('/planned-payments'), // 8
@@ -298,9 +306,24 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       return dt.toLocal().year == year;
     }
 
+    String compositeKey({
+      required bool isIncome,
+      required DateTime? dt,
+      required double amt,
+      required String label,
+    }) {
+      final local = dt?.toLocal();
+      final datePart = local == null
+          ? 'nodate'
+          : '${local.year.toString().padLeft(4, '0')}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
+      final prefix = isIncome ? 'inc' : 'exp';
+      return '$prefix|$datePart|${amt.toStringAsFixed(2)}|${label.trim().toLowerCase()}';
+    }
+
     final seenIncomeIds = <String>{};
     final seenExpenseIds = <String>{};
     final linkedTxIds = <String>{};
+    final seenCompositeCounts = <String, int>{};
 
     // 1. Aggregate dedicated /income records.
     for (final inc in incomes) {
@@ -314,16 +337,24 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       if (amt <= 0) continue;
       final rawDate = inc['income_date'] ?? inc['date'] ?? inc['created_at'];
       final dt = _parseDate(rawDate);
+      final title = strVal(
+        inc['description'] ?? inc['source'] ?? inc['title'] ?? inc['notes'],
+        'Income',
+      );
+      final cKey = compositeKey(
+        isIncome: true,
+        dt: dt,
+        amt: amt,
+        label: title,
+      );
+      seenCompositeCounts[cKey] = (seenCompositeCounts[cKey] ?? 0) + 1;
       if (_matchesTimeframe(dt, timeframe, customFromDate, customToDate)) {
         txIncomeTotal += amt;
       }
       records.add(
         DashboardTransactionItem(
           id: incId.isNotEmpty ? 'inc:$incId' : '',
-          title: strVal(
-            inc['description'] ?? inc['source'] ?? inc['title'] ?? inc['notes'],
-            'Income',
-          ),
+          title: title,
           category: strVal(
             inc['category_name'] ?? inc['category'],
             'Sales & Revenue',
@@ -339,7 +370,7 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       );
       if (matchesMonthlySeries(dt)) {
         hasTxForYear = true;
-        final idx = dt!.month - 1;
+        final idx = dt!.toLocal().month - 1;
         if (idx >= 0 && idx < 12) {
           monthlyIncome[idx] += amt;
         }
@@ -358,16 +389,26 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       if (amt < 0) continue;
       final rawDate = exp['expense_date'] ?? exp['date'] ?? exp['created_at'];
       final dt = _parseDate(rawDate);
+      final title = strVal(
+        exp['description'] ??
+            exp['payee_name'] ??
+            exp['title'] ??
+            exp['notes'],
+        'Expense',
+      );
+      if (amt > 0) {
+        final cKey = compositeKey(
+          isIncome: false,
+          dt: dt,
+          amt: amt,
+          label: title,
+        );
+        seenCompositeCounts[cKey] = (seenCompositeCounts[cKey] ?? 0) + 1;
+      }
       records.add(
         DashboardTransactionItem(
           id: expId.isNotEmpty ? 'exp:$expId' : '',
-          title: strVal(
-            exp['description'] ??
-                exp['payee_name'] ??
-                exp['title'] ??
-                exp['notes'],
-            'Expense',
-          ),
+          title: title,
           category: strVal(exp['category_name'] ?? exp['category'], 'General'),
           accountOrMethod: strVal(
             exp['account_name'] ?? exp['payment_mode'] ?? exp['payment_method'],
@@ -387,7 +428,7 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
         }
         if (matchesMonthlySeries(dt)) {
           hasTxForYear = true;
-          final idx = dt!.month - 1;
+          final idx = dt!.toLocal().month - 1;
           if (idx >= 0 && idx < 12) {
             monthlyExpense[idx] += amt;
           }
@@ -395,8 +436,8 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       }
     }
 
-    // 3. Fallback to /transactions only when dedicated /income or /expenses
-    //    lists are empty, to avoid double-counting mirrored ledger entries.
+    // 3. Merge standalone /transactions entries while deduplicating any
+    //    records already mirrored in /income or /expenses.
     final seenTxIds = <String>{};
     for (final tx in transactions) {
       final txId = strVal(tx['id']);
@@ -413,8 +454,6 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
       }
 
       final isIncome = type == 'income' || type == 'inflow' || type == 'credit';
-      if (isIncome && incomes.isNotEmpty) continue;
-      if (!isIncome && expenses.isNotEmpty) continue;
       final refIncomeId = strVal(tx['income_id'] ?? tx['incomeId']);
       final refExpenseId = strVal(tx['expense_id'] ?? tx['expenseId']);
       final refId = strVal(
@@ -448,6 +487,22 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
 
       final rawDate = tx['date'] ?? tx['transaction_date'] ?? tx['created_at'];
       final dt = _parseDate(rawDate);
+      final txTitle = strVal(
+        tx['description'] ?? tx['title'] ?? tx['notes'],
+        isIncome ? 'Income' : 'Expense',
+      );
+      final cKey = compositeKey(
+        isIncome: isIncome,
+        dt: dt,
+        amt: amount,
+        label: txTitle,
+      );
+      final remainingCount = seenCompositeCounts[cKey] ?? 0;
+      if (remainingCount > 0) {
+        seenCompositeCounts[cKey] = remainingCount - 1;
+        continue;
+      }
+
       final inTimeframe = _matchesTimeframe(
         dt,
         timeframe,
@@ -507,7 +562,7 @@ class ApiBooksConsoleRepository implements BooksConsoleRepository {
 
       if (matchesMonthlySeries(dt)) {
         hasTxForYear = true;
-        final idx = dt!.month - 1;
+        final idx = dt!.toLocal().month - 1;
         if (idx >= 0 && idx < 12) {
           if (isIncome) {
             monthlyIncome[idx] += amount;

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:clicks_business_frontend/features/billing/pages/stock_page.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   group('Inventory Suite - StockPage Functional & Responsive Tests', () {
@@ -17,7 +18,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            theme: ThemeData(platform: TargetPlatform.macOS),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.macOS),
             home: const Scaffold(
               body: StockPage(),
             ),
@@ -67,7 +70,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
-              theme: ThemeData(platform: TargetPlatform.android),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.android),
               home: const Scaffold(
                 body: StockPage(),
               ),
@@ -95,7 +100,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            theme: ThemeData(platform: TargetPlatform.macOS),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.macOS),
             home: const Scaffold(
               body: StockPage(),
             ),

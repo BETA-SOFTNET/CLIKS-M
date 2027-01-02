@@ -21,7 +21,8 @@ class IncomeAccountOption {
     final rawName =
         json['name'] ?? json['account_name'] ?? json['title'] ?? 'Account $id';
     final name = rawName.toString().trim();
-    final balance = double.tryParse(json['balance']?.toString() ?? '');
+    final rawBalance = json['balance']?.toString().replaceAll(RegExp(r'[₹,\s]'), '').trim() ?? '';
+    final balance = double.tryParse(rawBalance);
     return IncomeAccountOption(
       id: id,
       name: name.isEmpty ? 'Account $id' : name,

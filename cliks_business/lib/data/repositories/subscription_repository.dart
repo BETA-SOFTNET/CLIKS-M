@@ -1,6 +1,7 @@
-import 'dart:convert';
 import 'package:http/http.dart' as http;
+
 import '../../core/network/api_client.dart';
+import '../../core/network/api_exception.dart';
 import '../../models/blocked_contact_model.dart';
 
 /// Isolated repository for the BNXMail Subscription & Blocked Contacts APIs.
@@ -67,8 +68,12 @@ class SubscriptionRepository {
     return res['blocked'] == true || res['isBlocked'] == true;
   }
 
-  // In-memory cache for authoritatively verified subscriptions.
+  // In-memory cache for authoritatively verified subscriptions,
+  // isolated by environment base URL and authenticated user email.
   static final Map<String, Map<String, dynamic>> _verifiedSubscriptions = {};
+
+  static String _cacheKey(String cleanEmail) =>
+      '${ApiClient.resolveCliksPaymentsBaseUrl()}|$cleanEmail';
 
   /// Records an authoritatively verified subscription payment.
   /// This immediately updates subscription entitlements for the active user account.
@@ -87,7 +92,7 @@ class SubscriptionRepository {
     final now = DateTime.now();
     final nextDue = now.add(const Duration(days: 365));
 
-    _verifiedSubscriptions[cleanEmail] = {
+    _verifiedSubscriptions[_cacheKey(cleanEmail)] = {
       'email': cleanEmail,
       'plan_name': planName,
       'tier_number': tierNumber,
@@ -107,35 +112,42 @@ class SubscriptionRepository {
     _verifiedSubscriptions.clear();
   }
 
-  /// 6.1 Get Active Subscription (External API or Authoritative Cache)
-  /// GET https://api.cliksbusiness.com/api/v1/business/subscription/{userEmail}
+  /// 6.1 Get Active Subscription via centralized `ApiClient.requestCliksJson`.
+  /// GET /business/subscription/{userEmail}
   static Future<Map<String, dynamic>?> getBusinessSubscription(
-    String userEmail,
-  ) async {
+    String userEmail, {
+    http.Client? httpClient,
+    String? baseUrlOverride,
+  }) async {
     final cleanEmail = userEmail.trim().toLowerCase();
     if (cleanEmail.isEmpty) return null;
 
-    // Check if an authoritatively verified subscription is present in local cache
-    if (_verifiedSubscriptions.containsKey(cleanEmail)) {
-      return Map<String, dynamic>.from(_verifiedSubscriptions[cleanEmail]!);
+    final key = _cacheKey(cleanEmail);
+    if (_verifiedSubscriptions.containsKey(key)) {
+      return Map<String, dynamic>.from(_verifiedSubscriptions[key]!);
     }
 
     try {
-      final uri = Uri.parse(
-        'https://api.cliksbusiness.com/api/v1/business/subscription/$cleanEmail',
+      final res = await ApiClient.requestCliksJson(
+        method: 'GET',
+        path: '/business/subscription/${Uri.encodeComponent(cleanEmail)}',
+        accountKey: cleanEmail,
+        baseUrlOverride: baseUrlOverride,
+        httpClient: httpClient,
       );
-      final res = await http.get(uri).timeout(const Duration(seconds: 10));
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        final decoded = jsonDecode(res.body);
-        if (decoded is Map<String, dynamic>) {
-          return decoded['data'] is Map<String, dynamic>
-              ? Map<String, dynamic>.from(decoded['data'])
-              : decoded;
-        }
+      final data = res['data'];
+      if (data is Map<String, dynamic>) {
+        return Map<String, dynamic>.from(data);
       }
-    } catch (e) {
-      print('[BUSINESS SUBSCRIPTION API ERROR] $e');
+      if (data is Map) {
+        return Map<String, dynamic>.from(data);
+      }
+      return Map<String, dynamic>.from(res);
+    } on ApiException catch (e) {
+      if (e.statusCode == 404 || e.statusCode == 405) {
+        return null;
+      }
+      rethrow;
     }
-    return null;
   }
 }

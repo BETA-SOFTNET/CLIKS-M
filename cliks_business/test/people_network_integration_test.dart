@@ -13,6 +13,7 @@ import 'package:clicks_business_frontend/features/people/pages/people_page.dart'
 import 'package:clicks_business_frontend/features/people/providers/people_providers.dart';
 import 'package:clicks_business_frontend/features/people/repositories/people_repository.dart';
 import 'package:clicks_business_frontend/features/people/widgets/enroll_contact_dialog.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   group('PeopleRepository API contracts', () {
@@ -210,6 +211,8 @@ void main() {
           transactionAccountContextProvider.overrideWithValue(accountContext),
         ],
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: MediaQuery(
             data: MediaQueryData(size: size),
             child: const PeoplePage(),
@@ -376,7 +379,10 @@ void main() {
                 (ref) => ref.watch(ctxNotifier),
               ),
             ],
-            child: const MaterialApp(home: PeoplePage()),
+            child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PeoplePage()),
           ),
         );
         await tester.pump();
@@ -472,7 +478,9 @@ void main() {
               ),
             ],
             child: MaterialApp(
-              home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
                 body: EnrollContactDialog(onSaved: (c) => savedResult = c),
               ),
             ),

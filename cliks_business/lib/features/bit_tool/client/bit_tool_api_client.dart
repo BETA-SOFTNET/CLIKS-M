@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../../../core/network/api_client.dart';
 import '../../../core/network/token_service.dart';
 
 class BitToolApiConfig {
@@ -47,21 +49,37 @@ class BitToolServerException extends BitToolApiException {
 }
 
 typedef AccessTokenReader = Future<String?> Function();
+typedef RefreshSessionHandler = Future<bool> Function();
 
 class BitToolApiClient {
   final http.Client _httpClient;
   final AccessTokenReader _tokenReader;
+  final RefreshSessionHandler _refreshHandler;
 
-  BitToolApiClient({http.Client? httpClient, AccessTokenReader? tokenReader})
-    : _httpClient = httpClient ?? http.Client(),
-      _tokenReader = tokenReader ?? TokenService.getAccessToken;
+  BitToolApiClient({
+    http.Client? httpClient,
+    AccessTokenReader? tokenReader,
+    RefreshSessionHandler? refreshHandler,
+  }) : _httpClient = httpClient ?? http.Client(),
+       _tokenReader = tokenReader ?? TokenService.getAccessToken,
+       _refreshHandler = refreshHandler ?? ApiClient.refreshSession;
 
-  Future<Map<String, String>> _buildHeaders({bool includeAuth = true}) async {
+  static bool isTrustedAuthUrl(Uri uri) {
+    final origin = uri.origin.toLowerCase();
+    return origin == Uri.parse(BitToolApiConfig.bnxBaseUrl).origin.toLowerCase() ||
+        origin == Uri.parse(BitToolApiConfig.bitToolBaseUrl).origin.toLowerCase() ||
+        origin == Uri.parse(ApiClient.baseUrl).origin.toLowerCase();
+  }
+
+  Future<Map<String, String>> _buildHeaders({
+    required Uri uri,
+    bool includeAuth = true,
+  }) async {
     final headers = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
     };
-    if (includeAuth) {
+    if (includeAuth && isTrustedAuthUrl(uri)) {
       final token = (await _tokenReader())?.trim();
       if (token != null && token.isNotEmpty) {
         headers['Authorization'] = 'Bearer $token';
@@ -70,52 +88,105 @@ class BitToolApiClient {
     return headers;
   }
 
-  Future<dynamic> get(String url, {bool includeAuth = true}) async {
-    final headers = await _buildHeaders(includeAuth: includeAuth);
-    final res = await _httpClient
-        .get(Uri.parse(url), headers: headers)
-        .timeout(BitToolApiConfig.timeout);
+  Future<dynamic> _executeWithRetry(
+    Uri uri,
+    Future<http.Response> Function(Map<String, String> headers) sendFn, {
+    required bool includeAuth,
+    required bool allowRetryOn401,
+  }) async {
+    final canAttachAuth = includeAuth && isTrustedAuthUrl(uri);
+    final headers = await _buildHeaders(uri: uri, includeAuth: canAttachAuth);
+    http.Response res;
+    try {
+      res = await sendFn(headers).timeout(BitToolApiConfig.timeout);
+    } on TimeoutException {
+      throw const BitToolApiException('Request timed out.', statusCode: 408);
+    } on SocketException {
+      throw const BitToolApiException(
+        'Network unavailable.',
+        statusCode: 503,
+      );
+    } on http.ClientException catch (e) {
+      throw BitToolApiException(
+        e.message.isNotEmpty ? e.message : 'Network request failed.',
+        statusCode: 503,
+      );
+    }
+
+    if (res.statusCode == 401 && canAttachAuth && allowRetryOn401) {
+      final refreshed = await _refreshHandler();
+      if (refreshed) {
+        final retryHeaders = await _buildHeaders(uri: uri, includeAuth: true);
+        try {
+          res = await sendFn(retryHeaders).timeout(BitToolApiConfig.timeout);
+        } on TimeoutException {
+          throw const BitToolApiException('Request timed out.', statusCode: 408);
+        } on SocketException {
+          throw const BitToolApiException(
+            'Network unavailable.',
+            statusCode: 503,
+          );
+        } on http.ClientException catch (e) {
+          throw BitToolApiException(
+            e.message.isNotEmpty ? e.message : 'Network request failed.',
+            statusCode: 503,
+          );
+        }
+      }
+    }
+
     return _handleResponse(res);
+  }
+
+  Future<dynamic> get(String url, {bool includeAuth = true}) {
+    final uri = Uri.parse(url);
+    return _executeWithRetry(
+      uri,
+      (headers) => _httpClient.get(uri, headers: headers),
+      includeAuth: includeAuth,
+      allowRetryOn401: true,
+    );
   }
 
   Future<dynamic> post(
     String url, {
     Object? body,
     bool includeAuth = true,
-  }) async {
-    final headers = await _buildHeaders(includeAuth: includeAuth);
-    final res = await _httpClient
-        .post(
-          Uri.parse(url),
-          headers: headers,
-          body: body == null ? null : jsonEncode(body),
-        )
-        .timeout(BitToolApiConfig.timeout);
-    return _handleResponse(res);
+    bool allowRetryOn401 = false,
+  }) {
+    final uri = Uri.parse(url);
+    final encoded = body == null ? null : jsonEncode(body);
+    return _executeWithRetry(
+      uri,
+      (headers) => _httpClient.post(uri, headers: headers, body: encoded),
+      includeAuth: includeAuth,
+      allowRetryOn401: allowRetryOn401,
+    );
   }
 
   Future<dynamic> put(
     String url, {
     Object? body,
     bool includeAuth = true,
-  }) async {
-    final headers = await _buildHeaders(includeAuth: includeAuth);
-    final res = await _httpClient
-        .put(
-          Uri.parse(url),
-          headers: headers,
-          body: body == null ? null : jsonEncode(body),
-        )
-        .timeout(BitToolApiConfig.timeout);
-    return _handleResponse(res);
+  }) {
+    final uri = Uri.parse(url);
+    final encoded = body == null ? null : jsonEncode(body);
+    return _executeWithRetry(
+      uri,
+      (headers) => _httpClient.put(uri, headers: headers, body: encoded),
+      includeAuth: includeAuth,
+      allowRetryOn401: true,
+    );
   }
 
-  Future<dynamic> delete(String url, {bool includeAuth = true}) async {
-    final headers = await _buildHeaders(includeAuth: includeAuth);
-    final res = await _httpClient
-        .delete(Uri.parse(url), headers: headers)
-        .timeout(BitToolApiConfig.timeout);
-    return _handleResponse(res);
+  Future<dynamic> delete(String url, {bool includeAuth = true}) {
+    final uri = Uri.parse(url);
+    return _executeWithRetry(
+      uri,
+      (headers) => _httpClient.delete(uri, headers: headers),
+      includeAuth: includeAuth,
+      allowRetryOn401: true,
+    );
   }
 
   dynamic _handleResponse(http.Response res) {

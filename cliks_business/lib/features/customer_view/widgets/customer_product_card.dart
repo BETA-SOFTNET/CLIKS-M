@@ -97,6 +97,10 @@ class CustomerProductCard extends StatelessWidget {
         fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,
+        loadingBuilder: (ctx, child, progress) {
+          if (progress == null) return child;
+          return _buildFallbackImage();
+        },
         errorBuilder: (ctx, err, stack) => _buildFallbackImage(),
       );
     }

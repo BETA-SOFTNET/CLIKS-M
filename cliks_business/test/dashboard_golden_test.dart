@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:clicks_business_frontend/features/dashboard/dashboard_page.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   testWidgets('Golden capture: Books Console Desktop Upper & Full Render', (tester) async {
@@ -15,6 +16,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           debugShowCheckedModeBanner: false,
           theme: ThemeData(platform: TargetPlatform.macOS),
           home: const Scaffold(
@@ -58,6 +61,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           debugShowCheckedModeBanner: false,
           theme: ThemeData(platform: TargetPlatform.android),
           home: const Scaffold(

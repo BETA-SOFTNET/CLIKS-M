@@ -9406,4 +9406,183 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get subMobCalcNps => 'NPS';
+
+  @override
+  String get profManageAccount => 'اکاؤنٹ کا نظم کریں';
+
+  @override
+  String get profSignOutThisAccount => 'اس اکاؤنٹ سے سائن آؤٹ کریں';
+
+  @override
+  String get profSignOutThisConfirm =>
+      'کیا آپ واقعی اس اکاؤنٹ سے سائن آؤٹ کرنا چاہتے ہیں؟';
+
+  @override
+  String get profSignedOutSuccess => 'کامیابی سے سائن آؤٹ ہو گیا۔';
+
+  @override
+  String get profSignOutAllTitle => 'تمام اکاؤنٹس سے سائن آؤٹ کریں؟';
+
+  @override
+  String get profSignOutAllConfirm =>
+      'کیا آپ واقعی تمام منسلک اکاؤنٹس سے سائن آؤٹ کرنا چاہتے ہیں؟';
+
+  @override
+  String get profSignOutAllBtn => 'سب سائن آؤٹ کریں';
+
+  @override
+  String get profSignedOutAllSuccess => 'تمام اکاؤنٹس سے سائن آؤٹ ہو گیا۔';
+
+  @override
+  String get profLocationIndia => 'IN بھارت';
+
+  @override
+  String get profEnterpriseCoreFooter => 'CLIKS v2.4.0 • انٹرپرائز کور';
+
+  @override
+  String get profAddAccount => 'اکاؤنٹ شامل کریں';
+
+  @override
+  String get profSignInBeta => 'اپنے BETA اکاؤنٹ سے سائن ان کریں۔';
+
+  @override
+  String get profSignIn => 'سائن ان';
+
+  @override
+  String get profCreateAccount => 'اکاؤنٹ بنائیں';
+
+  @override
+  String get profCreateAccountSub => 'ذاتی، چائلڈ یا کاروباری اکاؤنٹ';
+
+  @override
+  String get profSecurityProtocolsUpper => 'سیکیورٹی پروٹوکولز';
+
+  @override
+  String get profTwoFactorSoon => 'دو عنصری توثیق (جلد آ رہا ہے)';
+
+  @override
+  String get profTwoFactorSub =>
+      'ڈبل لیئر MFA فی الحال پلیٹ فارم پر دستیاب نہیں ہے';
+
+  @override
+  String get profBiometricLogin => 'بایومیٹرک ہارڈویئر لاگ ان';
+
+  @override
+  String get profBiometricSub => 'FaceID / TouchID سے ان لاک کریں';
+
+  @override
+  String get profUpdateCorpPassword => 'کارپوریٹ پاس ورڈ اپ ڈیٹ کریں';
+
+  @override
+  String get profUpdateCorpPasswordSub =>
+      'رسائی کی اسناد محفوظ طریقے سے تبدیل کریں';
+
+  @override
+  String get profNotifsPrefsUpper => 'اطلاعات اور ترجیحات';
+
+  @override
+  String get profSmsGateway => 'SMS ریئل ٹائم گیٹ وے';
+
+  @override
+  String get profSmsGatewaySub => 'SMS کے ذریعے اکاؤنٹنگ کی تصدیق حاصل کریں';
+
+  @override
+  String get profEmailReportsSync => 'ای میل رپورٹس مطابقت پذیری';
+
+  @override
+  String get profEmailReportsSyncSub => 'ماہانہ مطابقت پذیری حاصل کریں';
+
+  @override
+  String get profDirectPushNotifs => 'براہ راست پش اطلاعات';
+
+  @override
+  String get profDirectPushNotifsSub => 'انوائس تصفیہ کے لیے فوری الرٹس';
+
+  @override
+  String get profSystemSupportUpper => 'سسٹم اور مدد';
+
+  @override
+  String get profSettingsSub => 'ترتیبات اور ایپ کی سیٹنگز کا نظم کریں';
+
+  @override
+  String get profHelpSub => 'سوالات دیکھیں اور مدد سے رابطہ کریں';
+
+  @override
+  String get profNotSignedIn => 'سائن ان نہیں ہے';
+
+  @override
+  String get profIdentityAccessControl => 'شناخت اور رسائی کنٹرول';
+
+  @override
+  String get profSuperAdminUpper => 'سپر ایڈمن';
+
+  @override
+  String get profLinkedProfiles => 'منسلک پروفائلز';
+
+  @override
+  String profActiveCount(int count) {
+    return '$count فعال';
+  }
+
+  @override
+  String get profSecurityTier => 'سیکیورٹی درجہ';
+
+  @override
+  String get profBiometricEnforced => 'بایومیٹرک نافذ';
+
+  @override
+  String get profStandardAuth => 'معیاری تصدیق';
+
+  @override
+  String get profTerritoryNode => 'علاقائی نوڈ';
+
+  @override
+  String get profIndiaNode => 'بھارت (IN)';
+
+  @override
+  String get profHideProfiles => 'پروفائلز چھپائیں';
+
+  @override
+  String get profSwitchProfile => 'پروفائل تبدیل کریں';
+
+  @override
+  String get profAvailableProfiles => 'دستیاب شناختی پروفائلز';
+
+  @override
+  String get profNewProfile => 'نیا پروفائل';
+
+  @override
+  String get profCreatedOn => 'تخلیق کی تاریخ';
+
+  @override
+  String get profSignOutSessionSub =>
+      'اپنے فعال کارپوریٹ سیشن سے سائن آؤٹ کریں';
+
+  @override
+  String get profTerminateSessionTitle => 'سیشن ختم کریں؟';
+
+  @override
+  String get profTerminateSessionBody =>
+      'کیا آپ واقعی فعال کاروباری سیشن سے منقطع ہونا چاہتے ہیں؟';
+
+  @override
+  String get profTerminateBtn => 'ختم کریں';
+
+  @override
+  String get profTerminateSecureSession => 'محفوظ سیشن ختم کریں';
+
+  @override
+  String get profCurrentPassword => 'موجودہ پاس ورڈ';
+
+  @override
+  String get profEnterCurrentPassword => 'موجودہ پاس ورڈ درج کریں';
+
+  @override
+  String get profNewPassword => 'نیا پاس ورڈ';
+
+  @override
+  String get profEnterNewPassword => 'نیا محفوظ پاس ورڈ درج کریں';
+
+  @override
+  String get profUpdateBtn => 'اپ ڈیٹ کریں';
 }

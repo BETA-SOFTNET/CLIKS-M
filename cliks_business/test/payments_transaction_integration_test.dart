@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 import 'package:clicks_business_frontend/core/network/api_client.dart';
 import 'package:clicks_business_frontend/core/network/api_exception.dart';
@@ -798,7 +799,10 @@ void main() {
             ),
           ),
         ],
-        child: const MaterialApp(home: TransactionPage()),
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: TransactionPage()),
       );
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
@@ -912,7 +916,10 @@ void main() {
                 ),
               ),
             ],
-            child: const MaterialApp(home: TransactionPage()),
+            child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: TransactionPage()),
           ),
         );
         await tester.pumpAndSettle();
@@ -956,7 +963,10 @@ void main() {
                   ),
                 ),
               ],
-              child: const MaterialApp(home: TransactionPage()),
+              child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: TransactionPage()),
             ),
           );
           await tester.pumpAndSettle();
@@ -1044,7 +1054,10 @@ void main() {
                 ),
               ),
             ],
-            child: const MaterialApp(home: TransactionPage()),
+            child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: TransactionPage()),
           ),
         );
         await tester.pumpAndSettle();
@@ -1089,7 +1102,10 @@ void main() {
                 ),
               ),
             ],
-            child: const MaterialApp(home: TransactionPage()),
+            child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: TransactionPage()),
           ),
         );
         await tester.pump();
@@ -1172,7 +1188,10 @@ void main() {
                 ),
               ),
             ],
-            child: const MaterialApp(home: TransactionPage()),
+            child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: TransactionPage()),
           ),
         );
         await tester.pumpAndSettle();
@@ -1246,7 +1265,10 @@ void main() {
                 ),
               ),
             ],
-            child: const MaterialApp(home: TransactionPage()),
+            child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: TransactionPage()),
           ),
         );
         await tester.pumpAndSettle();
@@ -1353,7 +1375,10 @@ void main() {
                 ),
               ),
             ],
-            child: const MaterialApp(home: TransactionPage()),
+            child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: TransactionPage()),
           ),
         );
         await tester.pumpAndSettle();
@@ -1430,7 +1455,10 @@ void main() {
                 ),
               ),
             ],
-            child: const MaterialApp(home: TransactionPage()),
+            child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: TransactionPage()),
           ),
         );
         await tester.pumpAndSettle();
@@ -1484,7 +1512,10 @@ void main() {
                 const _StubPaymentsRepository(),
               ),
             ],
-            child: const MaterialApp(home: TransactionPage()),
+            child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: TransactionPage()),
           ),
         );
         await tester.pumpAndSettle();

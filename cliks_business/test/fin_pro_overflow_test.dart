@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:clicks_business_frontend/features/billing/pages/audit_hub_page.dart';
 import 'package:clicks_business_frontend/features/billing/widgets/verify_icai_dialog.dart';
 import 'package:clicks_business_frontend/features/billing/widgets/assign_task_dialog.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   setUp(() {
@@ -19,6 +20,8 @@ void main() {
       data: ThemeData(platform: TargetPlatform.android),
       child: const ProviderScope(
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: AuditHubPage(),
           ),
@@ -32,6 +35,8 @@ void main() {
       data: ThemeData(platform: TargetPlatform.android),
       child: ProviderScope(
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: dialog,
           ),

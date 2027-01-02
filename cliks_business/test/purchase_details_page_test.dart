@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 import 'package:clicks_business_frontend/features/billing/pages/purchase_details_page.dart';
 import 'package:clicks_business_frontend/features/billing/providers/purchase_details_provider.dart';
@@ -63,7 +64,10 @@ void main() {
               (ref) => _emptyMockPurchaseRepo(),
             ),
           ],
-          child: const MaterialApp(home: Scaffold(body: PurchaseDetailsPage())),
+          child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: PurchaseDetailsPage())),
         ),
       );
       await tester.pumpAndSettle();
@@ -96,7 +100,10 @@ void main() {
               (ref) => _emptyMockPurchaseRepo(),
             ),
           ],
-          child: const MaterialApp(home: Scaffold(body: PurchaseDetailsPage())),
+          child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: PurchaseDetailsPage())),
         ),
       );
       await tester.pumpAndSettle();
@@ -123,7 +130,10 @@ void main() {
               (ref) => _emptyMockPurchaseRepo(),
             ),
           ],
-          child: const MaterialApp(home: Scaffold(body: PurchaseDetailsPage())),
+          child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: PurchaseDetailsPage())),
         ),
       );
       await tester.pumpAndSettle();

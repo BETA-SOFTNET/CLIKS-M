@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/account_provider.dart';
 import '../../data/expense_provider.dart';
+import '../network/api_exception.dart';
 import '../../features/auth/notifiers/auth_notifier.dart';
 import '../../features/billing/providers/books_reports_provider.dart';
 import '../../features/billing/providers/fin_pro_provider.dart';
@@ -24,70 +24,26 @@ import '../../features/settings/providers/settings_provider.dart';
 import '../navigation/navigation_provider.dart';
 
 final appDataSyncServiceProvider = Provider<AppDataSyncService>((ref) {
-  final service = AppDataSyncService(ref);
-  ref.onDispose(service.dispose);
-  return service;
+  return AppDataSyncService(ref);
 });
 
 /// Centralized synchronization coordinator for the Cliks Flutter frontend.
 ///
 /// Handles:
-/// - Controlled periodic polling while the app is in the foreground.
-/// - Immediate refresh when returning from background (`AppLifecycleState.resumed`).
-/// - Route-aware refresh on navigation changes.
+/// - Manual pull-to-refresh and route-aware refresh on navigation changes.
 /// - Request deduplication and cooldowns to prevent duplicate API calls.
 class AppDataSyncService {
   AppDataSyncService(this._ref);
 
   final Ref _ref;
 
-  static const Duration _pollInterval = Duration(seconds: 25);
   static const Duration _routeCooldown = Duration(seconds: 4);
+  static const Duration _rateLimitCooldown = Duration(seconds: 30);
 
-  Timer? _pollTimer;
-  bool _isForeground = true;
   final Set<AppRoute> _inFlightRoutes = <AppRoute>{};
   final Map<AppRoute, DateTime> _lastSyncedAt = <AppRoute, DateTime>{};
   DateTime? _lastNotificationsSyncedAt;
-
-  void startPolling() {
-    _isForeground = true;
-    if (_pollTimer != null && _pollTimer!.isActive) return;
-    _pollTimer = Timer.periodic(_pollInterval, (_) {
-      if (!_isForeground) return;
-      final isLoggedIn = _ref.read(authProvider).isLoggedIn;
-      if (!isLoggedIn) return;
-      final route = _ref.read(navigationProvider).currentRoute;
-      unawaited(refreshForRoute(route));
-      unawaited(refreshNotifications());
-    });
-  }
-
-  void stopPolling() {
-    _isForeground = false;
-    _pollTimer?.cancel();
-    _pollTimer = null;
-  }
-
-  void onAppLifecycleChanged(AppLifecycleState state) {
-    switch (state) {
-      case AppLifecycleState.resumed:
-        startPolling();
-        final isLoggedIn = _ref.read(authProvider).isLoggedIn;
-        if (isLoggedIn) {
-          final route = _ref.read(navigationProvider).currentRoute;
-          unawaited(refreshForRoute(route, force: true));
-          unawaited(refreshNotifications(force: true));
-        }
-        break;
-      case AppLifecycleState.inactive:
-      case AppLifecycleState.paused:
-      case AppLifecycleState.detached:
-      case AppLifecycleState.hidden:
-        stopPolling();
-        break;
-    }
-  }
+  DateTime? _rateLimitedUntil;
 
   Future<void> refreshNotifications({bool force = false}) async {
     if (!_ref.read(authProvider).isLoggedIn) return;
@@ -112,6 +68,11 @@ class AppDataSyncService {
     if (_inFlightRoutes.contains(route)) return;
 
     final now = DateTime.now();
+    if (!force &&
+        _rateLimitedUntil != null &&
+        now.isBefore(_rateLimitedUntil!)) {
+      return;
+    }
     final last = _lastSyncedAt[route];
     if (!force && last != null && now.difference(last) < _routeCooldown) {
       return;
@@ -125,12 +86,9 @@ class AppDataSyncService {
 
       switch (route) {
         case AppRoute.dashboard:
-          await Future.wait(<Future<void>>[
-            _safeRun(
-              () => _ref.read(booksConsoleViewModelProvider.notifier).refresh(),
-            ),
-            _safeRun(() => _ref.refresh(booksReportsProvider.future)),
-          ]);
+          await _safeRun(
+            () => _ref.read(booksConsoleViewModelProvider.notifier).refresh(),
+          );
           break;
 
         case AppRoute.income:
@@ -308,12 +266,12 @@ class AppDataSyncService {
   Future<void> _safeRun(Future<void> Function() task) async {
     try {
       await task();
+    } on ApiException catch (e) {
+      if (e.statusCode == 429) {
+        _rateLimitedUntil = DateTime.now().add(_rateLimitCooldown);
+      }
     } catch (_) {
       // Individual providers surface their own error states.
     }
-  }
-
-  void dispose() {
-    stopPolling();
   }
 }

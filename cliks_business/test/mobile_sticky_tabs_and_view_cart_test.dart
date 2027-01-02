@@ -5,6 +5,7 @@ import 'package:clicks_business_frontend/features/billing/pages/staff_page.dart'
 import 'package:clicks_business_frontend/features/billing/pages/payroll_page.dart';
 import 'package:clicks_business_frontend/features/billing/pages/marketing_page.dart';
 import 'package:clicks_business_frontend/features/billing/pages/mobile_pos_billing_page.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 Widget _buildTestApp({
   required Widget child,
@@ -12,7 +13,9 @@ Widget _buildTestApp({
 }) {
   return ProviderScope(
     child: MaterialApp(
-      theme: ThemeData(platform: platform, useMaterial3: true),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: platform, useMaterial3: true),
       home: child,
     ),
   );

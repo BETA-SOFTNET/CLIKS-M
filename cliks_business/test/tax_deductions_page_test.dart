@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:clicks_business_frontend/features/billing/pages/tax_deductions_page.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   group('Tax & Deductions Page (cliks.beta-softnet.com/books/tax-deductions) Tests', () {
@@ -17,7 +19,9 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
               body: TaxDeductionsPage(),
             ),
           ),
@@ -28,7 +32,7 @@ void main() {
       // Header
       expect(find.text('Tax & Deductions'), findsOneWidget);
       expect(find.text('Calculate and manage your annual tax liability'), findsOneWidget);
-      expect(find.text('FY 2024-25'), findsOneWidget);
+      expect(find.text('FY 2026-27'), findsOneWidget);
       expect(find.text('Export Summary'), findsOneWidget);
 
       // Stat Cards
@@ -57,7 +61,7 @@ void main() {
       expect(find.text('Tax Compliance'), findsOneWidget);
       expect(find.text('ITR-1'), findsOneWidget);
       expect(find.text('Click to Calculate'), findsOneWidget);
-      expect(find.text('AY 2024'), findsOneWidget);
+      expect(find.text('AY 2027-28'), findsOneWidget);
 
       // Ensure no exceptions or overflows
       expect(tester.takeException(), isNull);
@@ -75,7 +79,9 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
               body: TaxDeductionsPage(),
             ),
           ),
@@ -105,7 +111,9 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
               body: TaxDeductionsPage(),
             ),
           ),
@@ -129,7 +137,9 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
               body: TaxDeductionsPage(),
             ),
           ),
@@ -141,19 +151,27 @@ void main() {
       await tester.tap(find.text('Export Summary'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Tax Summary for FY 2024-25 exported successfully.'), findsOneWidget);
+      expect(find.textContaining('Tax_Summary_FY_FY 2026-27.pdf'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
 
       // Tap View Detailed Projection
       await tester.tap(find.text('View Detailed Projection'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Detailed Tax Projection (FY 2024-25)'), findsOneWidget);
-      expect(find.text('Net Taxable Base'), findsOneWidget);
+      expect(
+        find.text('Detailed Tax Projection — FY 2026-27 (AY 2027-28)'),
+        findsOneWidget,
+      );
+      expect(find.text('Taxable Income'), findsOneWidget);
 
       // Dismiss projection dialog
-      await tester.tap(find.text('Close Projection'));
+      await tester.tap(find.byIcon(LucideIcons.x));
       await tester.pumpAndSettle();
-      expect(find.text('Detailed Tax Projection (FY 2024-25)'), findsNothing);
+      expect(
+        find.text('Detailed Tax Projection — FY 2026-27 (AY 2027-28)'),
+        findsNothing,
+      );
     });
 
     testWidgets('Tax calculation updates on ITR-1 Click to Calculate',
@@ -168,7 +186,9 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
               body: TaxDeductionsPage(),
             ),
           ),
@@ -181,7 +201,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Check snackbar
-      expect(find.textContaining('Tax records updated for FY 2024-25'), findsOneWidget);
+      expect(find.textContaining('Tax records updated for FY 2026-27'), findsOneWidget);
 
       // Check taxable base and estimated tax are now calculated and displayed
       expect(find.text('₹976000'), findsWidgets);

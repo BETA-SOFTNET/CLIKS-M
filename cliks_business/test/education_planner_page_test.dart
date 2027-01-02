@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 import 'package:clicks_business_frontend/core/navigation/navigation_provider.dart';
 import 'package:clicks_business_frontend/features/navigation/shell_layout.dart';
@@ -463,7 +464,9 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: MaterialApp(
-              theme: ThemeData(platform: TargetPlatform.macOS),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.macOS),
               home: const ShellLayout(),
             ),
           ),
@@ -529,7 +532,9 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: MaterialApp(
-              home: EducationPlannerPage(referenceNow: DateTime(2026, 6, 10)),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: EducationPlannerPage(referenceNow: DateTime(2026, 6, 10)),
             ),
           ),
         );
@@ -655,7 +660,9 @@ void main() {
             UncontrolledProviderScope(
               container: container,
               child: MaterialApp(
-                home: EducationPlannerPage(referenceNow: DateTime(2026, 6, 10)),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: EducationPlannerPage(referenceNow: DateTime(2026, 6, 10)),
               ),
             ),
           );

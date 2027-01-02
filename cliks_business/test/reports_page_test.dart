@@ -4,10 +4,13 @@ import 'package:clicks_business_frontend/core/navigation/navigation_provider.dar
 import 'package:clicks_business_frontend/data/income_provider.dart';
 import 'package:clicks_business_frontend/features/billing/pages/reports_page.dart';
 import 'package:clicks_business_frontend/features/billing/providers/accounting_provider.dart';
+import 'package:clicks_business_frontend/features/billing/providers/books_reports_provider.dart';
+import 'package:clicks_business_frontend/features/billing/repositories/books_reports_repository.dart';
 import 'package:clicks_business_frontend/features/billing/reports/reports_aggregator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 class _SpyHttpOverrides extends HttpOverrides {
   int requests = 0;
@@ -195,7 +198,10 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final app = const MaterialApp(home: ReportsPage());
+      final app = const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ReportsPage());
       await tester.pumpWidget(
         container == null
             ? ProviderScope(child: app)
@@ -277,7 +283,29 @@ void main() {
     testWidgets(
       'switches analytics filter, statement month to Aug (live ₹42,500), reacts to new Income, and opens Export dialog',
       (tester) async {
-        final container = ProviderContainer();
+        final testIncomes = StateProvider<List<IncomeRecord>>((ref) => const []);
+        final container = ProviderContainer(
+          overrides: [
+            booksReportsProvider.overrideWith((ref) async {
+              final incomes = ref.watch(testIncomes);
+              return BooksReportsData(
+                expenses: [
+                  AccountingEntry(
+                    id: 'aug-exp-1',
+                    title: 'Office Rent',
+                    category: 'Rent',
+                    entryType: 'Expense',
+                    amount: 42500,
+                    paymentMode: 'Bank Transfer',
+                    date: '15-08-2026',
+                    notes: '',
+                  ),
+                ],
+                incomes: incomes,
+              );
+            }),
+          ],
+        );
         addTearDown(container.dispose);
 
         await pumpReports(
@@ -301,7 +329,7 @@ void main() {
         await tester.tap(find.text('Aug').last);
         await tester.pumpAndSettle();
 
-        // Default accounting entries total ₹42,500 in Aug 2026
+        // Accounting entries total ₹42,500 in Aug 2026
         expect(find.text('Aug 2026'), findsOneWidget);
         expect(
           find.text('No transaction history found for selected timeframe.'),
@@ -310,19 +338,17 @@ void main() {
         expect(find.text('₹42,500'), findsWidgets);
 
         // Add live Income record in Aug 2026 and verify reactive statement update
-        container
-            .read(incomeEntriesProvider.notifier)
-            .addRecord(
-              IncomeRecord(
-                id: 'live-aug-1',
-                sourceName: 'Festival Sales Spike',
-                amount: 100000,
-                category: 'Sales',
-                date: DateTime(2026, 8, 18),
-                paymentMode: 'UPI',
-                notes: '',
-              ),
-            );
+        container.read(testIncomes.notifier).state = [
+          IncomeRecord(
+            id: 'live-aug-1',
+            sourceName: 'Festival Sales Spike',
+            amount: 100000,
+            category: 'Sales',
+            date: DateTime(2026, 8, 18),
+            paymentMode: 'UPI',
+            notes: '',
+          ),
+        ];
         await tester.pumpAndSettle();
         expect(find.text('Festival Sales Spike'), findsOneWidget);
         expect(find.text('₹1,00,000'), findsWidgets);

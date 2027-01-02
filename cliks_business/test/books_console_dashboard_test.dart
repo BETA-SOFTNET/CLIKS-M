@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 import 'package:clicks_business_frontend/features/dashboard/dashboard_page.dart';
 import 'package:clicks_business_frontend/features/dashboard/models/books_console_models.dart';
@@ -81,7 +82,9 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: Scaffold(body: DashboardPage()),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: DashboardPage()),
           ),
         ),
       );

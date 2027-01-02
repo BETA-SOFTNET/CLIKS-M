@@ -17385,6 +17385,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'NPS'**
   String get subMobCalcNps;
+
+  /// No description provided for @profManageAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Account'**
+  String get profManageAccount;
+
+  /// No description provided for @profSignOutThisAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of this account'**
+  String get profSignOutThisAccount;
+
+  /// No description provided for @profSignOutThisConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to sign out of this account?'**
+  String get profSignOutThisConfirm;
+
+  /// No description provided for @profSignedOutSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out successfully.'**
+  String get profSignedOutSuccess;
+
+  /// No description provided for @profSignOutAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of all accounts?'**
+  String get profSignOutAllTitle;
+
+  /// No description provided for @profSignOutAllConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to sign out of all connected accounts?'**
+  String get profSignOutAllConfirm;
+
+  /// No description provided for @profSignOutAllBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Out All'**
+  String get profSignOutAllBtn;
+
+  /// No description provided for @profSignedOutAllSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out of all accounts.'**
+  String get profSignedOutAllSuccess;
+
+  /// No description provided for @profLocationIndia.
+  ///
+  /// In en, this message translates to:
+  /// **'IN India'**
+  String get profLocationIndia;
+
+  /// No description provided for @profEnterpriseCoreFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'CLIKS v2.4.0 • Enterprise Core'**
+  String get profEnterpriseCoreFooter;
+
+  /// No description provided for @profAddAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add account'**
+  String get profAddAccount;
+
+  /// No description provided for @profSignInBeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your BETA Account.'**
+  String get profSignInBeta;
+
+  /// No description provided for @profSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get profSignIn;
+
+  /// No description provided for @profCreateAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get profCreateAccount;
+
+  /// No description provided for @profCreateAccountSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal, child, or business account'**
+  String get profCreateAccountSub;
+
+  /// No description provided for @profSecurityProtocolsUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'SECURITY PROTOCOLS'**
+  String get profSecurityProtocolsUpper;
+
+  /// No description provided for @profTwoFactorSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-Factor Authentication (Coming Soon)'**
+  String get profTwoFactorSoon;
+
+  /// No description provided for @profTwoFactorSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-layer MFA is currently unsupported by platform'**
+  String get profTwoFactorSub;
+
+  /// No description provided for @profBiometricLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric Hardware Login'**
+  String get profBiometricLogin;
+
+  /// No description provided for @profBiometricSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock with FaceID / TouchID'**
+  String get profBiometricSub;
+
+  /// No description provided for @profUpdateCorpPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Corporate Password'**
+  String get profUpdateCorpPassword;
+
+  /// No description provided for @profUpdateCorpPasswordSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Securely rotate access credentials'**
+  String get profUpdateCorpPasswordSub;
+
+  /// No description provided for @profNotifsPrefsUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'NOTIFICATIONS & PREFERENCES'**
+  String get profNotifsPrefsUpper;
+
+  /// No description provided for @profSmsGateway.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS Real-time Gateway'**
+  String get profSmsGateway;
+
+  /// No description provided for @profSmsGatewaySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive accounting confirmations via SMS'**
+  String get profSmsGatewaySub;
+
+  /// No description provided for @profEmailReportsSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Email Reports Sync'**
+  String get profEmailReportsSync;
+
+  /// No description provided for @profEmailReportsSyncSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive monthly reconciliations dynamically'**
+  String get profEmailReportsSyncSub;
+
+  /// No description provided for @profDirectPushNotifs.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct Push Notifications'**
+  String get profDirectPushNotifs;
+
+  /// No description provided for @profDirectPushNotifsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Instant alerts for invoice settlements'**
+  String get profDirectPushNotifsSub;
+
+  /// No description provided for @profSystemSupportUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'SYSTEM & SUPPORT'**
+  String get profSystemSupportUpper;
+
+  /// No description provided for @profSettingsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage configurations and app settings'**
+  String get profSettingsSub;
+
+  /// No description provided for @profHelpSub.
+  ///
+  /// In en, this message translates to:
+  /// **'View FAQs and contact support'**
+  String get profHelpSub;
+
+  /// No description provided for @profNotSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in'**
+  String get profNotSignedIn;
+
+  /// No description provided for @profIdentityAccessControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity & Access Control'**
+  String get profIdentityAccessControl;
+
+  /// No description provided for @profSuperAdminUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'SUPER ADMIN'**
+  String get profSuperAdminUpper;
+
+  /// No description provided for @profLinkedProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked Profiles'**
+  String get profLinkedProfiles;
+
+  /// No description provided for @profActiveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Active'**
+  String profActiveCount(int count);
+
+  /// No description provided for @profSecurityTier.
+  ///
+  /// In en, this message translates to:
+  /// **'Security Tier'**
+  String get profSecurityTier;
+
+  /// No description provided for @profBiometricEnforced.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric Enforced'**
+  String get profBiometricEnforced;
+
+  /// No description provided for @profStandardAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard Auth'**
+  String get profStandardAuth;
+
+  /// No description provided for @profTerritoryNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Territory Node'**
+  String get profTerritoryNode;
+
+  /// No description provided for @profIndiaNode.
+  ///
+  /// In en, this message translates to:
+  /// **'India (IN)'**
+  String get profIndiaNode;
+
+  /// No description provided for @profHideProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide Profiles'**
+  String get profHideProfiles;
+
+  /// No description provided for @profSwitchProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch Profile'**
+  String get profSwitchProfile;
+
+  /// No description provided for @profAvailableProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Available Identity Profiles'**
+  String get profAvailableProfiles;
+
+  /// No description provided for @profNewProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'New Profile'**
+  String get profNewProfile;
+
+  /// No description provided for @profCreatedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Created On'**
+  String get profCreatedOn;
+
+  /// No description provided for @profSignOutSessionSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of your active corporate session'**
+  String get profSignOutSessionSub;
+
+  /// No description provided for @profTerminateSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminate Session?'**
+  String get profTerminateSessionTitle;
+
+  /// No description provided for @profTerminateSessionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to disconnect from the active business session? You will be signed out.'**
+  String get profTerminateSessionBody;
+
+  /// No description provided for @profTerminateBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminate'**
+  String get profTerminateBtn;
+
+  /// No description provided for @profTerminateSecureSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminate Secure Session'**
+  String get profTerminateSecureSession;
+
+  /// No description provided for @profCurrentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Password'**
+  String get profCurrentPassword;
+
+  /// No description provided for @profEnterCurrentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter current password'**
+  String get profEnterCurrentPassword;
+
+  /// No description provided for @profNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New Password'**
+  String get profNewPassword;
+
+  /// No description provided for @profEnterNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter new secure password'**
+  String get profEnterNewPassword;
+
+  /// No description provided for @profUpdateBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get profUpdateBtn;
 }
 
 class _AppLocalizationsDelegate

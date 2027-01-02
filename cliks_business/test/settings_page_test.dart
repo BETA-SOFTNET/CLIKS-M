@@ -1,6 +1,7 @@
 import 'package:clicks_business_frontend/features/settings/pages/settings_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   SettingsSnapshot buildSnapshot() => SettingsSnapshot(
@@ -76,7 +77,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
           body: SettingsPage(
             settings: buildSnapshot(),
             initialTab: initialTab,

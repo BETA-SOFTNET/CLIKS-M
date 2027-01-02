@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:clicks_business_frontend/core/navigation/navigation_provider.dart';
 import 'package:clicks_business_frontend/features/dashboard/widgets/cash_flow_insights_view.dart';
 import 'package:clicks_business_frontend/features/social/pages/trading_docs_page.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   group('Trading Docs Navigation Tests', () {
@@ -46,7 +47,10 @@ void main() {
     testWidgets('TradingDocsPage renders without errors', (tester) async {
       await tester.binding.setSurfaceSize(const Size(1200, 900));
       await tester.pumpWidget(
-        const ProviderScope(child: MaterialApp(home: TradingDocsPage())),
+        const ProviderScope(child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: TradingDocsPage())),
       );
       await tester.pumpAndSettle();
 
@@ -62,7 +66,9 @@ void main() {
         await tester.pumpWidget(
           const ProviderScope(
             child: MaterialApp(
-              home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
                 body: SingleChildScrollView(child: CashFlowInsightsView()),
               ),
             ),
@@ -81,7 +87,9 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
               body: SingleChildScrollView(child: CashFlowInsightsView()),
             ),
           ),

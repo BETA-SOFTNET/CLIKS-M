@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:clicks_business_frontend/features/billing/pages/subscription_page.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   group('SubscriptionPage without Payment Gateway', () {
@@ -20,7 +21,10 @@ void main() {
         try {
           await tester.pumpWidget(
             const ProviderScope(
-              child: MaterialApp(home: Scaffold(body: SubscriptionPage())),
+              child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: SubscriptionPage())),
             ),
           );
           await tester.pump();
@@ -60,7 +64,10 @@ void main() {
         try {
           await tester.pumpWidget(
             const ProviderScope(
-              child: MaterialApp(home: Scaffold(body: SubscriptionPage())),
+              child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: SubscriptionPage())),
             ),
           );
           await tester.pump();
@@ -97,16 +104,16 @@ void main() {
         try {
           await tester.pumpWidget(
             const ProviderScope(
-              child: MaterialApp(home: Scaffold(body: SubscriptionPage())),
+              child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: SubscriptionPage())),
             ),
           );
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
 
-          final upgradeButtons = find.widgetWithText(
-            OutlinedButton,
-            'Upgrade Plan',
-          );
+          final upgradeButtons = find.text('Upgrade Plan');
           expect(upgradeButtons, findsWidgets);
 
           // Scroll to button to ensure it is visible and hit-testable
@@ -118,24 +125,14 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
 
-          // The first paid tier is Standard.
-          expect(find.textContaining('Upgrade Plan -'), findsOneWidget);
-          final confirmButton = find.widgetWithText(
-            ElevatedButton,
-            'Confirm Upgrade to Standard',
-          );
-          expect(confirmButton, findsOneWidget);
+          // Verify Cashfree checkout details dialog opens without bypassing payment
+          expect(find.byType(AlertDialog), findsOneWidget);
+          expect(find.byType(TextField), findsNWidgets(3));
+          expect(find.text('Cancel'), findsOneWidget);
 
-          // Confirm upgrade
-          await tester.tap(confirmButton);
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 300));
-
-          // Dialog is dismissed and snackbar appears directly with success
-          expect(
-            find.text('Successfully upgraded to Standard!'),
-            findsOneWidget,
-          );
+          await tester.tap(find.text('Cancel'));
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsNothing);
         } finally {
           debugDefaultTargetPlatformOverride = null;
         }

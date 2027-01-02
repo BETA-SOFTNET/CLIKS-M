@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,7 +44,9 @@ void main() {
             incomeRepositoryProvider.overrideWith((ref) => _emptyMockIncomeRepo()),
           ],
           child: const MaterialApp(
-            home: IncomePage(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: IncomePage(),
           ),
         ),
       );
@@ -78,7 +81,9 @@ void main() {
               incomeRepositoryProvider.overrideWith((ref) => _emptyMockIncomeRepo()),
             ],
             child: const MaterialApp(
-              home: IncomePage(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: IncomePage(),
             ),
           ),
         );
@@ -111,7 +116,9 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: const MaterialApp(
-            home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
               body: Row(
                 children: [
                   Sidebar(),
@@ -191,7 +198,9 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: const MaterialApp(
-            home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
               body: IncomePage(),
             ),
           ),
@@ -244,7 +253,9 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: const MaterialApp(
-            home: ShellLayout(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ShellLayout(),
           ),
         ),
       );

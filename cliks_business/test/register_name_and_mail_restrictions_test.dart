@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:clicks_business_frontend/features/auth/pages/register_account_type_screen.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   group('RegisterAccountTypeScreen Name & Mail Creation Restrictions (6-15 chars)', () {
     Widget buildTestWidget() {
       return const ProviderScope(
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: RegisterAccountTypeScreen(initialStep: 'personal'),
           ),

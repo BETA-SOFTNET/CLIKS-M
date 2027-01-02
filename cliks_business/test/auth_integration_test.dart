@@ -1,12 +1,18 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:clicks_business_frontend/core/network/api_client.dart';
 import 'package:clicks_business_frontend/core/network/token_service.dart';
 import 'package:clicks_business_frontend/data/repositories/auth_repository.dart';
 import 'package:clicks_business_frontend/data/repositories/user_repository.dart';
 import 'package:clicks_business_frontend/features/auth/pages/login_screen.dart';
 import 'package:clicks_business_frontend/features/auth/pages/register_account_type_screen.dart';
 import 'package:clicks_business_frontend/features/navigation/widgets/macos_account_menu_card.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   testWidgets('LoginScreen renders UI correctly on macOS with inputs and links', (
@@ -19,6 +25,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: ThemeData(platform: TargetPlatform.macOS),
           home: const LoginScreen(),
         ),
@@ -47,7 +55,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            theme: ThemeData(platform: TargetPlatform.macOS),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.macOS),
             home: const LoginScreen(),
           ),
         ),
@@ -78,7 +88,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            theme: ThemeData(platform: TargetPlatform.macOS),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.macOS),
             home: const Scaffold(
               body: Stack(
                 children: [
@@ -105,6 +117,45 @@ void main() {
   );
 
   group('BNX API & Repository Integration Tests', () {
+    setUp(() {
+      ApiClient.setHttpClient(
+        MockClient((request) async {
+          final path = request.url.path;
+          if (path.endsWith('/api/auth/send-mobile-otp') ||
+              path.endsWith('/api/auth/verify-mobile-otp') ||
+              path.endsWith('/api/auth/child/send-parent-otp') ||
+              path.endsWith('/api/auth/child/verify-parent-otp') ||
+              path.endsWith('/api/auth/logout')) {
+            return http.Response(jsonEncode({'success': true}), 200);
+          }
+          if (path.endsWith('/api/auth/fetch-gstins')) {
+            final pan = request.url.queryParameters['pan'] ?? 'ABCDE1234F';
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': ['29${pan}1Z5'],
+              }),
+              200,
+            );
+          }
+          if (path.endsWith('/api/business/onboarding')) {
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': {'isCompleted': true},
+              }),
+              200,
+            );
+          }
+          return http.Response(jsonEncode({'success': true, 'data': {}}), 200);
+        }),
+      );
+    });
+
+    tearDown(() {
+      ApiClient.setHttpClient(null);
+    });
+
     test('AuthRepository username suggestions returns handles conforming to spec', () async {
       final suggestions = await AuthRepository.getUsernameSuggestions(
         firstName: 'Ravi',

@@ -9,7 +9,6 @@ import 'core/localization/l10n_ext.dart';
 import 'core/localization/locale_provider.dart';
 import 'core/network/api_client.dart';
 import 'core/network/token_service.dart';
-import 'core/sync/app_data_sync_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/app_colors.dart';
 import 'data/account_provider.dart';
@@ -50,6 +49,7 @@ Future<String?> _resolveBitToolToken() async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  await TokenService.ensureInitialized();
   final savedEmail = await TokenService.getUserEmail();
   final initialLocale = await LocaleConfig.loadInitialLocale(
     accountKey: savedEmail,
@@ -81,26 +81,8 @@ class CliksBusinessApp extends ConsumerStatefulWidget {
   ConsumerState<CliksBusinessApp> createState() => _CliksBusinessAppState();
 }
 
-class _CliksBusinessAppState extends ConsumerState<CliksBusinessApp>
-    with WidgetsBindingObserver {
+class _CliksBusinessAppState extends ConsumerState<CliksBusinessApp> {
   bool _isInitialized = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    ref.read(appDataSyncServiceProvider).onAppLifecycleChanged(state);
-  }
 
   @override
   Widget build(BuildContext context) {

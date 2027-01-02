@@ -98,10 +98,33 @@ class ExpenseRecord {
       throw const FormatException('An expense is missing its ID.');
     }
     final rawAmount = json['amount'] ?? json['expense_amount'];
-    final amount = double.tryParse(rawAmount?.toString().trim() ?? '');
+    double? amount;
+    if (rawAmount is num) {
+      amount = rawAmount.toDouble();
+    } else if (rawAmount != null) {
+      final cleaned = rawAmount
+          .toString()
+          .replaceAll(RegExp(r'[₹,\s]'), '')
+          .trim();
+      amount = double.tryParse(cleaned);
+    }
+    if (amount == null) {
+      final rawPaise = json['amount_paise'] ?? json['amountInPaise'];
+      if (rawPaise is num) {
+        amount = rawPaise.toDouble() / 100.0;
+      } else if (rawPaise != null) {
+        final parsed = double.tryParse(
+          rawPaise.toString().replaceAll(',', '').trim(),
+        );
+        if (parsed != null) amount = parsed / 100.0;
+      }
+    }
     final rawDate =
         json['expense_date'] ?? json['date'] ?? json['created_at'];
-    final date = DateTime.tryParse(rawDate?.toString().trim() ?? '');
+    final parsedDate = DateTime.tryParse(rawDate?.toString().trim() ?? '');
+    final date = parsedDate != null && parsedDate.isUtc
+        ? parsedDate.toLocal()
+        : parsedDate;
     final rawCategory = _firstNonEmpty([
       json['category_name'],
       json['category'],
@@ -454,6 +477,9 @@ class ExpenseRepository {
 
         entries.add(txEntry);
       }
+    } on ApiException catch (e) {
+      if (e.isAuthError || e.statusCode == 429) rethrow;
+      // Keep /expenses list resilient if /transactions is unavailable.
     } catch (_) {
       // Keep /expenses list resilient if /transactions is unavailable.
     }

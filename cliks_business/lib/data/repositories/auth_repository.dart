@@ -636,25 +636,6 @@ class AuthRepository {
         ? cleanPhone.substring(3)
         : cleanPhone;
 
-    // Master dev test bypass code '123456'
-    if (otp.trim() == '123456') {
-      try {
-        await ApiClient.post(
-          '/api/auth/verify-mobile-otp',
-          body: {
-            'mobile': cleanPhone,
-            'phoneNumber': number,
-            'countryCode': country,
-            'otp': otp.trim(),
-          },
-          auth: false,
-        );
-      } catch (_) {
-        // Dev bypass accepts 123456
-      }
-      return;
-    }
-
     await ApiClient.post(
       '/api/auth/verify-mobile-otp',
       body: {
@@ -671,38 +652,19 @@ class AuthRepository {
 
   static Future<void> sendParentOtp(String parentEmail) async {
     final clean = parentEmail.trim();
-    try {
-      await ApiClient.post(
-        '/api/auth/child/send-parent-otp',
-        body: {
-          'parentEmail': clean,
-          'parentPhoneNumber': clean,
-          'parentTarget': clean,
-        },
-        auth: false,
-      );
-    } catch (e) {
-      print('[SEND PARENT OTP LOG] $e');
-    }
+    await ApiClient.post(
+      '/api/auth/child/send-parent-otp',
+      body: {
+        'parentEmail': clean,
+        'parentPhoneNumber': clean,
+        'parentTarget': clean,
+      },
+      auth: false,
+    );
   }
 
   static Future<void> verifyParentOtp(String parentEmail, String otp) async {
     final clean = parentEmail.trim();
-    if (otp.trim() == '123456') {
-      try {
-        await ApiClient.post(
-          '/api/auth/child/verify-parent-otp',
-          body: {
-            'parentEmail': clean,
-            'parentTarget': clean,
-            'otp': otp.trim(),
-          },
-          auth: false,
-        );
-      } catch (_) {}
-      return;
-    }
-
     await ApiClient.post(
       '/api/auth/child/verify-parent-otp',
       body: {'parentEmail': clean, 'parentTarget': clean, 'otp': otp.trim()},
@@ -780,24 +742,19 @@ class AuthRepository {
       if (data is Map && data['gstins'] is List) {
         return (data['gstins'] as List).map((s) => s.toString()).toList();
       }
+      return [];
     } catch (_) {
-      try {
-        final res = await ApiClient.get(
-          '/api/business/gstin-lookup',
-          queryParams: {'pan': cleanPan},
-          auth: false,
-        );
-        final data = res['data'];
-        if (data is Map && data['gstin'] != null) {
-          return [data['gstin'].toString()];
-        }
-      } catch (_) {}
+      final res = await ApiClient.get(
+        '/api/business/gstin-lookup',
+        queryParams: {'pan': cleanPan},
+        auth: false,
+      );
+      final data = res['data'];
+      if (data is Map && data['gstin'] != null) {
+        return [data['gstin'].toString()];
+      }
+      return [];
     }
-
-    if (cleanPan.length == 10) {
-      return ['29${cleanPan}1Z5', '33${cleanPan}2Z8'];
-    }
-    return [];
   }
 
   // ── Mobile Availability & Business Verification ──────────────────────────

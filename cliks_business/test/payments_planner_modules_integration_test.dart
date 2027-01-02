@@ -17,6 +17,7 @@ import 'package:clicks_business_frontend/features/payments/providers/transaction
 import 'package:clicks_business_frontend/features/payments/repositories/planner_repository.dart';
 import 'package:clicks_business_frontend/features/payments/repositories/segregation_repository.dart';
 import 'package:clicks_business_frontend/features/payments/repositories/split_repository.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   const activeAccount = TransactionAccountContext(
@@ -141,7 +142,10 @@ void main() {
                 missingAccount,
               ),
             ],
-            child: const MaterialApp(home: SegregationPage()),
+            child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: SegregationPage()),
           ),
         );
         await tester.pumpAndSettle();
@@ -162,7 +166,10 @@ void main() {
                   activeAccount,
                 ),
               ],
-              child: const MaterialApp(home: SegregationPage()),
+              child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: SegregationPage()),
             ),
           );
           await tester.pumpAndSettle();
@@ -272,7 +279,10 @@ void main() {
                   activeAccount,
                 ),
               ],
-              child: const MaterialApp(home: SplitCollectPage()),
+              child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: SplitCollectPage()),
             ),
           );
           await tester.pumpAndSettle();
@@ -418,7 +428,10 @@ void main() {
                 (ref) => ref.watch(ctxNotifier),
               ),
             ],
-            child: const MaterialApp(home: PlannerPage()),
+            child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PlannerPage()),
           ),
         );
         await tester.pump();

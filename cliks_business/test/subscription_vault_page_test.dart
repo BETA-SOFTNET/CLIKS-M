@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:clicks_business_frontend/features/billing/pages/subscription_vault_page.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   group('SubscriptionVaultPage - Mobile OS Alignment & macOS Preservation', () {
@@ -15,6 +16,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: ThemeData(platform: TargetPlatform.macOS),
           home: const SubscriptionVaultPage(),
         ),
@@ -56,6 +59,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: ThemeData(platform: TargetPlatform.android),
           home: const SubscriptionVaultPage(),
         ),
@@ -104,6 +109,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: ThemeData(platform: TargetPlatform.iOS),
           home: const SubscriptionVaultPage(),
         ),

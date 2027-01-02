@@ -3,11 +3,14 @@ import 'package:clicks_business_frontend/features/social/pages/trading_docs_page
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 Widget _wrapWithMobileShell(Widget child, Key barKey) {
   return ProviderScope(
     child: MaterialApp(
-      home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
         extendBody: true,
         body: SafeArea(
           bottom: false,

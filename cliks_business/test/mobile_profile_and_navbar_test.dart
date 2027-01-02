@@ -7,6 +7,7 @@ import 'package:clicks_business_frontend/core/widgets/avatar_widget.dart';
 import 'package:clicks_business_frontend/features/profile/pages/profile_page.dart';
 import 'package:clicks_business_frontend/features/profile/presentation/manage_account_screen.dart';
 import 'package:clicks_business_frontend/features/navigation/shell_layout.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   group('Mobile Profile & Bottom Bar Responsiveness & Auth Integration', () {
@@ -19,7 +20,9 @@ void main() {
         await tester.pumpWidget(
           const ProviderScope(
             child: MaterialApp(
-              home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
                 body: ProfilePage(),
               ),
             ),
@@ -62,7 +65,9 @@ void main() {
         await tester.pumpWidget(
           const ProviderScope(
             child: MaterialApp(
-              home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
                 body: ProfilePage(),
               ),
             ),
@@ -87,7 +92,9 @@ void main() {
         await tester.pumpWidget(
           const ProviderScope(
             child: MaterialApp(
-              home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
                 body: ProfilePage(),
               ),
             ),
@@ -123,7 +130,9 @@ void main() {
         await tester.pumpWidget(
           const ProviderScope(
             child: MaterialApp(
-              home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
                 body: ProfilePage(),
               ),
             ),
@@ -157,7 +166,9 @@ void main() {
         await tester.pumpWidget(
           const ProviderScope(
             child: MaterialApp(
-              home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
                 body: ProfilePage(),
               ),
             ),
@@ -199,7 +210,9 @@ void main() {
         await tester.pumpWidget(
           const ProviderScope(
             child: MaterialApp(
-              home: ManageAccountScreen(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ManageAccountScreen(),
             ),
           ),
         );
@@ -243,7 +256,9 @@ void main() {
         await tester.pumpWidget(
           const ProviderScope(
             child: MaterialApp(
-              home: ShellLayout(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ShellLayout(),
             ),
           ),
         );
@@ -303,7 +318,9 @@ void main() {
         await tester.pumpWidget(
           const ProviderScope(
             child: MaterialApp(
-              home: ShellLayout(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ShellLayout(),
             ),
           ),
         );

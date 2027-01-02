@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 import 'package:clicks_business_frontend/core/navigation/navigation_provider.dart';
 import 'package:clicks_business_frontend/features/navigation/widgets/sidebar.dart';
@@ -294,7 +295,10 @@ void main() {
         });
 
         await tester.pumpWidget(
-          const MaterialApp(home: Scaffold(body: SipCalculatorPage())),
+          const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: SipCalculatorPage())),
         );
         await tester.pumpAndSettle();
 
@@ -330,7 +334,10 @@ void main() {
         });
 
         await tester.pumpWidget(
-          const MaterialApp(home: Scaffold(body: SipCalculatorPage())),
+          const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: SipCalculatorPage())),
         );
         await tester.pumpAndSettle();
 
@@ -372,7 +379,10 @@ void main() {
         });
 
         await tester.pumpWidget(
-          const MaterialApp(home: Scaffold(body: SipCalculatorPage())),
+          const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: SipCalculatorPage())),
         );
         await tester.pumpAndSettle();
 
@@ -412,7 +422,9 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: MaterialApp(
-              theme: ThemeData(platform: TargetPlatform.macOS),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.macOS),
               home: const Scaffold(
                 body: Row(
                   children: [
@@ -450,7 +462,9 @@ void main() {
           UncontrolledProviderScope(
             container: mobileContainer,
             child: MaterialApp(
-              theme: ThemeData(platform: TargetPlatform.android),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.android),
               home: const Scaffold(body: Sidebar()),
             ),
           ),
@@ -485,7 +499,10 @@ void main() {
           });
 
           await tester.pumpWidget(
-            const MaterialApp(home: Scaffold(body: SipCalculatorPage())),
+            const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: SipCalculatorPage())),
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);

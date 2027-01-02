@@ -106,21 +106,6 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
   bool _userExplicitlyChoseSplit = false;
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ref.read(appDataSyncServiceProvider).startPolling();
-    });
-  }
-
-  @override
-  void dispose() {
-    ref.read(appDataSyncServiceProvider).stopPolling();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final navigation = ref.watch(navigationProvider);
     final isDesktop = MediaQuery.of(context).size.width >= 1100;

@@ -775,6 +775,15 @@ class _IncomePageState extends ConsumerState<IncomePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: isMobile
                 ? [
+                    if (incomeState.errorMessage != null &&
+                        scopedList.isNotEmpty) ...[
+                      _buildStaleDataBanner(
+                        message: incomeState.errorMessage!,
+                        accountKey: accountKey,
+                        l10n: l10n,
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     _buildMobileHeroCard(
                       totalIncome: totalIncome,
                       recurringRevenue: recurringRevenue,
@@ -856,6 +865,15 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                       ),
                     ).animate().fadeIn(duration: 350.ms),
                     const SizedBox(height: 22),
+                    if (incomeState.errorMessage != null &&
+                        scopedList.isNotEmpty) ...[
+                      _buildStaleDataBanner(
+                        message: incomeState.errorMessage!,
+                        accountKey: accountKey,
+                        l10n: l10n,
+                      ),
+                      const SizedBox(height: 14),
+                    ],
                     _buildStatCards(
                       screenWidth,
                       totalIncome,
@@ -889,6 +907,38 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                   ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildStaleDataBanner({
+    required String message,
+    required String accountKey,
+    AppLocalizations? l10n,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEF2F2),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFFECACA)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline, size: 16, color: Color(0xFFB91C1C)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '$message (showing last loaded data)',
+              style: const TextStyle(fontSize: 12, color: Color(0xFF991B1B)),
+            ),
+          ),
+          TextButton(
+            onPressed: () =>
+                ref.read(incomeNotifierProvider(accountKey).notifier).refresh(),
+            child: Text(l10n?.actionRetry ?? 'Retry'),
+          ),
+        ],
       ),
     );
   }

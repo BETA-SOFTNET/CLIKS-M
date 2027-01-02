@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 import 'package:clicks_business_frontend/core/navigation/navigation_provider.dart';
 import 'package:clicks_business_frontend/features/navigation/widgets/sidebar.dart';
@@ -486,7 +487,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
-              home: PersonalDocumentVaultPage(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PersonalDocumentVaultPage(
                 fileHandler: handler,
                 referenceNow: fixedNow,
               ),
@@ -627,7 +630,9 @@ void main() {
           UncontrolledProviderScope(
             container: desktopContainer,
             child: MaterialApp(
-              theme: ThemeData(platform: TargetPlatform.macOS),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.macOS),
               home: const Scaffold(
                 body: Row(
                   children: [
@@ -667,7 +672,9 @@ void main() {
           UncontrolledProviderScope(
             container: mobileContainer,
             child: MaterialApp(
-              theme: ThemeData(platform: TargetPlatform.android),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.android),
               home: const Scaffold(body: Sidebar()),
             ),
           ),
@@ -709,7 +716,9 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               child: MaterialApp(
-                home: PersonalDocumentVaultPage(referenceNow: fixedNow),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PersonalDocumentVaultPage(referenceNow: fixedNow),
               ),
             ),
           );

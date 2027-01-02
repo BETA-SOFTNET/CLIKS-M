@@ -1277,14 +1277,18 @@ class _TaxDeductionsPageState extends ConsumerState<TaxDeductionsPage> {
               ),
               const SizedBox(width: 3),
             ],
-            Text(
-              _estimatedTax <= 0 ? 'No Tax Due' : 'Taxable',
-              style: TextStyle(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w700,
-                color: _estimatedTax <= 0
-                    ? const Color(0xFF14532D)
-                    : const Color(0xFFB91C1C),
+            Flexible(
+              child: Text(
+                _estimatedTax <= 0 ? 'No Tax Due' : 'Taxable',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w700,
+                  color: _estimatedTax <= 0
+                      ? const Color(0xFF14532D)
+                      : const Color(0xFFB91C1C),
+                ),
               ),
             ),
           ],
@@ -1426,7 +1430,7 @@ class _TaxDeductionsPageState extends ConsumerState<TaxDeductionsPage> {
               ),
               if (trailing != null) ...[
                 const SizedBox(width: 6),
-                trailing,
+                Flexible(child: trailing),
               ],
             ],
           ),
@@ -1730,13 +1734,17 @@ class _TaxDeductionsPageState extends ConsumerState<TaxDeductionsPage> {
       children: [
         Icon(icon, size: 16, color: const Color(0xFF334155)),
         const SizedBox(width: 7),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF1E293B),
-            letterSpacing: 0.4,
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF1E293B),
+              letterSpacing: 0.4,
+            ),
           ),
         ),
       ],
@@ -1845,12 +1853,16 @@ class _TaxDeductionsPageState extends ConsumerState<TaxDeductionsPage> {
       children: [
         Row(
           children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF0F172A),
+            Flexible(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF0F172A),
+                ),
               ),
             ),
             const SizedBox(width: 3),
@@ -2127,12 +2139,16 @@ class _TaxDeductionsPageState extends ConsumerState<TaxDeductionsPage> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: active ? Colors.white : const Color(0xFF0F172A),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: active ? Colors.white : const Color(0xFF0F172A),
+                  ),
                 ),
               ),
               const SizedBox(width: 6),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/localization/l10n_ext.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../../../core/navigation/navigation_provider.dart';
@@ -213,18 +214,18 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                   ),
                                   const SizedBox(width: 8),
                                   if (isActive)
-                                    const Row(
+                                    Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(
+                                        const Icon(
                                           Icons.check_circle,
                                           size: 18,
                                           color: darkGreen,
                                         ),
-                                        SizedBox(width: 4),
+                                        const SizedBox(width: 4),
                                         Text(
-                                          'Active',
-                                          style: TextStyle(
+                                          ctx.l10n.acctActive,
+                                          style: const TextStyle(
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w700,
                                             color: darkGreen,
@@ -253,9 +254,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                         onPressed: () =>
                             setSheetState(() => showAddView = true),
                         icon: const Icon(LucideIcons.plus, size: 18),
-                        label: const Text(
-                          'Add account',
-                          style: TextStyle(
+                        label: Text(
+                          ctx.l10n.profAddAccount,
+                          style: const TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -288,10 +289,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Add account',
-                            style: TextStyle(
+                            ctx.l10n.profAddAccount,
+                            style: const TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF0F172A),
@@ -314,9 +315,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    const Text(
-                      'Sign in with your BETA Account.',
-                      style: TextStyle(
+                    Text(
+                      ctx.l10n.profSignInBeta,
+                      style: const TextStyle(
                         fontSize: 13.5,
                         color: Color(0xFF475569),
                       ),
@@ -342,9 +343,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
-                          'Sign in',
-                          style: TextStyle(
+                        child: Text(
+                          ctx.l10n.profSignIn,
+                          style: const TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -371,9 +372,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
-                          'Create account',
-                          style: TextStyle(
+                        child: Text(
+                          ctx.l10n.profCreateAccount,
+                          style: const TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -381,10 +382,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Center(
+                    Center(
                       child: Text(
-                        'Personal, child, or business account',
-                        style: TextStyle(
+                        ctx.l10n.profCreateAccountSub,
+                        style: const TextStyle(
                           fontSize: 12.5,
                           color: Color(0xFF64748B),
                         ),
@@ -453,11 +454,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     _buildCreatedOnCard(),
-                                    _buildSectionHeader('SECURITY PROTOCOLS'),
+                                    _buildSectionHeader(context.l10n.profSecurityProtocolsUpper),
                                     _buildCardTile(
                                       icon: LucideIcons.shieldCheck,
-                                      title: 'Two-Factor Authentication (Coming Soon)',
-                                      subtitle: 'Double-layer MFA is currently unsupported by platform',
+                                      title: context.l10n.profTwoFactorSoon,
+                                      subtitle: context.l10n.profTwoFactorSub,
                                       isComingSoon: true,
                                       trailing: const Switch(
                                         value: false,
@@ -468,8 +469,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                     ),
                                     _buildCardTile(
                                       icon: LucideIcons.fingerprint,
-                                      title: 'Biometric Hardware Login',
-                                      subtitle: 'Unlock with FaceID / TouchID',
+                                      title: context.l10n.profBiometricLogin,
+                                      subtitle: context.l10n.profBiometricSub,
                                       trailing: Switch(
                                         value: _biometricLogin,
                                         onChanged: (val) {
@@ -488,8 +489,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                     ),
                                     _buildCardTile(
                                       icon: LucideIcons.lock,
-                                      title: 'Update Corporate Password',
-                                      subtitle: 'Securely rotate access credentials',
+                                      title: context.l10n.profUpdateCorpPassword,
+                                      subtitle: context.l10n.profUpdateCorpPasswordSub,
                                       onTap: () => _showUpdatePasswordDialog(context),
                                       trailing: const Icon(LucideIcons.chevronRight, size: 16, color: AppColors.secondaryText),
                                     ),
@@ -503,11 +504,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    _buildSectionHeader('NOTIFICATIONS & PREFERENCES'),
+                                    _buildSectionHeader(context.l10n.profNotifsPrefsUpper),
                                     _buildCardTile(
                                       icon: LucideIcons.messageSquare,
-                                      title: 'SMS Real-time Gateway',
-                                      subtitle: 'Receive accounting confirmations via SMS',
+                                      title: context.l10n.profSmsGateway,
+                                      subtitle: context.l10n.profSmsGatewaySub,
                                       trailing: Switch(
                                         value: _smsGateway,
                                         onChanged: (val) {
@@ -526,8 +527,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                     ),
                                     _buildCardTile(
                                       icon: LucideIcons.mail,
-                                      title: 'Email Reports Sync',
-                                      subtitle: 'Receive monthly reconciliations dynamically',
+                                      title: context.l10n.profEmailReportsSync,
+                                      subtitle: context.l10n.profEmailReportsSyncSub,
                                       trailing: Switch(
                                         value: _emailSync,
                                         onChanged: (val) {
@@ -546,8 +547,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                     ),
                                     _buildCardTile(
                                       icon: LucideIcons.bell,
-                                      title: 'Direct Push Notifications',
-                                      subtitle: 'Instant alerts for invoice settlements',
+                                      title: context.l10n.profDirectPushNotifs,
+                                      subtitle: context.l10n.profDirectPushNotifsSub,
                                       trailing: Switch(
                                         value: _pushNotifications,
                                         onChanged: (val) {
@@ -564,11 +565,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                         inactiveTrackColor: const Color(0xFFE6EBEF),
                                       ),
                                     ),
-                                    _buildSectionHeader('SYSTEM & SUPPORT'),
+                                    _buildSectionHeader(context.l10n.profSystemSupportUpper),
                                     _buildCardTile(
                                       icon: LucideIcons.settings,
-                                      title: 'Settings',
-                                      subtitle: 'Manage configurations and app settings',
+                                      title: context.l10n.navSettings,
+                                      subtitle: context.l10n.profSettingsSub,
                                       onTap: () {
                                         ref.read(navigationProvider.notifier).setModuleAndRoute(AppModule.profile, AppRoute.settings);
                                       },
@@ -576,8 +577,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                     ),
                                     _buildCardTile(
                                       icon: LucideIcons.helpCircle,
-                                      title: 'Help & Support',
-                                      subtitle: 'View FAQs and contact support',
+                                      title: context.l10n.navHelpSupport,
+                                      subtitle: context.l10n.profHelpSub,
                                       onTap: () {
                                         ref.read(navigationProvider.notifier).setModuleAndRoute(AppModule.profile, AppRoute.help);
                                       },
@@ -762,10 +763,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
                         // Footer Version Label
                         maybeAnim(
-                          const Center(
+                          Center(
                             child: Text(
-                              'CLIKS v2.4.0 • Enterprise Core',
-                              style: TextStyle(
+                              context.l10n.profEnterpriseCoreFooter,
+                              style: const TextStyle(
                                 fontSize: 12,
                                 color: AppColors.secondaryText,
                                 fontWeight: FontWeight.w500,
@@ -788,6 +789,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Widget _buildMobileAccountMenu(BuildContext context, {bool isMobile = true}) {
+    final l10n = context.l10n;
     final bottomPadding = MediaQuery.sizeOf(context).width < 1100 ? 110.0 : 32.0;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -817,7 +819,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       icon: LucideIcons.userCog,
                       iconBg: const Color(0xFFEEF2FF),
                       iconColor: const Color(0xFF2563EB),
-                      title: 'Manage Account',
+                      title: l10n.profManageAccount,
                       titleColor: const Color(0xFF0F172A),
                       onTap: () {
                         Navigator.push(
@@ -833,7 +835,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       icon: LucideIcons.userPlus,
                       iconBg: const Color(0xFFEEF2FF),
                       iconColor: const Color(0xFF2563EB),
-                      title: 'Add another account',
+                      title: l10n.acctMenuAddAnother,
                       titleColor: const Color(0xFF0F172A),
                       onTap: _openAddAccountSignIn,
                     ),
@@ -842,15 +844,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       icon: LucideIcons.logOut,
                       iconBg: const Color(0xFFFEF3C7),
                       iconColor: const Color(0xFFD97706),
-                      title: 'Sign out of this account',
+                      title: l10n.profSignOutThisAccount,
                       titleColor: const Color(0xFFD97706),
                       onTap: () => _confirmSignOut(
                         context,
-                        title: 'Sign out of this account',
-                        message:
-                            'Are you sure you want to sign out of this account?',
-                        confirmLabel: 'Sign Out',
-                        successMessage: 'Signed out successfully.',
+                        title: l10n.profSignOutThisAccount,
+                        message: l10n.profSignOutThisConfirm,
+                        confirmLabel: l10n.acctMenuSignOut,
+                        successMessage: l10n.profSignedOutSuccess,
                         singleAccountOnly: true,
                       ),
                     ),
@@ -859,21 +860,20 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       icon: LucideIcons.power,
                       iconBg: const Color(0xFFFEE2E2),
                       iconColor: const Color(0xFFDC2626),
-                      title: 'Sign out of all accounts',
+                      title: l10n.acctMenuSignOutAll,
                       titleColor: const Color(0xFFDC2626),
                       onTap: () => _confirmSignOut(
                         context,
-                        title: 'Sign out of all accounts?',
-                        message:
-                            'Are you sure you want to sign out of all connected accounts?',
-                        confirmLabel: 'Sign Out All',
-                        successMessage: 'Signed out of all accounts.',
+                        title: l10n.profSignOutAllTitle,
+                        message: l10n.profSignOutAllConfirm,
+                        confirmLabel: l10n.profSignOutAllBtn,
+                        successMessage: l10n.profSignedOutAllSuccess,
                       ),
                     ),
                         const SizedBox(height: 22),
-                        const Text(
-                          'CLIKS v2.4.0 • Enterprise Core',
-                          style: TextStyle(
+                        Text(
+                          l10n.profEnterpriseCoreFooter,
+                          style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.secondaryText,
                             fontWeight: FontWeight.w500,
@@ -1013,14 +1013,17 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   Widget _buildMacOsProfileHero(bool isMobile) {
     final activeAccount = ref.watch(activeAccountProvider);
     final allAccounts = ref.watch(accountsProvider);
+    final l10n = context.l10n;
     final currentUsername = activeAccount.name.isNotEmpty
         ? activeAccount.name
         : (activeAccount.email.isNotEmpty
             ? activeAccount.email.split('@').first
-            : (_currentUsername.isNotEmpty ? _currentUsername : 'User'));
+            : (_currentUsername.isNotEmpty
+                ? _currentUsername
+                : l10n.topNavUserFallback));
     final currentEmail = activeAccount.email.isNotEmpty
         ? activeAccount.email
-        : (_currentEmail.isNotEmpty ? _currentEmail : 'Not signed in');
+        : (_currentEmail.isNotEmpty ? _currentEmail : l10n.profNotSignedIn);
     final List<AccountModel> displayAccounts = allAccounts.where((a) => a.id != 'loading').isNotEmpty
         ? allAccounts.where((a) => a.id != 'loading').toList()
         : [activeAccount];
@@ -1029,29 +1032,31 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MacOsSoftUiBentoHero(
-          title: 'Identity & Access Control',
+          title: l10n.profIdentityAccessControl,
           mainValue: currentUsername,
           subtitle: currentEmail,
-          badgeText: 'SUPER ADMIN',
+          badgeText: l10n.profSuperAdminUpper,
           badgeIcon: LucideIcons.shieldCheck,
           isMobile: isMobile,
           chips: [
             MacOsBentoHeroChip(
-              label: 'Linked Profiles',
-              value: '${displayAccounts.length} Active',
+              label: l10n.profLinkedProfiles,
+              value: l10n.profActiveCount(displayAccounts.length),
               icon: LucideIcons.users,
               accentColor: const Color(0xFF166534),
               onTap: () => setState(() => _isExpanded = !_isExpanded),
             ),
             MacOsBentoHeroChip(
-              label: 'Security Tier',
-              value: _biometricLogin ? 'Biometric Enforced' : 'Standard Auth',
+              label: l10n.profSecurityTier,
+              value: _biometricLogin
+                  ? l10n.profBiometricEnforced
+                  : l10n.profStandardAuth,
               icon: LucideIcons.keyRound,
               accentColor: const Color(0xFF2563EB),
             ),
             MacOsBentoHeroChip(
-              label: 'Territory Node',
-              value: 'India (IN)',
+              label: l10n.profTerritoryNode,
+              value: l10n.profIndiaNode,
               icon: LucideIcons.globe,
               accentColor: const Color(0xFFD97706),
             ),
@@ -1070,7 +1075,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   );
                 },
                 icon: const Icon(LucideIcons.userCog, size: 13),
-                label: const Text('Manage Account', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                label: Text(l10n.profManageAccount, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFF166534),
                   side: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -1081,7 +1086,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               OutlinedButton.icon(
                 onPressed: () => setState(() => _isExpanded = !_isExpanded),
                 icon: Icon(_isExpanded ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 13),
-                label: Text(_isExpanded ? 'Hide Profiles' : 'Switch Profile', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                label: Text(_isExpanded ? l10n.profHideProfiles : l10n.profSwitchProfile, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFF166534),
                   side: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -1092,7 +1097,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               ElevatedButton.icon(
                 onPressed: _openAddAccountSignIn,
                 icon: const Icon(LucideIcons.userPlus, size: 13),
-                label: const Text('Add Account', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                label: Text(l10n.profAddAccount, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF166534),
                   foregroundColor: Colors.white,
@@ -1120,14 +1125,17 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Available Identity Profiles',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F172A)),
+                    Flexible(
+                      child: Text(
+                        l10n.profAvailableProfiles,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F172A)),
+                      ),
                     ),
                     TextButton.icon(
                       onPressed: _openAddAccountSignIn,
                       icon: const Icon(LucideIcons.plus, size: 12),
-                      label: const Text('New Profile', style: TextStyle(fontSize: 12)),
+                      label: Text(l10n.profNewProfile, style: const TextStyle(fontSize: 12)),
                       style: TextButton.styleFrom(foregroundColor: const Color(0xFF166534)),
                     ),
                   ],
@@ -1414,14 +1422,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               color: Colors.white.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(LucideIcons.mapPin, size: 12, color: Colors.white),
-                SizedBox(width: 6),
+                const Icon(LucideIcons.mapPin, size: 12, color: Colors.white),
+                const SizedBox(width: 6),
                 Text(
-                  'IN India',
-                  style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                  context.l10n.profLocationIndia,
+                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -1575,20 +1583,21 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Widget _buildSignOutTile(BuildContext context) {
+    final l10n = context.l10n;
     return _buildCardTile(
       icon: LucideIcons.logOut,
-      title: 'Sign Out',
-      subtitle: 'Sign out of your active corporate session',
+      title: l10n.acctMenuSignOut,
+      subtitle: l10n.profSignOutSessionSub,
       onTap: () {
         showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Sign Out'),
-            content: const Text('Are you sure you want to sign out of this account?'),
+            title: Text(l10n.acctMenuSignOut),
+            content: Text(l10n.profSignOutThisConfirm),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
+                child: Text(l10n.actionCancel),
               ),
               TextButton(
                 onPressed: () async {
@@ -1603,7 +1612,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                         context: context,
                       );
                 },
-                child: const Text('Sign Out', style: TextStyle(color: Colors.red)),
+                child: Text(l10n.acctMenuSignOut, style: const TextStyle(color: Colors.red)),
               ),
             ],
           ),
@@ -1614,6 +1623,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Widget _buildTerminateButton(BuildContext context) {
+    final l10n = context.l10n;
     return SizedBox(
       width: double.infinity,
       height: 52,
@@ -1622,12 +1632,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           showDialog(
             context: context,
             builder: (ctx) => AlertDialog(
-              title: const Text('Terminate Session?'),
-              content: const Text('Are you sure you want to disconnect from the active business session? You will be signed out.'),
+              title: Text(l10n.profTerminateSessionTitle),
+              content: Text(l10n.profTerminateSessionBody),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Cancel'),
+                  child: Text(l10n.actionCancel),
                 ),
                 TextButton(
                   onPressed: () async {
@@ -1644,21 +1654,21 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       );
                       AppSnackbar.show(
                         context,
-                        "Session terminated successfully.",
+                        l10n.profSignedOutSuccess,
                         type: SnackType.success,
                       );
                     }
                   },
-                  child: const Text('Terminate', style: TextStyle(color: Colors.red)),
+                  child: Text(l10n.profTerminateBtn, style: const TextStyle(color: Colors.red)),
                 ),
               ],
             ),
           );
         },
         icon: const Icon(LucideIcons.logOut, size: 18),
-        label: const Text(
-          'Terminate Secure Session',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+        label: Text(
+          l10n.profTerminateSecureSession,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
         ),
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFFFF5252),
@@ -1673,31 +1683,32 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   void _showUpdatePasswordDialog(BuildContext context) {
+    final l10n = context.l10n;
     final oldPasswordController = TextEditingController();
     final newPasswordController = TextEditingController();
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Update Corporate Password'),
+        title: Text(l10n.profUpdateCorpPassword),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: oldPasswordController,
               obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Current Password',
-                hintText: 'Enter current password',
+              decoration: InputDecoration(
+                labelText: l10n.profCurrentPassword,
+                hintText: l10n.profEnterCurrentPassword,
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: newPasswordController,
               obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'New Password',
-                hintText: 'Enter new secure password',
+              decoration: InputDecoration(
+                labelText: l10n.profNewPassword,
+                hintText: l10n.profEnterNewPassword,
               ),
             ),
           ],
@@ -1705,18 +1716,18 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(l10n.actionCancel),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
               AppSnackbar.show(
                 context,
-                "Password updated and rotated successfully.",
+                l10n.profUpdateCorpPassword,
                 type: SnackType.success,
               );
             },
-            child: const Text('Update'),
+            child: Text(l10n.profUpdateBtn),
           ),
         ],
       ),

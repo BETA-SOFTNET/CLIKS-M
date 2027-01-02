@@ -77,6 +77,12 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     final cleanKey = accountKey.trim().toLowerCase();
     if (cleanKey.isEmpty || _loadedScheduledAccountKey == cleanKey) return;
     _loadedScheduledAccountKey = cleanKey;
+    if (mounted) {
+      setState(() {
+        _fixedExpenses.clear();
+        _additionalExpenses.clear();
+      });
+    }
     try {
       final raw = await TokenService.getScheduledExpensesJson(cleanKey);
       if (raw == null || raw.isEmpty) return;
@@ -365,6 +371,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
           .delete(expense.id, record: expense);
       if (mounted) {
         ref.invalidate(expenseEntriesProvider);
+        ref.invalidate(booksReportsProvider);
         ref.read(booksConsoleViewModelProvider.notifier).refresh();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -596,19 +603,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                   child: Text(_l10n?.actionRetry ?? 'Retry'),
                                 ),
                               ),
-                            ] else if (_activeTab == 0)
-                              _buildMobileExpenseList(filteredList)
-                            else
-                              _buildActiveTabContent(
-                                context: context,
-                                filteredList: filteredList,
-                                screenWidth: screenWidth,
-                              ),
-                          ]
-                        : [
-                            if (expenses.isLoading)
-                              const Center(child: CircularProgressIndicator())
-                            else if (expenses.hasError) ...[
+                            ] else if (expenses.hasError && !expenses.hasValue) ...[
                               Text(
                                 expenseErrorMessage(
                                   expenses.error!,
@@ -625,6 +620,84 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                 ),
                               ),
                             ] else ...[
+                              if (expenses.hasError && expenses.hasValue) ...[
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        '${expenseErrorMessage(expenses.error!, _l10n?.expenseLoadError ?? 'Could not load expenses.')} (showing last loaded data)',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFFB91C1C),
+                                        ),
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => ref.invalidate(
+                                        expenseEntriesProvider,
+                                      ),
+                                      child: Text(
+                                        _l10n?.actionRetry ?? 'Retry',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                              ],
+                              if (_activeTab == 0)
+                                _buildMobileExpenseList(filteredList)
+                              else
+                                _buildActiveTabContent(
+                                  context: context,
+                                  filteredList: filteredList,
+                                  screenWidth: screenWidth,
+                                ),
+                            ],
+                          ]
+                        : [
+                            if (expenses.isLoading && !expenses.hasValue)
+                              const Center(child: CircularProgressIndicator())
+                            else if (expenses.hasError && !expenses.hasValue) ...[
+                              Text(
+                                expenseErrorMessage(
+                                  expenses.error!,
+                                  _l10n?.expenseLoadError ??
+                                      'Could not load expenses.',
+                                ),
+                              ),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton(
+                                  onPressed: () =>
+                                      ref.invalidate(expenseEntriesProvider),
+                                  child: Text(_l10n?.actionRetry ?? 'Retry'),
+                                ),
+                              ),
+                            ] else ...[
+                              if (expenses.hasError && expenses.hasValue) ...[
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        '${expenseErrorMessage(expenses.error!, _l10n?.expenseLoadError ?? 'Could not load expenses.')} (showing last loaded data)',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFFB91C1C),
+                                        ),
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => ref.invalidate(
+                                        expenseEntriesProvider,
+                                      ),
+                                      child: Text(
+                                        _l10n?.actionRetry ?? 'Retry',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                              ],
                               if (incompleteCount > 0) ...[
                                 Text(
                                   _l10n?.expenseIncompleteWarning(

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 import 'package:clicks_business_frontend/core/network/api_client.dart';
 import 'package:clicks_business_frontend/core/network/api_exception.dart';
@@ -435,7 +436,10 @@ void main() {
             purchaseAccountKeyProvider.overrideWith((ref) => 'user@bnxmail.com'),
             purchaseDetailsRepositoryProvider.overrideWith((ref) => repo),
           ],
-          child: const MaterialApp(home: PurchaseDetailsPage()),
+          child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PurchaseDetailsPage()),
         ),
       );
       await tester.pumpAndSettle();

@@ -9,6 +9,7 @@ import 'package:clicks_business_frontend/features/billing/pages/gst_page.dart';
 import 'package:clicks_business_frontend/features/billing/pages/billing_page.dart';
 import 'package:clicks_business_frontend/features/billing/pages/customers_page.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   group('Mobile UI & Overflow Prevention Tests', () {
@@ -24,7 +25,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: TransactionPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: TransactionPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -46,7 +50,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: TransactionPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: TransactionPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -81,7 +88,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: SplitCollectPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: SplitCollectPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -103,7 +113,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: SplitCollectPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: SplitCollectPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -132,7 +145,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: SplitCollectPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: SplitCollectPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -166,7 +182,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: AccountingPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: AccountingPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -192,7 +211,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: AccountingPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: AccountingPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -216,7 +238,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: AccountingPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: AccountingPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -241,7 +266,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: AccountingPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: AccountingPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -263,7 +291,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: AccountingPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: AccountingPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -289,7 +320,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: ExpensesPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: ExpensesPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -316,7 +350,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: GstPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: GstPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -351,7 +388,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: GstPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: GstPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -383,7 +423,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: BillingPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: BillingPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -418,7 +461,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: BillingPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: BillingPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -475,7 +521,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: BillingPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: BillingPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -515,7 +564,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: BillingPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: BillingPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -556,7 +608,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: BillingPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: BillingPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -597,7 +652,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: AccountingPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: AccountingPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -629,7 +687,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
-              theme: ThemeData(platform: TargetPlatform.macOS),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.macOS),
               home: const Scaffold(body: AccountingPage()),
             ),
           ),
@@ -656,7 +716,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
-              theme: ThemeData(platform: TargetPlatform.android),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.android),
               home: const Scaffold(body: BillingPage()),
             ),
           ),
@@ -693,7 +755,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
-              theme: ThemeData(platform: TargetPlatform.macOS),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.macOS),
               home: const Scaffold(body: BillingPage()),
             ),
           ),
@@ -721,7 +785,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
-              theme: ThemeData(platform: TargetPlatform.android),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.android),
               home: const Scaffold(body: CustomersPage()),
             ),
           ),
@@ -758,7 +824,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
-              theme: ThemeData(platform: TargetPlatform.macOS),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.macOS),
               home: const Scaffold(body: CustomersPage()),
             ),
           ),
@@ -785,7 +853,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
-              theme: ThemeData(platform: TargetPlatform.android),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.android),
               home: const Scaffold(body: BillingPage()),
             ),
           ),
@@ -844,7 +914,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
-              theme: ThemeData(platform: TargetPlatform.android),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.android),
               home: const Scaffold(body: CustomersPage()),
             ),
           ),

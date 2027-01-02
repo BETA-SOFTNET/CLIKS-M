@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:clicks_business_frontend/core/localization/fallback_localizations_delegate.dart';
 import 'package:clicks_business_frontend/core/localization/locale_provider.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 import 'package:clicks_business_frontend/features/settings/pages/settings_page.dart';
 import 'package:clicks_business_frontend/features/settings/providers/settings_provider.dart';
 import 'package:clicks_business_frontend/features/settings/repositories/settings_repository.dart';
@@ -132,6 +133,7 @@ void main() {
                   locale: locale,
                   supportedLocales: LocaleConfig.supportedLocales,
                   localizationsDelegates: const [
+                    AppLocalizations.delegate,
                     GlobalMaterialLocalizations.delegate,
                     GlobalWidgetsLocalizations.delegate,
                     GlobalCupertinoLocalizations.delegate,

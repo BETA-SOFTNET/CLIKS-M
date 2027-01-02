@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/navigation/navigation_provider.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/network/token_service.dart';
 import '../../../data/account_provider.dart';
 import '../models/books_console_models.dart';
@@ -134,6 +135,8 @@ class BooksConsoleState {
   final InsightSeriesFilter seriesFilter;
   final int? hoveredMonthIndex;
   final bool isLoading;
+  final bool hasLoadedOnce;
+  final bool isStale;
   final String? errorMessage;
   final BooksConsoleDashboardData data;
   final List<String> enabledShortcutIds;
@@ -152,6 +155,8 @@ class BooksConsoleState {
     required this.seriesFilter,
     required this.hoveredMonthIndex,
     required this.isLoading,
+    this.hasLoadedOnce = false,
+    this.isStale = false,
     required this.errorMessage,
     required this.data,
     required this.enabledShortcutIds,
@@ -177,6 +182,8 @@ class BooksConsoleState {
     int? hoveredMonthIndex,
     bool clearHoveredMonth = false,
     bool? isLoading,
+    bool? hasLoadedOnce,
+    bool? isStale,
     String? errorMessage,
     bool clearError = false,
     BooksConsoleDashboardData? data,
@@ -200,6 +207,8 @@ class BooksConsoleState {
           ? null
           : (hoveredMonthIndex ?? this.hoveredMonthIndex),
       isLoading: isLoading ?? this.isLoading,
+      hasLoadedOnce: hasLoadedOnce ?? this.hasLoadedOnce,
+      isStale: isStale ?? this.isStale,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       data: data ?? this.data,
       enabledShortcutIds: enabledShortcutIds ?? this.enabledShortcutIds,
@@ -219,6 +228,7 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
 
   String _currentAccountKey = '';
   int _generation = 0;
+  Future<void>? _inFlightRefresh;
 
   @override
   BooksConsoleState build() {
@@ -408,10 +418,21 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
     );
   }
 
-  Future<void> refresh() => _reloadData();
+  Future<void> refresh() {
+    final existing = _inFlightRefresh;
+    if (existing != null) return existing;
+    final future = _reloadData();
+    _inFlightRefresh = future;
+    return future.whenComplete(() {
+      if (identical(_inFlightRefresh, future)) {
+        _inFlightRefresh = null;
+      }
+    });
+  }
 
   Future<void> _reloadData() async {
     final gen = ++_generation;
+    final requestAccountKey = _currentAccountKey;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final fetched = await _repository.fetchDashboardData(
@@ -420,13 +441,24 @@ class BooksConsoleViewModel extends Notifier<BooksConsoleState> {
         customFromDate: state.customFromDate,
         customToDate: state.customToDate,
       );
-      if (gen != _generation) return;
-      state = state.copyWith(isLoading: false, data: fetched);
-    } catch (e) {
-      if (gen != _generation) return;
+      if (gen != _generation || _currentAccountKey != requestAccountKey) return;
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Unable to load dashboard data. Please try again.',
+        hasLoadedOnce: true,
+        isStale: false,
+        data: fetched,
+      );
+    } catch (e) {
+      if (gen != _generation || _currentAccountKey != requestAccountKey) return;
+      final message = e is ApiException
+          ? (e.statusCode == 429
+                ? 'Too many requests. Showing last loaded data — please retry shortly.'
+                : e.message)
+          : 'Unable to load dashboard data. Please try again.';
+      state = state.copyWith(
+        isLoading: false,
+        isStale: state.hasLoadedOnce,
+        errorMessage: message,
       );
     }
   }

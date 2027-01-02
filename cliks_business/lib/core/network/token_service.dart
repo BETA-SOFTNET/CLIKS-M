@@ -2,10 +2,72 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+/// Abstraction over encrypted key-value storage so tests can inject an
+/// in-memory or failing store without platform channels.
+abstract class SecureKeyValueStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+  Future<Map<String, String>> readAll();
+}
+
+class _FlutterSecureStorageAdapter implements SecureKeyValueStore {
+  static const FlutterSecureStorage _storage = FlutterSecureStorage(
+    aOptions: AndroidOptions(),
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
+    mOptions: MacOsOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
+  );
+
+  @override
+  Future<String?> read(String key) => _storage.read(key: key);
+
+  @override
+  Future<void> write(String key, String value) =>
+      _storage.write(key: key, value: value);
+
+  @override
+  Future<void> delete(String key) => _storage.delete(key: key);
+
+  @override
+  Future<Map<String, String>> readAll() => _storage.readAll();
+}
+
+class _WebVolatileSessionStore implements SecureKeyValueStore {
+  final Map<String, String> _memory = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => _memory[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    _memory[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    _memory.remove(key);
+  }
+
+  @override
+  Future<Map<String, String>> readAll() async =>
+      Map<String, String>.from(_memory);
+}
 
 /// Secure token and session persistence service.
-/// Uses resilient local persistent storage on desktop/web platforms (.bnx_local_store.json)
-/// without hardcoded values, reflecting active authenticated user credentials.
+///
+/// - On Android, iOS, macOS, Windows, and Linux: uses `FlutterSecureStorage`
+///   (Keystore / Keychain / DPAPI / libsecret) with zero plaintext fallback.
+/// - On Flutter Web (`kIsWeb`): keeps tokens in volatile memory only (never
+///   `localStorage` or `sessionStorage`), pending backend `HttpOnly; Secure`
+///   cookie sessions.
+/// - Automatically migrates legacy `.bnx_local_store.json` plaintext sessions
+///   into secure storage and deletes the legacy file only after verification.
 class TokenService {
   static const _kAccess = 'bnx_access_token';
   static const _kRefresh = 'bnx_refresh_token';
@@ -16,21 +78,46 @@ class TokenService {
   static const _kGlobalAvatar = 'bnx_user_avatar_global';
   static const _kSavedAccountsRegistry = 'bnx_saved_accounts_registry';
   static const _kCliksSessionPrefix = 'cliks_session_';
+  static const _kAccountTokensPrefix = 'bnx_acct_tokens_';
   static const _kExplicitlyLoggedOut = 'bnx_user_explicitly_logged_out';
   static const _kQuickActionShortcuts = 'books_console_enabled_shortcut_ids_v1';
 
-  static String? _cachedAccessToken;
-  static String? get cachedAccessToken {
-    _ensureFallbackLoaded();
-    return _cachedAccessToken;
+  static final SecureKeyValueStore _defaultNativeStore =
+      _FlutterSecureStorageAdapter();
+  static final SecureKeyValueStore _webVolatileStore =
+      _WebVolatileSessionStore();
+  static SecureKeyValueStore? _testStoreOverride;
+
+  static SecureKeyValueStore get _store {
+    if (_testStoreOverride != null) return _testStoreOverride!;
+    if (kIsWeb) return _webVolatileStore;
+    return _defaultNativeStore;
   }
 
-  static set cachedAccessToken(String? val) {
-    _cachedAccessToken = val;
-  }
+  static String? cachedAccessToken;
 
-  static final Map<String, String> _memoryFallback = {};
-  static bool _fallbackLoaded = false;
+  /// In-memory read-through cache populated exclusively from [_store].
+  /// Never persisted to plaintext files.
+  static final Map<String, String> _cache = <String, String>{};
+  static bool _initialized = false;
+  static Future<void>? _initFuture;
+  static Future<void>? _migrationFuture;
+  static bool _migrationDone = false;
+  static bool _storageFailed = false;
+
+  static bool get hasStorageFailure => _storageFailed;
+
+  @visibleForTesting
+  static void setSecureStoreForTest(SecureKeyValueStore? store) {
+    _testStoreOverride = store;
+    _cache.clear();
+    cachedAccessToken = null;
+    _initialized = false;
+    _initFuture = null;
+    _migrationFuture = null;
+    _migrationDone = false;
+    _storageFailed = false;
+  }
 
   static String _kSettingsKey(String email) =>
       'bnx_user_settings_${email.trim().toLowerCase()}';
@@ -41,7 +128,13 @@ class TokenService {
   static String _kBizOnboardedKey(String email) =>
       'bnx_biz_onboarded_${email.trim().toLowerCase()}';
 
-  static File? _resolveFallbackFile() {
+  static String _kAccountTokensKey(String email) =>
+      '$_kAccountTokensPrefix${email.trim().toLowerCase()}';
+
+  static String _kQuickActionShortcutsFor(String accountKey) =>
+      '${_kQuickActionShortcuts}_${accountKey.trim().toLowerCase()}';
+
+  static File? _resolveLegacyPlaintextFile() {
     try {
       if (kIsWeb) return null;
       Directory? baseDir;
@@ -64,49 +157,147 @@ class TokenService {
         }
       }
       baseDir ??= Directory('${Directory.systemTemp.path}/com.bnxmail.app');
-      if (!baseDir.existsSync()) {
-        baseDir.createSync(recursive: true);
-      }
       return File('${baseDir.path}/.bnx_local_store.json');
     } catch (_) {
       return null;
     }
   }
 
-  static void _ensureFallbackLoaded() {
-    if (_fallbackLoaded) return;
-    _fallbackLoaded = true;
-    try {
-      final file = _resolveFallbackFile();
-      if (file != null && file.existsSync()) {
-        final content = file.readAsStringSync();
-        if (content.isNotEmpty) {
-          final decoded = jsonDecode(content);
-          if (decoded is Map) {
-            decoded.forEach((k, v) {
-              if (k != null && v != null) {
-                _memoryFallback[k.toString()] = v.toString();
-              }
-            });
-          }
-        }
-      }
-      if (_memoryFallback.containsKey(_kAccess)) {
-        cachedAccessToken = _memoryFallback[_kAccess];
-      }
-    } catch (e) {
-      debugPrint('[TOKEN SERVICE] Fallback storage read error: $e');
-    }
+  /// Ensures secure storage is loaded and any legacy `.bnx_local_store.json`
+  /// credentials have been safely migrated and verified before deletion.
+  static Future<void> ensureInitialized() {
+    if (_initialized) return Future<void>.value();
+    return _initFuture ??= _performInit().whenComplete(() {
+      _initFuture = null;
+    });
   }
 
-  static void _persistFallback() {
+  static Future<void> _performInit() async {
     try {
-      final file = _resolveFallbackFile();
-      if (file != null) {
-        file.writeAsStringSync(jsonEncode(_memoryFallback));
-      }
+      final all = await _store.readAll();
+      _cache
+        ..clear()
+        ..addAll(all);
+      _storageFailed = false;
     } catch (e) {
-      debugPrint('[TOKEN SERVICE] Fallback storage persist error: $e');
+      _storageFailed = true;
+      _cache.clear();
+      cachedAccessToken = null;
+      if (kDebugMode) {
+        debugPrint('[TOKEN SERVICE] Secure storage read error: ${e.runtimeType}');
+      }
+      return;
+    }
+
+    await _migrateLegacyFileIfNeeded();
+
+    final access = _cache[_kAccess];
+    if (isUsableSessionToken(access)) {
+      cachedAccessToken = access;
+    } else {
+      cachedAccessToken = null;
+    }
+    _initialized = true;
+  }
+
+  static Future<void> _migrateLegacyFileIfNeeded() {
+    if (_migrationDone || kIsWeb || _testStoreOverride != null) {
+      _migrationDone = true;
+      return Future<void>.value();
+    }
+    return _migrationFuture ??= _runLegacyMigration().whenComplete(() {
+      _migrationFuture = null;
+    });
+  }
+
+  static Future<void> _runLegacyMigration() async {
+    final legacyFile = _resolveLegacyPlaintextFile();
+    if (legacyFile == null || !legacyFile.existsSync()) {
+      _migrationDone = true;
+      return;
+    }
+
+    try {
+      final rawContent = await legacyFile.readAsString();
+      if (rawContent.trim().isEmpty) {
+        await legacyFile.delete();
+        _migrationDone = true;
+        return;
+      }
+
+      final decoded = jsonDecode(rawContent);
+      if (decoded is! Map) {
+        _migrationDone = true;
+        return;
+      }
+
+      final legacyMap = <String, String>{};
+      decoded.forEach((k, v) {
+        if (k != null && v != null) {
+          legacyMap[k.toString()] = v.toString();
+        }
+      });
+
+      // Extract per-account tokens out of legacy registry JSON into isolated
+      // per-account secure keys so registry metadata does not hold secrets.
+      final rawRegistry = legacyMap[_kSavedAccountsRegistry];
+      if (rawRegistry != null && rawRegistry.isNotEmpty) {
+        try {
+          final regList = jsonDecode(rawRegistry);
+          if (regList is List) {
+            final sanitizedRegistry = <Map<String, dynamic>>[];
+            for (final item in regList) {
+              if (item is! Map) continue;
+              final entry = Map<String, dynamic>.from(item);
+              final email =
+                  (entry['email']?.toString() ?? '').trim().toLowerCase();
+              final accAccess = entry.remove('accessToken')?.toString();
+              final accRefresh = entry.remove('refreshToken')?.toString() ?? '';
+              if (email.isNotEmpty && isUsableSessionToken(accAccess)) {
+                final tokKey = _kAccountTokensKey(email);
+                if (!_cache.containsKey(tokKey)) {
+                  final tokJson = jsonEncode({
+                    'accessToken': accAccess!.trim(),
+                    'refreshToken': accRefresh.trim(),
+                  });
+                  await _store.write(tokKey, tokJson);
+                  _cache[tokKey] = tokJson;
+                }
+              }
+              if (email.isNotEmpty) {
+                sanitizedRegistry.add(entry);
+              }
+            }
+            legacyMap[_kSavedAccountsRegistry] = jsonEncode(sanitizedRegistry);
+          }
+        } catch (_) {}
+      }
+
+      for (final entry in legacyMap.entries) {
+        if (!_cache.containsKey(entry.key) || _cache[entry.key]!.isEmpty) {
+          await _store.write(entry.key, entry.value);
+          _cache[entry.key] = entry.value;
+        }
+      }
+
+      // Verify active access token survived secure write before deleting plaintext.
+      final expectedAccess = legacyMap[_kAccess];
+      if (isUsableSessionToken(expectedAccess)) {
+        final verified = await _store.read(_kAccess);
+        if (verified == null || verified.isEmpty) {
+          throw StateError('Secure storage verification failed.');
+        }
+      }
+
+      await legacyFile.delete();
+      _migrationDone = true;
+    } catch (e) {
+      _storageFailed = true;
+      if (kDebugMode) {
+        debugPrint(
+          '[TOKEN SERVICE] Legacy session migration failed: ${e.runtimeType}',
+        );
+      }
     }
   }
 
@@ -114,24 +305,52 @@ class TokenService {
     required String key,
     required String value,
   }) async {
-    _ensureFallbackLoaded();
-    _memoryFallback[key] = value;
-    _persistFallback();
+    await ensureInitialized();
+    try {
+      await _store.write(key, value);
+      _cache[key] = value;
+      _storageFailed = false;
+    } catch (e) {
+      _storageFailed = true;
+      if (kDebugMode) {
+        debugPrint('[TOKEN SERVICE] Secure write failed: ${e.runtimeType}');
+      }
+      rethrow;
+    }
   }
 
   static Future<String?> _safeRead({required String key}) async {
-    _ensureFallbackLoaded();
-    return _memoryFallback[key];
+    await ensureInitialized();
+    if (_cache.containsKey(key)) return _cache[key];
+    try {
+      final val = await _store.read(key);
+      if (val != null) {
+        _cache[key] = val;
+      }
+      _storageFailed = false;
+      return val;
+    } catch (e) {
+      _storageFailed = true;
+      if (kDebugMode) {
+        debugPrint('[TOKEN SERVICE] Secure read failed: ${e.runtimeType}');
+      }
+      return null;
+    }
   }
 
   static Future<void> _safeDelete({required String key}) async {
-    _ensureFallbackLoaded();
-    _memoryFallback.remove(key);
-    _persistFallback();
+    await ensureInitialized();
+    try {
+      await _store.delete(key);
+      _cache.remove(key);
+      _storageFailed = false;
+    } catch (e) {
+      _storageFailed = true;
+      if (kDebugMode) {
+        debugPrint('[TOKEN SERVICE] Secure delete failed: ${e.runtimeType}');
+      }
+    }
   }
-
-  static String _kQuickActionShortcutsFor(String accountKey) =>
-      '${_kQuickActionShortcuts}_${accountKey.trim().toLowerCase()}';
 
   static Future<List<String>?> getQuickActionShortcuts({
     String? accountKey,
@@ -169,21 +388,19 @@ class TokenService {
   }
 
   static Future<void> _safeDeleteAll() async {
-    _ensureFallbackLoaded();
-    final preserved = <String, String>{};
-    _memoryFallback.forEach((k, v) {
-      if (k.startsWith('bnx_biz_onboarded_') ||
+    await ensureInitialized();
+    final keysToDelete = _cache.keys.where((k) {
+      return !(k.startsWith('bnx_biz_onboarded_') ||
           k.startsWith('bnx_user_settings_') ||
           k.startsWith('bnx_user_avatar_') ||
           k.startsWith('${_kQuickActionShortcuts}_') ||
           k.startsWith('cliks_bills_cache_') ||
-          k == _kExplicitlyLoggedOut) {
-        preserved[k] = v;
-      }
-    });
-    _memoryFallback.clear();
-    _memoryFallback.addAll(preserved);
-    _persistFallback();
+          k == _kExplicitlyLoggedOut);
+    }).toList();
+
+    for (final k in keysToDelete) {
+      await _safeDelete(key: k);
+    }
   }
 
   // ── Tokens ─────────────────────────────────────────────────────────────────
@@ -191,22 +408,48 @@ class TokenService {
   static Future<void> saveTokens({
     required String accessToken,
     required String refreshToken,
+    String? expectedAccount,
   }) async {
+    await ensureInitialized();
+    final activeEmail = (_cache[_kEmail] ?? '').trim().toLowerCase();
+    final targetEmail = expectedAccount?.trim().toLowerCase();
+    if (targetEmail != null &&
+        targetEmail.isNotEmpty &&
+        activeEmail.isNotEmpty &&
+        activeEmail != targetEmail) {
+      return;
+    }
+
     cachedAccessToken = accessToken;
     await _safeWrite(key: _kAccess, value: accessToken);
     await _safeWrite(key: _kRefresh, value: refreshToken);
+    if (targetEmail != null &&
+        targetEmail.isNotEmpty &&
+        activeEmail == targetEmail) {
+      await _safeWrite(
+        key: _kAccountTokensKey(targetEmail),
+        value: jsonEncode({
+          'accessToken': accessToken,
+          'refreshToken': refreshToken,
+        }),
+      );
+    }
   }
 
   static Future<String?> getAccessToken() async {
+    await ensureInitialized();
+    if (_storageFailed) return null;
     if (cachedAccessToken != null && cachedAccessToken!.isNotEmpty) {
       return cachedAccessToken;
     }
-    _ensureFallbackLoaded();
     cachedAccessToken = await _safeRead(key: _kAccess);
     return cachedAccessToken;
   }
 
-  static Future<String?> getRefreshToken() async => _safeRead(key: _kRefresh);
+  static Future<String?> getRefreshToken() async {
+    if (_storageFailed) return null;
+    return _safeRead(key: _kRefresh);
+  }
 
   static Future<bool> saveCliksTokens({
     required String accessToken,
@@ -214,52 +457,59 @@ class TokenService {
     String? accountKey,
     String? expectedBnxAccessToken,
   }) async {
-    _ensureFallbackLoaded();
-    final email = _memoryFallback[_kEmail]?.trim().toLowerCase() ?? '';
+    await ensureInitialized();
+    if (_storageFailed) return false;
+    final email = _cache[_kEmail]?.trim().toLowerCase() ?? '';
     if (email.isEmpty ||
         (accountKey != null && accountKey.trim().toLowerCase() != email) ||
         (expectedBnxAccessToken != null &&
             activeBnxTokenForCliks(email) != expectedBnxAccessToken)) {
       return false;
     }
-    _memoryFallback['$_kCliksSessionPrefix$email'] = jsonEncode({
-      'accessToken': accessToken.trim(),
-      'refreshToken': refreshToken.trim(),
-    });
-    _memoryFallback.remove(_kCliksAccess);
-    _memoryFallback.remove(_kCliksRefresh);
-    _persistFallback();
+    await _safeWrite(
+      key: '$_kCliksSessionPrefix$email',
+      value: jsonEncode({
+        'accessToken': accessToken.trim(),
+        'refreshToken': refreshToken.trim(),
+      }),
+    );
+    await _safeDelete(key: _kCliksAccess);
+    await _safeDelete(key: _kCliksRefresh);
     return true;
   }
 
   static String? activeBnxTokenForCliks(String accountKey) {
-    _ensureFallbackLoaded();
-    if (_memoryFallback[_kExplicitlyLoggedOut] == 'true' ||
-        _memoryFallback[_kEmail]?.trim().toLowerCase() != accountKey) {
+    if (_storageFailed) return null;
+    if (_cache[_kExplicitlyLoggedOut] == 'true' ||
+        _cache[_kEmail]?.trim().toLowerCase() != accountKey.trim().toLowerCase()) {
       return null;
     }
-    final token = _cachedAccessToken ?? _memoryFallback[_kAccess];
+    final token = cachedAccessToken ?? _cache[_kAccess];
     return isUsableSessionToken(token) ? token : null;
   }
 
   static Future<String?> getCliksAccessToken({String? accountKey}) async {
+    await ensureInitialized();
+    if (_storageFailed) return null;
     final cliksToken = _readCliksSession(
       accountKey: accountKey,
     )?['accessToken'];
     return isUsableSessionToken(cliksToken) ? cliksToken : null;
   }
 
-  static Future<String?> getCliksRefreshToken() async =>
-      _readCliksSession()?['refreshToken'];
+  static Future<String?> getCliksRefreshToken() async {
+    await ensureInitialized();
+    if (_storageFailed) return null;
+    return _readCliksSession()?['refreshToken'];
+  }
 
   static Map<String, String>? _readCliksSession({String? accountKey}) {
-    _ensureFallbackLoaded();
-    final email = _memoryFallback[_kEmail]?.trim().toLowerCase() ?? '';
+    final email = _cache[_kEmail]?.trim().toLowerCase() ?? '';
     if (email.isEmpty ||
         (accountKey != null && accountKey.trim().toLowerCase() != email)) {
       return null;
     }
-    final saved = _memoryFallback['$_kCliksSessionPrefix$email'];
+    final saved = _cache['$_kCliksSessionPrefix$email'];
     if (saved != null) {
       try {
         return Map<String, String>.from(jsonDecode(saved) as Map);
@@ -269,40 +519,49 @@ class TokenService {
         return null;
       }
     }
-    final legacyAccess = _memoryFallback[_kCliksAccess];
+    final legacyAccess = _cache[_kCliksAccess];
     if (legacyAccess == null) return null;
     return {
       'accessToken': legacyAccess,
-      'refreshToken': _memoryFallback[_kCliksRefresh] ?? '',
+      'refreshToken': _cache[_kCliksRefresh] ?? '',
     };
   }
 
-  static void _migrateLegacyCliksSession(String? email) {
-    final accessToken = _memoryFallback.remove(_kCliksAccess);
-    final refreshToken = _memoryFallback.remove(_kCliksRefresh);
+  static Future<void> _migrateLegacyCliksSession(String? email) async {
+    final accessToken = _cache.remove(_kCliksAccess);
+    final refreshToken = _cache.remove(_kCliksRefresh);
+    if (accessToken != null) {
+      await _safeDelete(key: _kCliksAccess);
+    }
+    if (refreshToken != null) {
+      await _safeDelete(key: _kCliksRefresh);
+    }
     if (email == null || email.isEmpty || !isUsableSessionToken(accessToken)) {
       return;
     }
-    _memoryFallback.putIfAbsent(
-      '$_kCliksSessionPrefix$email',
-      () => jsonEncode({
-        'accessToken': accessToken,
-        'refreshToken': refreshToken ?? '',
-      }),
-    );
+    final sessionKey = '$_kCliksSessionPrefix$email';
+    if (!_cache.containsKey(sessionKey)) {
+      await _safeWrite(
+        key: sessionKey,
+        value: jsonEncode({
+          'accessToken': accessToken,
+          'refreshToken': refreshToken ?? '',
+        }),
+      );
+    }
   }
 
   static Future<void> clearCliksTokens() async {
-    _ensureFallbackLoaded();
-    final email = _memoryFallback[_kEmail]?.trim().toLowerCase();
-    if (email != null) _memoryFallback.remove('$_kCliksSessionPrefix$email');
-    _memoryFallback.remove(_kCliksAccess);
-    _memoryFallback.remove(_kCliksRefresh);
-    _persistFallback();
+    await ensureInitialized();
+    final email = _cache[_kEmail]?.trim().toLowerCase();
+    if (email != null && email.isNotEmpty) {
+      await _safeDelete(key: '$_kCliksSessionPrefix$email');
+    }
+    await _safeDelete(key: _kCliksAccess);
+    await _safeDelete(key: _kCliksRefresh);
   }
 
-  // Reject the synthetic offline/dev tokens generated by the old code.
-  // Only the backend can verify the authenticity and expiry of a real token.
+  // Reject synthetic offline/dev tokens; only backend-issued tokens are valid.
   static bool isUsableSessionToken(String? token) {
     final value = token?.trim() ?? '';
     return value.isNotEmpty &&
@@ -311,20 +570,15 @@ class TokenService {
   }
 
   static Future<void> clearTokens() async {
-    _ensureFallbackLoaded();
+    await ensureInitialized();
     cachedAccessToken = null;
+    final email = _cache[_kEmail]?.trim().toLowerCase();
     await _safeDelete(key: _kAccess);
     await _safeDelete(key: _kRefresh);
     await clearCliksTokens();
-    final email = _memoryFallback[_kEmail];
-    final accounts = await getSavedAccountsFromRegistry();
-    for (final account in accounts) {
-      if (account['email'] == email) {
-        account.remove('accessToken');
-        account.remove('refreshToken');
-      }
+    if (email != null && email.isNotEmpty) {
+      await _safeDelete(key: _kAccountTokensKey(email));
     }
-    await _safeWrite(key: _kSavedAccountsRegistry, value: jsonEncode(accounts));
   }
 
   static Future<void> clearAll() async {
@@ -338,13 +592,11 @@ class TokenService {
   }
 
   static Future<bool> isExplicitlyLoggedOut() async {
-    _ensureFallbackLoaded();
     final val = await _safeRead(key: _kExplicitlyLoggedOut);
     return val == 'true';
   }
 
   static Future<void> setExplicitlyLoggedOut(bool value) async {
-    _ensureFallbackLoaded();
     if (value) {
       await _safeWrite(key: _kExplicitlyLoggedOut, value: 'true');
     } else {
@@ -376,20 +628,28 @@ class TokenService {
   }
 
   static Future<void> saveUserInfo({String? email, String? name}) async {
+    await ensureInitialized();
     if (email != null && email.isNotEmpty) {
       final cleanEmail = email.trim().toLowerCase();
-      _ensureFallbackLoaded();
-      final previous = _memoryFallback[_kEmail]?.trim().toLowerCase();
-      if (previous != cleanEmail) _migrateLegacyCliksSession(previous);
+      final previous = _cache[_kEmail]?.trim().toLowerCase();
+      if (previous != cleanEmail) {
+        await _migrateLegacyCliksSession(previous);
+      }
       await _safeWrite(key: _kEmail, value: cleanEmail);
       final token = await getAccessToken();
+      final refresh = await getRefreshToken() ?? '';
       if (token != null && token.isNotEmpty) {
+        await _safeWrite(
+          key: _kAccountTokensKey(cleanEmail),
+          value: jsonEncode({
+            'accessToken': token,
+            'refreshToken': refresh,
+          }),
+        );
         await saveAccountToRegistry({
           'id': cleanEmail,
           'email': cleanEmail,
           'name': name ?? cleanEmail.split('@').first,
-          'accessToken': token,
-          'refreshToken': await getRefreshToken() ?? '',
           'isPrimary': true,
         });
       }
@@ -461,6 +721,20 @@ class TokenService {
 
   // ── Multi-Account Registry ─────────────────────────────────────────────────
 
+  static Future<Map<String, String>?> getAccountTokens(String email) async {
+    final cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail.isEmpty) return null;
+    final raw = await _safeRead(key: _kAccountTokensKey(cleanEmail));
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return decoded.map((k, v) => MapEntry(k.toString(), v.toString()));
+      }
+    } catch (_) {}
+    return null;
+  }
+
   static Future<List<Map<String, dynamic>>>
   getSavedAccountsFromRegistry() async {
     final raw = await _safeRead(key: _kSavedAccountsRegistry);
@@ -468,7 +742,28 @@ class TokenService {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is List) {
-        return decoded.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        final list = <Map<String, dynamic>>[];
+        for (final item in decoded) {
+          if (item is! Map) continue;
+          final map = Map<String, dynamic>.from(item);
+          final email = (map['email']?.toString() ?? '').trim().toLowerCase();
+          if (email.isEmpty) continue;
+          // Strip any legacy inline tokens from registry view; read from
+          // isolated per-account secure key instead.
+          map.remove('accessToken');
+          map.remove('refreshToken');
+          final tok = await getAccountTokens(email);
+          if (tok != null) {
+            if (tok['accessToken'] != null) {
+              map['accessToken'] = tok['accessToken'];
+            }
+            if (tok['refreshToken'] != null) {
+              map['refreshToken'] = tok['refreshToken'];
+            }
+          }
+          list.add(map);
+        }
+        return list;
       }
     } catch (_) {}
     return [];
@@ -479,11 +774,43 @@ class TokenService {
   ) async {
     final email = (account['email']?.toString() ?? '').trim().toLowerCase();
     if (email.isEmpty) return;
-    final userId = (account['userId'] ?? account['user_id'] ?? '')
+
+    final sanitizedIncoming = Map<String, dynamic>.from(account);
+    final incomingAccess = sanitizedIncoming.remove('accessToken')?.toString();
+    final incomingRefresh =
+        sanitizedIncoming.remove('refreshToken')?.toString() ?? '';
+    if (isUsableSessionToken(incomingAccess)) {
+      await _safeWrite(
+        key: _kAccountTokensKey(email),
+        value: jsonEncode({
+          'accessToken': incomingAccess!.trim(),
+          'refreshToken': incomingRefresh.trim(),
+        }),
+      );
+    }
+
+    final userId = (sanitizedIncoming['userId'] ?? sanitizedIncoming['user_id'] ?? '')
         .toString()
         .trim()
         .toLowerCase();
-    final existing = await getSavedAccountsFromRegistry();
+    final raw = await _safeRead(key: _kSavedAccountsRegistry);
+    final existing = <Map<String, dynamic>>[];
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          for (final item in decoded) {
+            if (item is Map) {
+              final m = Map<String, dynamic>.from(item);
+              m.remove('accessToken');
+              m.remove('refreshToken');
+              existing.add(m);
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
     final updated = existing.where((a) {
       final aEmail = (a['email']?.toString() ?? '').trim().toLowerCase();
       final aUserId = (a['userId'] ?? a['user_id'] ?? '')
@@ -500,33 +827,54 @@ class TokenService {
       final aEmail = (a['email']?.toString() ?? '').trim().toLowerCase();
       return aEmail == email;
     }).firstOrNull;
-    updated.add({...?previous, ...account, 'email': email, 'id': email});
+    updated.add({
+      ...?previous,
+      ...sanitizedIncoming,
+      'email': email,
+      'id': email,
+    });
     await _safeWrite(key: _kSavedAccountsRegistry, value: jsonEncode(updated));
   }
 
   static Future<void> removeAccountFromRegistry(String email) async {
+    await ensureInitialized();
     final cleanEmail = email.trim().toLowerCase();
-    final existing = await getSavedAccountsFromRegistry();
+    final raw = await _safeRead(key: _kSavedAccountsRegistry);
+    final existing = <Map<String, dynamic>>[];
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          for (final item in decoded) {
+            if (item is Map) {
+              existing.add(Map<String, dynamic>.from(item));
+            }
+          }
+        }
+      } catch (_) {}
+    }
     final updated = existing
         .where(
           (a) => (a['email']?.toString() ?? '').toLowerCase() != cleanEmail,
         )
         .toList();
     await _safeWrite(key: _kSavedAccountsRegistry, value: jsonEncode(updated));
-    if (_memoryFallback[_kEmail]?.trim().toLowerCase() == cleanEmail) {
+    await _safeDelete(key: _kAccountTokensKey(cleanEmail));
+
+    if (_cache[_kEmail]?.trim().toLowerCase() == cleanEmail) {
       await clearCliksTokens();
       cachedAccessToken = null;
-      _memoryFallback.remove(_kAccess);
-      _memoryFallback.remove(_kRefresh);
-      _memoryFallback.remove(_kEmail);
-      _memoryFallback.remove(_kName);
-      _persistFallback();
+      await _safeDelete(key: _kAccess);
+      await _safeDelete(key: _kRefresh);
+      await _safeDelete(key: _kEmail);
+      await _safeDelete(key: _kName);
     } else {
       await _safeDelete(key: '$_kCliksSessionPrefix$cleanEmail');
     }
   }
 
   static Future<void> switchActiveAccountSession(String id) async {
+    await ensureInitialized();
     final clean = id.trim().toLowerCase();
     final previous = (await getUserEmail())?.trim().toLowerCase();
     final accounts = await getSavedAccountsFromRegistry();
@@ -537,40 +885,51 @@ class TokenService {
     if (target.isEmpty) return;
 
     if (previous != null && previous.isNotEmpty && previous != clean) {
-      _migrateLegacyCliksSession(previous);
-      final outgoingAccess = _memoryFallback.remove(_kAccess);
-      final outgoingRefresh = _memoryFallback.remove(_kRefresh);
-      for (final account in accounts) {
-        if ((account['email']?.toString() ?? '').trim().toLowerCase() ==
-                previous &&
-            isUsableSessionToken(outgoingAccess)) {
-          account['accessToken'] = outgoingAccess;
-          account['refreshToken'] = outgoingRefresh ?? '';
-        }
+      await _migrateLegacyCliksSession(previous);
+      final outgoingAccess = _cache[_kAccess];
+      final outgoingRefresh = _cache[_kRefresh] ?? '';
+      if (isUsableSessionToken(outgoingAccess)) {
+        await _safeWrite(
+          key: _kAccountTokensKey(previous),
+          value: jsonEncode({
+            'accessToken': outgoingAccess!,
+            'refreshToken': outgoingRefresh,
+          }),
+        );
       }
     }
 
-    final accessToken = target['accessToken']?.toString();
-    final refreshToken = target['refreshToken']?.toString() ?? '';
+    final targetTokens = await getAccountTokens(clean);
+    final accessToken =
+        targetTokens?['accessToken'] ?? target['accessToken']?.toString();
+    final refreshToken =
+        targetTokens?['refreshToken'] ??
+        target['refreshToken']?.toString() ??
+        '';
     cachedAccessToken = isUsableSessionToken(accessToken) ? accessToken : null;
     if (isUsableSessionToken(accessToken)) {
-      _memoryFallback[_kAccess] = accessToken!;
+      await _safeWrite(key: _kAccess, value: accessToken!);
     } else {
-      _memoryFallback.remove(_kAccess);
+      await _safeDelete(key: _kAccess);
     }
     if (isUsableSessionToken(refreshToken)) {
-      _memoryFallback[_kRefresh] = refreshToken;
+      await _safeWrite(key: _kRefresh, value: refreshToken);
     } else {
-      _memoryFallback.remove(_kRefresh);
+      await _safeDelete(key: _kRefresh);
     }
 
-    _memoryFallback[_kEmail] = clean;
-    _memoryFallback[_kName] =
-        target['name']?.toString() ?? clean.split('@').first;
+    await _safeWrite(key: _kEmail, value: clean);
+    await _safeWrite(
+      key: _kName,
+      value: target['name']?.toString() ?? clean.split('@').first,
+    );
 
     final updated = accounts.map((acc) {
       final accEmail = (acc['email']?.toString() ?? '').toLowerCase();
-      return {...acc, 'isPrimary': accEmail == clean};
+      final sanitized = Map<String, dynamic>.from(acc)
+        ..remove('accessToken')
+        ..remove('refreshToken');
+      return {...sanitized, 'isPrimary': accEmail == clean};
     }).toList();
     await _safeWrite(key: _kSavedAccountsRegistry, value: jsonEncode(updated));
   }

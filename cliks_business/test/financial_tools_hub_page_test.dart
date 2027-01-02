@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 import 'package:clicks_business_frontend/core/navigation/navigation_provider.dart';
 import 'package:clicks_business_frontend/features/navigation/widgets/sidebar.dart';
@@ -126,7 +127,9 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: MaterialApp(
-              theme: ThemeData(platform: TargetPlatform.macOS),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: TargetPlatform.macOS),
               home: const Scaffold(
                 body: Row(
                   children: [
@@ -249,7 +252,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: FinancialToolsPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: FinancialToolsPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -370,7 +376,10 @@ void main() {
 
           await tester.pumpWidget(
             const ProviderScope(
-              child: MaterialApp(home: Scaffold(body: FinancialToolsPage())),
+              child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: FinancialToolsPage())),
             ),
           );
           await tester.pumpAndSettle();

@@ -9,6 +9,7 @@ import 'package:clicks_business_frontend/features/profile/pages/profile_page.dar
 import 'package:clicks_business_frontend/features/billing/pages/accounting_page.dart';
 import 'package:clicks_business_frontend/features/billing/pages/expenses_page.dart';
 import 'package:clicks_business_frontend/features/navigation/shell_layout.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -93,7 +94,9 @@ void main() {
         await tester.pumpWidget(
           const ProviderScope(
             child: MaterialApp(
-              home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
                 body: ProfilePage(),
               ),
             ),
@@ -118,7 +121,9 @@ void main() {
         await tester.pumpWidget(
           const ProviderScope(
             child: MaterialApp(
-              home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
                 body: AccountingPage(),
               ),
             ),
@@ -140,7 +145,9 @@ void main() {
         await tester.pumpWidget(
           const ProviderScope(
             child: MaterialApp(
-              home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
                 body: ExpensesPage(),
               ),
             ),
@@ -170,7 +177,9 @@ void main() {
         await tester.pumpWidget(
           const ProviderScope(
             child: MaterialApp(
-              home: ShellLayout(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ShellLayout(),
             ),
           ),
         );
@@ -199,7 +208,9 @@ void main() {
         await tester.pumpWidget(
           const ProviderScope(
             child: MaterialApp(
-              home: ShellLayout(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ShellLayout(),
             ),
           ),
         );

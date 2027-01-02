@@ -12,8 +12,7 @@ import 'token_service.dart';
 /// Communicates with:
 /// - Real live BNX API: https://api.bnxmail.com
 /// - Optional developer backend through the BNX_API_URL build setting
-/// - Provides automatic token refresh (401), uniform ApiException handling,
-///   and resilient fallback when offline.
+/// - Provides automatic token refresh (401) and uniform ApiException handling.
 class ApiClient {
   static const String _defaultRemoteBase = 'https://api.bnxmail.com';
   static const String _envBnxApiUrl = String.fromEnvironment('BNX_API_URL');
@@ -28,8 +27,15 @@ class ApiClient {
       ? _defaultRemoteBase
       : _envBnxApiUrl.trim().replaceAll(RegExp(r'/+$'), '');
   static String? _cliksPaymentsBaseOverride;
+  static http.Client? _testHttpClient;
   static final _cliksExchanges = <(String, String, String), Future<String>>{};
   static final _bnxRefreshes = <String, Future<_RefreshOutcome>>{};
+
+  /// Sets an optional [http.Client] for tests (e.g. `MockClient`).
+  @visibleForTesting
+  static void setHttpClient(http.Client? client) {
+    _testHttpClient = client;
+  }
 
   static String get baseUrl => _activeBaseUrl;
 
@@ -37,12 +43,43 @@ class ApiClient {
     _activeBaseUrl = url.replaceAll(RegExp(r'/+$'), '');
   }
 
+  static const Set<String> _trustedCliksOrigins = <String>{
+    'https://api.cliksbusiness.com',
+    'https://staging-api.cliksbusiness.com',
+    'https://qa-api.cliksbusiness.com',
+    'https://cliks.beta-softnet.com',
+  };
+
+  /// Returns whether [uri] belongs to an authorized Click Payments environment.
+  static bool isTrustedCliksOrigin(Uri uri) {
+    if (!uri.hasScheme || uri.host.trim().isEmpty) return false;
+    final origin = uri.origin.toLowerCase();
+    if (uri.scheme == 'https' && _trustedCliksOrigins.contains(origin)) {
+      return true;
+    }
+    if (_envCliksApiUrl.trim().isNotEmpty) {
+      final envUri = Uri.tryParse(_envCliksApiUrl.trim());
+      if (envUri != null && envUri.hasScheme && envUri.host.isNotEmpty) {
+        final isLocalHttp =
+            envUri.scheme == 'http' &&
+            (envUri.host == 'localhost' || envUri.host == '127.0.0.1');
+        if ((envUri.scheme == 'https' || isLocalHttp) &&
+            envUri.origin.toLowerCase() == origin) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   /// Sets an optional override for the Cliks Business API base URL (e.g. in tests).
   static void setCliksPaymentsBaseUrl(String? url) {
-    if (url == null || url.trim().isEmpty) {
-      _cliksPaymentsBaseOverride = null;
-    } else {
-      _cliksPaymentsBaseOverride = url.trim().replaceAll(RegExp(r'/+$'), '');
+    final next = (url == null || url.trim().isEmpty)
+        ? null
+        : url.trim().replaceAll(RegExp(r'/+$'), '');
+    if (next != _cliksPaymentsBaseOverride) {
+      _cliksPaymentsBaseOverride = next;
+      _cliksExchanges.clear();
     }
   }
 
@@ -86,62 +123,6 @@ class ApiClient {
   }
 
   static const Duration _timeout = Duration(seconds: 15);
-
-  /// In-memory mock data stores for offline mode
-  static final List<Map<String, dynamic>> _connectedEmails = [];
-
-  static final List<Map<String, dynamic>> _subIds = [
-    {
-      'id': 'sub_1',
-      'username': 'sales.ravinew2004',
-      'name': 'Ravi Kumar',
-      'type': 'BUSINESS',
-      'status': 'ACTIVE',
-      'createdAt': '2026-01-15T10:00:00Z',
-    },
-  ];
-
-  static final List<Map<String, dynamic>> _blockedContacts = [
-    {'email': 'spam@promotions-feed.com', 'blockedAt': '2026-02-10T14:30:00Z'},
-  ];
-
-  static final List<Map<String, dynamic>> _sessions = [
-    {
-      'id': 'sess_1',
-      'device': 'macOS Sonoma (Cliks Business App)',
-      'ip': '103.21.124.89',
-      'location': 'Bengaluru, India',
-      'lastActive': 'Active now',
-      'isCurrent': true,
-    },
-    {
-      'id': 'sess_2',
-      'device': 'Chrome Browser (Mac OS X 14.5)',
-      'ip': '103.21.124.89',
-      'location': 'Bengaluru, India',
-      'lastActive': '2 hours ago',
-      'isCurrent': false,
-    },
-  ];
-
-  static final List<Map<String, dynamic>> _activityLogs = [
-    {
-      'action': 'Sign in from macOS desktop client',
-      'timestamp': 'Today, 09:15 AM',
-      'device': 'Apple Silicon Mac',
-      'ip': '103.21.124.89',
-    },
-  ];
-
-  static final List<Map<String, dynamic>> _signatures = [
-    {
-      'id': 'sig_1',
-      'name': 'Default Business Signature',
-      'content':
-          'Warm Regards,\nRavi Kumar C\nExecutive Director | Cliks Business',
-      'isDefault': true,
-    },
-  ];
 
   static Future<String> _resolveBaseUrl() async => _activeBaseUrl;
 
@@ -245,7 +226,7 @@ class ApiClient {
       () => _executeRefresh(
         refresh: refresh.trim(),
         activeAccount: activeAccount,
-        client: client,
+        client: client ?? _testHttpClient,
         timeout: timeout,
       ),
     );
@@ -305,6 +286,7 @@ class ApiClient {
         await TokenService.saveTokens(
           accessToken: newAccess,
           refreshToken: newRefresh,
+          expectedAccount: activeAccount,
         );
         return const _RefreshOutcome(_RefreshStatus.success);
       }
@@ -348,7 +330,7 @@ class ApiClient {
         statusCode: 502,
         message: 'Authentication server returned an invalid response.',
       );
-    } catch (_) {
+    } on Exception {
       return const _RefreshOutcome(
         _RefreshStatus.serverError,
         statusCode: 500,
@@ -445,12 +427,12 @@ class ApiClient {
       '/auth/sso',
       baseUrlOverride: baseUrlOverride,
     );
-    if (uri.origin != Uri.parse(_defaultCliksPaymentsBase).origin ||
+    if (!isTrustedCliksOrigin(uri) ||
         uri.origin != buildCliksPaymentsUri('/auth/sso').origin) {
       throw const ApiException(
         statusCode: 400,
         message:
-            'The Payments API host does not match the configured sign-in host.',
+            'The Payments API host is not an authorized Click environment.',
       );
     }
 
@@ -680,7 +662,7 @@ class ApiClient {
         final response = await sendOnce(headers);
         if (kDebugMode) {
           debugPrint(
-            '[CLIKS API] ${method.toUpperCase()} $uri -> ${response.statusCode}\n${response.body}',
+            '[CLIKS API] ${method.toUpperCase()} ${uri.path} -> ${response.statusCode}',
           );
         }
         return response;
@@ -785,7 +767,7 @@ class ApiClient {
       if (response.statusCode < 200 || response.statusCode >= 300) {
         if (kDebugMode) {
           debugPrint(
-            '[CLIKS API] ${response.statusCode} ${method.toUpperCase()} $uri body=$trimmed',
+            '[CLIKS API] ${response.statusCode} ${method.toUpperCase()} ${uri.path}',
           );
         }
         final msg =
@@ -839,58 +821,184 @@ class ApiClient {
 
   // ── Public HTTP Methods ───────────────────────────────────────────────────
 
-  static Future<dynamic> get(
-    String path, {
+  static Future<dynamic> _requestJson({
+    required String method,
+    required String path,
+    dynamic body,
     Map<String, String>? queryParams,
     bool auth = true,
     String? tempToken,
   }) async {
     final base = await _resolveBaseUrl();
-    final uri = path.startsWith('http')
-        ? Uri.parse(path).replace(queryParameters: queryParams)
-        : Uri.parse('$base$path').replace(queryParameters: queryParams);
+    final rawUri = path.startsWith('http')
+        ? Uri.parse(path)
+        : Uri.parse('$base$path');
+    final uri = queryParams == null || queryParams.isEmpty
+        ? rawUri
+        : rawUri.replace(queryParameters: queryParams);
+
+    final encodedBody = body != null ? json.encode(body) : null;
+    final upperMethod = method.toUpperCase();
+    final client = _testHttpClient ?? http.Client();
+    final ownsClient = _testHttpClient == null;
+
+    Future<http.Response> sendOnce(Map<String, String> headers) {
+      switch (upperMethod) {
+        case 'GET':
+          return client.get(uri, headers: headers).timeout(_timeout);
+        case 'POST':
+          return client
+              .post(uri, headers: headers, body: encodedBody)
+              .timeout(_timeout);
+        case 'PUT':
+          return client
+              .put(uri, headers: headers, body: encodedBody)
+              .timeout(_timeout);
+        case 'PATCH':
+          return client
+              .patch(uri, headers: headers, body: encodedBody)
+              .timeout(_timeout);
+        case 'DELETE':
+          return client.delete(uri, headers: headers).timeout(_timeout);
+        default:
+          throw ApiException(
+            statusCode: 400,
+            message: 'Unsupported HTTP method: $method',
+          );
+      }
+    }
+
+    try {
+
+    Future<http.Response> send(Map<String, String> headers) async {
+      try {
+        if (kDebugMode) {
+          debugPrint('[API REQUEST] $upperMethod ${uri.path}');
+        }
+        final response = await sendOnce(headers);
+        if (kDebugMode) {
+          debugPrint(
+            '[API RESPONSE] $upperMethod ${uri.path} | Status: ${response.statusCode}',
+          );
+        }
+        return response;
+      } on TimeoutException {
+        throw ApiException(
+          statusCode: 408,
+          message: upperMethod == 'GET'
+              ? 'The server took too long to respond. Please try again.'
+              : 'The server took too long to respond. Check whether the operation completed before trying again.',
+        );
+      } on SocketException {
+        throw const ApiException(
+          statusCode: 503,
+          message: 'Network unavailable. Could not reach server.',
+        );
+      } on http.ClientException catch (e) {
+        throw ApiException(
+          statusCode: 503,
+          message: e.message.isNotEmpty
+              ? e.message
+              : 'Network request failed. Please try again.',
+        );
+      }
+    }
 
     final headers = await _buildHeaders(auth: auth, tempToken: tempToken);
-    print('[API REQUEST] GET $uri');
-
-    http.Response r;
-    try {
-      r = await http.get(uri, headers: headers).timeout(_timeout);
-      if (kDebugMode) {
-        debugPrint('[API RESPONSE] GET $uri | Status: ${r.statusCode}\n${r.body}');
-      }
-    } on SocketException catch (_) {
-      return await _getMockResponse(path, queryParams);
-    } on TimeoutException catch (_) {
-      return await _getMockResponse(path, queryParams);
-    } catch (_) {
-      return await _getMockResponse(path, queryParams);
-    }
+    var r = await send(headers);
 
     if (r.statusCode == 401 && auth && tempToken == null) {
       final refreshed = await _tryRefresh();
       if (refreshed) {
         final retryHeaders = await _buildHeaders(auth: true);
-        try {
-          r = await http.get(uri, headers: retryHeaders).timeout(_timeout);
-        } catch (_) {}
+        r = await send(retryHeaders);
       }
     }
 
-    if (r.statusCode >= 200 && r.statusCode < 300) {
-      return _parseBody(r);
+    final trimmed = r.body.trim();
+    if (trimmed.isEmpty) {
+      if (r.statusCode < 200 || r.statusCode >= 300) {
+        throw ApiException(
+          statusCode: r.statusCode,
+          message: 'Request failed (${r.statusCode})',
+        );
+      }
+      return <String, dynamic>{'success': true};
     }
 
-    if (r.statusCode == 404 || (r.statusCode == 400 && r.body.trim().isEmpty)) {
-      final mock = await _getMockResponse(path, queryParams);
-      if (mock['success'] == true) {
-        return mock;
+    dynamic decoded;
+    try {
+      decoded = json.decode(trimmed);
+    } on FormatException {
+      if (r.statusCode >= 200 && r.statusCode < 300) {
+        throw const ApiException(
+          statusCode: 502,
+          message: 'Invalid response format from server.',
+        );
+      }
+      throw ApiException(
+        statusCode: r.statusCode,
+        message: 'Request failed (${r.statusCode})',
+      );
+    }
+
+    final Map<String, dynamic> decodedMap;
+    if (decoded is Map<String, dynamic>) {
+      decodedMap = decoded;
+    } else if (decoded is Map) {
+      decodedMap = Map<String, dynamic>.from(decoded);
+    } else {
+      if (r.statusCode < 200 || r.statusCode >= 300) {
+        throw ApiException(
+          statusCode: r.statusCode,
+          message: 'Request failed (${r.statusCode})',
+        );
+      }
+      return <String, dynamic>{'data': decoded, 'success': true};
+    }
+
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      final msg =
+          _extractErrorMessage(decodedMap) ??
+          'Request failed (${r.statusCode})';
+      throw ApiException(
+        statusCode: r.statusCode,
+        message: msg,
+        responseBody: decodedMap,
+      );
+    }
+
+    if (decodedMap['success'] == false) {
+      final msg =
+          _extractErrorMessage(decodedMap) ??
+          'Operation was rejected by the server.';
+      throw ApiException(
+        statusCode: r.statusCode,
+        message: msg,
+        responseBody: decodedMap,
+      );
+    }
+
+    return decodedMap;
+    } finally {
+      if (ownsClient) {
+        client.close();
       }
     }
-
-    _assertOk(r);
-    return _parseBody(r);
   }
+
+  static Future<dynamic> get(
+    String path, {
+    Map<String, String>? queryParams,
+    bool auth = true,
+    String? tempToken,
+  }) => _requestJson(
+    method: 'GET',
+    path: path,
+    queryParams: queryParams,
+    auth: auth,
+    tempToken: tempToken,
+  );
 
   static Future<dynamic> post(
     String path, {
@@ -898,261 +1006,73 @@ class ApiClient {
     Map<String, String>? queryParams,
     bool auth = true,
     String? tempToken,
-    bool allowMockFallback = true,
-  }) async {
-    final base = await _resolveBaseUrl();
-    final uri = path.startsWith('http')
-        ? Uri.parse(path).replace(queryParameters: queryParams)
-        : Uri.parse('$base$path').replace(queryParameters: queryParams);
-
-    final headers = await _buildHeaders(auth: auth, tempToken: tempToken);
-    final encodedBody = body != null ? json.encode(body) : null;
-    if (kDebugMode) debugPrint('[API REQUEST] POST ${uri.path}');
-
-    http.Response r;
-    try {
-      r = await http
-          .post(uri, headers: headers, body: encodedBody)
-          .timeout(_timeout);
-      if (kDebugMode) {
-        debugPrint('[API RESPONSE] POST ${uri.path} | Status: ${r.statusCode}\n${r.body}');
-      }
-    } on SocketException {
-      if (!allowMockFallback) {
-        throw const ApiException(
-          statusCode: 503,
-          message: 'Network unavailable.',
-        );
-      }
-      return await _postMockResponse(path, body, queryParams);
-    } on TimeoutException {
-      if (!allowMockFallback) {
-        throw const ApiException(
-          statusCode: 408,
-          message: 'Request timed out.',
-        );
-      }
-      return await _postMockResponse(path, body, queryParams);
-    } catch (_) {
-      if (!allowMockFallback) rethrow;
-      return await _postMockResponse(path, body, queryParams);
-    }
-
-    if (r.statusCode == 401 && auth && tempToken == null) {
-      final refreshed = await _tryRefresh();
-      if (refreshed) {
-        final retryHeaders = await _buildHeaders(auth: true);
-        try {
-          r = await http
-              .post(uri, headers: retryHeaders, body: encodedBody)
-              .timeout(_timeout);
-        } catch (_) {}
-      }
-    }
-
-    if (r.statusCode >= 200 && r.statusCode < 300) {
-      return _parseBody(r);
-    }
-
-    if (allowMockFallback &&
-        (r.statusCode == 404 ||
-            (r.statusCode == 400 && r.body.trim().isEmpty))) {
-      final mock = await _postMockResponse(path, body, queryParams);
-      if (mock['success'] == true) {
-        return mock;
-      }
-    }
-
-    _assertOk(r);
-    return _parseBody(r);
-  }
+    bool allowMockFallback = false,
+  }) => _requestJson(
+    method: 'POST',
+    path: path,
+    body: body,
+    queryParams: queryParams,
+    auth: auth,
+    tempToken: tempToken,
+  );
 
   static Future<dynamic> put(
     String path, {
     dynamic body,
     bool auth = true,
     String? tempToken,
-  }) async {
-    final base = await _resolveBaseUrl();
-    final uri = path.startsWith('http')
-        ? Uri.parse(path)
-        : Uri.parse('$base$path');
-
-    final headers = await _buildHeaders(auth: auth, tempToken: tempToken);
-    final encodedBody = body != null ? json.encode(body) : null;
-    print('[API REQUEST] PUT $uri');
-
-    http.Response r;
-    try {
-      r = await http
-          .put(uri, headers: headers, body: encodedBody)
-          .timeout(_timeout);
-      if (kDebugMode) {
-        debugPrint('[API RESPONSE] PUT $uri | Status: ${r.statusCode}\n${r.body}');
-      }
-    } on SocketException catch (_) {
-      return _putMockResponse(path, body);
-    } on TimeoutException catch (_) {
-      return _putMockResponse(path, body);
-    } catch (_) {
-      return _putMockResponse(path, body);
-    }
-
-    if (r.statusCode == 401 && auth && tempToken == null) {
-      final refreshed = await _tryRefresh();
-      if (refreshed) {
-        final retryHeaders = await _buildHeaders(auth: true);
-        try {
-          r = await http
-              .put(uri, headers: retryHeaders, body: encodedBody)
-              .timeout(_timeout);
-        } catch (_) {}
-      }
-    }
-
-    if (r.statusCode >= 200 && r.statusCode < 300) {
-      return _parseBody(r);
-    }
-
-    if (r.statusCode == 404 || (r.statusCode == 400 && r.body.trim().isEmpty)) {
-      final mock = _putMockResponse(path, body);
-      if (mock['success'] == true) {
-        return mock;
-      }
-    }
-
-    _assertOk(r);
-    return _parseBody(r);
-  }
+  }) => _requestJson(
+    method: 'PUT',
+    path: path,
+    body: body,
+    auth: auth,
+    tempToken: tempToken,
+  );
 
   static Future<dynamic> patch(
     String path, {
     dynamic body,
     bool auth = true,
     String? tempToken,
-  }) async {
-    final base = await _resolveBaseUrl();
-    final uri = path.startsWith('http')
-        ? Uri.parse(path)
-        : Uri.parse('$base$path');
-
-    final headers = await _buildHeaders(auth: auth, tempToken: tempToken);
-    final encodedBody = body != null ? json.encode(body) : null;
-    print('[API REQUEST] PATCH $uri');
-
-    http.Response r;
-    try {
-      r = await http
-          .patch(uri, headers: headers, body: encodedBody)
-          .timeout(_timeout);
-      if (kDebugMode) {
-        debugPrint('[API RESPONSE] PATCH $uri | Status: ${r.statusCode}\n${r.body}');
-      }
-    } on SocketException catch (_) {
-      return _patchMockResponse(path, body);
-    } on TimeoutException catch (_) {
-      return _patchMockResponse(path, body);
-    } catch (_) {
-      return _patchMockResponse(path, body);
-    }
-
-    if (r.statusCode == 401 && auth && tempToken == null) {
-      final refreshed = await _tryRefresh();
-      if (refreshed) {
-        final retryHeaders = await _buildHeaders(auth: true);
-        try {
-          r = await http
-              .patch(uri, headers: retryHeaders, body: encodedBody)
-              .timeout(_timeout);
-        } catch (_) {}
-      }
-    }
-
-    if (r.statusCode >= 200 && r.statusCode < 300) {
-      return _parseBody(r);
-    }
-
-    if (r.statusCode == 404 || (r.statusCode == 400 && r.body.trim().isEmpty)) {
-      final mock = _patchMockResponse(path, body);
-      if (mock['success'] == true) {
-        return mock;
-      }
-    }
-
-    _assertOk(r);
-    return _parseBody(r);
-  }
+  }) => _requestJson(
+    method: 'PATCH',
+    path: path,
+    body: body,
+    auth: auth,
+    tempToken: tempToken,
+  );
 
   static Future<dynamic> delete(
     String path, {
     Map<String, String>? queryParams,
     bool auth = true,
-  }) async {
-    final base = await _resolveBaseUrl();
-    final uri = path.startsWith('http')
-        ? Uri.parse(path).replace(queryParameters: queryParams)
-        : Uri.parse('$base$path').replace(queryParameters: queryParams);
-
-    final headers = await _buildHeaders(auth: auth);
-    print('[API REQUEST] DELETE $uri');
-
-    http.Response r;
-    try {
-      r = await http.delete(uri, headers: headers).timeout(_timeout);
-      if (kDebugMode) {
-        debugPrint('[API RESPONSE] DELETE $uri | Status: ${r.statusCode}\n${r.body}');
-      }
-    } on SocketException catch (_) {
-      return _deleteMockResponse(path);
-    } on TimeoutException catch (_) {
-      return _deleteMockResponse(path);
-    } catch (_) {
-      return _deleteMockResponse(path);
-    }
-
-    if (r.statusCode == 401 && auth) {
-      final refreshed = await _tryRefresh();
-      if (refreshed) {
-        final retryHeaders = await _buildHeaders(auth: true);
-        try {
-          r = await http.delete(uri, headers: retryHeaders).timeout(_timeout);
-        } catch (_) {}
-      }
-    }
-
-    if (r.statusCode >= 200 && r.statusCode < 300) {
-      return _parseBody(r);
-    }
-
-    if (r.statusCode == 404 || (r.statusCode == 400 && r.body.trim().isEmpty)) {
-      return {'success': true, 'message': 'Deleted'};
-    }
-
-    _assertOk(r);
-    return _parseBody(r);
-  }
+  }) => _requestJson(
+    method: 'DELETE',
+    path: path,
+    queryParams: queryParams,
+    auth: auth,
+  );
 
   static Future<Map<String, dynamic>> uploadProfilePicture(
     String? filePath, {
     Uint8List? bytes,
     String? filename,
   }) async {
-    try {
-      final base = await _resolveBaseUrl();
-      final uri = Uri.parse('$base/api/users/profile-picture');
+    final base = await _resolveBaseUrl();
+    final uri = Uri.parse('$base/api/users/profile-picture');
+    final resolvedFilename =
+        filename ??
+        (filePath != null && filePath.contains('.')
+            ? filePath.split(Platform.pathSeparator).last
+            : 'avatar.png');
+    final ext = resolvedFilename.split('.').last.toLowerCase();
+    final mediaType = MediaType('image', ext == 'png' ? 'png' : 'jpeg');
+
+    Future<http.MultipartRequest> buildRequest() async {
       final headers = await _buildHeaders(auth: true);
       headers.remove('Content-Type');
-
       final request = http.MultipartRequest('POST', uri);
       request.headers.addAll(headers);
-
-      final resolvedFilename =
-          filename ??
-          (filePath != null && filePath.contains('.')
-              ? filePath.split(Platform.pathSeparator).last
-              : 'avatar.png');
-      final ext = resolvedFilename.split('.').last.toLowerCase();
-      final mediaType = MediaType('image', ext == 'png' ? 'png' : 'jpeg');
 
       if (bytes != null && bytes.isNotEmpty) {
         request.files.add(
@@ -1192,384 +1112,58 @@ class ApiClient {
           }
         }
       }
+      return request;
+    }
 
-      final streamedResponse = await request.send().timeout(
-        const Duration(seconds: 30),
+    Future<http.Response> sendUpload() async {
+      try {
+        final request = await buildRequest();
+        final streamedResponse = await request.send().timeout(
+          const Duration(seconds: 30),
+        );
+        return await http.Response.fromStream(streamedResponse);
+      } on TimeoutException {
+        throw const ApiException(
+          statusCode: 408,
+          message: 'Profile picture upload timed out. Please try again.',
+        );
+      } on SocketException {
+        throw const ApiException(
+          statusCode: 503,
+          message: 'Network unavailable. Could not upload profile picture.',
+        );
+      } on http.ClientException catch (e) {
+        throw ApiException(
+          statusCode: 503,
+          message: e.message.isNotEmpty
+              ? e.message
+              : 'Network request failed while uploading profile picture.',
+        );
+      }
+    }
+
+    var response = await sendUpload();
+    if (response.statusCode == 401) {
+      final refreshed = await _tryRefresh();
+      if (refreshed) {
+        response = await sendUpload();
+      }
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw _toException(response);
+    }
+
+    final parsed = _parseBody(response);
+    if (parsed['success'] == false) {
+      throw ApiException(
+        statusCode: response.statusCode,
+        message:
+            _extractErrorMessage(parsed) ?? 'Failed to upload profile picture.',
+        responseBody: parsed,
       );
-      final response = await http.Response.fromStream(streamedResponse);
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        return _parseBody(response);
-      }
-    } catch (e) {
-      print('[UPLOAD PROFILE PICTURE] Fallback: $e');
     }
-
-    if (bytes != null && bytes.isNotEmpty) {
-      final base64Str = 'data:image/png;base64,${base64Encode(bytes)}';
-      final email = await TokenService.getUserEmail() ?? '';
-      await TokenService.saveUserAvatar(email, base64Str);
-      return {
-        'success': true,
-        'data': {'avatarUrl': base64Str, 'profilePictureUrl': base64Str},
-      };
-    }
-    return {'success': true};
-  }
-
-  // ── Offline / Fallback Mock Stores ─────────────────────────────────────────
-
-  static Future<dynamic> _getMockResponse(
-    String path,
-    Map<String, String>? queryParams,
-  ) async {
-    final activeEmail = await TokenService.getUserEmail() ?? '';
-    final activeName =
-        await TokenService.getUserName() ??
-        (activeEmail.isNotEmpty ? activeEmail.split('@').first : 'User');
-    final activeSettings = activeEmail.isNotEmpty
-        ? await TokenService.getUserSettings(activeEmail) ?? {}
-        : <String, dynamic>{};
-    final activeAvatar = activeEmail.isNotEmpty
-        ? await TokenService.getUserAvatar(activeEmail)
-        : null;
-
-    if (path.contains('/emails/check-handle')) {
-      final handle = queryParams?['handle'] ?? 'user';
-      final isAvailable =
-          !handle.contains('admin') && !handle.contains('support');
-      return {
-        'success': true,
-        'data': {'available': isAvailable, 'handle': handle},
-      };
-    }
-
-    if (path.contains('/username-suggestions') ||
-        path.contains('/emails/suggestions')) {
-      final first = (queryParams?['firstName'] ?? 'user').toLowerCase();
-      final last = (queryParams?['lastName'] ?? 'cliks').toLowerCase();
-      final base7 = (first + last).padRight(7, 'x').substring(0, 7);
-      return {
-        'success': true,
-        'data': [
-          '${base7}981',
-          '${base7.substring(0, 6)}b981',
-          '${base7.substring(0, 6)}c981',
-        ],
-      };
-    }
-
-    if (path.contains('/business/status')) {
-      return {
-        'success': true,
-        'data': {'isCompleted': false, 'shouldShowOnboarding': true},
-      };
-    }
-
-    if (path.contains('/business/gstin-lookup') ||
-        path.contains('/auth/fetch-gstins')) {
-      final pan = queryParams?['pan'] ?? 'AAACB1234K';
-      return {
-        'success': true,
-        'data': {
-          'gstin': '29${pan}1Z5',
-          'gstins': ['29${pan}1Z5', '33${pan}2Z8'],
-          'legalName': 'CLIK-BUSINESS CORP',
-          'status': 'Active',
-        },
-      };
-    }
-
-    if (path.contains('/storage-quota')) {
-      return {
-        'success': true,
-        'data': {
-          'email': activeEmail,
-          'storageLimit': activeSettings['storageLimit'] ?? 16106127360,
-          'storageUsed': activeSettings['storageUsed'] ?? 0,
-          'storagePercentage': activeSettings['storagePercentage'] ?? 0.0,
-        },
-      };
-    }
-
-    if (path.contains('/users/me') ||
-        path.contains('/users/settings') ||
-        path.contains('/users/profile')) {
-      final firstName =
-          activeSettings['firstName'] ??
-          (activeName.contains(' ') ? activeName.split(' ').first : activeName);
-      final lastName =
-          activeSettings['lastName'] ??
-          (activeName.contains(' ')
-              ? activeName.split(' ').sublist(1).join(' ')
-              : '');
-      final username =
-          activeSettings['username'] ??
-          (activeEmail.contains('@')
-              ? activeEmail.split('@').first
-              : activeEmail);
-
-      return {
-        'success': true,
-        'data': {
-          'name': activeName,
-          'fullName': activeName,
-          'email': activeEmail,
-          'firstName': firstName,
-          'lastName': lastName,
-          'username': username,
-          'nickname': activeSettings['nickname'] ?? '',
-          'displayName': activeSettings['displayName'] ?? activeName,
-          'dob': activeSettings['dob'],
-          'birthday': activeSettings['birthday'] ?? activeSettings['dob'],
-          'gender': activeSettings['gender'],
-          'homeAddress': activeSettings['homeAddress'],
-          'workAddress': activeSettings['workAddress'],
-          'occupation': activeSettings['occupation'],
-          'bio': activeSettings['bio'],
-          'profilePictureUrl':
-              activeAvatar ?? activeSettings['profilePictureUrl'],
-          'avatarUrl': activeAvatar ?? activeSettings['avatarUrl'],
-          'phoneNumber':
-              activeSettings['phoneNumber'] ?? activeSettings['phone'] ?? '',
-          'recoveryEmail': activeSettings['recoveryEmail'] ?? '',
-          'backupPhone': activeSettings['backupPhone'] ?? '',
-          'twoFactorEnabled': activeSettings['twoFactorEnabled'] ?? false,
-          'language': activeSettings['language'] ?? 'English (US)',
-          'storageLimit': activeSettings['storageLimit'] ?? 16106127360,
-          'storageUsed': activeSettings['storageUsed'] ?? 0,
-          ...activeSettings,
-        },
-      };
-    }
-
-    if (path.contains('/emails/list')) {
-      final registry = await TokenService.getSavedAccountsFromRegistry();
-      if (registry.isNotEmpty) {
-        final list = registry.map((acc) {
-          final email = acc['email']?.toString() ?? '';
-          return {
-            'id': acc['id']?.toString() ?? email,
-            'email': email,
-            'name': acc['name']?.toString() ?? email.split('@').first,
-            'isPrimary': acc['isPrimary'] == true || email == activeEmail,
-            'isVerified': true,
-          };
-        }).toList();
-        return {'success': true, 'data': list};
-      }
-      return {
-        'success': true,
-        'data': [
-          if (activeEmail.isNotEmpty)
-            {
-              'id': '1',
-              'email': activeEmail,
-              'name': activeName,
-              'isPrimary': true,
-              'isVerified': true,
-            },
-        ],
-      };
-    }
-
-    if (path.contains('/subid/list')) {
-      return {'success': true, 'data': _subIds};
-    }
-
-    if (path.contains('/blocked-contacts')) {
-      return {'success': true, 'data': _blockedContacts};
-    }
-
-    if (path.contains('/auth/sessions')) {
-      return {'success': true, 'data': _sessions};
-    }
-
-    if (path.contains('/activity-logs')) {
-      return {'success': true, 'data': _activityLogs};
-    }
-
-    if (path.contains('/signatures')) {
-      return {'success': true, 'data': _signatures};
-    }
-
-    if (path.contains('/settings/language')) {
-      return {
-        'success': true,
-        'data': {'language': 'en'},
-        'language': 'en',
-      };
-    }
-
-    if (path.contains('/settings/composing')) {
-      return {
-        'success': true,
-        'data': {
-          'spellingCheckEnabled': true,
-          'grammarCheckEnabled': true,
-          'autoCorrectEnabled': true,
-          'smartComposeEnabled': true,
-        },
-      };
-    }
-
-    if (path.contains('/settings/text-style')) {
-      return {
-        'success': true,
-        'data': {
-          'fontFamily': 'Roboto',
-          'fontSize': 'Normal',
-          'textColor': '#000000',
-        },
-      };
-    }
-
-    return {'success': true, 'data': {}};
-  }
-
-  static Future<dynamic> _postMockResponse(
-    String path,
-    dynamic body,
-    Map<String, String>? queryParams,
-  ) async {
-    if (path.contains('/auth/login') && body is Map<String, dynamic>) {
-      final email = body['email']?.toString() ?? 'user@bnxmail.com';
-      final username = email.contains('@') ? email.split('@').first : email;
-      return {
-        'success': true,
-        'message': 'Login successful',
-        'data': {
-          'userId': 100,
-          'username': username,
-          'email': email.contains('@') ? email : '$email@bnxmail.com',
-          'accountType': 'BUSINESS',
-          'accessToken':
-              'offline_token_${DateTime.now().millisecondsSinceEpoch}',
-          'refreshToken':
-              'offline_refresh_${DateTime.now().millisecondsSinceEpoch}',
-          'user': {
-            'userId': 100,
-            'username': username,
-            'email': email.contains('@') ? email : '$email@bnxmail.com',
-            'name': username,
-            'accountType': 'BUSINESS',
-          },
-        },
-      };
-    }
-
-    if (path.contains('/auth/register') && body is Map<String, dynamic>) {
-      final username = body['username']?.toString() ?? 'new_user';
-      return {
-        'success': true,
-        'message': 'User registered successfully',
-        'data': {
-          'userId': 101,
-          'username': username,
-          'tempToken': 'temp_token_${DateTime.now().millisecondsSinceEpoch}',
-          'accountType': body['mode']?.toString() ?? 'PUBLIC',
-        },
-      };
-    }
-
-    if (path.contains('/emails/create') && body is Map<String, dynamic>) {
-      final name = body['emailName']?.toString() ?? 'new_user';
-      final fullEmail = name.contains('@') ? name : '$name@bnxmail.com';
-      return {
-        'success': true,
-        'message': 'Email created successfully',
-        'data': {
-          'emailId': 200,
-          'email': fullEmail,
-          'emailName': name,
-          'accessToken': 'token_${DateTime.now().millisecondsSinceEpoch}',
-          'refreshToken': 'refresh_${DateTime.now().millisecondsSinceEpoch}',
-        },
-      };
-    }
-
-    if (path.contains('/subid/create') && body is Map<String, dynamic>) {
-      final newSub = {
-        'id': 'sub_${DateTime.now().millisecondsSinceEpoch}',
-        'username': body['username']?.toString() ?? 'new.subid',
-        'name': body['name']?.toString() ?? 'Team Member',
-        'type': body['type']?.toString() ?? 'BUSINESS',
-        'status': 'ACTIVE',
-        'createdAt': DateTime.now().toIso8601String(),
-      };
-      _subIds.add(newSub);
-      return {'success': true, 'data': newSub};
-    }
-
-    if (path.contains('/send-mobile-otp') ||
-        path.contains('/send-parent-otp')) {
-      return {
-        'success': true,
-        'message': 'OTP sent successfully',
-        'data': {'cooldownSeconds': 60, 'devOtp': '123456'},
-      };
-    }
-
-    if (path.contains('/verify-mobile-otp') ||
-        path.contains('/verify-parent-otp')) {
-      return {
-        'success': true,
-        'message': 'OTP verified successfully',
-        'data': {'verified': true},
-      };
-    }
-
-    if (path.contains('/business/onboarding')) {
-      return {
-        'success': true,
-        'message': 'Business onboarding details saved successfully',
-        'data': body ?? {},
-      };
-    }
-
-    if (path.contains('/2fa/setup')) {
-      final email = await TokenService.getUserEmail() ?? 'user@bnxmail.com';
-      return {
-        'success': true,
-        'data': {
-          'secret': 'JBSWY3DPEHPK3PXP',
-          'otpauthUrl':
-              'otpauth://totp/CliksBusiness:$email?secret=JBSWY3DPEHPK3PXP&issuer=CliksBusiness',
-          'qrCode': '',
-        },
-      };
-    }
-
-    if (path.contains('/2fa/verify') || path.contains('/2fa/disable')) {
-      return {'success': true};
-    }
-
-    if (path.contains('/change-password')) {
-      return {'success': true, 'message': 'Password changed successfully.'};
-    }
-
-    return {'success': true, 'data': body ?? {}};
-  }
-
-  static dynamic _putMockResponse(String path, dynamic body) {
-    return {'success': true, 'data': body ?? {}};
-  }
-
-  static dynamic _patchMockResponse(String path, dynamic body) {
-    if (body is Map<String, dynamic>) {
-      TokenService.getUserEmail().then((email) {
-        if (email != null) TokenService.saveUserSettings(email, body);
-      });
-    }
-    return {'success': true, 'data': body ?? {}};
-  }
-
-  static dynamic _deleteMockResponse(String path) {
-    if (path.contains('/subid/')) {
-      final id = path.split('/').last;
-      _subIds.removeWhere((s) => s['id'] == id || s['username'] == id);
-      return {'success': true};
-    }
-    return {'success': true};
+    return parsed;
   }
 }
 

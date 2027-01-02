@@ -569,6 +569,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
   @override
   Widget build(BuildContext context) {
     final reportsAsync = ref.watch(booksReportsProvider);
+    final hasCachedData = reportsAsync.hasValue;
     final reportsData =
         reportsAsync.valueOrNull ?? const BooksReportsData.empty();
     final incomeRecords = reportsData.incomes;
@@ -591,6 +592,10 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     final visibleGroups = _selectedFilter == _ReportCategoryFilter.all
         ? _reportGroups
         : _reportGroups.where((g) => g.filter == _selectedFilter).toList();
+
+    final String? bannerError = reportsAsync.hasError
+        ? reportsAsync.error.toString().replaceFirst('ApiException(', '').replaceFirst(RegExp(r'^\d+\):\s*'), '')
+        : (reportsData.hasPartialFailure ? reportsData.errorMessage : null);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAF9),
@@ -615,7 +620,39 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                   ),
                 ),
               ),
-            if (isMobile)
+            if (bannerError != null && bannerError.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFECACA)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline, size: 18, color: Color(0xFFB91C1C)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          hasCachedData
+                              ? '$bannerError (${reportsData.hasPartialFailure ? "partial data" : "showing last loaded data"})'
+                              : bannerError,
+                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF991B1B)),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => ref.invalidate(booksReportsProvider),
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            if (!hasCachedData && reportsAsync.hasError)
+              const SizedBox.shrink()
+            else if (isMobile)
               _buildMobileHeroCard(
                 totalIncome: totalIncome,
                 totalExpenses: totalExpenses,
@@ -1088,12 +1125,16 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              _reportGroupTitle(_l10n, group.filter, group.title),
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF0F3F2B),
+            Expanded(
+              child: Text(
+                _reportGroupTitle(_l10n, group.filter, group.title),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F3F2B),
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -1350,12 +1391,16 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                 color: Color(0xFF475569),
               ),
               const SizedBox(width: 8),
-              Text(
-                _l10n?.reportIncomeVsExpenseTitle ?? 'Income vs Expense',
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
+              Expanded(
+                child: Text(
+                  _l10n?.reportIncomeVsExpenseTitle ?? 'Income vs Expense',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F172A),
+                  ),
                 ),
               ),
             ],
@@ -1399,23 +1444,29 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    LucideIcons.pieChart,
-                    size: 16,
-                    color: Color(0xFF475569),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _l10n?.reportCategoryBreakdown ?? 'Category Breakdown',
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF0F172A),
+              Expanded(
+                child: Row(
+                  children: [
+                    const Icon(
+                      LucideIcons.pieChart,
+                      size: 16,
+                      color: Color(0xFF475569),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        _l10n?.reportCategoryBreakdown ?? 'Category Breakdown',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               Text(
                 '₹${_formatCommaDouble(totalExpenses)}',
@@ -1517,12 +1568,16 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                 color: Color(0xFF6D28D9),
               ),
               const SizedBox(width: 8),
-              Text(
-                _l10n?.reportInteractiveAnalytics ?? 'Interactive Analytics',
-                style: const TextStyle(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+              Expanded(
+                child: Text(
+                  _l10n?.reportInteractiveAnalytics ?? 'Interactive Analytics',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0F172A),
+                  ),
                 ),
               ),
             ],
@@ -1564,13 +1619,17 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                       color: Color(0xFF475569),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      _l10n?.reportMonthlySavingsGrowth ??
-                          'Monthly Savings Growth',
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
+                    Expanded(
+                      child: Text(
+                        _l10n?.reportMonthlySavingsGrowth ??
+                            'Monthly Savings Growth',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                        ),
                       ),
                     ),
                   ],

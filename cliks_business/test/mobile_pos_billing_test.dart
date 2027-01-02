@@ -11,6 +11,7 @@ import 'package:clicks_business_frontend/features/billing/widgets/mobile_pos/mob
 import 'package:clicks_business_frontend/features/billing/widgets/mobile_pos/mobile_cart_sheet.dart';
 import 'package:clicks_business_frontend/features/billing/providers/mobile_pos_header_provider.dart';
 import 'package:clicks_business_frontend/features/billing/widgets/mobile_pos/mobile_pos_header.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 Widget _buildTestApp({
   required Widget child,
@@ -18,7 +19,9 @@ Widget _buildTestApp({
 }) {
   return ProviderScope(
     child: MaterialApp(
-      theme: ThemeData(platform: platform, useMaterial3: true),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData(platform: platform, useMaterial3: true),
       home: Scaffold(
         body: Column(
           children: [

@@ -10,6 +10,7 @@ import 'package:clicks_business_frontend/features/customer_view/services/custome
 import 'package:clicks_business_frontend/features/customer_view/providers/customer_view_provider.dart';
 import 'package:clicks_business_frontend/features/customer_view/widgets/customer_owner_auth_dialog.dart';
 import 'package:clicks_business_frontend/features/customer_view/utils/customer_theme_helper.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   group('Customer View Models & Pricing Calculation Tests', () {
@@ -120,6 +121,8 @@ void main() {
     testWidgets('CustomerOwnerAuthDialog displays Owner ID and does not show ravinew2004@bnxmail.com', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: CustomerOwnerAuthDialog(
               onExitToOwnerPos: () {},
@@ -264,7 +267,9 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: CustomerViewSettingsPage(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CustomerViewSettingsPage(),
           ),
         ),
       );
@@ -318,7 +323,9 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: const MaterialApp(
-            home: CustomerViewSettingsPage(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CustomerViewSettingsPage(),
           ),
         ),
       );

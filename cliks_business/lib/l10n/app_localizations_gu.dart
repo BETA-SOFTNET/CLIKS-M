@@ -9399,4 +9399,181 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get subMobCalcNps => 'NPS';
+
+  @override
+  String get profManageAccount => 'એકાઉન્ટ મેનેજ કરો';
+
+  @override
+  String get profSignOutThisAccount => 'આ એકાઉન્ટમાંથી સાઇન આઉટ કરો';
+
+  @override
+  String get profSignOutThisConfirm =>
+      'શું તમે ખરેખર આ એકાઉન્ટમાંથી સાઇન આઉટ કરવા માંગો છો?';
+
+  @override
+  String get profSignedOutSuccess => 'સફળતાપૂર્વક સાઇન આઉટ થયું.';
+
+  @override
+  String get profSignOutAllTitle => 'બધા એકાઉન્ટમાંથી સાઇન આઉટ કરવું છે?';
+
+  @override
+  String get profSignOutAllConfirm =>
+      'શું તમે ખરેખર બધા જોડાયેલા એકાઉન્ટમાંથી સાઇન આઉટ કરવા માંગો છો?';
+
+  @override
+  String get profSignOutAllBtn => 'બધા સાઇન આઉટ';
+
+  @override
+  String get profSignedOutAllSuccess => 'બધા એકાઉન્ટમાંથી સાઇન આઉટ થયું.';
+
+  @override
+  String get profLocationIndia => 'IN ભારત';
+
+  @override
+  String get profEnterpriseCoreFooter => 'CLIKS v2.4.0 • એન્ટરપ્રાઇઝ કોર';
+
+  @override
+  String get profAddAccount => 'એકાઉન્ટ ઉમેરો';
+
+  @override
+  String get profSignInBeta => 'તમારા BETA એકાઉન્ટથી સાઇન ઇન કરો.';
+
+  @override
+  String get profSignIn => 'સાઇન ઇન';
+
+  @override
+  String get profCreateAccount => 'એકાઉન્ટ બનાવો';
+
+  @override
+  String get profCreateAccountSub => 'અંગત, ચાઇલ્ડ અથવા બિઝનેસ એકાઉન્ટ';
+
+  @override
+  String get profSecurityProtocolsUpper => 'સુરક્ષા પ્રોટોકોલ્સ';
+
+  @override
+  String get profTwoFactorSoon => 'ટુ-ફેક્ટર ઓથેન્ટિકેશન (ટૂંક સમયમાં)';
+
+  @override
+  String get profTwoFactorSub => 'ડબલ-લેયર MFA હાલમાં પ્લેટફોર્મ પર ઉપલબ્ધ નથી';
+
+  @override
+  String get profBiometricLogin => 'બાયોમેટ્રિક હાર્ડવેર લોગિન';
+
+  @override
+  String get profBiometricSub => 'FaceID / TouchID વડે અનલૉક કરો';
+
+  @override
+  String get profUpdateCorpPassword => 'કોર્પોરેટ પાસવર્ડ અપડેટ કરો';
+
+  @override
+  String get profUpdateCorpPasswordSub => 'ઍક્સેસ ઓળખપત્રો સુરक्षित રીતે બદલો';
+
+  @override
+  String get profNotifsPrefsUpper => 'સૂચનાઓ અને પસંદગીઓ';
+
+  @override
+  String get profSmsGateway => 'SMS રિયਲ-ટાઇમ ગેટવે';
+
+  @override
+  String get profSmsGatewaySub => 'SMS દ્વારા એકાઉન્ટિંગ પુષ્ટિ મેળવો';
+
+  @override
+  String get profEmailReportsSync => 'ઇમેઇલ રિપોર્ટ્સ સિંક';
+
+  @override
+  String get profEmailReportsSyncSub => 'માસિક મિલાવટ મેળવો';
+
+  @override
+  String get profDirectPushNotifs => 'ડાયરેક્ટ પુશ સૂચનાઓ';
+
+  @override
+  String get profDirectPushNotifsSub => 'ઇન્વોઇસ પતાવટ માટે ત્વરિત ચેતવણીઓ';
+
+  @override
+  String get profSystemSupportUpper => 'સિસ્ટમ અને સપોર્ટ';
+
+  @override
+  String get profSettingsSub => 'ગોઠવણીઓ અને એપ સેટिंग્સ મેનેજ કરો';
+
+  @override
+  String get profHelpSub => 'FAQ જુઓ અને સપોર્ટનો સંપર્ક કરો';
+
+  @override
+  String get profNotSignedIn => 'સાઇન ઇન નથી';
+
+  @override
+  String get profIdentityAccessControl => 'ઓળખ અને ઍક્સેસ નિયંત્રણ';
+
+  @override
+  String get profSuperAdminUpper => 'સુપર એડમિન';
+
+  @override
+  String get profLinkedProfiles => 'લિંક કરેલ પ્રોફાઇલ્સ';
+
+  @override
+  String profActiveCount(int count) {
+    return '$count સક્રિય';
+  }
+
+  @override
+  String get profSecurityTier => 'સુરક્ષા સ્તર';
+
+  @override
+  String get profBiometricEnforced => 'બાયોમેટ્રિક ફરજિયાત';
+
+  @override
+  String get profStandardAuth => 'સ્ટાન્ડર્ડ ઓથ';
+
+  @override
+  String get profTerritoryNode => 'વિસ્તાર નોડ';
+
+  @override
+  String get profIndiaNode => 'ભારત (IN)';
+
+  @override
+  String get profHideProfiles => 'પ્રોફાઇલ્સ છુપાવો';
+
+  @override
+  String get profSwitchProfile => 'પ્રોફાઇલ બદલો';
+
+  @override
+  String get profAvailableProfiles => 'ઉપલબ્ધ ઓળખ પ્રોફાઇલ્સ';
+
+  @override
+  String get profNewProfile => 'નવું પ્રોફાઇલ';
+
+  @override
+  String get profCreatedOn => 'બનાવેલ તારીખ';
+
+  @override
+  String get profSignOutSessionSub =>
+      'તમારા સક્રિય કોર્પોરેટ સત્રમાંથી સાઇન આઉટ કરો';
+
+  @override
+  String get profTerminateSessionTitle => 'સત્ર સમાપ્ત કરવું છે?';
+
+  @override
+  String get profTerminateSessionBody =>
+      'શું તમે ખરેખર સક્રિય બિઝનેસ સત્રમાંથી ડિસ્કનેક્ટ કરવા માંગો છો?';
+
+  @override
+  String get profTerminateBtn => 'સમાપ્ત કરો';
+
+  @override
+  String get profTerminateSecureSession => 'સુરક્ષિત સત્ર સમાપ્ત કરો';
+
+  @override
+  String get profCurrentPassword => 'વર્તમાન પાસવર્ડ';
+
+  @override
+  String get profEnterCurrentPassword => 'વર્તમાન પાસવર્ડ દાખલ કરો';
+
+  @override
+  String get profNewPassword => 'નવો પાસવર્ડ';
+
+  @override
+  String get profEnterNewPassword => 'નવો સુરક્ષિત પાસવર્ડ દાખલ કરો';
+
+  @override
+  String get profUpdateBtn => 'અપડેટ કરો';
 }

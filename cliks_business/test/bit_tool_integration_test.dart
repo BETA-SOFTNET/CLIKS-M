@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -570,7 +571,9 @@ void main() {
           ProviderScope(
             overrides: [bitToolApiClientProvider.overrideWithValue(client)],
             child: const MaterialApp(
-              home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
                 body: Align(
                   alignment: Alignment.centerRight,
                   child: MacOSRightUtilityRail(),
@@ -679,7 +682,9 @@ void main() {
           ProviderScope(
             overrides: [bitToolApiClientProvider.overrideWithValue(client)],
             child: MaterialApp(
-              home: Consumer(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Consumer(
                 builder: (context, ref, _) {
                   container = ProviderScope.containerOf(context);
                   return const Scaffold(
@@ -803,7 +808,9 @@ void main() {
           ProviderScope(
             overrides: [bitToolApiClientProvider.overrideWithValue(client)],
             child: const MaterialApp(
-              home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
                 body: SizedBox(
                   width: 300,
                   child: SingleChildScrollView(child: SidebarUtilityRail()),

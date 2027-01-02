@@ -1,4 +1,5 @@
 import '../../../core/network/api_client.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../data/income_provider.dart';
 import '../providers/accounting_provider.dart';
 
@@ -20,6 +21,8 @@ class BooksReportsData {
   final List<Map<String, dynamic>> purchases;
   final List<Map<String, dynamic>> splitExpenses;
   final List<Map<String, dynamic>> peopleTransactions;
+  final List<String> failedEndpoints;
+  final String? errorMessage;
 
   const BooksReportsData({
     this.accounts = const [],
@@ -38,7 +41,11 @@ class BooksReportsData {
     this.purchases = const [],
     this.splitExpenses = const [],
     this.peopleTransactions = const [],
+    this.failedEndpoints = const [],
+    this.errorMessage,
   });
+
+  bool get hasPartialFailure => failedEndpoints.isNotEmpty;
 
   const BooksReportsData.empty() : this();
 }
@@ -50,8 +57,14 @@ class BooksReportsRepository {
 
   static double toDouble(dynamic value, [double fallback = 0.0]) {
     if (value == null) return fallback;
-    if (value is num) return value.toDouble();
-    return double.tryParse(value.toString().trim()) ?? fallback;
+    if (value is num) return value.isFinite ? value.toDouble() : fallback;
+    final cleaned = value
+        .toString()
+        .replaceAll(RegExp(r'[₹,\s]'), '')
+        .trim();
+    if (cleaned.isEmpty) return fallback;
+    final parsed = double.tryParse(cleaned);
+    return (parsed != null && parsed.isFinite) ? parsed : fallback;
   }
 
   static String toStr(dynamic value, [String fallback = '']) {
@@ -65,7 +78,7 @@ class BooksReportsRepository {
     final raw = value.toString().trim();
     if (raw.isEmpty) return null;
     final iso = DateTime.tryParse(raw);
-    if (iso != null) return iso;
+    if (iso != null) return iso.isUtc ? iso.toLocal() : iso;
     final dmy = RegExp(r'^(\d{2})-(\d{2})-(\d{4})$').firstMatch(raw);
     if (dmy != null) {
       final d = int.tryParse(dmy.group(1)!);
@@ -78,7 +91,7 @@ class BooksReportsRepository {
     return null;
   }
 
-  Future<List<Map<String, dynamic>>> _fetchList(
+  Future<({List<Map<String, dynamic>> rows, Object? error})> _fetchList(
     String path,
     String accountKey,
   ) async {
@@ -90,21 +103,36 @@ class BooksReportsRepository {
       );
       final raw = res['data'] ?? res['items'] ?? res['records'] ?? res;
       if (raw is List) {
-        return raw.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
-      }
-      if (raw is Map<String, dynamic>) {
-        final nested = raw['items'] ?? raw['records'] ?? raw['list'] ?? raw['data'];
-        if (nested is List) {
-          return nested
+        return (
+          rows: raw
               .whereType<Map>()
               .map((m) => Map<String, dynamic>.from(m))
-              .toList();
-        }
-        return [raw];
+              .toList(),
+          error: null,
+        );
       }
-      return const [];
-    } catch (_) {
-      return const [];
+      if (raw is Map<String, dynamic>) {
+        final nested =
+            raw['items'] ?? raw['records'] ?? raw['list'] ?? raw['data'];
+        if (nested is List) {
+          return (
+            rows: nested
+                .whereType<Map>()
+                .map((m) => Map<String, dynamic>.from(m))
+                .toList(),
+            error: null,
+          );
+        }
+        return (rows: [raw], error: null);
+      }
+      return (rows: const <Map<String, dynamic>>[], error: null);
+    } on ApiException catch (e) {
+      if (e.statusCode == 404 || e.statusCode == 405) {
+        return (rows: const <Map<String, dynamic>>[], error: null);
+      }
+      return (rows: const <Map<String, dynamic>>[], error: e);
+    } catch (e) {
+      return (rows: const <Map<String, dynamic>>[], error: e);
     }
   }
 
@@ -114,24 +142,46 @@ class BooksReportsRepository {
       return const BooksReportsData.empty();
     }
 
-    final results = await Future.wait<List<Map<String, dynamic>>>([
-      _fetchList('/accounts', normalizedKey), // 0
-      _fetchList('/budgets', normalizedKey), // 1
-      _fetchList('/debts', normalizedKey), // 2
-      _fetchList('/savings', normalizedKey), // 3
-      _fetchList('/expenses', normalizedKey), // 4
-      _fetchList('/income', normalizedKey), // 5
-      _fetchList('/transactions', normalizedKey), // 6
-      _fetchList('/planned-payments', normalizedKey), // 7
-      _fetchList('/investments', normalizedKey), // 8
-      _fetchList('/finance-plus/tax', normalizedKey), // 9
-      _fetchList('/finance-plus/goals', normalizedKey), // 10
-      _fetchList('/purchases', normalizedKey), // 11
-      _fetchList('/split-expenses', normalizedKey), // 12
-      _fetchList('/people/transactions', normalizedKey), // 13
+    const paths = <String>[
+      '/accounts', // 0
+      '/budgets', // 1
+      '/debts', // 2
+      '/savings', // 3
+      '/expenses', // 4
+      '/income', // 5
+      '/transactions', // 6
+      '/planned-payments', // 7
+      '/investments', // 8
+      '/finance-plus/tax', // 9
+      '/finance-plus/goals', // 10
+      '/purchases', // 11
+      '/split-expenses', // 12
+      '/people/transactions', // 13
+    ];
+
+    final results = await Future.wait([
+      for (final p in paths) _fetchList(p, normalizedKey),
     ]);
 
-    final expenses = results[4].map((row) {
+    final failedEndpoints = <String>[];
+    Object? firstError;
+    for (var i = 0; i < results.length; i++) {
+      final err = results[i].error;
+      if (err != null) {
+        failedEndpoints.add(paths[i]);
+        firstError ??= err;
+      }
+    }
+
+    if (failedEndpoints.length == paths.length && firstError != null) {
+      if (firstError is ApiException) throw firstError;
+      throw ApiException(
+        statusCode: 500,
+        message: 'Unable to load financial reports: $firstError',
+      );
+    }
+
+    final expenses = results[4].rows.map((row) {
       final rawAmt = toDouble(row['amount'], toDouble(row['expense_amount']));
       final amount = rawAmt > 0 ? rawAmt : toDouble(row['expense_amount']);
       final category = toStr(
@@ -162,7 +212,7 @@ class BooksReportsRepository {
       );
     }).toList();
 
-    final incomes = results[5].map((row) {
+    final incomes = results[5].rows.map((row) {
       final date =
           parseDate(row['date'] ?? row['income_date'] ?? row['created_at']) ??
           DateTime.now();
@@ -178,23 +228,31 @@ class BooksReportsRepository {
       );
     }).toList();
 
+    final String? partialErrorMessage = firstError is ApiException
+        ? firstError.message
+        : (firstError != null
+              ? 'Some report sections could not be loaded.'
+              : null);
+
     return BooksReportsData(
-      accounts: results[0],
-      budgets: results[1],
-      debts: results[2],
-      savings: results[3],
+      accounts: results[0].rows,
+      budgets: results[1].rows,
+      debts: results[2].rows,
+      savings: results[3].rows,
       expenses: expenses,
       incomes: incomes,
-      transactions: results[6],
-      plannedPayments: results[7],
-      investments: results[8],
+      transactions: results[6].rows,
+      plannedPayments: results[7].rows,
+      investments: results[8].rows,
       properties: const [],
-      taxes: results[9],
-      goals: results[10],
+      taxes: results[9].rows,
+      goals: results[10].rows,
       renewals: const [],
-      purchases: results[11],
-      splitExpenses: results[12],
-      peopleTransactions: results[13],
+      purchases: results[11].rows,
+      splitExpenses: results[12].rows,
+      peopleTransactions: results[13].rows,
+      failedEndpoints: failedEndpoints,
+      errorMessage: partialErrorMessage,
     );
   }
 

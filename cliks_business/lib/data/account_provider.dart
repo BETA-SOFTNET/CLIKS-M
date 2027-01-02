@@ -7,6 +7,8 @@ import 'repositories/auth_repository.dart';
 import '../core/network/token_service.dart';
 import '../features/auth/notifiers/auth_notifier.dart';
 import '../features/auth/pages/login_screen.dart';
+import '../features/billing/providers/books_reports_provider.dart';
+import '../features/dashboard/viewmodels/books_console_view_model.dart';
 import 'app_state_provider.dart';
 import 'settings_provider.dart';
 
@@ -203,7 +205,9 @@ class AccountsNotifier extends StateNotifier<List<AccountModel>> {
 
   Future<void> switchAccount(String id, [WidgetRef? ref]) async {
     final cleanId = id.trim().toLowerCase();
-    print('[ACCOUNT SWITCH FAST] Switching active account to: $cleanId');
+    if (kDebugMode) {
+      debugPrint('[ACCOUNT SWITCH] Switching active account to: ${_maskEmail(cleanId)}');
+    }
 
     // 1. Instantly update tokens locally
     await TokenService.switchActiveAccountSession(cleanId);
@@ -236,9 +240,11 @@ class AccountsNotifier extends StateNotifier<List<AccountModel>> {
       return acc.copyWith(isActive: isTarget);
     }).toList();
 
-    // 3. Invalidate settings so it updates for new account
+    // 3. Invalidate settings & financial caches so they update for new account
     if (ref != null) {
       ref.invalidate(settingsProvider);
+      ref.invalidate(booksReportsProvider);
+      ref.invalidate(booksConsoleViewModelProvider);
       ref.read(appUiProvider.notifier).loadUserSettings(cleanId);
     }
 
@@ -255,7 +261,9 @@ class AccountsNotifier extends StateNotifier<List<AccountModel>> {
     required BuildContext context,
   }) async {
     final cleanTarget = targetEmail.trim().toLowerCase();
-    print('[ACCOUNT SIGN OUT] Signing out of single account: $cleanTarget');
+    if (kDebugMode) {
+      debugPrint('[ACCOUNT SIGN OUT] Signing out of single account: ${_maskEmail(cleanTarget)}');
+    }
 
     // 1. Identify remaining accounts in state (excluding targetEmail)
     final remainingAccounts = state.where((acc) {
@@ -422,7 +430,7 @@ class AccountsNotifier extends StateNotifier<List<AccountModel>> {
         await TokenService.saveUserAvatar(targetEmail, remoteUrl);
       }
     } catch (e) {
-      print('[AVATAR SYNC ERROR] Failed to upload avatar to backend: $e');
+      if (kDebugMode) debugPrint('[AVATAR SYNC ERROR] Failed to upload avatar to backend: $e');
     }
   }
 
@@ -462,7 +470,7 @@ class AccountsNotifier extends StateNotifier<List<AccountModel>> {
     try {
       await UserRepository.deleteAvatar(targetEmail);
     } catch (e) {
-      print('[AVATAR REMOVE ERROR] Failed to remove avatar: $e');
+      if (kDebugMode) debugPrint('[AVATAR REMOVE ERROR] Failed to remove avatar: $e');
     }
   }
 

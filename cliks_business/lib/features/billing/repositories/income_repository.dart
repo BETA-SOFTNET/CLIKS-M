@@ -356,6 +356,9 @@ class IncomeRepository {
 
         entries.add(txEntry);
       }
+    } on ApiException catch (e) {
+      if (e.isAuthError || e.statusCode == 429) rethrow;
+      // Keep /income list resilient if /transactions is unavailable.
     } catch (_) {
       // Keep /income list resilient if /transactions is unavailable.
     }

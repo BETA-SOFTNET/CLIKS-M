@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:clicks_business_frontend/features/navigation/widgets/macos_account_menu_card.dart';
 import 'package:clicks_business_frontend/features/navigation/shell_layout.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   testWidgets('MacOSAccountMenuCard renders all items correctly matching reference design',
@@ -11,6 +12,8 @@ void main() {
     await tester.pumpWidget(
       const ProviderScope(
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: Center(
               child: MacOSAccountMenuCard(),
@@ -51,7 +54,9 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: ShellLayout(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ShellLayout(),
           ),
         ),
       );
@@ -87,7 +92,9 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: ShellLayout(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ShellLayout(),
           ),
         ),
       );

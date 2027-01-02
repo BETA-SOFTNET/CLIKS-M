@@ -12,9 +12,10 @@ class ReferralPage extends StatefulWidget {
 }
 
 class _ReferralPageState extends State<ReferralPage> {
-  static const String _referralLink =
-      'https://cliksbusiness.com/join?ref=CLIK-BIZ99';
-  static const String _referralCode = 'CLIK-BIZ99';
+  // No referral backend endpoint is currently exposed; keep nullable until
+  // server-provided referral details are available rather than hardcoding.
+  final String? _referralLink = null;
+  final String? _referralCode = null;
 
   bool _isLinkCopied = false;
   bool _isCodeCopied = false;
@@ -30,7 +31,18 @@ class _ReferralPageState extends State<ReferralPage> {
     super.dispose();
   }
 
-  void _copyToClipboard(String text, {required bool isCode}) {
+  void _copyToClipboard(String? text, {required bool isCode}) {
+    if (text == null || text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Referral details are currently unavailable.'),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
     Clipboard.setData(ClipboardData(text: text));
     HapticFeedback.lightImpact();
 
@@ -83,10 +95,16 @@ class _ReferralPageState extends State<ReferralPage> {
   }
 
   void _shareCustomMessage() {
-    const String message =
-        'Hey! Join me on Cliks Business to manage billing, invoicing & operations smoothly. '
-        'Sign up using my invite link to get starter bonus credits: $_referralLink (Invite Code: $_referralCode)';
-    Clipboard.setData(const ClipboardData(text: message));
+    final link = _referralLink;
+    final code = _referralCode;
+    if (link == null || link.isEmpty || code == null || code.isEmpty) {
+      _copyToClipboard(null, isCode: false);
+      return;
+    }
+    final String message =
+        'Hey! Join me on Click to manage billing, invoicing & operations smoothly. '
+        'Sign up using my invite link to get starter bonus credits: $link (Invite Code: $code)';
+    Clipboard.setData(ClipboardData(text: message));
     HapticFeedback.lightImpact();
 
     ScaffoldMessenger.of(context).clearSnackBars();
@@ -516,7 +534,7 @@ class _ReferralPageState extends State<ReferralPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Code: $_referralCode',
+                            'Code: ${_referralCode ?? 'Unavailable'}',
                             style: const TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
@@ -552,12 +570,12 @@ class _ReferralPageState extends State<ReferralPage> {
                 ),
                 child: Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        _referralLink,
+                        _referralLink ?? 'Referral link unavailable',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF0A5C3B),
@@ -1177,12 +1195,12 @@ class _ReferralPageState extends State<ReferralPage> {
                   ),
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          _referralLink,
+                          _referralLink ?? 'Referral link unavailable',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                             color: Color(0xFF0F172A),
@@ -1242,7 +1260,7 @@ class _ReferralPageState extends State<ReferralPage> {
                             children: [
                               Flexible(
                                 child: Text(
-                                  'Code: $_referralCode',
+                                  'Code: ${_referralCode ?? 'Unavailable'}',
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 11.5,
@@ -1801,10 +1819,10 @@ class _ReferralPageState extends State<ReferralPage> {
                   color: Color(0xFF059669),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    _referralLink,
-                    style: TextStyle(
+                    _referralLink ?? 'Referral link unavailable',
+                    style: const TextStyle(
                       color: Color(0xFF059669),
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -1865,10 +1883,10 @@ class _ReferralPageState extends State<ReferralPage> {
                 Expanded(
                   child: RichText(
                     overflow: TextOverflow.ellipsis,
-                    text: const TextSpan(
-                      style: TextStyle(fontSize: 12),
+                    text: TextSpan(
+                      style: const TextStyle(fontSize: 12),
                       children: [
-                        TextSpan(
+                        const TextSpan(
                           text: 'Referral Code: ',
                           style: TextStyle(
                             color: Color(0xFF64748B),
@@ -1876,8 +1894,8 @@ class _ReferralPageState extends State<ReferralPage> {
                           ),
                         ),
                         TextSpan(
-                          text: _referralCode,
-                          style: TextStyle(
+                          text: _referralCode ?? 'Unavailable',
+                          style: const TextStyle(
                             color: Color(0xFF0F172A),
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.5,

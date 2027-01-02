@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:clicks_business_frontend/features/billing/models/archived_auditor_roles.dart';
 import 'package:clicks_business_frontend/features/billing/pages/audit_hub_page.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   group('FIN-PRO Auditor Roles Frontend Filtering & Archival Tests', () {
@@ -53,7 +54,9 @@ void main() {
             data: ThemeData(platform: platform),
             child: const ProviderScope(
               child: MaterialApp(
-                home: Scaffold(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
                   body: AuditHubPage(),
                 ),
               ),

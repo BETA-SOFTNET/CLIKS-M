@@ -53,12 +53,6 @@ class DashboardPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen<NavigationState>(navigationProvider, (prev, next) {
-      if (prev?.currentRoute != AppRoute.dashboard &&
-          next.currentRoute == AppRoute.dashboard) {
-        ref.read(booksConsoleViewModelProvider.notifier).refresh();
-      }
-    });
     final state = ref.watch(booksConsoleViewModelProvider);
     final viewModel = ref.read(booksConsoleViewModelProvider.notifier);
     final nav = ref.read(navigationProvider.notifier);
@@ -92,15 +86,45 @@ class DashboardPage extends ConsumerWidget {
                 ),
                 if (state.errorMessage != null) ...[
                   const SizedBox(height: 12),
-                  Text(
-                    state.errorMessage!,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFFB91C1C),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFECACA)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          size: 16,
+                          color: Color(0xFFB91C1C),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            state.isStale
+                                ? '${state.errorMessage!} (showing last loaded data)'
+                                : state.errorMessage!,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF991B1B),
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: viewModel.refresh,
+                          child: const Text('Retry'),
+                        ),
+                      ],
                     ),
                   ),
                 ],
-                if (state.showKpiRow) ...[
+                if (state.showKpiRow &&
+                    (state.hasLoadedOnce || state.errorMessage == null)) ...[
                   SizedBox(height: isMobile ? 12 : 16),
                   BooksConsoleKpiRow(
                     kpis: state.data.kpis,

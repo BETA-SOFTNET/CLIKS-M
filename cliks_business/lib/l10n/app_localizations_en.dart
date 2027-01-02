@@ -9426,4 +9426,184 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subMobCalcNps => 'NPS';
+
+  @override
+  String get profManageAccount => 'Manage Account';
+
+  @override
+  String get profSignOutThisAccount => 'Sign out of this account';
+
+  @override
+  String get profSignOutThisConfirm =>
+      'Are you sure you want to sign out of this account?';
+
+  @override
+  String get profSignedOutSuccess => 'Signed out successfully.';
+
+  @override
+  String get profSignOutAllTitle => 'Sign out of all accounts?';
+
+  @override
+  String get profSignOutAllConfirm =>
+      'Are you sure you want to sign out of all connected accounts?';
+
+  @override
+  String get profSignOutAllBtn => 'Sign Out All';
+
+  @override
+  String get profSignedOutAllSuccess => 'Signed out of all accounts.';
+
+  @override
+  String get profLocationIndia => 'IN India';
+
+  @override
+  String get profEnterpriseCoreFooter => 'CLIKS v2.4.0 • Enterprise Core';
+
+  @override
+  String get profAddAccount => 'Add account';
+
+  @override
+  String get profSignInBeta => 'Sign in with your BETA Account.';
+
+  @override
+  String get profSignIn => 'Sign in';
+
+  @override
+  String get profCreateAccount => 'Create account';
+
+  @override
+  String get profCreateAccountSub => 'Personal, child, or business account';
+
+  @override
+  String get profSecurityProtocolsUpper => 'SECURITY PROTOCOLS';
+
+  @override
+  String get profTwoFactorSoon => 'Two-Factor Authentication (Coming Soon)';
+
+  @override
+  String get profTwoFactorSub =>
+      'Double-layer MFA is currently unsupported by platform';
+
+  @override
+  String get profBiometricLogin => 'Biometric Hardware Login';
+
+  @override
+  String get profBiometricSub => 'Unlock with FaceID / TouchID';
+
+  @override
+  String get profUpdateCorpPassword => 'Update Corporate Password';
+
+  @override
+  String get profUpdateCorpPasswordSub => 'Securely rotate access credentials';
+
+  @override
+  String get profNotifsPrefsUpper => 'NOTIFICATIONS & PREFERENCES';
+
+  @override
+  String get profSmsGateway => 'SMS Real-time Gateway';
+
+  @override
+  String get profSmsGatewaySub => 'Receive accounting confirmations via SMS';
+
+  @override
+  String get profEmailReportsSync => 'Email Reports Sync';
+
+  @override
+  String get profEmailReportsSyncSub =>
+      'Receive monthly reconciliations dynamically';
+
+  @override
+  String get profDirectPushNotifs => 'Direct Push Notifications';
+
+  @override
+  String get profDirectPushNotifsSub =>
+      'Instant alerts for invoice settlements';
+
+  @override
+  String get profSystemSupportUpper => 'SYSTEM & SUPPORT';
+
+  @override
+  String get profSettingsSub => 'Manage configurations and app settings';
+
+  @override
+  String get profHelpSub => 'View FAQs and contact support';
+
+  @override
+  String get profNotSignedIn => 'Not signed in';
+
+  @override
+  String get profIdentityAccessControl => 'Identity & Access Control';
+
+  @override
+  String get profSuperAdminUpper => 'SUPER ADMIN';
+
+  @override
+  String get profLinkedProfiles => 'Linked Profiles';
+
+  @override
+  String profActiveCount(int count) {
+    return '$count Active';
+  }
+
+  @override
+  String get profSecurityTier => 'Security Tier';
+
+  @override
+  String get profBiometricEnforced => 'Biometric Enforced';
+
+  @override
+  String get profStandardAuth => 'Standard Auth';
+
+  @override
+  String get profTerritoryNode => 'Territory Node';
+
+  @override
+  String get profIndiaNode => 'India (IN)';
+
+  @override
+  String get profHideProfiles => 'Hide Profiles';
+
+  @override
+  String get profSwitchProfile => 'Switch Profile';
+
+  @override
+  String get profAvailableProfiles => 'Available Identity Profiles';
+
+  @override
+  String get profNewProfile => 'New Profile';
+
+  @override
+  String get profCreatedOn => 'Created On';
+
+  @override
+  String get profSignOutSessionSub =>
+      'Sign out of your active corporate session';
+
+  @override
+  String get profTerminateSessionTitle => 'Terminate Session?';
+
+  @override
+  String get profTerminateSessionBody =>
+      'Are you sure you want to disconnect from the active business session? You will be signed out.';
+
+  @override
+  String get profTerminateBtn => 'Terminate';
+
+  @override
+  String get profTerminateSecureSession => 'Terminate Secure Session';
+
+  @override
+  String get profCurrentPassword => 'Current Password';
+
+  @override
+  String get profEnterCurrentPassword => 'Enter current password';
+
+  @override
+  String get profNewPassword => 'New Password';
+
+  @override
+  String get profEnterNewPassword => 'Enter new secure password';
+
+  @override
+  String get profUpdateBtn => 'Update';
 }

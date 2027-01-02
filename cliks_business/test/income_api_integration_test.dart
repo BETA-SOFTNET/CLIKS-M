@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 import 'package:clicks_business_frontend/core/network/api_client.dart';
 import 'package:clicks_business_frontend/core/network/api_exception.dart';
@@ -826,7 +827,10 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [incomeAccountKeyProvider.overrideWith((ref) => null)],
-          child: const MaterialApp(home: IncomePage()),
+          child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: IncomePage()),
         ),
       );
       await tester.pumpAndSettle();
@@ -938,7 +942,10 @@ void main() {
               ),
               incomeRepositoryProvider.overrideWith((ref) => repo),
             ],
-            child: const MaterialApp(home: IncomePage()),
+            child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: IncomePage()),
           ),
         );
         await tester.pumpAndSettle();
@@ -1035,7 +1042,10 @@ void main() {
             incomeAccountKeyProvider.overrideWith((ref) => 'user@bnxmail.com'),
             incomeRepositoryProvider.overrideWith((ref) => repo),
           ],
-          child: const MaterialApp(home: IncomePage()),
+          child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: IncomePage()),
         ),
       );
       await tester.pumpAndSettle();
@@ -1146,7 +1156,10 @@ void main() {
               incomeAccountKeyProvider.overrideWith((ref) => 'user@bnxmail.com'),
               incomeRepositoryProvider.overrideWith((ref) => repo),
             ],
-            child: const MaterialApp(home: IncomePage()),
+            child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: IncomePage()),
           ),
         );
         await tester.pumpAndSettle();

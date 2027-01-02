@@ -2,6 +2,7 @@ import 'package:clicks_business_frontend/features/navigation/pages/macos_storage
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   testWidgets(
@@ -15,7 +16,10 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(child: MaterialApp(home: MacOsStoragePage())),
+        const ProviderScope(child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MacOsStoragePage())),
       );
       await tester.pumpAndSettle();
 

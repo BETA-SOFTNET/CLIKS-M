@@ -7,6 +7,7 @@ import 'package:clicks_business_frontend/features/billing/pages/purchase_details
 import 'package:clicks_business_frontend/features/billing/pages/staff_details_page.dart';
 import 'package:clicks_business_frontend/features/dashboard/dashboard_page.dart';
 import 'package:clicks_business_frontend/features/billing/pages/tax_deductions_page.dart';
+import 'package:clicks_business_frontend/l10n/app_localizations.dart';
 
 void main() {
   group('Mobile UI, Overflows & Footer Clearance Tests', () {
@@ -28,7 +29,10 @@ void main() {
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: const MaterialApp(home: Scaffold(body: TopNavBar())),
+            child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: TopNavBar())),
           ),
         );
         await tester.pumpAndSettle();
@@ -50,7 +54,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: PurchaseDetailsPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: PurchaseDetailsPage())),
           ),
         );
         expect(find.text('Purchase Details'), findsOneWidget);
@@ -88,7 +95,10 @@ void main() {
 
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: StaffDetailsPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: StaffDetailsPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -142,7 +152,10 @@ void main() {
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: const MaterialApp(home: Scaffold(body: DashboardPage())),
+            child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: DashboardPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -170,7 +183,10 @@ void main() {
         // Dashboard
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: DashboardPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: DashboardPage())),
           ),
         );
         await tester.pumpAndSettle();
@@ -180,7 +196,10 @@ void main() {
         // Tax Deductions
         await tester.pumpWidget(
           const ProviderScope(
-            child: MaterialApp(home: Scaffold(body: TaxDeductionsPage())),
+            child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: TaxDeductionsPage())),
           ),
         );
         await tester.pumpAndSettle();

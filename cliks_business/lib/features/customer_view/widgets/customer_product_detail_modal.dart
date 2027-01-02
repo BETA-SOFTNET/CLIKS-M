@@ -88,6 +88,10 @@ class _CustomerProductDetailModalState
         height: 220,
         width: double.infinity,
         fit: BoxFit.cover,
+        loadingBuilder: (ctx, child, progress) {
+          if (progress == null) return child;
+          return _buildFallbackHeader(primaryColor);
+        },
         errorBuilder: (ctx, err, stack) => _buildFallbackHeader(primaryColor),
       );
     }

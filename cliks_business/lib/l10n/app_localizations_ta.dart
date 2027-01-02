@@ -9565,4 +9565,188 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get subMobCalcNps => 'NPS';
+
+  @override
+  String get profManageAccount => 'கணக்கை நிர்வகி';
+
+  @override
+  String get profSignOutThisAccount => 'இந்தக் கணக்கிலிருந்து வெளியேறு';
+
+  @override
+  String get profSignOutThisConfirm =>
+      'இந்தக் கணக்கிலிருந்து வெளியேற விரும்புகிறீர்களா?';
+
+  @override
+  String get profSignedOutSuccess => 'வெற்றிகரமாக வெளியேறினீர்கள்.';
+
+  @override
+  String get profSignOutAllTitle => 'அனைத்து கணக்குகளிலிருந்தும் வெளியேறவா?';
+
+  @override
+  String get profSignOutAllConfirm =>
+      'இணைக்கப்பட்ட அனைத்து கணக்குகளிலிருந்தும் வெளியேற விரும்புகிறீர்களா?';
+
+  @override
+  String get profSignOutAllBtn => 'அனைத்தையும் வெளியேற்று';
+
+  @override
+  String get profSignedOutAllSuccess =>
+      'அனைத்து கணக்குகளிலிருந்தும் வெளியேறினீர்கள்.';
+
+  @override
+  String get profLocationIndia => 'IN இந்தியா';
+
+  @override
+  String get profEnterpriseCoreFooter => 'CLIKS v2.4.0 • எண்டர்பிரைஸ் கோர்';
+
+  @override
+  String get profAddAccount => 'கணக்கைச் சேர்';
+
+  @override
+  String get profSignInBeta => 'உங்கள் BETA கணக்கில் உள்நுழையவும்.';
+
+  @override
+  String get profSignIn => 'உள்நுழை';
+
+  @override
+  String get profCreateAccount => 'கணக்கை உருவாக்கு';
+
+  @override
+  String get profCreateAccountSub => 'தனிப்பட்ட, குழந்தை அல்லது வணிகக் கணக்கு';
+
+  @override
+  String get profSecurityProtocolsUpper => 'பாதுகாப்பு நெறிமுறைகள்';
+
+  @override
+  String get profTwoFactorSoon => 'இரு-காரணி அங்கீகாரம் (விரைவில்)';
+
+  @override
+  String get profTwoFactorSub =>
+      'இரட்டை அடுக்கு MFA தற்போது தளத்தில் ஆதரிக்கப்படவில்லை';
+
+  @override
+  String get profBiometricLogin => 'பயோமெட்ரிக் வன்பொருள் உள்நுழைவு';
+
+  @override
+  String get profBiometricSub => 'FaceID / TouchID மூலம் திறக்கவும்';
+
+  @override
+  String get profUpdateCorpPassword => 'நிறுவனக் கடவுச்சொல்லைப் புதுப்பி';
+
+  @override
+  String get profUpdateCorpPasswordSub =>
+      'அணுகல் சான்றுகளைப் பாதுகாப்பாக மாற்றவும்';
+
+  @override
+  String get profNotifsPrefsUpper => 'அறிவிப்புகள் & விருப்பங்கள்';
+
+  @override
+  String get profSmsGateway => 'SMS நேரலை நுழைவாயில்';
+
+  @override
+  String get profSmsGatewaySub =>
+      'SMS மூலம் கணக்கியல் உறுதிப்படுத்தல்களைப் பெறுங்கள்';
+
+  @override
+  String get profEmailReportsSync => 'மின்னஞ்சல் அறிக்கை ஒத்திசைவு';
+
+  @override
+  String get profEmailReportsSyncSub => 'மாதாந்திர சமன்படுத்தல்களைப் பெறுங்கள்';
+
+  @override
+  String get profDirectPushNotifs => 'நேரடி புஷ் அறிவிப்புகள்';
+
+  @override
+  String get profDirectPushNotifsSub =>
+      'பில் தீர்வுகளுக்கான உடனடி எச்சரிக்கைகள்';
+
+  @override
+  String get profSystemSupportUpper => 'அமைப்பு & ஆதரவு';
+
+  @override
+  String get profSettingsSub =>
+      'அமைப்புகள் மற்றும் பயன்பாட்டு விருப்பங்களை நிர்வகிக்கவும்';
+
+  @override
+  String get profHelpSub => 'கேள்விகள் மற்றும் ஆதரவைத் தொடர்பு கொள்ளவும்';
+
+  @override
+  String get profNotSignedIn => 'உள்நுழையவில்லை';
+
+  @override
+  String get profIdentityAccessControl => 'அடையாளம் & அணுகல் கட்டுப்பாடு';
+
+  @override
+  String get profSuperAdminUpper => 'சூப்பர் நிர்வாகி';
+
+  @override
+  String get profLinkedProfiles => 'இணைக்கப்பட்ட சுயவிவரங்கள்';
+
+  @override
+  String profActiveCount(int count) {
+    return '$count செயலில்';
+  }
+
+  @override
+  String get profSecurityTier => 'பாதுகாப்பு நிலை';
+
+  @override
+  String get profBiometricEnforced => 'பயோமெட்ரிக் கட்டாயமாக்கப்பட்டது';
+
+  @override
+  String get profStandardAuth => 'தரநிலை அங்கீகாரம்';
+
+  @override
+  String get profTerritoryNode => 'பகுதி முனை';
+
+  @override
+  String get profIndiaNode => 'இந்தியா (IN)';
+
+  @override
+  String get profHideProfiles => 'சுயவிவரங்களை மறை';
+
+  @override
+  String get profSwitchProfile => 'சுயவிவரத்தை மாற்று';
+
+  @override
+  String get profAvailableProfiles => 'கிடைக்கும் அடையாள சுயவிவரங்கள்';
+
+  @override
+  String get profNewProfile => 'புதிய சுயவிவரம்';
+
+  @override
+  String get profCreatedOn => 'உருவாக்கப்பட்ட தேதி';
+
+  @override
+  String get profSignOutSessionSub =>
+      'உங்கள் செயலில் உள்ள அமர்வுகளிலிருந்து வெளியேறவும்';
+
+  @override
+  String get profTerminateSessionTitle => 'அமர்வை முடிக்கவா?';
+
+  @override
+  String get profTerminateSessionBody =>
+      'செயலில் உள்ள வணிக அமர்விலிருந்து துண்டிக்க விரும்புகிறீர்களா? நீங்கள் வெளியேற்றப்படுவீர்கள்.';
+
+  @override
+  String get profTerminateBtn => 'முடி';
+
+  @override
+  String get profTerminateSecureSession => 'பாதுகாப்பான அமர்வை முடி';
+
+  @override
+  String get profCurrentPassword => 'தற்போதைய கடவுச்சொல்';
+
+  @override
+  String get profEnterCurrentPassword => 'தற்போதைய கடவுச்சொல்லை உள்ளிடவும்';
+
+  @override
+  String get profNewPassword => 'புதிய கடவுச்சொல்';
+
+  @override
+  String get profEnterNewPassword =>
+      'புதிய பாதுகாப்பான கடவுச்சொல்லை உள்ளிடவும்';
+
+  @override
+  String get profUpdateBtn => 'புதுப்பி';
 }
