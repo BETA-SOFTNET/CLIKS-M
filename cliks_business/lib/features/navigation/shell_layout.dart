@@ -377,7 +377,8 @@ class _ShellLayoutState extends ConsumerState<ShellLayout> {
                               notificationPredicate: (notification) =>
                                   notification.metrics.axis == Axis.vertical,
                               color: AppColors.primaryGreen,
-                              backgroundColor: Colors.white,
+                              backgroundColor:
+                                  AppColors.of(context).cardSurface,
                               strokeWidth: 2.5,
                               displacement: 20,
                               onRefresh: () async {

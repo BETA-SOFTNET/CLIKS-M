@@ -74,10 +74,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final accounts = ref.read(accountsProvider);
     final activeAcc = ref.read(activeAccountProvider);
 
+    final sheetTheme = AppColors.of(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: sheetTheme.isDark
+          ? sheetTheme.cardSurface
+          : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -422,7 +425,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.of(context).isDark
+            ? AppColors.of(context).background
+            : AppColors.background,
         body: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -798,7 +803,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF6F8F7),
+        backgroundColor: AppColors.of(context).isDark
+            ? AppColors.of(context).background
+            : const Color(0xFFF6F8F7),
         body: SingleChildScrollView(
           child: Column(
             children: [
@@ -899,8 +906,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     required Color titleColor,
     required VoidCallback onTap,
   }) {
+    final theme = AppColors.of(context);
     return Material(
-      color: Colors.white,
+      color: theme.isDark ? theme.cardSurface : Colors.white,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -909,7 +917,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: theme.border),
           ),
           child: Row(
             children: [
@@ -917,7 +925,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: iconBg,
+                  color: theme.isDark
+                      ? iconColor.withValues(alpha: 0.16)
+                      : iconBg,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(icon, size: 18, color: iconColor),
@@ -929,14 +939,17 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w600,
-                    color: titleColor,
+                    color: theme.isDark &&
+                            titleColor == const Color(0xFF0F172A)
+                        ? theme.primaryText
+                        : titleColor,
                   ),
                 ),
               ),
-              const Icon(
+              Icon(
                 LucideIcons.chevronRight,
                 size: 18,
-                color: Color(0xFF64748B),
+                color: theme.secondaryText,
               ),
             ],
           ),

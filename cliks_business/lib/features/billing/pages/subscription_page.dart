@@ -375,16 +375,21 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
           final annualAmt = _planAnnualAmount(planTitle);
           final amount = billingCycle == 'annual' ? annualAmt : monthlyAmt;
 
+          final dialogTheme = AppColors.of(ctx);
           return AlertDialog(
-            backgroundColor: Colors.white,
+            backgroundColor: dialogTheme.isDark
+                ? dialogTheme.cardSurface
+                : Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
             title: Text(
               l10n.subUpgradePlanTitle(planTitle),
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF075C38),
+                color: dialogTheme.isDark
+                    ? dialogTheme.primaryText
+                    : const Color(0xFF075C38),
               ),
             ),
             content: SizedBox(
@@ -712,8 +717,11 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
   @override
   Widget build(BuildContext context) {
     final subState = ref.watch(subscriptionProvider);
+    final theme = AppColors.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7F6),
+      backgroundColor: theme.isDark
+          ? theme.background
+          : const Color(0xFFF4F7F6),
       body: LayoutBuilder(
         builder: (context, constraints) {
           if (_showAllPlansComparison) {
@@ -802,17 +810,22 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
             children: [
               Text(
                 l10n.subHeaderTitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF075C38),
+                  color: AppColors.of(context).isDark
+                      ? AppColors.of(context).primaryText
+                      : const Color(0xFF075C38),
                   height: 1.15,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 l10n.subHeaderSubtitle,
-                style: const TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.of(context).secondaryText,
+                ),
               ),
             ],
           ),
@@ -1020,17 +1033,20 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
 
   Widget _buildAllPlansComparisonSection(bool isMobile) {
     final l10n = context.l10n;
+    final theme = AppColors.of(context);
+    final accentGreen =
+        theme.isDark ? theme.primaryGreen : const Color(0xFF14532D);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: theme.isDark ? theme.cardSurface : Colors.white,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: _isAllPlansComparisonExpanded
-                  ? const Color(0xFF14532D)
-                  : const Color(0xFFE2E8F0),
+                  ? accentGreen
+                  : theme.border,
               width: _isAllPlansComparisonExpanded ? 1.4 : 1,
             ),
             boxShadow: const [
@@ -1043,7 +1059,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(18),
-            hoverColor: const Color(0xFFF8FAFC),
+            hoverColor: theme.isDark
+                ? theme.secondarySurface
+                : const Color(0xFFF8FAFC),
             onTap: () => setState(() {
               if (isMobile) {
                 _showAllPlansComparison = true;
@@ -1059,15 +1077,21 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0FDF4),
+                      color: theme.isDark
+                          ? theme.secondarySurface
+                          : const Color(0xFFF0FDF4),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFBBF7D0)),
+                      border: Border.all(
+                        color: theme.isDark
+                            ? theme.border
+                            : const Color(0xFFBBF7D0),
+                      ),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(
+                    child: Icon(
                       LucideIcons.layoutGrid,
                       size: 18,
-                      color: Color(0xFF14532D),
+                      color: accentGreen,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1077,19 +1101,19 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                       children: [
                         Text(
                           l10n.subAllPlansComparison,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: theme.primaryText,
                             letterSpacing: -0.3,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           l10n.subAllPlansComparisonSub,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
-                            color: Color(0xFF64748B),
+                            color: theme.secondaryText,
                           ),
                         ),
                       ],
@@ -1100,21 +1124,27 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                     width: 30,
                     height: 30,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0FDF4),
+                      color: theme.isDark
+                          ? theme.secondarySurface
+                          : const Color(0xFFF0FDF4),
                       shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFFBBF7D0)),
+                      border: Border.all(
+                        color: theme.isDark
+                            ? theme.border
+                            : const Color(0xFFBBF7D0),
+                      ),
                     ),
                     alignment: Alignment.center,
                     child: isMobile
-                        ? const Icon(
+                        ? Icon(
                             LucideIcons.arrowRight,
                             size: 16,
-                            color: Color(0xFF14532D),
+                            color: accentGreen,
                           )
                         : Text(
                             _isAllPlansComparisonExpanded ? '−' : '+',
-                            style: const TextStyle(
-                              color: Color(0xFF14532D),
+                            style: TextStyle(
+                              color: accentGreen,
                               fontSize: 18,
                               height: 1,
                               fontWeight: FontWeight.w600,
@@ -1497,23 +1527,26 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
       );
     }
 
+    final theme = AppColors.of(context);
     final leftSection = Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         RichText(
           textAlign: TextAlign.center,
           text: TextSpan(
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 30,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
+              color: theme.primaryText,
               height: 1.15,
             ),
             children: [
               TextSpan(text: l10n.subHeroWatchYour),
               TextSpan(
                 text: l10n.subHeroMoneyWorld,
-                style: TextStyle(color: selected.ink),
+                style: TextStyle(
+                  color: theme.isDark ? theme.primaryGreen : selected.ink,
+                ),
               ),
               TextSpan(text: l10n.subHeroGrow),
             ],
@@ -1523,9 +1556,11 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
         Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
+            color: theme.isDark
+                ? theme.secondarySurface
+                : const Color(0xFFF1F5F9),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: theme.border),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -1554,7 +1589,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                           fontWeight: FontWeight.w700,
                           color: _billingCycle == 'annual'
                               ? Colors.white
-                              : const Color(0xFF64748B),
+                              : theme.secondaryText,
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -1566,7 +1601,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                         decoration: BoxDecoration(
                           color: _billingCycle == 'annual'
                               ? const Color(0xFFDCFCE7)
-                              : const Color(0xFFE2E8F0),
+                              : (theme.isDark
+                                  ? theme.cardSurface
+                                  : const Color(0xFFE2E8F0)),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
@@ -1603,7 +1640,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                       fontWeight: FontWeight.w700,
                       color: _billingCycle == 'monthly'
                           ? Colors.white
-                          : const Color(0xFF64748B),
+                          : theme.secondaryText,
                     ),
                   ),
                 ),
@@ -1658,7 +1695,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
         RichText(
           textAlign: TextAlign.center,
           text: TextSpan(
-            style: const TextStyle(color: Color(0xFF0F172A)),
+            style: TextStyle(color: theme.primaryText),
             children: [
               TextSpan(
                 text: selected.priceMonthly,
@@ -1669,10 +1706,10 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
               ),
               TextSpan(
                 text: l10n.subPerMonthSlash,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF475569),
+                  color: theme.secondaryText,
                 ),
               ),
             ],
@@ -1682,13 +1719,13 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
         Text(
           billingText,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+          style: TextStyle(fontSize: 12.5, color: theme.secondaryText),
         ),
         const SizedBox(height: 4),
         Text(
           selected.who,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13.5, color: Color(0xFF334155)),
+          style: TextStyle(fontSize: 13.5, color: theme.secondaryText),
         ),
         const SizedBox(height: 18),
         Container(
@@ -1773,9 +1810,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     final rightSection = Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -1801,11 +1838,13 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                     width: colWidth,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: isNotListed
-                          ? const Color(0xFFF1F5F9)
-                          : const Color(0xFFFCFFFD),
+                      color: theme.isDark
+                          ? theme.secondarySurface
+                          : (isNotListed
+                              ? const Color(0xFFF1F5F9)
+                              : const Color(0xFFFCFFFD)),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: theme.border),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1815,15 +1854,19 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                           height: 34,
                           decoration: BoxDecoration(
                             color: isNotListed
-                                ? const Color(0xFFE2E8F0)
-                                : visual.$2,
+                                ? (theme.isDark
+                                    ? theme.cardSurface
+                                    : const Color(0xFFE2E8F0))
+                                : (theme.isDark
+                                    ? visual.$3.withValues(alpha: 0.18)
+                                    : visual.$2),
                             borderRadius: BorderRadius.circular(9),
                           ),
                           child: Icon(
                             visual.$1,
                             size: 16,
                             color: isNotListed
-                                ? const Color(0xFF64748B)
+                                ? theme.secondaryText
                                 : visual.$3,
                           ),
                         ),
@@ -1834,19 +1877,19 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                             children: [
                               Text(
                                 f[0],
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF0F172A),
+                                  color: theme.primaryText,
                                 ),
                               ),
                               const SizedBox(height: 3),
                               Text(
                                 f[l + 1],
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12.5,
                                   height: 1.4,
-                                  color: Color(0xFF475569),
+                                  color: theme.secondaryText,
                                 ),
                               ),
                             ],
@@ -1873,9 +1916,11 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                   : l10n.subShowCalcsLabel(calcTierNames[l]),
             ),
             style: OutlinedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF0F172A),
-              side: const BorderSide(color: Color(0xFFE2E8F0)),
+              backgroundColor: theme.isDark
+                  ? theme.secondarySurface
+                  : Colors.white,
+              foregroundColor: theme.primaryText,
+              side: BorderSide(color: theme.border),
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -1901,16 +1946,18 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: theme.isDark
+                              ? theme.secondarySurface
+                              : const Color(0xFFF1F5F9),
                           borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: theme.border),
                         ),
                         child: Text(
                           c,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF334155),
+                            color: theme.primaryText,
                           ),
                         ),
                       ),
@@ -2100,7 +2147,15 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
       ),
     };
 
-    final accentColor = config.accentColor;
+    final theme = AppColors.of(context);
+    final accentColor = theme.isDark
+        ? switch (planLevel) {
+            1 => theme.primaryGreen,
+            2 => const Color(0xFF60A5FA),
+            3 => const Color(0xFFFBBF24),
+            _ => theme.primaryGreen,
+          }
+        : config.accentColor;
     final calcTitle = config.calcTitle;
     final expandKey = config.expandKey;
     final items = config.items;
@@ -2112,7 +2167,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
           height: 18,
           margin: const EdgeInsets.only(top: 2),
           decoration: BoxDecoration(
-            color: accentColor,
+            color: config.accentColor,
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
@@ -2126,21 +2181,21 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Divider(color: Color(0xFFE2E8F0), height: 1),
+          Divider(color: theme.border, height: 1),
           const SizedBox(height: 16),
           Text(
             l10n.subWhatsIncludedUpper,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
+              color: theme.primaryText,
               letterSpacing: 0.6,
             ),
           ),
@@ -2200,8 +2255,8 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                               ),
                               child: Text(
                                 calc,
-                                style: const TextStyle(
-                                  color: Color(0xFF1E293B),
+                                style: TextStyle(
+                                  color: theme.primaryText,
                                   fontSize: 13,
                                   height: 1.4,
                                 ),
@@ -2222,8 +2277,8 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                   Expanded(
                     child: Text(
                       items[i],
-                      style: const TextStyle(
-                        color: Color(0xFF1E293B),
+                      style: TextStyle(
+                        color: theme.primaryText,
                         fontSize: 13.5,
                         height: 1.4,
                       ),
@@ -5011,12 +5066,14 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
   // ---------------------------------------------------------------------------
   Widget _buildBillingHistorySection(bool isMobile) {
     final l10n = context.l10n;
+    final theme = AppColors.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(20),
+        border: theme.isDark ? Border.all(color: theme.border) : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -5035,10 +5092,10 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
               Expanded(
                 child: Text(
                   l10n.subBillingHistoryTitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.darkText,
+                    color: theme.primaryText,
                   ),
                 ),
               ),
@@ -5060,7 +5117,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                       vertical: 12,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFAFAFB),
+                      color: theme.isDark
+                          ? theme.secondarySurface
+                          : const Color(0xFFFAFAFB),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
@@ -5091,7 +5150,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                     amount: '₹6,999',
                   ),
 
-                  Divider(height: 1, color: Colors.grey.shade200),
+                  Divider(height: 1, color: theme.border),
 
                   // Data Row 2
                   _buildStatementRow(
@@ -5116,6 +5175,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     int flex = 1,
     bool alignRight = false,
   }) {
+    final theme = AppColors.of(context);
     return Expanded(
       flex: flex,
       child: Text(
@@ -5124,7 +5184,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w800,
-          color: Colors.grey.shade500,
+          color: theme.secondaryText,
           letterSpacing: 0.5,
         ),
       ),
@@ -5139,6 +5199,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     required String status,
     required String amount,
   }) {
+    final theme = AppColors.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
@@ -5147,10 +5208,12 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
             flex: 2,
             child: Text(
               invoiceId,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0F5132),
+                color: theme.isDark
+                    ? theme.primaryGreen
+                    : const Color(0xFF0F5132),
               ),
             ),
           ),
@@ -5158,17 +5221,17 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
             flex: 2,
             child: Text(
               date,
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              style: TextStyle(fontSize: 12, color: theme.secondaryText),
             ),
           ),
           Expanded(
             flex: 2,
             child: Text(
               tier,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: AppColors.darkText,
+                color: theme.primaryText,
               ),
             ),
           ),
@@ -5177,7 +5240,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: theme.isDark
+                    ? theme.secondarySurface
+                    : const Color(0xFFF1F5F9),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -5185,7 +5250,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade700,
+                  color: theme.secondaryText,
                 ),
               ),
             ),
@@ -5195,15 +5260,19 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
+                color: theme.isDark
+                    ? theme.primaryGreen.withValues(alpha: 0.16)
+                    : const Color(0xFFECFDF5),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 status,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF059669),
+                  color: theme.isDark
+                      ? theme.primaryGreen
+                      : const Color(0xFF059669),
                 ),
               ),
             ),
@@ -5213,10 +5282,10 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
             child: Text(
               amount,
               textAlign: TextAlign.right,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: AppColors.darkText,
+                color: theme.primaryText,
               ),
             ),
           ),
@@ -5433,12 +5502,13 @@ class _AllPlansComparisonDashboardState
         final tableWidth = (constraints.maxWidth - (widget.embedded ? 0 : padding * 2))
             .clamp(1000.0, double.infinity)
             .toDouble();
+        final theme = AppColors.of(context);
         final tableCard = Container(
           width: double.infinity,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            color: theme.isDark ? theme.cardSurface : Colors.white,
+            border: Border.all(color: theme.border),
             borderRadius: BorderRadius.circular(14),
             boxShadow: const [
               BoxShadow(
@@ -5497,13 +5567,16 @@ class _AllPlansComparisonDashboardState
 
   Widget _buildHeader(bool isMobile) {
     final l10n = context.l10n;
+    final theme = AppColors.of(context);
     final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           l10n.subAllPlansComparison,
-          style: const TextStyle(
-            color: Color(0xFF075C38),
+          style: TextStyle(
+            color: theme.isDark
+                ? theme.primaryGreen
+                : const Color(0xFF075C38),
             fontSize: 26,
             fontWeight: FontWeight.w800,
             height: 1.15,
@@ -5512,7 +5585,7 @@ class _AllPlansComparisonDashboardState
         const SizedBox(height: 5),
         Text(
           l10n.subCompareSubtitle,
-          style: const TextStyle(color: Color(0xFF475569), fontSize: 13),
+          style: TextStyle(color: theme.secondaryText, fontSize: 13),
         ),
       ],
     );
@@ -5521,8 +5594,10 @@ class _AllPlansComparisonDashboardState
       icon: const Icon(LucideIcons.arrowLeft, size: 16),
       label: Text(l10n.subBackToSubscription),
       style: OutlinedButton.styleFrom(
-        foregroundColor: const Color(0xFF334155),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        foregroundColor: theme.isDark
+            ? theme.primaryText
+            : const Color(0xFF334155),
+        side: BorderSide(color: theme.border),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
@@ -5587,8 +5662,10 @@ class _AllPlansComparisonDashboardState
                 children: [
                   Text(
                     l10n.subPlatformFeatures,
-                    style: const TextStyle(
-                      color: Color(0xFF075C38),
+                    style: TextStyle(
+                      color: AppColors.of(context).isDark
+                          ? AppColors.of(context).primaryGreen
+                          : const Color(0xFF075C38),
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
                     ),
@@ -5596,8 +5673,8 @@ class _AllPlansComparisonDashboardState
                   const SizedBox(height: 3),
                   Text(
                     l10n.subCompareQuotas,
-                    style: const TextStyle(
-                      color: Color(0xFF64748B),
+                    style: TextStyle(
+                      color: AppColors.of(context).secondaryText,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -5679,10 +5756,13 @@ class _AllPlansComparisonDashboardState
 
   Widget _buildGroup(int index, _PlanComparisonGroup group, double tableWidth) {
     final expanded = !_collapsedGroups.contains(index);
+    final theme = AppColors.of(context);
     return Column(
       children: [
         Material(
-          color: const Color(0xFFF1F5F9),
+          color: theme.isDark
+              ? theme.secondarySurface
+              : const Color(0xFFF1F5F9),
           child: InkWell(
             onTap: () {
               setState(() {
@@ -5696,10 +5776,10 @@ class _AllPlansComparisonDashboardState
             child: Container(
               height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 border: Border(
-                  top: BorderSide(color: Color(0xFFE2E8F0)),
-                  bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                  top: BorderSide(color: theme.border),
+                  bottom: BorderSide(color: theme.border),
                 ),
               ),
               child: Row(
@@ -5708,15 +5788,15 @@ class _AllPlansComparisonDashboardState
                     width: 22,
                     height: 22,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: theme.isDark ? theme.cardSurface : Colors.white,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: theme.border),
                     ),
                     alignment: Alignment.center,
                     child: Icon(
                       expanded ? LucideIcons.minus : LucideIcons.plus,
                       size: 13,
-                      color: const Color(0xFF475569),
+                      color: theme.secondaryText,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -5735,8 +5815,8 @@ class _AllPlansComparisonDashboardState
                   const SizedBox(width: 9),
                   Text(
                     '${index + 1}. ${group.title}',
-                    style: const TextStyle(
-                      color: Color(0xFF111827),
+                    style: TextStyle(
+                      color: theme.primaryText,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                     ),
@@ -5748,13 +5828,17 @@ class _AllPlansComparisonDashboardState
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFDCFCE7),
+                      color: theme.isDark
+                          ? theme.primaryGreen.withValues(alpha: 0.16)
+                          : const Color(0xFFDCFCE7),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text(
                       '${group.features.length} Features',
-                      style: const TextStyle(
-                        color: Color(0xFF166534),
+                      style: TextStyle(
+                        color: theme.isDark
+                            ? theme.primaryGreen
+                            : const Color(0xFF166534),
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                       ),
@@ -5786,11 +5870,20 @@ class _AllPlansComparisonDashboardState
     required double planColumnWidth,
   }) {
     const featureColumnWidth = 360.0;
+    final theme = AppColors.of(context);
     return Container(
       constraints: const BoxConstraints(minHeight: 34),
       decoration: BoxDecoration(
-        color: isEven ? Colors.white : const Color(0xFFF8FAFC),
-        border: const Border(bottom: BorderSide(color: Color(0xFFEDF1F5))),
+        color: isEven
+            ? (theme.isDark ? theme.cardSurface : Colors.white)
+            : (theme.isDark
+                ? theme.secondarySurface
+                : const Color(0xFFF8FAFC)),
+        border: Border(
+          bottom: BorderSide(
+            color: theme.isDark ? theme.border : const Color(0xFFEDF1F5),
+          ),
+        ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       child: Row(
@@ -5808,8 +5901,8 @@ class _AllPlansComparisonDashboardState
                 Expanded(
                   child: Text(
                     feature.name,
-                    style: const TextStyle(
-                      color: Color(0xFF1F2937),
+                    style: TextStyle(
+                      color: theme.primaryText,
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
                     ),
@@ -5849,20 +5942,25 @@ class _FeatureValueCell extends StatelessWidget {
       'Full Access' => l10n.subCellFullAccess,
       _ => value,
     };
+    final theme = AppColors.of(context);
     final color = isUnlimited
         ? Colors.white
         : isAvailable
-        ? const Color(0xFF16A34A)
+        ? (theme.isDark ? theme.primaryGreen : const Color(0xFF16A34A))
         : isLocked
-        ? const Color(0xFFDC2626)
-        : const Color(0xFF334155);
+        ? (theme.isDark ? theme.error : const Color(0xFFDC2626))
+        : theme.primaryText;
     final background = isUnlimited
         ? const Color(0xFF059669)
         : isAvailable
-        ? const Color(0xFFDCFCE7)
+        ? (theme.isDark
+            ? theme.primaryGreen.withValues(alpha: 0.16)
+            : const Color(0xFFDCFCE7))
         : isLocked
-        ? const Color(0xFFFEE2E2)
-        : const Color(0xFFF1F5F9);
+        ? (theme.isDark
+            ? theme.error.withValues(alpha: 0.16)
+            : const Color(0xFFFEE2E2))
+        : (theme.isDark ? theme.secondarySurface : const Color(0xFFF1F5F9));
     return SizedBox(
       width: width,
       child: Center(
@@ -5882,15 +5980,15 @@ class _FeatureValueCell extends StatelessWidget {
                   size: 11,
                 )
               else if (isAvailable)
-                const Icon(
+                Icon(
                   LucideIcons.circleCheck,
-                  color: Color(0xFF16A34A),
+                  color: color,
                   size: 12,
                 )
               else if (isLocked)
-                const Icon(
+                Icon(
                   LucideIcons.lockKeyhole,
-                  color: Color(0xFFDC2626),
+                  color: color,
                   size: 11,
                 ),
               if (isUnlimited || isAvailable || isLocked)

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/localization/l10n_ext.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_inline_dropdown.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../../payments/models/transaction_models.dart';
@@ -60,12 +61,13 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
         );
     final netFundInHand = totalContributed - totalExpenses;
 
+    final theme = AppColors.of(context);
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -287,6 +289,9 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
     required String label,
   }) {
     final active = _activeSubTab == index;
+    final theme = AppColors.of(context);
+    final activeColor =
+        theme.isDark ? theme.primaryGreen : const Color(0xFF17633D);
     return InkWell(
       onTap: () => setState(() => _activeSubTab = index),
       child: Container(
@@ -294,7 +299,7 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: active ? const Color(0xFF17633D) : Colors.transparent,
+              color: active ? activeColor : Colors.transparent,
               width: 2.2,
             ),
           ),
@@ -304,9 +309,7 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
             Icon(
               icon,
               size: 14,
-              color: active
-                  ? const Color(0xFF17633D)
-                  : const Color(0xFF64748B),
+              color: active ? activeColor : theme.secondaryText,
             ),
             const SizedBox(width: 7),
             Text(
@@ -314,9 +317,7 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                color: active
-                    ? const Color(0xFF17633D)
-                    : const Color(0xFF64748B),
+                color: active ? activeColor : theme.secondaryText,
               ),
             ),
           ],
@@ -331,6 +332,7 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
     required int totalExpenses,
     required int netFundInHand,
   }) {
+    final theme = AppColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -354,9 +356,15 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                     totalContributed,
                     withSpace: false,
                   ),
-                  bg: const Color(0xFFECFDF5),
-                  labelColor: const Color(0xFF17633D),
-                  valueColor: const Color(0xFF14532D),
+                  bg: theme.isDark
+                      ? theme.secondarySurface
+                      : const Color(0xFFECFDF5),
+                  labelColor: theme.isDark
+                      ? theme.primaryGreen
+                      : const Color(0xFF17633D),
+                  valueColor: theme.isDark
+                      ? theme.primaryText
+                      : const Color(0xFF14532D),
                 ),
                 _metricTile(
                   width: cardW,
@@ -365,9 +373,15 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                     totalExpenses,
                     withSpace: false,
                   ),
-                  bg: const Color(0xFFFEF2F2),
-                  labelColor: const Color(0xFFB91C1C),
-                  valueColor: const Color(0xFF991B1B),
+                  bg: theme.isDark
+                      ? theme.secondarySurface
+                      : const Color(0xFFFEF2F2),
+                  labelColor: theme.isDark
+                      ? theme.error
+                      : const Color(0xFFB91C1C),
+                  valueColor: theme.isDark
+                      ? theme.error
+                      : const Color(0xFF991B1B),
                 ),
                 _metricTile(
                   width: cardW,
@@ -377,9 +391,15 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                     netFundInHand,
                     withSpace: false,
                   ),
-                  bg: const Color(0xFFEFF6FF),
-                  labelColor: const Color(0xFF1D4ED8),
-                  valueColor: const Color(0xFF1E40AF),
+                  bg: theme.isDark
+                      ? theme.secondarySurface
+                      : const Color(0xFFEFF6FF),
+                  labelColor: theme.isDark
+                      ? const Color(0xFF60A5FA)
+                      : const Color(0xFF1D4ED8),
+                  valueColor: theme.isDark
+                      ? theme.primaryText
+                      : const Color(0xFF1E40AF),
                 ),
                 _metricTile(
                   width: cardW,
@@ -391,9 +411,11 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
                           withSpace: false,
                         )
                       : (_l10n?.peopleOpenPool ?? 'Open Pool'),
-                  bg: const Color(0xFFF8FAFC),
-                  labelColor: const Color(0xFF475569),
-                  valueColor: const Color(0xFF0F172A),
+                  bg: theme.isDark
+                      ? theme.secondarySurface
+                      : const Color(0xFFF8FAFC),
+                  labelColor: theme.secondaryText,
+                  valueColor: theme.primaryText,
                 ),
               ],
             );
@@ -404,47 +426,68 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
           width: widget.isMobile ? double.infinity : 260,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFF0FDF4),
+            color: theme.isDark
+                ? theme.secondarySurface
+                : const Color(0xFFF0FDF4),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFBBF7D0)),
+            border: Border.all(
+              color: theme.isDark
+                  ? theme.border
+                  : const Color(0xFFBBF7D0),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     _l10n?.peopleToGivePrivateUpper ?? 'TO GIVE (PRIVATE)',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF17633D),
+                      color: theme.isDark
+                          ? theme.primaryGreen
+                          : const Color(0xFF17633D),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  const Icon(
-                    LucideIcons.lock,
-                    size: 11,
-                    color: Color(0xFF17633D),
-                  ),
-                  const SizedBox(width: 3),
-                  Text(
-                    _l10n?.peopleOnlyYou ?? 'Only You',
-                    style: const TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF17633D),
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        LucideIcons.lock,
+                        size: 11,
+                        color: theme.isDark
+                            ? theme.primaryGreen
+                            : const Color(0xFF17633D),
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        _l10n?.peopleOnlyYou ?? 'Only You',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: theme.isDark
+                              ? theme.primaryGreen
+                              : const Color(0xFF17633D),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 '₹0',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF14532D),
+                  color: theme.isDark
+                      ? theme.primaryText
+                      : const Color(0xFF14532D),
                 ),
               ),
             ],
@@ -453,20 +496,22 @@ class _GroupLedgerViewState extends ConsumerState<GroupLedgerView> {
         const SizedBox(height: 20),
         Row(
           children: [
-            const Icon(
+            Icon(
               LucideIcons.shieldCheck,
               size: 16,
-              color: Color(0xFF17633D),
+              color: theme.isDark
+                  ? theme.primaryGreen
+                  : const Color(0xFF17633D),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 _l10n?.peopleMemberPositionsTitle ??
                     'Member Financial Positions & Net Dues',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: theme.primaryText,
                 ),
               ),
             ),
@@ -1815,8 +1860,9 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
                 40)
             .clamp(280.0, 620.0);
 
+    final theme = AppColors.of(context);
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: theme.isDark ? theme.cardSurface : Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ConstrainedBox(
@@ -1835,10 +1881,10 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
                     child: Text(
                       _l10n?.peopleInvitePartnerToGroup ??
                           'Invite Partner to Group',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17.5,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+                        color: theme.primaryText,
                       ),
                     ),
                   ),
@@ -1849,13 +1895,15 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: theme.isDark
+                            ? theme.secondarySurface
+                            : const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         LucideIcons.x,
                         size: 15,
-                        color: Color(0xFF334155),
+                        color: theme.secondaryText,
                       ),
                     ),
                   ),
@@ -1864,15 +1912,16 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
               const SizedBox(height: 16),
               Text(
                 _l10n?.peoplePartnerName ?? 'Partner Name',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
+                  color: theme.primaryText,
                 ),
               ),
               const SizedBox(height: 6),
               TextField(
                 controller: _nameCtrl,
+                style: TextStyle(color: theme.primaryText),
                 decoration: _deco(
                   hint: _l10n?.peopleHintRamesh ?? 'e.g. Ramesh Patel',
                 ),
@@ -1881,31 +1930,32 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
               Text(
                 _l10n?.peoplePartnerBnxEmailRequired ??
                     'Partner @bnxmail.com Email *',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
+                  color: theme.primaryText,
                 ),
               ),
               const SizedBox(height: 6),
               TextField(
                 controller: _emailCtrl,
                 keyboardType: TextInputType.emailAddress,
+                style: TextStyle(color: theme.primaryText),
                 decoration: _deco(hint: 'partner@bnxmail.com', error: _err),
               ),
               const SizedBox(height: 4),
               Text(
                 _l10n?.peopleOnlyOfficialBnx ??
                     'Only official @bnxmail.com accounts can receive financial invitations',
-                style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 10.5, color: theme.secondaryText),
               ),
               const SizedBox(height: 14),
               Text(
                 _l10n?.peopleAssignedAccessRole ?? 'Assigned Access Role',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
+                  color: theme.primaryText,
                 ),
               ),
               const SizedBox(height: 6),
@@ -1936,8 +1986,10 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
                     child: TextButton(
                       onPressed: () => Navigator.of(context).pop(),
                       style: TextButton.styleFrom(
-                        backgroundColor: const Color(0xFFF1F5F9),
-                        foregroundColor: const Color(0xFF0F172A),
+                        backgroundColor: theme.isDark
+                            ? theme.secondarySurface
+                            : const Color(0xFFF1F5F9),
+                        foregroundColor: theme.primaryText,
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
@@ -1980,25 +2032,29 @@ class _InvitePartnerGroupDialogState extends State<InvitePartnerGroupDialog> {
   }
 
   InputDecoration _deco({String? hint, String? error}) {
+    final theme = AppColors.of(context);
     return InputDecoration(
       hintText: hint,
       errorText: error,
-      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+      hintStyle: TextStyle(fontSize: 13, color: theme.secondaryText),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: theme.isDark ? theme.secondarySurface : Colors.white,
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: BorderSide(color: theme.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: BorderSide(color: theme.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFF17633D), width: 1.3),
+        borderSide: BorderSide(
+          color: theme.isDark ? theme.primaryGreen : const Color(0xFF17633D),
+          width: 1.3,
+        ),
       ),
     );
   }

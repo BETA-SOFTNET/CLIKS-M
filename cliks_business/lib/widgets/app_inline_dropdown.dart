@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../core/theme/app_colors.dart';
 
 /// Inline expanding dropdown that opens its option list directly below the
 /// field inside the current form/dialog, avoiding floating popup menus that
@@ -41,6 +42,18 @@ class _AppInlineDropdownState<T> extends State<AppInlineDropdown<T>> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = AppColors.of(context);
+    final resolvedFill = theme.isDark && widget.fillColor == Colors.white
+        ? theme.secondarySurface
+        : widget.fillColor;
+    final resolvedBorder =
+        theme.isDark && widget.borderColor == const Color(0xFFE2E8F0)
+        ? theme.border
+        : widget.borderColor;
+    final resolvedActiveBorder =
+        theme.isDark && widget.activeBorderColor == const Color(0xFF17633D)
+        ? theme.primaryGreen
+        : widget.activeBorderColor;
     final enabled = widget.onChanged != null;
     DropdownMenuItem<T>? selectedItem;
     for (final item in widget.items) {
@@ -61,10 +74,14 @@ class _AppInlineDropdownState<T> extends State<AppInlineDropdown<T>> {
             height: widget.height,
             padding: widget.padding,
             decoration: BoxDecoration(
-              color: enabled ? widget.fillColor : const Color(0xFFF8FAFC),
+              color: enabled
+                  ? resolvedFill
+                  : (theme.isDark
+                        ? theme.background
+                        : const Color(0xFFF8FAFC)),
               borderRadius: BorderRadius.circular(widget.borderRadius),
               border: Border.all(
-                color: _isOpen ? widget.activeBorderColor : widget.borderColor,
+                color: _isOpen ? resolvedActiveBorder : resolvedBorder,
                 width: _isOpen ? 1.5 : 1.0,
               ),
             ),
@@ -74,9 +91,9 @@ class _AppInlineDropdownState<T> extends State<AppInlineDropdown<T>> {
                   child: selectedItem != null
                       ? DefaultTextStyle.merge(
                           style: widget.textStyle ??
-                              const TextStyle(
+                              TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFF0F172A),
+                                color: theme.primaryText,
                                 fontWeight: FontWeight.w500,
                               ),
                           maxLines: 1,
@@ -87,9 +104,9 @@ class _AppInlineDropdownState<T> extends State<AppInlineDropdown<T>> {
                           widget.hint ?? 'Select...',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF94A3B8),
+                            color: theme.secondaryText,
                           ),
                         ),
                 ),
@@ -97,7 +114,7 @@ class _AppInlineDropdownState<T> extends State<AppInlineDropdown<T>> {
                 Icon(
                   _isOpen ? LucideIcons.chevronUp : LucideIcons.chevronDown,
                   size: 15,
-                  color: const Color(0xFF64748B),
+                  color: theme.secondaryText,
                 ),
               ],
             ),
@@ -108,9 +125,9 @@ class _AppInlineDropdownState<T> extends State<AppInlineDropdown<T>> {
             margin: const EdgeInsets.only(top: 4),
             constraints: const BoxConstraints(maxHeight: 210),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: theme.isDark ? theme.cardSurface : Colors.white,
               borderRadius: BorderRadius.circular(widget.borderRadius),
-              border: Border.all(color: widget.borderColor),
+              border: Border.all(color: resolvedBorder),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.06),
@@ -137,7 +154,9 @@ class _AppInlineDropdownState<T> extends State<AppInlineDropdown<T>> {
                         vertical: 10,
                       ),
                       color: isSelected
-                          ? const Color(0xFFECFDF5)
+                          ? (theme.isDark
+                                ? theme.primaryGreen.withValues(alpha: 0.16)
+                                : const Color(0xFFECFDF5))
                           : Colors.transparent,
                       child: Row(
                         children: [
@@ -149,8 +168,8 @@ class _AppInlineDropdownState<T> extends State<AppInlineDropdown<T>> {
                                     ? FontWeight.w700
                                     : FontWeight.w500,
                                 color: isSelected
-                                    ? widget.activeBorderColor
-                                    : const Color(0xFF0F172A),
+                                    ? resolvedActiveBorder
+                                    : theme.primaryText,
                               ),
                               child: item.child,
                             ),
@@ -160,7 +179,7 @@ class _AppInlineDropdownState<T> extends State<AppInlineDropdown<T>> {
                             Icon(
                               LucideIcons.check,
                               size: 14,
-                              color: widget.activeBorderColor,
+                              color: resolvedActiveBorder,
                             ),
                           ],
                         ],

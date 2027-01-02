@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import '../../../core/localization/l10n_ext.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../data/income_provider.dart';
 import '../providers/accounting_provider.dart';
 import '../providers/books_reports_provider.dart';
@@ -597,8 +598,11 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
         ? reportsAsync.error.toString().replaceFirst('ApiException(', '').replaceFirst(RegExp(r'^\d+\):\s*'), '')
         : (reportsData.hasPartialFailure ? reportsData.errorMessage : null);
 
+    final theme = AppColors.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF9),
+      backgroundColor: theme.isDark
+          ? theme.background
+          : const Color(0xFFF8FAF9),
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(padding, isMobile ? 14 : 24, padding, padding),
         child: Column(
@@ -719,10 +723,12 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             children: [
               Text(
                 _l10n?.reportTitle ?? 'Financial Reports',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F3F2B),
+                  color: AppColors.of(context).isDark
+                      ? AppColors.of(context).primaryText
+                      : const Color(0xFF0F3F2B),
                   letterSpacing: -0.4,
                 ),
               ),
@@ -730,7 +736,10 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
               Text(
                 _l10n?.reportSubtitle ??
                     'Comprehensive insights into your personal finances, spending, savings, investments and financial commitments.',
-                style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.of(context).secondaryText,
+                ),
               ),
             ],
           ),
@@ -861,32 +870,39 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     double totalExpenses,
     double netSavings,
   ) {
+    final theme = AppColors.of(context);
     final c1 = _summaryKpiCard(
       label: _l10n?.acctTotalIncomeUpper ?? 'TOTAL INCOME',
       value: '₹${_formatCommaDouble(totalIncome)}',
-      valueColor: const Color(0xFF0F3F2B),
+      valueColor: theme.isDark ? theme.primaryText : const Color(0xFF0F3F2B),
       icon: LucideIcons.trendingUp,
-      iconBg: const Color(0xFFECFDF5),
-      iconColor: const Color(0xFF16A34A),
+      iconBg: theme.isDark
+          ? theme.primaryGreen.withValues(alpha: 0.16)
+          : const Color(0xFFECFDF5),
+      iconColor: theme.isDark ? theme.primaryGreen : const Color(0xFF16A34A),
     );
     final c2 = _summaryKpiCard(
       label: _l10n?.acctTotalExpensesUpper ?? 'TOTAL EXPENSES',
       value: '₹${_formatCommaDouble(totalExpenses)}',
-      valueColor: const Color(0xFF0F3F2B),
+      valueColor: theme.isDark ? theme.primaryText : const Color(0xFF0F3F2B),
       icon: LucideIcons.trendingDown,
-      iconBg: const Color(0xFFFEF2F2),
-      iconColor: const Color(0xFFEF4444),
+      iconBg: theme.isDark
+          ? const Color(0xFFEF4444).withValues(alpha: 0.16)
+          : const Color(0xFFFEF2F2),
+      iconColor: theme.isDark ? theme.error : const Color(0xFFEF4444),
     );
     final c3 = _summaryKpiCard(
       label: _l10n?.reportNetSavingsUpper ?? 'NET SAVINGS',
       value:
           '${netSavings < 0 ? '-' : ''}₹${_formatCommaDouble(netSavings.abs())}',
       valueColor: netSavings < 0
-          ? const Color(0xFFDC2626)
-          : const Color(0xFF16A34A),
+          ? (theme.isDark ? theme.error : const Color(0xFFDC2626))
+          : (theme.isDark ? theme.primaryGreen : const Color(0xFF16A34A)),
       icon: LucideIcons.piggyBank,
-      iconBg: const Color(0xFFFEF2F2),
-      iconColor: const Color(0xFFEF4444),
+      iconBg: theme.isDark
+          ? const Color(0xFFEF4444).withValues(alpha: 0.16)
+          : const Color(0xFFFEF2F2),
+      iconColor: theme.isDark ? theme.error : const Color(0xFFEF4444),
     );
 
     if (width >= 850) {
@@ -922,15 +938,16 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     required Color iconColor,
   }) {
     final isCompact = MediaQuery.sizeOf(context).width < 850;
+    final theme = AppColors.of(context);
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: isCompact ? 12 : 20,
         vertical: isCompact ? 12 : 18,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: theme.border),
       ),
       child: Row(
         children: [
@@ -946,7 +963,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                   style: TextStyle(
                     fontSize: isCompact ? 9.5 : 10.5,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF64748B),
+                    color: theme.secondaryText,
                     letterSpacing: 0.4,
                   ),
                 ),
@@ -1030,12 +1047,13 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
       ),
     ];
 
+    final theme = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: theme.border),
       ),
       child: Row(
         children: [
@@ -1067,7 +1085,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                             size: 14,
                             color: active
                                 ? Colors.white
-                                : const Color(0xFF475569),
+                                : theme.secondaryText,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -1078,7 +1096,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                                   active ? FontWeight.w600 : FontWeight.w500,
                               color: active
                                   ? Colors.white
-                                  : const Color(0xFF334155),
+                                  : theme.primaryText,
                             ),
                           ),
                         ],
@@ -1103,6 +1121,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     double totalIncome,
     double totalExpenses,
   ) {
+    final theme = AppColors.of(context);
     final cols = screenWidth >= 1100 ? 3 : (screenWidth >= 680 ? 2 : 1);
 
     return Column(
@@ -1114,14 +1133,18 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
               width: 28,
               height: 28,
               decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
+                color: theme.isDark
+                    ? theme.primaryGreen.withValues(alpha: 0.16)
+                    : const Color(0xFFECFDF5),
                 borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
               child: Icon(
                 group.icon,
                 size: 15,
-                color: const Color(0xFF15803D),
+                color: theme.isDark
+                    ? theme.primaryGreen
+                    : const Color(0xFF15803D),
               ),
             ),
             const SizedBox(width: 10),
@@ -1130,10 +1153,12 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                 _reportGroupTitle(_l10n, group.filter, group.title),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F3F2B),
+                  color: theme.isDark
+                      ? theme.primaryText
+                      : const Color(0xFF0F3F2B),
                 ),
               ),
             ),
@@ -1141,21 +1166,25 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
+                color: theme.isDark
+                    ? theme.primaryGreen.withValues(alpha: 0.16)
+                    : const Color(0xFFECFDF5),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '${group.items.length}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF15803D),
+                  color: theme.isDark
+                      ? theme.primaryGreen
+                      : const Color(0xFF15803D),
                 ),
               ),
             ),
             const SizedBox(width: 14),
-            const Expanded(
-              child: Divider(height: 1, color: Color(0xFFE2E8F0)),
+            Expanded(
+              child: Divider(height: 1, color: theme.border),
             ),
           ],
         ),
@@ -1171,7 +1200,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                     () {
                       final item = group.items[i];
                       return Material(
-                        color: Colors.white,
+                        color: theme.isDark ? theme.cardSurface : Colors.white,
                         borderRadius: BorderRadius.circular(14),
                         child: InkWell(
                           onTap: () => _openReportDetailModal(
@@ -1188,7 +1217,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: const Color(0xFFE5E7EB),
+                                color: theme.border,
                               ),
                             ),
                             child: Row(
@@ -1197,14 +1226,20 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                                   width: 40,
                                   height: 40,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFDCF2E4),
+                                    color: theme.isDark
+                                        ? theme.primaryGreen.withValues(
+                                            alpha: 0.16,
+                                          )
+                                        : const Color(0xFFDCF2E4),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   alignment: Alignment.center,
                                   child: Icon(
                                     item.icon,
                                     size: 20,
-                                    color: const Color(0xFF166534),
+                                    color: theme.isDark
+                                        ? theme.primaryGreen
+                                        : const Color(0xFF166534),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -1213,18 +1248,18 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                                     _reportCardTitle(_l10n, item.title),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0F172A),
+                                      color: theme.primaryText,
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                const Icon(
+                                Icon(
                                   Icons.chevron_right_rounded,
                                   size: 20,
-                                  color: Color(0xFF64748B),
+                                  color: theme.secondaryText,
                                 ),
                               ],
                             ),
@@ -1249,9 +1284,9 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                   child: Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: theme.isDark ? theme.cardSurface : Colors.white,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFE5E7EB)),
+                      border: Border.all(color: theme.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1263,14 +1298,18 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                               width: 34,
                               height: 34,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFECFDF5),
+                                color: theme.isDark
+                                    ? theme.primaryGreen.withValues(alpha: 0.16)
+                                    : const Color(0xFFECFDF5),
                                 borderRadius: BorderRadius.circular(9),
                               ),
                               alignment: Alignment.center,
                               child: Icon(
                                 item.icon,
                                 size: 16,
-                                color: const Color(0xFF15803D),
+                                color: theme.isDark
+                                    ? theme.primaryGreen
+                                    : const Color(0xFF15803D),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -1280,10 +1319,12 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                                 children: [
                                   Text(
                                     _reportCardTitle(_l10n, item.title),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 14.5,
                                       fontWeight: FontWeight.w800,
-                                      color: Color(0xFF0F3F2B),
+                                      color: theme.isDark
+                                          ? theme.primaryText
+                                          : const Color(0xFF0F3F2B),
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -1293,9 +1334,9 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                                       item.title,
                                       item.description,
                                     ),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
-                                      color: Color(0xFF64748B),
+                                      color: theme.secondaryText,
                                       height: 1.4,
                                     ),
                                     maxLines: 3,
@@ -1550,12 +1591,15 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
       ('DEC', totalIncome - totalExpenses),
     ];
 
+    final analyticsTheme = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: analyticsTheme.isDark
+            ? analyticsTheme.cardSurface
+            : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: analyticsTheme.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1573,10 +1617,10 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                   _l10n?.reportInteractiveAnalytics ?? 'Interactive Analytics',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
+                    color: analyticsTheme.primaryText,
                   ),
                 ),
               ),

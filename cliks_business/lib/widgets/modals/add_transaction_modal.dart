@@ -557,8 +557,13 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
             .clamp(280.0, 820.0);
     final basePad = isTransactionEntry && screenSize.width >= 560 ? 32.0 : 24.0;
 
+    final theme = AppColors.of(context);
+    final fieldFill = theme.isDark ? theme.secondarySurface : Colors.white;
+    final fieldBorder = theme.border;
+    final labelColor = theme.primaryText;
+
     final dialog = Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: theme.isDark ? theme.cardSurface : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(isTransactionEntry ? 26 : 20),
       ),
@@ -607,7 +612,9 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                             style: TextStyle(
                               fontSize: isTransactionEntry ? 22 : 18,
                               fontWeight: FontWeight.w800,
-                              color: headerTextColor,
+                              color: theme.isDark
+                                  ? theme.primaryText
+                                  : headerTextColor,
                             ),
                           ),
                         ),
@@ -625,15 +632,17 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                         width: isTransactionEntry ? 36 : 28,
                         height: isTransactionEntry ? 36 : 28,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: theme.isDark
+                              ? theme.secondarySurface
+                              : const Color(0xFFF1F5F9),
                           borderRadius: BorderRadius.circular(
                             isTransactionEntry ? 12 : 16,
                           ),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           LucideIcons.x,
                           size: 16,
-                          color: Color(0xFF64748B),
+                          color: theme.secondaryText,
                         ),
                       ),
                     ),
@@ -647,7 +656,9 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: theme.isDark
+                        ? theme.secondarySurface
+                        : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -688,16 +699,16 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                           ? 'Income Source / Received From *'
                           : (_l10n?.expenseFieldSourceNameRequired ??
                                 'Source Name *')),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.darkText,
+                  color: labelColor,
                 ),
               ),
               const SizedBox(height: 6),
               TextField(
                 controller: _titleController,
-                style: const TextStyle(fontSize: 13.5),
+                style: TextStyle(fontSize: 13.5, color: theme.primaryText),
                 decoration: InputDecoration(
                   hintText: isIncome
                       ? (isTransactionEntry
@@ -706,14 +717,14 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                       : 'e.g. Office Rent, Hardware Supplies, Tea',
                   hintStyle: TextStyle(
                     fontSize: 13,
-                    color: Colors.grey.shade400,
+                    color: theme.secondaryText,
                   ),
                   contentPadding: fieldPadding,
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: fieldFill,
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderSide: BorderSide(color: fieldBorder),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -737,10 +748,10 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                               ? (_l10n?.incomeFieldAmount ?? 'Amount (₹)')
                               : (_l10n?.incomeFieldAmountRequired ??
                                     'Amount (₹) *'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.darkText,
+                            color: labelColor,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -749,23 +760,24 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
+                            color: theme.primaryText,
                           ),
                           decoration: InputDecoration(
                             hintText: '0.00',
                             hintStyle: TextStyle(
                               fontSize: 13,
-                              color: Colors.grey.shade400,
+                              color: theme.secondaryText,
                             ),
                             contentPadding: fieldPadding,
                             filled: true,
-                            fillColor: Colors.white,
+                            fillColor: fieldFill,
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide: const BorderSide(
-                                color: Color(0xFFE2E8F0),
+                              borderSide: BorderSide(
+                                color: fieldBorder,
                               ),
                             ),
                             focusedBorder: OutlineInputBorder(
@@ -790,10 +802,10 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                           isTransactionEntry
                               ? (_l10n?.incomeFieldDate ?? 'Date')
                               : '${_l10n?.incomeFieldDate ?? 'Date'} *',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.darkText,
+                            color: labelColor,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -804,10 +816,10 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                             height: fieldHeight,
                             padding: const EdgeInsets.symmetric(horizontal: 14),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: fieldFill,
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: const Color(0xFFE2E8F0),
+                                color: fieldBorder,
                               ),
                             ),
                             child: Row(
@@ -819,18 +831,18 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                                     alignment: Alignment.centerLeft,
                                     child: Text(
                                       dateStr,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 13.5,
-                                        color: AppColors.darkText,
+                                        color: theme.primaryText,
                                       ),
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                const Icon(
+                                Icon(
                                   LucideIcons.calendar,
                                   size: 16,
-                                  color: Color(0xFF64748B),
+                                  color: theme.secondaryText,
                                 ),
                               ],
                             ),
@@ -854,10 +866,10 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                       children: [
                         Text(
                           _l10n?.incomeCategoryLabel ?? 'Category',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.darkText,
+                            color: labelColor,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -894,10 +906,10 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
                       children: [
                         Text(
                           _l10n?.incomeFieldPaymentMode ?? 'Payment Mode',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.darkText,
+                            color: labelColor,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -929,30 +941,30 @@ class _AddTransactionModalState extends ConsumerState<AddTransactionModal> {
               // 6. Field 4: Notes / Reference
               Text(
                 _l10n?.expenseNotesRefLabel ?? 'Notes / Reference (Optional)',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.darkText,
+                  color: labelColor,
                 ),
               ),
               const SizedBox(height: 6),
               TextField(
                 controller: _notesController,
-                style: const TextStyle(fontSize: 13.5),
+                style: TextStyle(fontSize: 13.5, color: theme.primaryText),
                 decoration: InputDecoration(
                   hintText:
                       _l10n?.expenseNotesRefHint ??
                       'e.g. Transaction ID, receipt #, or remark',
                   hintStyle: TextStyle(
                     fontSize: 13,
-                    color: Colors.grey.shade400,
+                    color: theme.secondaryText,
                   ),
                   contentPadding: fieldPadding,
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: fieldFill,
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderSide: BorderSide(color: fieldBorder),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),

@@ -569,11 +569,13 @@ class _SettingsPageState extends State<SettingsPage> {
           obscureText: hidden,
           enableSuggestions: !password,
           autocorrect: !password,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 12.5,
             height: 1.25,
-            color: SettingsPalette.text,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppColors.of(context).primaryText
+                : SettingsPalette.text,
           ),
           onChanged: (value) => _change(key, value),
           decoration: InputDecoration(
@@ -664,14 +666,19 @@ class _SettingsPageState extends State<SettingsPage> {
     _ => _finPro(),
   };
 
-  Widget _profile() => Column(
+  Widget _profile() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themeColors = AppColors.of(context);
+    return Column(
     children: [
       Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
         decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: SettingsPalette.border),
+          color: isDark ? themeColors.cardSurface : Colors.white,
+          border: Border.all(
+            color: isDark ? themeColors.border : SettingsPalette.border,
+          ),
           borderRadius: BorderRadius.circular(14),
         ),
         child: LayoutBuilder(
@@ -683,29 +690,35 @@ class _SettingsPageState extends State<SettingsPage> {
             final copy = Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Upload Profile Image',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
+                    color: isDark
+                        ? themeColors.primaryText
+                        : const Color(0xFF0F172A),
                   ),
                 ),
                 const SizedBox(height: 3),
-                const Text(
+                Text(
                   'JPG, PNG or GIF · Max 2MB',
                   style: TextStyle(
                     fontSize: 11.5,
-                    color: SettingsPalette.secondary,
+                    color: isDark
+                        ? themeColors.secondaryText
+                        : SettingsPalette.secondary,
                   ),
                 ),
                 if (widget.onUploadProfileImage == null) ...[
                   const SizedBox(height: 3),
-                  const Text(
+                  Text(
                     'Preview only. Profile image upload is unavailable.',
                     style: TextStyle(
                       fontSize: 11,
-                      color: Color(0xFF4B78A6),
+                      color: isDark
+                          ? themeColors.primaryGreen
+                          : const Color(0xFF4B78A6),
                     ),
                   ),
                 ],
@@ -755,6 +768,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     ],
   );
+  }
 
   Widget _general() {
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
@@ -909,40 +923,49 @@ class _SettingsPageState extends State<SettingsPage> {
     ),
   );
 
-  Widget _billingValue(String label, String? value) => Container(
-    constraints: const BoxConstraints(minHeight: 60),
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    decoration: BoxDecoration(
-      color: SettingsPalette.soft,
-      border: Border.all(color: SettingsPalette.border),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label.toUpperCase(),
-          style: const TextStyle(
-            color: SettingsPalette.description,
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-            height: 1.3,
-            letterSpacing: 0.3,
-          ),
+  Widget _billingValue(String label, String? value) {
+    final theme = AppColors.of(context);
+    return Container(
+      constraints: const BoxConstraints(minHeight: 60),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: theme.isDark ? theme.secondarySurface : SettingsPalette.soft,
+        border: Border.all(
+          color: theme.isDark ? theme.border : SettingsPalette.border,
         ),
-        const SizedBox(height: 4),
-        Text(
-          value ?? 'Unavailable',
-          style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
-            height: 1.35,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: TextStyle(
+              color: theme.isDark
+                  ? theme.secondaryText
+                  : SettingsPalette.description,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              height: 1.3,
+              letterSpacing: 0.3,
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(height: 4),
+          Text(
+            value ?? 'Unavailable',
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: theme.isDark
+                  ? theme.primaryText
+                  : const Color(0xFF0F172A),
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _advanced() => SettingsCard(
     title: 'Advanced Configuration',
@@ -1013,6 +1036,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final verified =
         (widget.settings?.finProVerified == true) || (icai?.isVerified == true);
     final isPending = !verified && (icai?.isPendingReview == true);
+    final theme = AppColors.of(context);
 
     if (isPending) {
       final applicantName =
@@ -1028,17 +1052,25 @@ class _SettingsPageState extends State<SettingsPage> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
-                border: Border.all(color: const Color(0xFFA7F3D0)),
+                color: theme.isDark
+                    ? theme.primaryGreen.withValues(alpha: 0.16)
+                    : const Color(0xFFECFDF5),
+                border: Border.all(
+                  color: theme.isDark
+                      ? theme.primaryGreen.withValues(alpha: 0.4)
+                      : const Color(0xFFA7F3D0),
+                ),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'ICAI membership credentials submitted successfully. Awaiting institutional approval by administrator.',
                       style: TextStyle(
-                        color: Color(0xFF065F46),
+                        color: theme.isDark
+                            ? theme.primaryGreen
+                            : const Color(0xFF065F46),
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1048,12 +1080,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   InkWell(
                     onTap: () => setState(() => _icaiBannerDismissed = true),
                     borderRadius: BorderRadius.circular(12),
-                    child: const Padding(
-                      padding: EdgeInsets.all(2),
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
                       child: Icon(
                         LucideIcons.x,
                         size: 15,
-                        color: Color(0xFF065F46),
+                        color: theme.isDark
+                            ? theme.primaryGreen
+                            : const Color(0xFF065F46),
                       ),
                     ),
                   ),
@@ -1066,9 +1100,16 @@ class _SettingsPageState extends State<SettingsPage> {
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFFFBEB), Color(0xFFFEF3C7)],
-              ),
+              gradient: theme.isDark
+                  ? LinearGradient(
+                      colors: [
+                        theme.cardSurface,
+                        const Color(0xFF2B2416),
+                      ],
+                    )
+                  : const LinearGradient(
+                      colors: [Color(0xFFFFFBEB), Color(0xFFFEF3C7)],
+                    ),
               border: Border.all(color: const Color(0xFFF59E0B)),
               borderRadius: BorderRadius.circular(14),
             ),
@@ -1116,20 +1157,20 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                           ),
                           const SizedBox(height: 6),
-                          const Text(
+                          Text(
                             'ICAI Verification Under Administrator Review',
                             style: TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w800,
                               height: 1.3,
-                              color: Color(0xFF0F172A),
+                              color: theme.primaryText,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Your submission for $applicantName ($regLabel) has been dispatched to the Cliks Administrator. The dashboard and subscription will open once approved.',
-                            style: const TextStyle(
-                              color: Color(0xFF475569),
+                            style: TextStyle(
+                              color: theme.secondaryText,
                               fontSize: 11.5,
                               height: 1.4,
                             ),
@@ -1147,9 +1188,11 @@ class _SettingsPageState extends State<SettingsPage> {
                     OutlinedButton(
                       onPressed: _action(widget.onVerifyIcai),
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF0F172A),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        backgroundColor: theme.isDark
+                            ? theme.secondarySurface
+                            : Colors.white,
+                        foregroundColor: theme.primaryText,
+                        side: BorderSide(color: theme.border),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 10,
@@ -1194,7 +1237,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: 16),
           CustomPaint(
-            painter: const _DashedPanelPainter(),
+            painter: _DashedPanelPainter(color: theme.border),
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 38),
@@ -1203,22 +1246,24 @@ class _SettingsPageState extends State<SettingsPage> {
                   Container(
                     width: 48,
                     height: 48,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF0FDF4),
+                    decoration: BoxDecoration(
+                      color: theme.isDark
+                          ? theme.secondarySurface
+                          : const Color(0xFFF0FDF4),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       LucideIcons.lock,
-                      color: Color(0xFF52695E),
+                      color: theme.secondaryText,
                       size: 20,
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
+                  Text(
                     'FIN-PRO Dashboard & Subscription Locked',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: SettingsPalette.heading,
+                      color: theme.primaryText,
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                       height: 1.35,
@@ -1231,7 +1276,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       'Your credentials have been submitted and are awaiting administrator verification. The FIN-PRO subscription plans and auditor dashboard will automatically unlock once approved.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Color(0xFF52645E),
+                        color: theme.secondaryText,
                         fontSize: 11.5,
                         height: 1.45,
                       ),
@@ -1251,9 +1296,16 @@ class _SettingsPageState extends State<SettingsPage> {
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFEFF6FF), Color(0xFFDBEAFE)],
-            ),
+            gradient: theme.isDark
+                ? LinearGradient(
+                    colors: [
+                      theme.cardSurface,
+                      const Color(0xFF17253B),
+                    ],
+                  )
+                : const LinearGradient(
+                    colors: [Color(0xFFEFF6FF), Color(0xFFDBEAFE)],
+                  ),
             border: Border.all(color: const Color(0xFF3B82F6)),
             borderRadius: BorderRadius.circular(14),
           ),
@@ -1286,20 +1338,20 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Chartered Accountant (ICAI) Credential Gate',
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w800,
                       height: 1.3,
-                      color: Color(0xFF0F172A),
+                      color: theme.primaryText,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'FIN-PRO is exclusively accessible to certified Chartered Accountants with an active Certificate of Practice (COP). Only verified CA professionals can access this suite.',
                     style: TextStyle(
-                      color: Color(0xFF475569),
+                      color: theme.secondaryText,
                       fontSize: 11.5,
                       height: 1.4,
                     ),
@@ -1374,7 +1426,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         const SizedBox(height: 16),
         CustomPaint(
-          painter: const _DashedPanelPainter(),
+          painter: _DashedPanelPainter(color: theme.border),
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 38),
@@ -1383,13 +1435,15 @@ class _SettingsPageState extends State<SettingsPage> {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF0FDF4),
+                  decoration: BoxDecoration(
+                    color: theme.isDark
+                        ? theme.secondarySurface
+                        : const Color(0xFFF0FDF4),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     verified == true ? LucideIcons.lockOpen : LucideIcons.lock,
-                    color: const Color(0xFF52695E),
+                    color: theme.secondaryText,
                     size: 20,
                   ),
                 ),
@@ -1399,8 +1453,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       ? 'FIN-PRO Dashboard & Subscription'
                       : 'FIN-PRO Dashboard & Subscription Locked',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: SettingsPalette.heading,
+                  style: TextStyle(
+                    color: theme.primaryText,
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                     height: 1.35,
@@ -1414,8 +1468,8 @@ class _SettingsPageState extends State<SettingsPage> {
                         ? 'Your ICAI credentials have been verified.'
                         : 'To access FIN-PRO subscriptions and open the auditor dashboard, you must first verify your ICAI registration credentials above.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFF52645E),
+                    style: TextStyle(
+                      color: theme.secondaryText,
                       fontSize: 11.5,
                       height: 1.45,
                     ),
@@ -1442,7 +1496,8 @@ class _SettingsPageState extends State<SettingsPage> {
 }
 
 class _DashedPanelPainter extends CustomPainter {
-  const _DashedPanelPainter();
+  const _DashedPanelPainter({this.color = const Color(0xFFE8EEEE)});
+  final Color color;
   @override
   void paint(Canvas canvas, Size size) {
     final path = Path()
@@ -1455,7 +1510,7 @@ class _DashedPanelPainter extends CustomPainter {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = const Color(0xFFE8EEEE);
+      ..color = color;
     for (final metric in path.computeMetrics()) {
       for (double position = 0; position < metric.length; position += 7) {
         canvas.drawPath(metric.extractPath(position, position + 3), paint);

@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../../core/localization/l10n_ext.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../models/split_models.dart';
 import '../models/transaction_models.dart';
@@ -539,9 +540,12 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
     final isMobile = screenWidth < 950;
     final paddingVal = isMobile ? 16.0 : 24.0;
 
+    final theme = AppColors.of(context);
     if (!accountCtx.isAccountSelected) {
       return Scaffold(
-        backgroundColor: const Color(0xFFF7FAF8),
+        backgroundColor: theme.isDark
+            ? theme.background
+            : const Color(0xFFF7FAF8),
         body: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
@@ -573,7 +577,9 @@ class _SplitCollectPageState extends ConsumerState<SplitCollectPage> {
     }
 
     return Scaffold(
-      backgroundColor: isMobile ? Colors.white : const Color(0xFFF7FAF8),
+      backgroundColor: theme.isDark
+          ? theme.background
+          : (isMobile ? Colors.white : const Color(0xFFF7FAF8)),
       floatingActionButton: (isMobile && selectedGroup == null)
           ? Padding(
               padding: EdgeInsets.only(

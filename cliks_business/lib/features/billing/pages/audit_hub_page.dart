@@ -300,9 +300,12 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
     final isMobile = screenWidth < 950;
     final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
     const isFirmWorkplace = true;
+    final theme = AppColors.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FB),
+      backgroundColor: theme.isDark
+          ? theme.background
+          : const Color(0xFFF8F9FB),
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -1153,12 +1156,13 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
   }
 
   Widget _buildAuditorRoleSelector(bool isMobile) {
+    final theme = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: theme.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -1208,7 +1212,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                         decoration: BoxDecoration(
                           color: isSelected
                               ? const Color(0xFF6EE7B7)
-                              : const Color(0xFF9CA3AF),
+                              : theme.secondaryText,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -1218,7 +1222,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                         style: TextStyle(
                           color: isSelected
                               ? Colors.white
-                              : const Color(0xFF4B5563),
+                              : theme.primaryText,
                           fontWeight: FontWeight.w700,
                           fontSize: isMobile ? 11.5 : 12.5,
                         ),
@@ -7543,12 +7547,13 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
   }
 
   Widget _buildAdvisoryTabsBar(bool isMobile) {
+    final theme = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: theme.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -7593,7 +7598,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                         size: isMobile ? 13 : 15,
                         color: isSelected
                             ? Colors.white
-                            : const Color(0xFF6B7280),
+                            : theme.secondaryText,
                       ),
                       const SizedBox(width: 6),
                       Text(
@@ -7605,7 +7610,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                               : FontWeight.w500,
                           color: isSelected
                               ? Colors.white
-                              : const Color(0xFF4B5563),
+                              : theme.primaryText,
                         ),
                       ),
                     ],
@@ -9489,13 +9494,14 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
     String subtitle,
     Color subColor,
   ) {
+    final theme = AppColors.of(context);
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: theme.isDark ? theme.cardSurface : Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: theme.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -9504,19 +9510,19 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
-                color: AppColors.secondaryText,
+                color: theme.secondaryText,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
-                color: AppColors.darkText,
+                color: theme.primaryText,
               ),
             ),
             const SizedBox(height: 4),
@@ -9537,6 +9543,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
   }
 
   Widget _buildActivityStreamCard() {
+    final theme = AppColors.of(context);
     final finProState = ref.watch(finProProvider);
     final requests = finProState.bundle.requests;
     final clients = finProState.bundle.clients;
@@ -9566,17 +9573,23 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(LucideIcons.fileText, color: Color(0xFF166534), size: 16),
-              SizedBox(width: 8),
+              Icon(
+                LucideIcons.fileText,
+                color: theme.isDark
+                    ? theme.primaryGreen
+                    : const Color(0xFF166534),
+                size: 16,
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Practice Activity Stream',
@@ -9585,7 +9598,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.darkText,
+                    color: theme.primaryText,
                   ),
                 ),
               ),
@@ -9596,16 +9609,16 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: theme.isDark ? theme.secondarySurface : Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: theme.border),
             ),
             child: activityItems.isEmpty
-                ? const Text(
+                ? Text(
                     'No practice activities recorded yet. Add clients or create tasks to see live updates.',
                     style: TextStyle(
                       fontSize: 12.5,
-                      color: Color(0xFF64748B),
+                      color: theme.secondaryText,
                       fontStyle: FontStyle.italic,
                     ),
                   )
@@ -9628,12 +9641,13 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
   }
 
   Widget _buildRule11AuditTrailCard() {
+    final theme = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -9646,13 +9660,13 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                 size: 17,
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Rule 11(g) Audit Trail',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.darkText,
+                    color: theme.primaryText,
                   ),
                 ),
               ),
@@ -9662,21 +9676,28 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: theme.border),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       'All Taxpayers',
-                      style: TextStyle(fontSize: 11, color: Color(0xFF166534)),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: theme.isDark
+                            ? theme.primaryGreen
+                            : const Color(0xFF166534),
+                      ),
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Icon(
                       LucideIcons.chevronDown,
                       size: 14,
-                      color: Color(0xFF166534),
+                      color: theme.isDark
+                          ? theme.primaryGreen
+                          : const Color(0xFF166534),
                     ),
                   ],
                 ),
@@ -9684,16 +9705,16 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Compliance logs of Chartered Accountant actions and file modifications.',
-            style: TextStyle(fontSize: 11.5, color: AppColors.secondaryText),
+            style: TextStyle(fontSize: 11.5, color: theme.secondaryText),
           ),
           const SizedBox(height: 14),
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: theme.isDark ? theme.secondarySurface : Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: theme.border),
             ),
             child: Column(
               children: [
@@ -9701,8 +9722,8 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                   scrollDirection: Axis.horizontal,
                   child: SizedBox(
                     width: 900,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 12,
                       ),
@@ -9715,7 +9736,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.secondaryText,
+                                color: theme.secondaryText,
                               ),
                             ),
                           ),
@@ -9726,7 +9747,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.secondaryText,
+                                color: theme.secondaryText,
                               ),
                             ),
                           ),
@@ -9737,7 +9758,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.secondaryText,
+                                color: theme.secondaryText,
                               ),
                             ),
                           ),
@@ -9748,7 +9769,7 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.secondaryText,
+                                color: theme.secondaryText,
                               ),
                             ),
                           ),
@@ -9757,15 +9778,15 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                     ),
                   ),
                 ),
-                const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
+                Divider(height: 1, color: theme.border),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Center(
                     child: Text(
                       'No Rule 11(g) audit trail logs found.',
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.secondaryText,
+                        color: theme.secondaryText,
                       ),
                     ),
                   ),
@@ -9780,12 +9801,13 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
 
   Widget _buildQuickPracticeActionsCard() {
     final l10n = context.l10n;
+    final theme = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -9799,10 +9821,10 @@ class AuditHubPageState extends ConsumerState<AuditHubPage>
                   l10n.finProQuickActionsTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.darkText,
+                    color: theme.primaryText,
                   ),
                 ),
               ),

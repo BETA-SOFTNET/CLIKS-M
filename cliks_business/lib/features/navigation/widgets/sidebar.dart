@@ -18,6 +18,7 @@ class Sidebar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final navigation = ref.watch(navigationProvider);
     final isDesktopSidebar =
         Theme.of(context).platform == TargetPlatform.macOS ||
@@ -149,22 +150,23 @@ class Sidebar extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               alignment: Alignment.center,
-                              child: const FittedBox(
+                              child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 4),
+                                  padding: const EdgeInsets.symmetric(horizontal: 4),
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(
+                                      const Icon(
                                         LucideIcons.plus,
                                         size: 13,
                                         color: Colors.white,
                                       ),
-                                      SizedBox(width: 4),
+                                      const SizedBox(width: 4),
                                       Text(
-                                        'Add Income',
-                                        style: TextStyle(
+                                        (l10n?.actionAddIncome ?? 'Add Income')
+                                            .replaceFirst(RegExp(r'^\+\s*'), ''),
+                                        style: const TextStyle(
                                           color: Colors.white,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 12,
@@ -201,22 +203,23 @@ class Sidebar extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               alignment: Alignment.center,
-                              child: const FittedBox(
+                              child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 4),
+                                  padding: const EdgeInsets.symmetric(horizontal: 4),
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(
+                                      const Icon(
                                         LucideIcons.plus,
                                         size: 13,
                                         color: Colors.white,
                                       ),
-                                      SizedBox(width: 4),
+                                      const SizedBox(width: 4),
                                       Text(
-                                        'Add Expense',
-                                        style: TextStyle(
+                                        (l10n?.actionAddExpense ?? 'Add Expense')
+                                            .replaceFirst(RegExp(r'^\+\s*'), ''),
+                                        style: const TextStyle(
                                           color: Colors.white,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 12,
@@ -436,9 +439,9 @@ class Sidebar extends ConsumerWidget {
                           );
                         },
                         icon: const Icon(LucideIcons.plus, size: 15),
-                        label: const Text(
-                          'Add Transaction',
-                          style: TextStyle(
+                        label: Text(
+                          l10n?.txnAddTransaction ?? 'Add Transaction',
+                          style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -460,7 +463,7 @@ class Sidebar extends ConsumerWidget {
                   ),
                    _SidebarItem(
                     icon: LucideIcons.users,
-                    label: 'People',
+                    label: l10n?.navPeople ?? 'People',
                     isSelected: navigation.currentRoute == AppRoute.people,
                     onTap: () {
                       final scaffold = Scaffold.maybeOf(context);
@@ -474,7 +477,7 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _SidebarItem(
                     icon: LucideIcons.history,
-                    label: 'Transaction',
+                    label: l10n?.navTransaction ?? 'Transaction',
                     isSelected: navigation.currentRoute == AppRoute.transaction,
                     onTap: () {
                       final scaffold = Scaffold.maybeOf(context);
@@ -488,7 +491,7 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _SidebarItem(
                     icon: LucideIcons.split,
-                    label: 'Segregation',
+                    label: l10n?.navSegregation ?? 'Segregation',
                     isSelected: navigation.currentRoute == AppRoute.segregation,
                     onTap: () {
                       final scaffold = Scaffold.maybeOf(context);
@@ -502,7 +505,7 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _SidebarItem(
                     icon: LucideIcons.gitPullRequest,
-                    label: 'Split & Collect',
+                    label: l10n?.navSplitCollect ?? 'Split & Collect',
                     isSelected:
                         navigation.currentRoute == AppRoute.splitCollect,
                     onTap: () {
@@ -517,7 +520,7 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _SidebarItem(
                     icon: LucideIcons.calendarDays,
-                    label: 'Planner',
+                    label: l10n?.navPlanner ?? 'Planner',
                     isSelected: navigation.currentRoute == AppRoute.planner,
                     onTap: () {
                       final scaffold = Scaffold.maybeOf(context);
@@ -547,7 +550,7 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _SidebarItem(
                     icon: LucideIcons.trendingUp,
-                    label: 'Trading Docs',
+                    label: l10n?.navTradingDocs ?? 'Trading Docs',
                     isSelected: navigation.currentRoute == AppRoute.tradingDocs,
                     onTap: () {
                       final scaffold = Scaffold.maybeOf(context);
@@ -562,7 +565,7 @@ class Sidebar extends ConsumerWidget {
                 ] else if (navigation.currentModule == AppModule.profile) ...[
                   _SidebarItem(
                     icon: LucideIcons.user,
-                    label: 'Account Profile',
+                    label: l10n?.navProfile ?? 'Account Profile',
                     isSelected: navigation.currentRoute == AppRoute.profile,
                     onTap: () => ref
                         .read(navigationProvider.notifier)
@@ -593,6 +596,7 @@ class Sidebar extends ConsumerWidget {
     WidgetRef ref,
     NavigationState navigation,
   ) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final themeColors = AppColors.of(context);
     return Container(
@@ -639,22 +643,23 @@ class Sidebar extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               alignment: Alignment.center,
-                              child: const FittedBox(
+                              child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 4),
+                                  padding: const EdgeInsets.symmetric(horizontal: 4),
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(
+                                      const Icon(
                                         LucideIcons.plus,
                                         size: 13,
                                         color: Colors.white,
                                       ),
-                                      SizedBox(width: 4),
+                                      const SizedBox(width: 4),
                                       Text(
-                                        'Add Income',
-                                        style: TextStyle(
+                                        (l10n?.actionAddIncome ?? 'Add Income')
+                                            .replaceFirst(RegExp(r'^\+\s*'), ''),
+                                        style: const TextStyle(
                                           color: Colors.white,
                                           fontWeight: FontWeight.w700,
                                           fontSize: 11.5,
@@ -687,22 +692,23 @@ class Sidebar extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               alignment: Alignment.center,
-                              child: const FittedBox(
+                              child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 4),
+                                  padding: const EdgeInsets.symmetric(horizontal: 4),
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(
+                                      const Icon(
                                         LucideIcons.plus,
                                         size: 13,
                                         color: Colors.white,
                                       ),
-                                      SizedBox(width: 4),
+                                      const SizedBox(width: 4),
                                       Text(
-                                        'Add Expense',
-                                        style: TextStyle(
+                                        (l10n?.actionAddExpense ?? 'Add Expense')
+                                            .replaceFirst(RegExp(r'^\+\s*'), ''),
+                                        style: const TextStyle(
                                           color: Colors.white,
                                           fontWeight: FontWeight.w700,
                                           fontSize: 11.5,
@@ -724,7 +730,7 @@ class Sidebar extends ConsumerWidget {
                   // 1. Dashboard Pill
                   _buildMacOSItem(
                     icon: LucideIcons.layoutGrid,
-                    label: 'Dashboard',
+                    label: l10n?.navDashboard ?? 'Dashboard',
                     isSelected: navigation.currentRoute == AppRoute.dashboard,
                     onTap: () {
                       ref
@@ -736,7 +742,7 @@ class Sidebar extends ConsumerWidget {
                   // 2. Accounts
                   _buildMacOSItem(
                     icon: LucideIcons.calculator,
-                    label: 'Accounts',
+                    label: l10n?.navAccounts ?? 'Accounts',
                     isSelected: navigation.currentRoute == AppRoute.accounting,
                     onTap: () => ref
                         .read(navigationProvider.notifier)
@@ -746,7 +752,7 @@ class Sidebar extends ConsumerWidget {
                   // 3. Income
                   _buildMacOSItem(
                     icon: LucideIcons.banknote,
-                    label: 'Income',
+                    label: l10n?.navIncome ?? 'Income',
                     isSelected: navigation.currentRoute == AppRoute.income,
                     onTap: () => ref
                         .read(navigationProvider.notifier)
@@ -756,7 +762,7 @@ class Sidebar extends ConsumerWidget {
                   // 4. Expense
                   _buildMacOSItem(
                     icon: LucideIcons.trendingDown,
-                    label: 'Expense',
+                    label: l10n?.navExpense ?? 'Expense',
                     isSelected: navigation.currentRoute == AppRoute.expenses,
                     onTap: () => ref
                         .read(navigationProvider.notifier)
@@ -766,7 +772,7 @@ class Sidebar extends ConsumerWidget {
                   // 5. Purchases
                   _buildMacOSItem(
                     icon: LucideIcons.shoppingCart,
-                    label: 'Purchases',
+                    label: l10n?.navPurchases ?? 'Purchases',
                     isSelected:
                         navigation.currentRoute == AppRoute.purchaseDetails ||
                         navigation.currentRoute == AppRoute.purchase,
@@ -778,7 +784,7 @@ class Sidebar extends ConsumerWidget {
                   // Falc
                   _buildMacOSItem(
                     icon: LucideIcons.calculator,
-                    label: 'Falc',
+                    label: l10n?.navFalc ?? 'Falc',
                     isSelected: navigation.currentRoute == AppRoute.falc,
                     onTap: () {
                       ref
@@ -789,7 +795,7 @@ class Sidebar extends ConsumerWidget {
                   // 6. Report
                   _buildMacOSItem(
                     icon: LucideIcons.barChart3,
-                    label: 'Report',
+                    label: l10n?.navReport ?? 'Report',
                     isSelected: navigation.currentRoute == AppRoute.reports,
                     onTap: () => ref
                         .read(navigationProvider.notifier)
@@ -809,9 +815,9 @@ class Sidebar extends ConsumerWidget {
                           );
                         },
                         icon: const Icon(LucideIcons.plus, size: 15),
-                        label: const Text(
-                          'Add Transaction',
-                          style: TextStyle(
+                        label: Text(
+                          l10n?.txnAddTransaction ?? 'Add Transaction',
+                          style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -833,7 +839,7 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _buildMacOSItem(
                     icon: LucideIcons.users,
-                    label: 'People',
+                    label: l10n?.navPeople ?? 'People',
                     isSelected: navigation.currentRoute == AppRoute.people,
                     onTap: () => ref
                         .read(navigationProvider.notifier)
@@ -841,7 +847,7 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _buildMacOSItem(
                     icon: LucideIcons.history,
-                    label: 'Transaction',
+                    label: l10n?.navTransaction ?? 'Transaction',
                     isSelected: navigation.currentRoute == AppRoute.transaction,
                     onTap: () => ref
                         .read(navigationProvider.notifier)
@@ -849,7 +855,7 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _buildMacOSItem(
                     icon: LucideIcons.split,
-                    label: 'Segregation',
+                    label: l10n?.navSegregation ?? 'Segregation',
                     isSelected: navigation.currentRoute == AppRoute.segregation,
                     onTap: () => ref
                         .read(navigationProvider.notifier)
@@ -857,7 +863,7 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _buildMacOSItem(
                     icon: LucideIcons.gitPullRequest,
-                    label: 'Split & Collect',
+                    label: l10n?.navSplitCollect ?? 'Split & Collect',
                     isSelected:
                         navigation.currentRoute == AppRoute.splitCollect,
                     onTap: () => ref
@@ -866,7 +872,7 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _buildMacOSItem(
                     icon: LucideIcons.calendarDays,
-                    label: 'Planner',
+                    label: l10n?.navPlanner ?? 'Planner',
                     isSelected: navigation.currentRoute == AppRoute.planner,
                     onTap: () => ref
                         .read(navigationProvider.notifier)
@@ -882,7 +888,7 @@ class Sidebar extends ConsumerWidget {
                   ),
                   _buildMacOSItem(
                     icon: LucideIcons.fileText,
-                    label: 'Trading Docs',
+                    label: l10n?.navTradingDocs ?? 'Trading Docs',
                     isSelected: navigation.currentRoute == AppRoute.tradingDocs,
                     onTap: () => ref
                         .read(navigationProvider.notifier)
@@ -891,7 +897,7 @@ class Sidebar extends ConsumerWidget {
                 ] else if (navigation.currentModule == AppModule.profile) ...[
                   _buildMacOSItem(
                     icon: LucideIcons.user,
-                    label: 'Account Profile',
+                    label: l10n?.navProfile ?? 'Account Profile',
                     isSelected: navigation.currentRoute == AppRoute.profile,
                     onTap: () => ref
                         .read(navigationProvider.notifier)
@@ -931,6 +937,7 @@ class Sidebar extends ConsumerWidget {
     WidgetRef ref,
     NavigationState navigation,
   ) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final themeColors = AppColors.of(context);
     return Container(
@@ -1042,11 +1049,11 @@ class Sidebar extends ConsumerWidget {
           ),
 
           // 2. Dual Badges Capsule (Subscription Button)
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             child: Tooltip(
-              message: 'Subscription Plans',
-              child: _SubscriptionBadgesCard(isDesktop: true),
+              message: l10n?.navSubscription ?? 'Subscription Plans',
+              child: const _SubscriptionBadgesCard(isDesktop: true),
             ),
           ),
 
@@ -1055,7 +1062,7 @@ class Sidebar extends ConsumerWidget {
           // 3. Settings Item
           _buildMacOSItem(
             icon: LucideIcons.settings,
-            label: 'Settings',
+            label: l10n?.navSettings ?? 'Settings',
             isSelected: navigation.currentRoute == AppRoute.settings,
             onTap: () {
               ref
@@ -1072,7 +1079,7 @@ class Sidebar extends ConsumerWidget {
           // 4. Help & Support Item
           _buildMacOSItem(
             icon: LucideIcons.helpCircle,
-            label: 'Help & Support',
+            label: l10n?.navHelpSupport ?? 'Help & Support',
             isSelected: navigation.currentRoute == AppRoute.help,
             onTap: () {
               ref
@@ -1240,14 +1247,15 @@ class _PartnerLaunchComingSoonItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     const green = Color(0xFF166534);
     const radius = BorderRadius.all(Radius.circular(10));
 
     return Semantics(
       button: true,
-      label: 'Partner Launch Desk, coming soon',
+      label: l10n?.partnerLaunchTitle ?? 'Partner Launch Desk, coming soon',
       child: Tooltip(
-        message: 'Partner Launch Desk — Coming Soon',
+        message: l10n?.partnerLaunchTitle ?? 'Partner Launch Desk — Coming Soon',
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: desktop ? 14 : 10,
@@ -1278,7 +1286,7 @@ class _PartnerLaunchComingSoonItem extends StatelessWidget {
                     SizedBox(width: desktop ? 12 : 10),
                     Expanded(
                       child: Text(
-                        'PARTNER LAUNCH DESK',
+                        l10n?.partnerLaunchTitle ?? 'PARTNER LAUNCH DESK',
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.ellipsis,
@@ -1307,6 +1315,7 @@ class _ComingSoonBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
@@ -1314,11 +1323,11 @@ class _ComingSoonBadge extends StatelessWidget {
         border: Border.all(color: const Color(0xFFF8E4B5)),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: const Text(
-        'Coming Soon',
+      child: Text(
+        l10n?.partnerLaunchComingSoon ?? 'Coming Soon',
         maxLines: 1,
         softWrap: false,
-        style: TextStyle(
+        style: const TextStyle(
           color: Color(0xFFB7791F),
           fontSize: 9,
           fontWeight: FontWeight.w600,
@@ -1802,6 +1811,7 @@ class _SidebarBottomFixed extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final navigation = ref.watch(navigationProvider);
     final double bottomPadding = MediaQuery.of(context).padding.bottom;
 
@@ -2095,6 +2105,7 @@ class _SubscriptionBadgesCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final navigation = ref.watch(navigationProvider);
     final subState = ref.watch(subscriptionProvider);
     final badge = _resolveSubscriptionBadgeData(subState.userPlan);

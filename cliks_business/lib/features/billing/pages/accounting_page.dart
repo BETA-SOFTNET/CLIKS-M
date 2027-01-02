@@ -8,6 +8,7 @@ import '../../../core/localization/l10n_ext.dart';
 import '../../../core/navigation/navigation_provider.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/token_service.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../navigation/shell_layout.dart';
 import '../providers/finance_provider.dart';
 import '../repositories/finance_repository.dart';
@@ -1957,11 +1958,17 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
 
     if (accountKey == null) {
       return Scaffold(
-        backgroundColor: const Color(0xFFF8FAF9),
+        backgroundColor: AppColors.of(context).isDark
+            ? AppColors.of(context).background
+            : const Color(0xFFF8FAF9),
         body: Center(
           child: Text(
             _l10n?.acctSelectAccountBody ?? 'Select an account to view Finance.',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: AppColors.of(context).primaryText,
+            ),
           ),
         ),
       );
@@ -1994,8 +2001,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
       );
     }
 
+    final theme = AppColors.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF9),
+      backgroundColor: theme.isDark
+          ? theme.background
+          : const Color(0xFFF8FAF9),
       body: RefreshIndicator(
         notificationPredicate: (_) => false,
         onRefresh: notifier.loadAll,
@@ -2142,10 +2152,12 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             children: [
               Text(
                 _l10n?.acctTitle ?? 'Finance',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F3F2B),
+                  color: AppColors.of(context).isDark
+                      ? AppColors.of(context).primaryText
+                      : const Color(0xFF0F3F2B),
                   letterSpacing: -0.4,
                 ),
               ),
@@ -2241,12 +2253,13 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     Color border,
     Color valueColor,
   ) {
+    final theme = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
-        color: bg,
+        color: theme.isDark ? theme.cardSurface : bg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: border),
+        border: Border.all(color: theme.isDark ? theme.border : border),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -2257,10 +2270,10 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF64748B),
+              color: theme.secondaryText,
               letterSpacing: 0.4,
             ),
           ),
@@ -2287,6 +2300,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     double marketValue,
     double costBasis,
   ) {
+    final theme = AppColors.of(context);
     final pnl = marketValue - costBasis;
     final pnlPct = costBasis > 0 ? (pnl / costBasis) * 100 : 0.0;
 
@@ -2304,9 +2318,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: const Color(0xFFEEF2FF),
+          color: theme.isDark ? theme.cardSurface : const Color(0xFFEEF2FF),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE0E7FF)),
+          border: Border.all(
+            color: theme.isDark ? theme.border : const Color(0xFFE0E7FF),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2386,9 +2402,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: const Color(0xFFFEF2F2),
+          color: theme.isDark ? theme.cardSurface : const Color(0xFFFEF2F2),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFFECACA)),
+          border: Border.all(
+            color: theme.isDark ? theme.border : const Color(0xFFFECACA),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2476,6 +2494,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
   }
 
   Widget _buildBudgetPlannerCard(bool isMobile, double totalExpenses) {
+    final theme = AppColors.of(context);
     final remaining = _monthlyBudgetLimit - totalExpenses;
     final exceeded = remaining < 0;
     final usagePct = _monthlyBudgetLimit > 0
@@ -2485,10 +2504,12 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: exceeded ? const Color(0xFFFECACA) : const Color(0xFFE5E7EB),
+          color: exceeded
+              ? (theme.isDark ? theme.error : const Color(0xFFFECACA))
+              : theme.border,
         ),
       ),
       child: Column(
@@ -4349,8 +4370,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     final showLoans = showOverview || _selectedMobileTab == 'Loans & Debt';
     final showBills = showOverview || _selectedMobileTab == 'Bills & Taxes';
 
+    final theme = AppColors.of(context);
     return Scaffold(
-      backgroundColor: _mPageBg,
+      backgroundColor: theme.isDark ? theme.background : _mPageBg,
       floatingActionButton: Padding(
         padding: EdgeInsets.only(
           bottom: mobileFloatingNavBarClearance(context),
@@ -4476,10 +4498,13 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     required double savings,
     required double netWorth,
   }) {
+    final theme = AppColors.of(context);
     Color semanticColor(double val, {bool isExpense = false}) {
-      if (val == 0) return _mTextPrimary;
-      if (isExpense) return const Color(0xFFDC2626);
-      return val > 0 ? _mAccentGreen : const Color(0xFFDC2626);
+      if (val == 0) return theme.primaryText;
+      if (isExpense) return theme.isDark ? theme.error : const Color(0xFFDC2626);
+      return val > 0
+          ? (theme.isDark ? theme.primaryGreen : _mAccentGreen)
+          : (theme.isDark ? theme.error : const Color(0xFFDC2626));
     }
 
     return Column(
@@ -4539,12 +4564,13 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     required Color valueColor,
     required IconData icon,
   }) {
+    final theme = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _mBorder),
+        border: Border.all(color: theme.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -4563,11 +4589,11 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.4,
-                    color: _mTextMuted,
+                    color: theme.secondaryText,
                   ),
                 ),
               ),
@@ -4602,6 +4628,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
         itemBuilder: (_, index) {
           final tab = _mobileTabs[index];
           final active = _selectedMobileTab == tab;
+          final theme = AppColors.of(context);
           return InkWell(
             onTap: () => setState(() => _selectedMobileTab = tab),
             borderRadius: BorderRadius.circular(20),
@@ -4609,10 +4636,12 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               padding: const EdgeInsets.symmetric(horizontal: 13),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: active ? _mPrimaryGreen : Colors.white,
+                color: active
+                    ? _mPrimaryGreen
+                    : (theme.isDark ? theme.cardSurface : Colors.white),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: active ? _mPrimaryGreen : _mBorder,
+                  color: active ? _mPrimaryGreen : theme.border,
                 ),
               ),
               child: Text(
@@ -4620,7 +4649,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: active ? Colors.white : _mTextPrimary,
+                  color: active ? Colors.white : theme.primaryText,
                 ),
               ),
             ),
@@ -4638,12 +4667,14 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     required VoidCallback onAction,
     required Widget child,
   }) {
+    final theme = AppColors.of(context);
+    final green = theme.isDark ? theme.primaryGreen : _mPrimaryGreen;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _mBorder),
+        border: Border.all(color: theme.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -4657,17 +4688,17 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: _mPrimaryGreen),
+              Icon(icon, size: 16, color: green),
               const SizedBox(width: 7),
               Flexible(
                 child: Text(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: _mTextPrimary,
+                    color: theme.primaryText,
                   ),
                 ),
               ),
@@ -4686,25 +4717,25 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: theme.isDark ? theme.secondarySurface : Colors.white,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: _mBorder),
+                    border: Border.all(color: theme.border),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.add_rounded,
                         size: 13,
-                        color: _mPrimaryGreen,
+                        color: green,
                       ),
                       const SizedBox(width: 3),
                       Text(
                         actionLabel,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w600,
-                          color: _mPrimaryGreen,
+                          color: green,
                         ),
                       ),
                     ],

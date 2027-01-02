@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/localization/l10n_ext.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../../navigation/shell_layout.dart';
 import '../models/planner_models.dart';
@@ -130,8 +131,11 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
 
     final isMobileScreen = MediaQuery.sizeOf(context).width < 800;
 
+    final theme = AppColors.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF7FAF8),
+      backgroundColor: theme.isDark
+          ? theme.background
+          : const Color(0xFFF7FAF8),
       floatingActionButton:
           (isMobileScreen && accountCtx.isAccountSelected && _activeTab == 0)
           ? Padding(
@@ -217,9 +221,9 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
                     width: double.infinity,
                     padding: EdgeInsets.all(isMobile ? 16 : 20),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: theme.isDark ? theme.cardSurface : Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE5ECE7)),
+                      border: Border.all(color: theme.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,10 +310,12 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
             children: [
               Text(
                 l10n.navPlanner,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF07543D),
+                  color: AppColors.of(context).isDark
+                      ? AppColors.of(context).primaryText
+                      : const Color(0xFF07543D),
                   letterSpacing: -0.3,
                   height: 1.15,
                 ),
@@ -317,7 +323,10 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
               const SizedBox(height: 4),
               Text(
                 l10n.plannerSubtitle,
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.of(context).secondaryText,
+                ),
               ),
             ],
           ),
@@ -337,13 +346,14 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
 
   Widget _buildTopTabToggle({required bool isMobile}) {
     final l10n = context.l10n;
+    final theme = AppColors.of(context);
     return Container(
       width: isMobile ? double.infinity : null,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE5ECE7)),
+        border: Border.all(color: theme.border),
       ),
       child: Row(
         mainAxisSize: isMobile ? MainAxisSize.max : MainAxisSize.min,
@@ -404,7 +414,9 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
           style: TextStyle(
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-            color: selected ? Colors.white : const Color(0xFF475569),
+            color: selected
+                ? Colors.white
+                : AppColors.of(context).secondaryText,
           ),
         ),
       ),
@@ -836,6 +848,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
         : 1;
     final cardWidth = (availableWidth - (columns - 1) * 14) / columns;
 
+    final theme = AppColors.of(context);
     return Wrap(
       spacing: 14,
       runSpacing: 12,
@@ -846,9 +859,9 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
               constraints: const BoxConstraints(minHeight: 78),
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: theme.isDark ? theme.cardSurface : Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE5ECE7)),
+                border: Border.all(color: theme.border),
               ),
               child: Row(
                 children: [
@@ -858,20 +871,20 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
                       children: [
                         Text(
                           s.$1,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.4,
-                            color: Color(0xFF64748B),
+                            color: theme.secondaryText,
                           ),
                         ),
                         const SizedBox(height: 5),
                         Text(
                           s.$2,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: theme.primaryText,
                           ),
                         ),
                       ],
@@ -882,7 +895,9 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: s.$5,
+                      color: theme.isDark
+                          ? s.$4.withValues(alpha: 0.16)
+                          : s.$5,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(s.$3, size: 18, color: s.$4),
@@ -904,10 +919,11 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
     final sendCount = items.where((s) => !s.isReceive).length;
     final receiveCount = items.where((s) => s.isReceive).length;
 
+    final theme = AppColors.of(context);
     final filterStrip = Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F6F3),
+        color: theme.isDark ? theme.secondarySurface : const Color(0xFFF1F6F3),
         borderRadius: BorderRadius.circular(10),
       ),
       child: SingleChildScrollView(
@@ -955,17 +971,17 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
       child: TextField(
         controller: _searchController,
         onChanged: (val) => setState(() => _searchQuery = val),
-        style: const TextStyle(fontSize: 12.5),
+        style: TextStyle(fontSize: 12.5, color: theme.primaryText),
         decoration: InputDecoration(
           hintText: l10n.plannerSearchSchedules,
-          hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-          prefixIcon: const Icon(
+          hintStyle: TextStyle(fontSize: 12, color: theme.secondaryText),
+          prefixIcon: Icon(
             LucideIcons.search,
             size: 15,
-            color: Color(0xFF94A3B8),
+            color: theme.secondaryText,
           ),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: theme.isDark ? theme.secondarySurface : Colors.white,
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 12,
@@ -973,11 +989,11 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+            borderSide: BorderSide(color: theme.border),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+            borderSide: BorderSide(color: theme.border),
           ),
         ),
       ),
@@ -1022,7 +1038,9 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: selected ? Colors.white : const Color(0xFF475569),
+                color: selected
+                    ? Colors.white
+                    : AppColors.of(context).primaryText,
               ),
             ),
             const SizedBox(width: 6),
@@ -1143,6 +1161,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
           ],
         );
 
+        final theme = AppColors.of(context);
         return Container(
           margin: const EdgeInsets.only(bottom: 10),
           padding: EdgeInsets.symmetric(
@@ -1150,9 +1169,9 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
             vertical: 12,
           ),
           decoration: BoxDecoration(
-            color: const Color(0xFFFAFDFB),
+            color: theme.isDark ? theme.cardSurface : const Color(0xFFFAFDFB),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE5ECE7)),
+            border: Border.all(color: theme.border),
           ),
           child: isMobile
               ? Column(
@@ -1174,15 +1193,15 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
                                 style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF0F172A),
+                                  color: theme.primaryText,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 item.dueDate ?? '-',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11.5,
-                                  color: Color(0xFF64748B),
+                                  color: theme.secondaryText,
                                 ),
                               ),
                             ],
@@ -1202,8 +1221,16 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
                           ),
                           decoration: BoxDecoration(
                             color: item.isCompleted
-                                ? const Color(0xFFDCFCE7)
-                                : const Color(0xFFFEF3C7),
+                                ? (theme.isDark
+                                      ? theme.primaryGreen.withValues(
+                                          alpha: 0.16,
+                                        )
+                                      : const Color(0xFFDCFCE7))
+                                : (theme.isDark
+                                      ? const Color(
+                                          0xFFF59E0B,
+                                        ).withValues(alpha: 0.16)
+                                      : const Color(0xFFFEF3C7)),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -1212,8 +1239,12 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
                               color: item.isCompleted
-                                  ? const Color(0xFF15803D)
-                                  : const Color(0xFFB45309),
+                                  ? (theme.isDark
+                                        ? theme.primaryGreen
+                                        : const Color(0xFF15803D))
+                                  : (theme.isDark
+                                        ? const Color(0xFFFBBF24)
+                                        : const Color(0xFFB45309)),
                             ),
                           ),
                         ),
@@ -1236,7 +1267,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage> {
                             style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF0F172A),
+                              color: theme.primaryText,
                             ),
                           ),
                           const SizedBox(height: 2),

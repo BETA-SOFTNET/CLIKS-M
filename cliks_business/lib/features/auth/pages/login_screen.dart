@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../notifiers/login_notifier.dart';
 import '../notifiers/auth_notifier.dart';
 import '../../../core/navigation/navigation_provider.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../data/account_provider.dart';
 import '../../../data/repositories/user_repository.dart';
 import '../../navigation/shell_layout.dart';
@@ -159,17 +160,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   Widget _buildDesktopLogin(BuildContext context) {
     final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final theme = AppColors.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFEFF3F8),
+      backgroundColor: theme.isDark
+          ? theme.background
+          : const Color(0xFFEFF3F8),
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFF1F5FE), Color(0xFFF8FAFF)],
-          ),
+        decoration: BoxDecoration(
+          gradient: theme.isDark
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [theme.background, theme.cardSurface],
+                )
+              : const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFF1F5FE), Color(0xFFF8FAFF)],
+                ),
         ),
         child: Center(
           child: SingleChildScrollView(
@@ -182,10 +192,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               constraints: const BoxConstraints(maxWidth: 430),
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: theme.isDark ? theme.cardSurface : Colors.white,
                 borderRadius: BorderRadius.circular(28),
                 border: Border.all(
-                  color: const Color(0xFFE2E8F0).withValues(alpha: 0.8),
+                  color: theme.isDark
+                      ? theme.border
+                      : const Color(0xFFE2E8F0).withValues(alpha: 0.8),
                   width: 1,
                 ),
                 boxShadow: [
@@ -231,7 +243,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     style: GoogleFonts.inter(
                       fontSize: 25,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF0F172A),
+                      color: theme.primaryText,
                       letterSpacing: -0.5,
                     ),
                     textAlign: TextAlign.center,
@@ -244,7 +256,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     style: GoogleFonts.inter(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w400,
-                      color: const Color(0xFF64748B),
+                      color: theme.secondaryText,
                     ),
                     textAlign: TextAlign.center,
                   ),

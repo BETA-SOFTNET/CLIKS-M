@@ -293,17 +293,19 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     required String title,
     String? amountText,
   }) async {
+    final confirmTheme = AppColors.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor:
+            confirmTheme.isDark ? confirmTheme.cardSurface : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           _l10n?.expenseDeleteConfirmTitle ?? 'Delete Expense?',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF0F172A),
+            color: confirmTheme.primaryText,
           ),
         ),
         content: Text(
@@ -314,9 +316,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
               (amountText != null && amountText.isNotEmpty
                   ? 'Are you sure you want to delete "$title" ($amountText)? This action cannot be undone.'
                   : 'Are you sure you want to delete "$title"? This action cannot be undone.'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13.5,
-            color: Color(0xFF475569),
+            color: confirmTheme.secondaryText,
             height: 1.4,
           ),
         ),
@@ -325,9 +327,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
             onPressed: () => Navigator.of(dialogCtx).pop(false),
             child: Text(
               _l10n?.actionCancel ?? 'Cancel',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF475569),
+                color: confirmTheme.secondaryText,
               ),
             ),
           ),
@@ -495,8 +497,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
 
     final categories = _buildCategoryOptions(expenseList);
 
+    final theme = AppColors.of(context);
     return Scaffold(
-      backgroundColor: isMobile ? const Color(0xFFF8FAFC) : AppColors.background,
+      backgroundColor: theme.isDark
+          ? theme.background
+          : (isMobile ? const Color(0xFFF8FAFC) : AppColors.background),
       body: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
@@ -534,44 +539,47 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                               const SizedBox(height: 8),
                               TextField(
                                 controller: _searchController,
-                                style: const TextStyle(fontSize: 12.5),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: theme.primaryText,
+                                ),
                                 onChanged: (_) => setState(() {}),
                                 decoration: InputDecoration(
                                   hintText:
                                       _l10n?.expenseSearchHint ??
                                       'Search expenses...',
-                                  hintStyle: const TextStyle(
+                                  hintStyle: TextStyle(
                                     fontSize: 12,
-                                    color: Color(0xFF6B7280),
+                                    color: theme.secondaryText,
                                   ),
-                                  prefixIcon: const Icon(
+                                  prefixIcon: Icon(
                                     Icons.search,
                                     size: 16,
-                                    color: Color(0xFF6B7280),
+                                    color: theme.secondaryText,
                                   ),
                                   isDense: true,
                                   filled: true,
-                                  fillColor: Colors.white,
+                                  fillColor: theme.isDark
+                                      ? theme.cardSurface
+                                      : Colors.white,
                                   contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 12,
                                     vertical: 10,
                                   ),
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(10),
-                                    borderSide: const BorderSide(
-                                      color: Color(0xFFE5E7EB),
-                                    ),
+                                    borderSide: BorderSide(color: theme.border),
                                   ),
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(10),
-                                    borderSide: const BorderSide(
-                                      color: Color(0xFFE5E7EB),
-                                    ),
+                                    borderSide: BorderSide(color: theme.border),
                                   ),
                                   focusedBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(10),
-                                    borderSide: const BorderSide(
-                                      color: Color(0xFF14532D),
+                                    borderSide: BorderSide(
+                                      color: theme.isDark
+                                          ? theme.primaryGreen
+                                          : const Color(0xFF14532D),
                                     ),
                                   ),
                                 ),
@@ -854,9 +862,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   }
 
   void _openMobileFilterSheet(List<String> categories) {
+    final sheetTheme = AppColors.of(context);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor:
+          sheetTheme.isDark ? sheetTheme.cardSurface : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
@@ -874,10 +884,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                       Expanded(
                         child: Text(
                           _l10n?.expenseFilterTitle ?? 'Filter Expenses',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF111827),
+                            color: sheetTheme.primaryText,
                           ),
                         ),
                       ),
@@ -896,10 +906,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                   const SizedBox(height: 8),
                   Text(
                     _l10n?.incomeCategoryLabel ?? 'Category',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF6B7280),
+                      color: sheetTheme.secondaryText,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -911,13 +921,16 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                       return ChoiceChip(
                         label: Text(_localizedCategory(cat)),
                         selected: selected,
+                        backgroundColor: sheetTheme.isDark
+                            ? sheetTheme.secondarySurface
+                            : null,
                         selectedColor: const Color(0xFF14532D),
                         labelStyle: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: selected
                               ? Colors.white
-                              : const Color(0xFF111827),
+                              : sheetTheme.primaryText,
                         ),
                         onSelected: (_) {
                           setState(() => _selectedCategory = cat);
@@ -944,13 +957,16 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                       return ChoiceChip(
                         label: Text(_localizedDateFilter(df)),
                         selected: selected,
+                        backgroundColor: sheetTheme.isDark
+                            ? sheetTheme.secondarySurface
+                            : null,
                         selectedColor: const Color(0xFF14532D),
                         labelStyle: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: selected
                               ? Colors.white
-                              : const Color(0xFF111827),
+                              : sheetTheme.primaryText,
                         ),
                         onSelected: (_) {
                           setState(() => _selectedDateFilter = df);
@@ -969,9 +985,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   }
 
   Widget _buildMobileActionRow({required List<String> categories}) {
+    final theme = AppColors.of(context);
     const primaryGreen = Color(0xFF14532D);
-    const cardBorder = Color(0xFFE5E7EB);
-    const textPrimary = Color(0xFF111827);
+    final cardBg = theme.isDark ? theme.cardSurface : Colors.white;
+    final cardBorder = theme.border;
+    final textPrimary = theme.primaryText;
     return Row(
       children: [
         InkWell(
@@ -981,11 +999,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
             height: 38,
             width: 38,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cardBg,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: cardBorder),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.refresh_rounded,
               size: 18,
               color: textPrimary,
@@ -999,9 +1017,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
             child: OutlinedButton.icon(
               onPressed: () => _openMobileFilterSheet(categories),
               style: OutlinedButton.styleFrom(
-                backgroundColor: Colors.white,
+                backgroundColor: cardBg,
                 foregroundColor: textPrimary,
-                side: const BorderSide(color: cardBorder),
+                side: BorderSide(color: cardBorder),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -1051,9 +1069,11 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   }
 
   Widget _buildMobileTabAndSearchRow() {
+    final theme = AppColors.of(context);
     const primaryGreen = Color(0xFF14532D);
-    const cardBorder = Color(0xFFE5E7EB);
-    const textPrimary = Color(0xFF111827);
+    final cardBg = theme.isDark ? theme.cardSurface : Colors.white;
+    final cardBorder = theme.border;
+    final textPrimary = theme.primaryText;
     final tabs = [
       _l10n?.expenseTabExpenses ?? 'Expenses',
       _l10n?.expenseTabFixed ?? 'Fixed Expense',
@@ -1079,7 +1099,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                         vertical: 7,
                       ),
                       decoration: BoxDecoration(
-                        color: isSelected ? primaryGreen : Colors.white,
+                        color: isSelected ? primaryGreen : cardBg,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: isSelected ? primaryGreen : cardBorder,
@@ -1113,7 +1133,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
             height: 32,
             width: 32,
             decoration: BoxDecoration(
-              color: _showSearch ? primaryGreen : Colors.white,
+              color: _showSearch ? primaryGreen : cardBg,
               shape: BoxShape.circle,
               border: Border.all(
                 color: _showSearch ? primaryGreen : cardBorder,
@@ -1131,23 +1151,25 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   }
 
   Widget _buildMobileExpenseList(List<ExpenseRecord> list) {
-    const cardBorder = Color(0xFFE5E7EB);
-    const textPrimary = Color(0xFF111827);
-    const textMuted = Color(0xFF6B7280);
+    final theme = AppColors.of(context);
+    final cardBg = theme.isDark ? theme.cardSurface : Colors.white;
+    final cardBorder = theme.border;
+    final textPrimary = theme.primaryText;
+    final textMuted = theme.secondaryText;
 
     if (list.isEmpty) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 36),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cardBg,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: cardBorder),
         ),
         child: Center(
           child: Text(
             _l10n?.expenseNoExpensesFound ?? 'No expenses found.',
-            style: const TextStyle(fontSize: 12, color: textMuted),
+            style: TextStyle(fontSize: 12, color: textMuted),
           ),
         ),
       );
@@ -1177,7 +1199,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cardBg,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: cardBorder),
               boxShadow: [
@@ -1194,13 +1216,17 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                   height: 36,
                   width: 36,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEF2F2),
+                    color: theme.isDark
+                        ? const Color(0xFFDC2626).withValues(alpha: 0.16)
+                        : const Color(0xFFFEF2F2),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.trending_down_rounded,
                     size: 17,
-                    color: Color(0xFFDC2626),
+                    color: theme.isDark
+                        ? theme.error
+                        : const Color(0xFFDC2626),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1212,7 +1238,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                           color: textPrimary,
@@ -1223,7 +1249,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                         '${item.category.isEmpty ? (_l10n?.expenseCatGeneral ?? 'General') : _localizedCategory(item.category)} • $dateLabel',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10.5,
                           color: textMuted,
                         ),
@@ -1250,7 +1276,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                       item.paymentMode.isEmpty
                           ? '—'
                           : _localizedPaymentMode(item.paymentMode),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 9.5,
                         color: textMuted,
                       ),
@@ -1343,15 +1369,20 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
       ),
     );
 
+    final theme = AppColors.of(context);
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
         horizontal: horizontalPadding,
         vertical: compact ? 14 : 18,
       ),
-      decoration: const BoxDecoration(
-        color: Color(0xFFEFFAF3),
-        border: Border(bottom: BorderSide(color: Color(0xFFD1FAE5))),
+      decoration: BoxDecoration(
+        color: theme.isDark ? theme.cardSurface : const Color(0xFFEFFAF3),
+        border: Border(
+          bottom: BorderSide(
+            color: theme.isDark ? theme.border : const Color(0xFFD1FAE5),
+          ),
+        ),
       ),
       child: Center(
         child: ConstrainedBox(
@@ -1388,10 +1419,12 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                 child: Text(
                                   _l10n?.expenseTitle ?? 'Expenses',
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 22,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF064E3B),
+                                    color: theme.isDark
+                                        ? theme.primaryText
+                                        : const Color(0xFF064E3B),
                                     letterSpacing: -0.3,
                                   ),
                                 ),
@@ -1402,10 +1435,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                           Text(
                             _l10n?.expenseSubtitle ??
                                 'Monitor and control your spending habits',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
-                              color: Color(0xFF475569),
+                              color: theme.secondaryText,
                             ),
                           ),
                         ],
@@ -1494,19 +1527,20 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     required double screenWidth,
     required List<String> categories,
   }) {
+    final theme = AppColors.of(context);
     final searchField = SizedBox(
       height: 42,
       child: TextField(
         controller: _searchController,
         onChanged: (_) => setState(() {}),
-        style: const TextStyle(fontSize: 13.5, color: AppColors.darkText),
+        style: TextStyle(fontSize: 13.5, color: theme.primaryText),
         decoration: InputDecoration(
           hintText: _l10n?.expenseSearchHint ?? 'Search expenses...',
-          hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-          prefixIcon: const Icon(
+          hintStyle: TextStyle(fontSize: 13, color: theme.secondaryText),
+          prefixIcon: Icon(
             LucideIcons.search,
             size: 16,
-            color: Color(0xFF94A3B8),
+            color: theme.secondaryText,
           ),
           suffixIcon: _searchController.text.isEmpty
               ? null
@@ -1519,14 +1553,18 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                 ),
           contentPadding: const EdgeInsets.symmetric(vertical: 8),
           filled: true,
-          fillColor: AppColors.cardBackground,
+          fillColor: theme.isDark ? theme.cardSurface : Colors.white,
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: AppColors.border),
+            borderSide: BorderSide(color: theme.border),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: AppColors.primaryGreen),
+            borderSide: BorderSide(
+              color: theme.isDark
+                  ? theme.primaryGreen
+                  : AppColors.primaryGreen,
+            ),
           ),
         ),
       ),
@@ -1585,6 +1623,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   }
 
   Widget _buildExpenseTabs(bool isMobile) {
+    final theme = AppColors.of(context);
     final tabs = [
       _l10n?.expenseTabExpenses ?? 'Expenses',
       _l10n?.expenseTabFixed ?? 'Fixed Expense',
@@ -1594,9 +1633,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: theme.isDark ? theme.secondarySurface : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.border),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -1794,15 +1833,18 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
               : (isFixed
                     ? _localizedSchedule(item.schedule)
                     : (_l10n?.expenseTypeAdditional ?? 'Additional'));
+          final theme = AppColors.of(context);
+          final primaryGreen =
+              theme.isDark ? theme.primaryGreen : const Color(0xFF14532D);
           return InkWell(
             onTap: () => _showScheduledExpenseDetails(item),
             borderRadius: BorderRadius.circular(12),
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: theme.isDark ? theme.cardSurface : Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE5E7EB)),
+                border: Border.all(color: theme.border),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.025),
@@ -1817,7 +1859,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                     height: 36,
                     width: 36,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF14532D).withValues(alpha: 0.08),
+                      color: primaryGreen.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
@@ -1825,7 +1867,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                           ? Icons.repeat_rounded
                           : Icons.receipt_long_outlined,
                       size: 17,
-                      color: const Color(0xFF14532D),
+                      color: primaryGreen,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -1837,10 +1879,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                           item.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF111827),
+                            color: theme.primaryText,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -1848,9 +1890,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                           '$subtitleLeft • ${item.dateLabel}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
-                            color: Color(0xFF6B7280),
+                            color: theme.secondaryText,
                           ),
                         ),
                       ],
@@ -2324,6 +2366,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
 
   Widget _buildSpendWiseSection(double screenWidth) {
     final isMobile = screenWidth < 768;
+    final theme = AppColors.of(context);
     final totalPurchase = _spendWiseProducts.fold<double>(
       0,
       (s, p) => s + p.purchaseValue,
@@ -2343,9 +2386,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: theme.isDark ? theme.cardSurface : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: theme.border),
         ),
         child: Row(
           children: [
@@ -2355,20 +2398,20 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                 children: [
                   Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF64748B),
+                      color: theme.secondaryText,
                       letterSpacing: 0.4,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     value,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: theme.primaryText,
                     ),
                   ),
                 ],
@@ -2378,7 +2421,7 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: bg,
+                color: theme.isDark ? fg.withValues(alpha: 0.16) : bg,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(icon, size: 18, color: fg),
@@ -2417,17 +2460,17 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
       children: [
         Text(
           _l10n?.expenseTabSpendWise ?? 'SpendWise',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF0F172A),
+            color: theme.primaryText,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           _l10n?.expenseSpendWiseSubtitle ??
               'Track owned products, warranties, and actual lifecycle maintenance or running expenses.',
-          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+          style: TextStyle(fontSize: 12.5, color: theme.secondaryText),
         ),
         const SizedBox(height: 16),
         if (isMobile)
@@ -2452,9 +2495,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
         Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: theme.isDark ? theme.cardSurface : Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: theme.border),
           ),
           child: _spendWiseProducts.isEmpty
               ? Padding(
@@ -2630,10 +2673,12 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
     required List<({String label, String value, bool isAmount})> rows,
     required VoidCallback onEdit,
   }) {
+    final dialogTheme = AppColors.of(context);
     showDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog(
-        backgroundColor: Colors.white,
+        backgroundColor:
+            dialogTheme.isDark ? dialogTheme.cardSurface : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
@@ -2649,7 +2694,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: dialogTheme.isDark
+                            ? const Color(0xFFDC2626).withValues(alpha: 0.16)
+                            : const Color(0xFFFEF2F2),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       alignment: Alignment.center,
@@ -2666,18 +2713,18 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                         children: [
                           Text(
                             title,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.darkText,
+                              color: dialogTheme.primaryText,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
                             subtitle,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
-                              color: Color(0xFF64748B),
+                              color: dialogTheme.secondaryText,
                             ),
                           ),
                         ],
@@ -2686,12 +2733,12 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                     IconButton(
                       onPressed: () => Navigator.of(dialogContext).pop(),
                       icon: const Icon(LucideIcons.x, size: 18),
-                      color: const Color(0xFF64748B),
+                      color: dialogTheme.secondaryText,
                     ),
                   ],
                 ),
                 const SizedBox(height: 18),
-                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                Divider(height: 1, color: dialogTheme.border),
                 const SizedBox(height: 16),
                 for (final row in rows)
                   Padding(
@@ -2703,9 +2750,9 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                           width: 110,
                           child: Text(
                             row.label,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: Color(0xFF64748B),
+                              color: dialogTheme.secondaryText,
                             ),
                           ),
                         ),
@@ -2718,8 +2765,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                   ? FontWeight.w800
                                   : FontWeight.w600,
                               color: row.isAmount
-                                  ? const Color(0xFFDC2626)
-                                  : const Color(0xFF0F172A),
+                                  ? (dialogTheme.isDark
+                                        ? dialogTheme.error
+                                        : const Color(0xFFDC2626))
+                                  : dialogTheme.primaryText,
                             ),
                           ),
                         ),
@@ -2738,8 +2787,8 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                       icon: const Icon(LucideIcons.pencil, size: 15),
                       label: Text(_l10n?.actionEdit ?? 'Edit'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF14532D),
-                        side: const BorderSide(color: Color(0xFFD1D5DB)),
+                        foregroundColor: dialogTheme.primaryText,
+                        side: BorderSide(color: dialogTheme.border),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -2815,19 +2864,26 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
       return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     }
 
+    final dialogTheme = AppColors.of(context);
     InputDecoration fieldDecoration(String hint) => InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(fontSize: 13, color: Colors.grey.shade400),
+      hintStyle: TextStyle(fontSize: 13, color: dialogTheme.secondaryText),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       filled: true,
-      fillColor: Colors.white,
+      fillColor:
+          dialogTheme.isDark ? dialogTheme.secondarySurface : Colors.white,
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: BorderSide(color: dialogTheme.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFF14532D), width: 1.5),
+        borderSide: BorderSide(
+          color: dialogTheme.isDark
+              ? dialogTheme.primaryGreen
+              : const Color(0xFF14532D),
+          width: 1.5,
+        ),
       ),
     );
 
@@ -2835,10 +2891,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF111827),
+          color: dialogTheme.primaryText,
         ),
       ),
     );
@@ -2853,7 +2909,8 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                   .clamp(280.0, 760.0);
 
           return Dialog(
-            backgroundColor: Colors.white,
+            backgroundColor:
+                dialogTheme.isDark ? dialogTheme.cardSurface : Colors.white,
             insetPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 16,
@@ -2884,10 +2941,10 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                             'Add Fixed Expense')
                                       : (_l10n?.expenseAddAdditionalTitle ??
                                             'Add Additional Expense')),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF14532D),
+                              color: dialogTheme.primaryText,
                             ),
                           ),
                         ),
@@ -2898,13 +2955,15 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                             width: 32,
                             height: 32,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFECFDF5),
+                              color: dialogTheme.isDark
+                                  ? dialogTheme.secondarySurface
+                                  : const Color(0xFFECFDF5),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               LucideIcons.x,
                               size: 16,
-                              color: Color(0xFF14532D),
+                              color: dialogTheme.secondaryText,
                             ),
                           ),
                         ),
@@ -3097,10 +3156,12 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                     horizontal: 12,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: dialogTheme.isDark
+                                        ? dialogTheme.secondarySurface
+                                        : Colors.white,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                      color: const Color(0xFFE2E8F0),
+                                      color: dialogTheme.border,
                                     ),
                                   ),
                                   child: Row(
@@ -3113,15 +3174,18 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                           alignment: Alignment.centerLeft,
                                           child: Text(
                                             formatDateDmy(selectedDate),
-                                            style: const TextStyle(fontSize: 13),
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              color: dialogTheme.primaryText,
+                                            ),
                                           ),
                                         ),
                                       ),
                                       const SizedBox(width: 4),
-                                      const Icon(
+                                      Icon(
                                         LucideIcons.calendar,
                                         size: 16,
-                                        color: Color(0xFF64748B),
+                                        color: dialogTheme.secondaryText,
                                       ),
                                     ],
                                   ),
@@ -3154,10 +3218,12 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                     horizontal: 12,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: dialogTheme.isDark
+                                        ? dialogTheme.secondarySurface
+                                        : Colors.white,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                      color: const Color(0xFFE2E8F0),
+                                      color: dialogTheme.border,
                                     ),
                                   ),
                                   child: Row(
@@ -3170,15 +3236,18 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                                           alignment: Alignment.centerLeft,
                                           child: Text(
                                             formatTimeHm(selectedTime),
-                                            style: const TextStyle(fontSize: 13),
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              color: dialogTheme.primaryText,
+                                            ),
                                           ),
                                         ),
                                       ),
                                       const SizedBox(width: 4),
-                                      const Icon(
+                                      Icon(
                                         LucideIcons.clock,
                                         size: 16,
-                                        color: Color(0xFF64748B),
+                                        color: dialogTheme.secondaryText,
                                       ),
                                     ],
                                   ),
@@ -3196,8 +3265,8 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
                         OutlinedButton(
                           onPressed: () => Navigator.pop(ctx),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF111827),
-                            side: const BorderSide(color: Color(0xFFE2E8F0)),
+                            foregroundColor: dialogTheme.primaryText,
+                            side: BorderSide(color: dialogTheme.border),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 18,
                               vertical: 11,
@@ -3759,12 +3828,13 @@ class _ExpenseStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCompact = MediaQuery.sizeOf(context).width < 850;
+    final theme = AppColors.of(context);
     return Container(
       padding: EdgeInsets.all(isCompact ? 14 : 20),
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: theme.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.025),
@@ -3790,7 +3860,7 @@ class _ExpenseStatCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: isCompact ? 12 : 13.5,
                     fontWeight: FontWeight.w500,
-                    color: const Color(0xFF475569),
+                    color: theme.secondaryText,
                   ),
                 ),
               ),
@@ -3799,7 +3869,9 @@ class _ExpenseStatCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: iconBg,
+                  color: theme.isDark
+                      ? theme.secondarySurface
+                      : iconBg,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 alignment: Alignment.center,
@@ -3816,7 +3888,7 @@ class _ExpenseStatCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: isCompact ? 22 : 28,
                 fontWeight: FontWeight.w800,
-                color: AppColors.darkText,
+                color: theme.primaryText,
                 letterSpacing: -0.5,
               ),
             ),
@@ -3855,6 +3927,7 @@ class _FilterChipPopup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = AppColors.of(context);
     return PopupMenuButton<String>(
       onSelected: onSelected,
       itemBuilder: (context) => options
@@ -3872,30 +3945,30 @@ class _FilterChipPopup extends StatelessWidget {
         height: 42,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: AppColors.cardBackground,
+          color: theme.isDark ? theme.cardSurface : Colors.white,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: theme.border),
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 15, color: const Color(0xFF475569)),
+              Icon(icon, size: 15, color: theme.secondaryText),
               const SizedBox(width: 7),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF334155),
+                  color: theme.primaryText,
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(
+              Icon(
                 LucideIcons.chevronDown,
                 size: 14,
-                color: Color(0xFF64748B),
+                color: theme.secondaryText,
               ),
             ],
           ),

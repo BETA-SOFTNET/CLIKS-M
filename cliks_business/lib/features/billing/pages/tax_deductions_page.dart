@@ -8,6 +8,7 @@ import 'package:printing/printing.dart';
 import 'package:clicks_business_frontend/core/navigation/navigation_provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_colors.dart';
 import '../providers/finance_provider.dart';
 
 class _SavedTaxRecord {
@@ -933,8 +934,11 @@ class _TaxDeductionsPageState extends ConsumerState<TaxDeductionsPage> {
     final isMobile = screenWidth < 768;
     final isDesktop = screenWidth >= 1100;
 
+    final theme = AppColors.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: theme.isDark
+          ? theme.background
+          : const Color(0xFFF8FAFC),
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           isMobile ? 16 : (isDesktop ? 28 : 20),
@@ -1038,14 +1042,14 @@ class _TaxDeductionsPageState extends ConsumerState<TaxDeductionsPage> {
                     child: const Icon(LucideIcons.arrowLeft, size: 20, color: Color(0xFF64748B)),
                   ),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Tax & Deductions',
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
+                        color: AppColors.of(context).primaryText,
                         letterSpacing: -0.5,
                       ),
                     ),
@@ -1053,9 +1057,12 @@ class _TaxDeductionsPageState extends ConsumerState<TaxDeductionsPage> {
                 ],
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Calculate and manage your annual tax liability',
-                style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.of(context).secondaryText,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/localization/l10n_ext.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../models/segregation_models.dart';
 import '../models/transaction_models.dart';
@@ -224,10 +225,12 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         .read(segregationRepositoryProvider)
         .fetchWalletDetail(wallet.id);
 
+    final dialogTheme = AppColors.of(context);
     showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
+        backgroundColor:
+            dialogTheme.isDark ? dialogTheme.cardSurface : Colors.white,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: ConstrainedBox(
@@ -603,8 +606,11 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
     final accountCtx = ref.watch(transactionAccountContextProvider);
     final walletsState = ref.watch(goalWalletsProvider);
 
+    final theme = AppColors.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF7FAF8),
+      backgroundColor: theme.isDark
+          ? theme.background
+          : const Color(0xFFF7FAF8),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isMobile = constraints.maxWidth < 760;
@@ -658,18 +664,23 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                     autofocus: true,
                     onChanged: (value) =>
                         setState(() => _searchQuery = value.trim()),
-                    style: const TextStyle(fontSize: 13),
+                    style: TextStyle(fontSize: 13, color: theme.primaryText),
                     decoration: InputDecoration(
                       hintText:
                           _l10n?.segSearchWalletsHint ??
                           'Search purpose wallets',
-                      hintStyle: const TextStyle(
+                      hintStyle: TextStyle(
                         fontSize: 12.5,
-                        color: Color(0xFF94A3B8),
+                        color: theme.secondaryText,
                       ),
-                      prefixIcon: const Icon(LucideIcons.search, size: 16),
+                      prefixIcon: Icon(
+                        LucideIcons.search,
+                        size: 16,
+                        color: theme.secondaryText,
+                      ),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor:
+                          theme.isDark ? theme.cardSurface : Colors.white,
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 14,
@@ -677,11 +688,11 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: Color(0xFFE5ECE7)),
+                        borderSide: BorderSide(color: theme.border),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: Color(0xFFE5ECE7)),
+                        borderSide: BorderSide(color: theme.border),
                       ),
                     ),
                   ),
@@ -751,7 +762,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                 style: TextStyle(
                   fontSize: isMobile ? 20 : 22,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF07543D),
+                  color: AppColors.of(context).isDark
+                      ? AppColors.of(context).primaryText
+                      : const Color(0xFF07543D),
                   letterSpacing: -0.3,
                 ),
               ),
@@ -805,15 +818,16 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
       ),
     );
     if (isMobile) {
+      final theme = AppColors.of(context);
       return Row(
         children: [
           Expanded(child: button),
           const SizedBox(width: 8),
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: theme.isDark ? theme.cardSurface : Colors.white,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE5ECE7)),
+              border: Border.all(color: theme.border),
             ),
             child: IconButton(
               tooltip: _searchOpen
@@ -827,7 +841,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
               visualDensity: VisualDensity.compact,
               icon: Icon(
                 _searchOpen ? LucideIcons.x : LucideIcons.search,
-                color: const Color(0xFF64748B),
+                color: theme.secondaryText,
                 size: 16,
               ),
             ),
@@ -1125,6 +1139,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         ? 2
         : 1;
     final width = (availableWidth - (columns - 1) * 14) / columns;
+    final theme = AppColors.of(context);
     return Wrap(
       spacing: 14,
       runSpacing: 12,
@@ -1135,9 +1150,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
               constraints: const BoxConstraints(minHeight: 78),
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: theme.isDark ? theme.cardSurface : Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE5ECE7)),
+                border: Border.all(color: theme.border),
               ),
               child: Row(
                 children: [
@@ -1147,21 +1162,21 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                       children: [
                         Text(
                           s.$1,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
                             height: 1.35,
                             letterSpacing: 0.4,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF64748B),
+                            color: theme.secondaryText,
                           ),
                         ),
                         const SizedBox(height: 5),
                         Text(
                           s.$2,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: theme.primaryText,
                           ),
                         ),
                       ],
@@ -1172,7 +1187,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: s.$5,
+                      color: theme.isDark
+                          ? s.$4.withValues(alpha: 0.16)
+                          : s.$5,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(s.$3, size: 18, color: s.$4),
@@ -1216,6 +1233,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
       },
     ];
 
+    final theme = AppColors.of(context);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -1232,12 +1250,12 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFF17633D) : Colors.white,
+                  color: isSelected
+                      ? const Color(0xFF17633D)
+                      : (theme.isDark ? theme.cardSurface : Colors.white),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: isSelected
-                        ? const Color(0xFF17633D)
-                        : const Color(0xFFE2E8F0),
+                    color: isSelected ? const Color(0xFF17633D) : theme.border,
                   ),
                 ),
                 child: Text(
@@ -1245,7 +1263,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                    color: isSelected ? Colors.white : const Color(0xFF475569),
+                    color: isSelected ? Colors.white : theme.primaryText,
                   ),
                 ),
               ),
@@ -1361,6 +1379,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                 withSpace: false,
               );
 
+              final theme = AppColors.of(context);
               return Container(
                 width: cardWidth,
                 padding: const EdgeInsets.symmetric(
@@ -1368,9 +1387,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: theme.isDark ? theme.cardSurface : Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE5ECE7)),
+                  border: Border.all(color: theme.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1382,10 +1401,10 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                             w.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
+                              color: theme.primaryText,
                             ),
                           ),
                         ),
@@ -2018,6 +2037,7 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
   }
 
   Widget _buildEmptyStateCard(bool isMobile, {required bool hasAnyWallets}) {
+    final theme = AppColors.of(context);
     return Container(
       width: double.infinity,
       constraints: BoxConstraints(minHeight: isMobile ? 240 : 280),
@@ -2026,9 +2046,9 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
         vertical: 44,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5ECE7)),
+        border: Border.all(color: theme.border),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -2037,12 +2057,16 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: const Color(0xFFE8F7EE),
+              color: theme.isDark
+                  ? theme.primaryGreen.withValues(alpha: 0.16)
+                  : const Color(0xFFE8F7EE),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
+            child: Icon(
               LucideIcons.wallet,
-              color: Color(0xFF17633D),
+              color: theme.isDark
+                  ? theme.primaryGreen
+                  : const Color(0xFF17633D),
               size: 22,
             ),
           ),
@@ -2052,10 +2076,10 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                 ? (_l10n?.segNoMatchingWallets ?? 'No Matching Wallets')
                 : (_l10n?.segNoSegregatedWallets ?? 'No Segregated Wallets'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
+              color: theme.primaryText,
             ),
           ),
           const SizedBox(height: 8),
@@ -2068,10 +2092,10 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
                   : (_l10n?.segEmptyWalletsDesc ??
                       'Setup isolated purpose-driven buckets! For example, reserve money sequentially to buy future equipment, specialized stationery, or tax deposits.'),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 height: 1.5,
-                color: Color(0xFF64748B),
+                color: theme.secondaryText,
               ),
             ),
           ),
@@ -2108,28 +2132,29 @@ class _SegregationPageState extends ConsumerState<SegregationPage> {
   }
 
   Widget _buildSelectAccountCard() {
+    final theme = AppColors.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5ECE7)),
+        border: Border.all(color: theme.border),
       ),
       child: Column(
         children: [
-          const Icon(
+          Icon(
             LucideIcons.shieldAlert,
             size: 28,
-            color: Color(0xFF17633D),
+            color: theme.isDark ? theme.primaryGreen : const Color(0xFF17633D),
           ),
           const SizedBox(height: 12),
           Text(
             _l10n?.incomeSelectAccountTitle ?? 'Select an account',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF0F172A),
+              color: theme.primaryText,
             ),
           ),
           const SizedBox(height: 6),

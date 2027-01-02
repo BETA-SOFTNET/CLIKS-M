@@ -302,66 +302,74 @@ class _IncomePageState extends ConsumerState<IncomePage> {
   }) {
     showDialog(
       context: context,
-      builder: (dialogContext) => Dialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
-                        borderRadius: BorderRadius.circular(10),
+      builder: (dialogContext) {
+        final theme = AppColors.of(dialogContext);
+        return Dialog(
+          backgroundColor: theme.isDark ? theme.cardSurface : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: theme.isDark
+                              ? theme.primaryGreen.withValues(alpha: 0.16)
+                              : const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          LucideIcons.trendingUp,
+                          size: 18,
+                          color: theme.isDark
+                              ? theme.primaryGreen
+                              : const Color(0xFF14532D),
+                        ),
                       ),
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        LucideIcons.trendingUp,
-                        size: 18,
-                        color: Color(0xFF14532D),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.displaySource,
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.darkText,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.displaySource,
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: theme.primaryText,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            item.category,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: Color(0xFF64748B),
+                            Text(
+                              item.category,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: theme.secondaryText,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(dialogContext).pop(),
-                      icon: const Icon(LucideIcons.x, size: 18),
-                      color: const Color(0xFF64748B),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                      IconButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                        icon: const Icon(LucideIcons.x, size: 18),
+                        color: theme.secondaryText,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Divider(height: 1, color: theme.border),
                 const SizedBox(height: 16),
                 _detailRow(
                   Localizations.of<AppLocalizations>(
@@ -501,7 +509,8 @@ class _IncomePageState extends ConsumerState<IncomePage> {
             ),
           ),
         ),
-      ),
+        );
+      },
     );
   }
 
@@ -754,8 +763,11 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     final uniqueCategoriesCount =
         summaryBaseList.map((item) => item.category).toSet().length;
 
+    final theme = AppColors.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF9),
+      backgroundColor: theme.isDark
+          ? theme.background
+          : const Color(0xFFF8FAF9),
       body: RefreshIndicator(
         notificationPredicate: (_) => false,
         onRefresh: () =>
@@ -803,43 +815,45 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                       const SizedBox(height: 8),
                       TextField(
                         controller: _searchController,
-                        style: const TextStyle(fontSize: 12.5),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: theme.primaryText,
+                        ),
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
                           hintText:
                               l10n?.incomeSearchHint ?? 'Search income sources...',
-                          hintStyle: const TextStyle(
+                          hintStyle: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF6B7280),
+                            color: theme.secondaryText,
                           ),
-                          prefixIcon: const Icon(
+                          prefixIcon: Icon(
                             Icons.search,
                             size: 16,
-                            color: Color(0xFF6B7280),
+                            color: theme.secondaryText,
                           ),
                           isDense: true,
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor:
+                              theme.isDark ? theme.cardSurface : Colors.white,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 10,
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE5E7EB),
-                            ),
+                            borderSide: BorderSide(color: theme.border),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE5E7EB),
-                            ),
+                            borderSide: BorderSide(color: theme.border),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(
-                              color: Color(0xFF14532D),
+                            borderSide: BorderSide(
+                              color: theme.isDark
+                                  ? theme.primaryGreen
+                                  : const Color(0xFF14532D),
                             ),
                           ),
                         ),
@@ -1062,9 +1076,10 @@ class _IncomePageState extends ConsumerState<IncomePage> {
   }
 
   void _openMobileFilterSheet() {
+    final sheetTheme = AppColors.of(context);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: sheetTheme.isDark ? sheetTheme.cardSurface : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
@@ -1074,6 +1089,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
             context,
             AppLocalizations,
           );
+          final theme = AppColors.of(context);
           return SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
@@ -1087,10 +1103,10 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                         Expanded(
                           child: Text(
                             l10n?.incomeFilterTitle ?? 'Filter Income',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF111827),
+                              color: theme.primaryText,
                             ),
                           ),
                         ),
@@ -1109,10 +1125,10 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                     const SizedBox(height: 8),
                     Text(
                       l10n?.incomeCategoryLabel ?? 'Category',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF6B7280),
+                        color: theme.secondaryText,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -1124,13 +1140,14 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                         return ChoiceChip(
                           label: Text(_localizedCategory(l10n, cat)),
                           selected: selected,
+                          backgroundColor: theme.isDark
+                              ? theme.secondarySurface
+                              : null,
                           selectedColor: const Color(0xFF14532D),
                           labelStyle: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            color: selected
-                                ? Colors.white
-                                : const Color(0xFF111827),
+                            color: selected ? Colors.white : theme.primaryText,
                           ),
                           onSelected: (_) {
                             setState(() => _selectedCategory = cat);
@@ -1142,10 +1159,10 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                     const SizedBox(height: 14),
                     Text(
                       l10n?.incomeDateRangeLabel ?? 'Date Range',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF6B7280),
+                        color: theme.secondaryText,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -1157,13 +1174,14 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                         return ChoiceChip(
                           label: Text(_localizedDateFilter(l10n, df)),
                           selected: selected,
+                          backgroundColor: theme.isDark
+                              ? theme.secondarySurface
+                              : null,
                           selectedColor: const Color(0xFF14532D),
                           labelStyle: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            color: selected
-                                ? Colors.white
-                                : const Color(0xFF111827),
+                            color: selected ? Colors.white : theme.primaryText,
                           ),
                           onSelected: (_) {
                             setState(() => _selectedDateFilter = df);
@@ -1189,9 +1207,11 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     required bool isMutating,
   }) {
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final theme = AppColors.of(context);
     const primaryGreen = Color(0xFF14532D);
-    const cardBorder = Color(0xFFE5E7EB);
-    const textPrimary = Color(0xFF111827);
+    final cardBg = theme.isDark ? theme.cardSurface : Colors.white;
+    final cardBorder = theme.border;
+    final textPrimary = theme.primaryText;
     return Row(
       children: [
         InkWell(
@@ -1202,11 +1222,11 @@ class _IncomePageState extends ConsumerState<IncomePage> {
             height: 38,
             width: 38,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cardBg,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: cardBorder),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.refresh_rounded,
               size: 18,
               color: textPrimary,
@@ -1220,9 +1240,9 @@ class _IncomePageState extends ConsumerState<IncomePage> {
             child: OutlinedButton.icon(
               onPressed: _openMobileFilterSheet,
               style: OutlinedButton.styleFrom(
-                backgroundColor: Colors.white,
+                backgroundColor: cardBg,
                 foregroundColor: textPrimary,
-                side: const BorderSide(color: cardBorder),
+                side: BorderSide(color: cardBorder),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -1280,9 +1300,11 @@ class _IncomePageState extends ConsumerState<IncomePage> {
 
   Widget _buildMobileTabAndSearchRow() {
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final theme = AppColors.of(context);
     const primaryGreen = Color(0xFF14532D);
-    const cardBorder = Color(0xFFE5E7EB);
-    const textPrimary = Color(0xFF111827);
+    final cardBg = theme.isDark ? theme.cardSurface : Colors.white;
+    final cardBorder = theme.border;
+    final textPrimary = theme.primaryText;
     return Row(
       children: [
         Expanded(
@@ -1321,7 +1343,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
             height: 32,
             width: 32,
             decoration: BoxDecoration(
-              color: _showSearch ? primaryGreen : Colors.white,
+              color: _showSearch ? primaryGreen : cardBg,
               shape: BoxShape.circle,
               border: Border.all(
                 color: _showSearch ? primaryGreen : cardBorder,
@@ -1339,9 +1361,11 @@ class _IncomePageState extends ConsumerState<IncomePage> {
   }
 
   Widget _buildMobilePillTab(_IncomeTab tab, String label) {
+    final theme = AppColors.of(context);
     const primaryGreen = Color(0xFF14532D);
-    const cardBorder = Color(0xFFE5E7EB);
-    const textPrimary = Color(0xFF111827);
+    final cardBg = theme.isDark ? theme.cardSurface : Colors.white;
+    final cardBorder = theme.border;
+    final textPrimary = theme.primaryText;
     final isSelected = _selectedTab == tab;
     return InkWell(
       onTap: () => _selectTab(tab),
@@ -1349,7 +1373,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? primaryGreen : Colors.white,
+          color: isSelected ? primaryGreen : cardBg,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: isSelected ? primaryGreen : cardBorder),
         ),
@@ -1373,15 +1397,19 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     required List<IncomeApiEntry> list,
   }) {
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
-    const primaryGreen = Color(0xFF14532D);
-    const cardBorder = Color(0xFFE5E7EB);
-    const textPrimary = Color(0xFF111827);
-    const textMuted = Color(0xFF6B7280);
-    const accentGreen = Color(0xFF15803D);
+    final theme = AppColors.of(context);
+    final primaryGreen =
+        theme.isDark ? theme.primaryGreen : const Color(0xFF14532D);
+    final cardBg = theme.isDark ? theme.cardSurface : Colors.white;
+    final cardBorder = theme.border;
+    final textPrimary = theme.primaryText;
+    final textMuted = theme.secondaryText;
+    final accentGreen =
+        theme.isDark ? theme.primaryGreen : const Color(0xFF15803D);
 
     if (incomeState.isLoading && list.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 48),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 48),
         child: Center(
           child: CircularProgressIndicator(color: primaryGreen),
         ),
@@ -1393,7 +1421,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
         width: double.infinity,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cardBg,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: cardBorder),
         ),
@@ -1402,7 +1430,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
             Text(
               incomeState.errorMessage!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFFDC2626)),
+              style: TextStyle(fontSize: 12.5, color: theme.error),
             ),
             const SizedBox(height: 10),
             OutlinedButton(
@@ -1420,14 +1448,14 @@ class _IncomePageState extends ConsumerState<IncomePage> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 36),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cardBg,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: cardBorder),
         ),
         child: Center(
           child: Text(
             l10n?.incomeEmpty ?? 'No income entries found.',
-            style: const TextStyle(fontSize: 12, color: textMuted),
+            style: TextStyle(fontSize: 12, color: textMuted),
           ),
         ),
       );
@@ -1452,7 +1480,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cardBg,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: cardBorder),
               boxShadow: [
@@ -1469,7 +1497,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                   height: 36,
                   width: 36,
                   decoration: BoxDecoration(
-                    color: primaryGreen.withValues(alpha: 0.08),
+                    color: primaryGreen.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
@@ -1489,7 +1517,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                         item.displaySource,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                           color: textPrimary,
@@ -1500,7 +1528,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                         '${_localizedCategory(l10n, item.category)} • ${_formatDate(item.date)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10.5,
                           color: textMuted,
                         ),
@@ -1514,7 +1542,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                   children: [
                     Text(
                       '₹${_formatCurrency(item.amount)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                         color: accentGreen,
@@ -1525,7 +1553,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                       isFixed
                           ? '${l10n?.incomeMobileTabFixed ?? 'Fixed'} • ${_formatScheduleLabel(item.displaySchedule, l10n)}'
                           : (l10n?.incomeMobileTabAdditional ?? 'Additional'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 9.5,
                         color: textMuted,
                       ),
@@ -1613,10 +1641,12 @@ class _IncomePageState extends ConsumerState<IncomePage> {
             children: [
               Text(
                 l10n?.navIncome ?? 'Income',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F3F2B),
+                  color: AppColors.of(context).isDark
+                      ? AppColors.of(context).primaryText
+                      : const Color(0xFF0F3F2B),
                   letterSpacing: -0.4,
                   height: 1.15,
                 ),
@@ -1624,10 +1654,10 @@ class _IncomePageState extends ConsumerState<IncomePage> {
               const SizedBox(height: 2),
               Text(
                 l10n?.incomeSubtitle ?? 'Track and manage your revenue streams',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w400,
-                  color: Color(0xFF64748B),
+                  color: AppColors.of(context).secondaryText,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1766,19 +1796,22 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     required String? selectedFinancialAccountId,
   }) {
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final theme = AppColors.of(context);
+    final fieldBg = theme.isDark ? theme.cardSurface : Colors.white;
+    final fieldBorder = theme.border;
     final searchField = SizedBox(
       height: 42,
       child: TextField(
         controller: _searchController,
         onChanged: (_) => setState(() {}),
-        style: const TextStyle(fontSize: 13.5),
+        style: TextStyle(fontSize: 13.5, color: theme.primaryText),
         decoration: InputDecoration(
           hintText: l10n?.incomeSearchHint ?? 'Search income sources...',
-          hintStyle: TextStyle(fontSize: 13, color: Colors.grey.shade400),
+          hintStyle: TextStyle(fontSize: 13, color: theme.secondaryText),
           prefixIcon: Icon(
             LucideIcons.search,
             size: 16,
-            color: Colors.grey.shade400,
+            color: theme.secondaryText,
           ),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
@@ -1791,14 +1824,18 @@ class _IncomePageState extends ConsumerState<IncomePage> {
               : null,
           contentPadding: const EdgeInsets.symmetric(vertical: 8),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: fieldBg,
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+            borderSide: BorderSide(color: fieldBorder),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFF14532D)),
+            borderSide: BorderSide(
+              color: theme.isDark
+                  ? theme.primaryGreen
+                  : const Color(0xFF14532D),
+            ),
           ),
         ),
       ),
@@ -1845,32 +1882,32 @@ class _IncomePageState extends ConsumerState<IncomePage> {
               height: 42,
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: fieldBg,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE5E7EB)),
+                border: Border.all(color: fieldBorder),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     LucideIcons.wallet,
                     size: 15,
-                    color: Color(0xFF475569),
+                    color: theme.secondaryText,
                   ),
                   const SizedBox(width: 8),
                   Text(
                     selectedAccountLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF334155),
+                      color: theme.primaryText,
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(
+                  Icon(
                     LucideIcons.chevronDown,
                     size: 14,
-                    color: Color(0xFF64748B),
+                    color: theme.secondaryText,
                   ),
                 ],
               ),
@@ -1892,28 +1929,28 @@ class _IncomePageState extends ConsumerState<IncomePage> {
         height: 42,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: fieldBg,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
+          border: Border.all(color: fieldBorder),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(LucideIcons.filter, size: 15, color: Color(0xFF475569)),
+            Icon(LucideIcons.filter, size: 15, color: theme.secondaryText),
             const SizedBox(width: 8),
             Text(
               _localizedCategory(l10n, _selectedCategory),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFF334155),
+                color: theme.primaryText,
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(
+            Icon(
               LucideIcons.chevronDown,
               size: 14,
-              color: Color(0xFF64748B),
+              color: theme.secondaryText,
             ),
           ],
         ),
@@ -1935,32 +1972,32 @@ class _IncomePageState extends ConsumerState<IncomePage> {
         height: 42,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: fieldBg,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
+          border: Border.all(color: fieldBorder),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               LucideIcons.calendar,
               size: 15,
-              color: Color(0xFF475569),
+              color: theme.secondaryText,
             ),
             const SizedBox(width: 8),
             Text(
               _localizedDateFilter(l10n, _selectedDateFilter),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFF334155),
+                color: theme.primaryText,
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(
+            Icon(
               LucideIcons.chevronDown,
               size: 14,
-              color: Color(0xFF64748B),
+              color: theme.secondaryText,
             ),
           ],
         ),
@@ -2008,12 +2045,13 @@ class _IncomePageState extends ConsumerState<IncomePage> {
   // ---------------------------------------------------------------------------
   Widget _buildTabSwitcher() {
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final theme = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: theme.isDark ? theme.secondarySurface : const Color(0xFFF1F5F9),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.border),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -2038,8 +2076,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                    color:
-                        isSelected ? Colors.white : const Color(0xFF334155),
+                    color: isSelected ? Colors.white : theme.primaryText,
                   ),
                 ),
               ),
@@ -2063,12 +2100,13 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     required bool isMobile,
   }) {
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final theme = AppColors.of(context);
     final tableCard = Container(
       constraints: BoxConstraints(minWidth: isMobile ? 760 : 0),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: theme.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -2081,9 +2119,11 @@ class _IncomePageState extends ConsumerState<IncomePage> {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.only(
+            decoration: BoxDecoration(
+              color: theme.isDark
+                  ? theme.secondarySurface
+                  : const Color(0xFFF8FAFC),
+              borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(14),
                 topRight: Radius.circular(14),
               ),
@@ -2101,10 +2141,10 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                   flex: 3,
                   child: Text(
                     l10n?.incomeColDescription ?? 'DESCRIPTION',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF64748B),
+                      color: theme.secondaryText,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -2122,10 +2162,10 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                     _selectedTab == _IncomeTab.fixed
                         ? (l10n?.incomeColSchedule ?? 'SCHEDULE')
                         : (l10n?.incomeColTime ?? 'TIME'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF64748B),
+                      color: theme.secondaryText,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -2142,10 +2182,10 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                   child: Text(
                     l10n?.incomeColActions ?? 'ACTIONS',
                     textAlign: TextAlign.end,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF64748B),
+                      color: theme.secondaryText,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -2153,7 +2193,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
               ],
             ),
           ),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+          Divider(height: 1, thickness: 1, color: theme.border),
           if (incomeState.isLoading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 56),
@@ -2382,6 +2422,9 @@ class _IncomePageState extends ConsumerState<IncomePage> {
 
   Widget _sortableHeader(String label, _SortColumn column) {
     final isActive = _sortColumn == column;
+    final theme = AppColors.of(context);
+    final activeColor =
+        theme.isDark ? theme.primaryGreen : const Color(0xFF14532D);
     return InkWell(
       onTap: () => _toggleSort(column),
       borderRadius: BorderRadius.circular(4),
@@ -2393,9 +2436,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: isActive
-                  ? const Color(0xFF14532D)
-                  : const Color(0xFF64748B),
+              color: isActive ? activeColor : theme.secondaryText,
               letterSpacing: 0.5,
             ),
           ),
@@ -2407,9 +2448,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
                     : LucideIcons.arrowDown)
                 : LucideIcons.arrowUpDown,
             size: 12,
-            color: isActive
-                ? const Color(0xFF14532D)
-                : const Color(0xFF94A3B8),
+            color: isActive ? activeColor : theme.secondaryText,
           ),
         ],
       ),
@@ -2423,6 +2462,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
     required Color borderColor,
     required VoidCallback onTap,
   }) {
+    final theme = AppColors.of(context);
     return Tooltip(
       message: tooltip,
       child: InkWell(
@@ -2432,7 +2472,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
           width: 30,
           height: 30,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: theme.isDark ? theme.secondarySurface : Colors.white,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: borderColor),
           ),
@@ -2812,8 +2852,9 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
     final maxHeight = (MediaQuery.sizeOf(context).height - keyboardInset - 32)
         .clamp(260.0, 760.0);
 
+    final theme = AppColors.of(context);
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: theme.isDark ? theme.cardSurface : Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ConstrainedBox(
@@ -2866,8 +2907,10 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                           color: _isSpecialMode
-                              ? const Color(0xFF14532D)
-                              : AppColors.darkText,
+                              ? (theme.isDark
+                                    ? theme.primaryGreen
+                                    : const Color(0xFF14532D))
+                              : theme.primaryText,
                         ),
                       ),
                     ),
@@ -2875,7 +2918,7 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
                       onPressed:
                           _isSaving ? null : () => Navigator.of(context).pop(),
                       icon: const Icon(LucideIcons.x, size: 18),
-                      color: const Color(0xFF64748B),
+                      color: theme.secondaryText,
                     ),
                   ],
                 ),
@@ -3434,18 +3477,22 @@ class _IncomeApiFormDialogState extends State<_IncomeApiFormDialog> {
   }
 
   InputDecoration _inputDecoration(String label, {String? hint}) {
+    final theme = AppColors.of(context);
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      labelStyle: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+      labelStyle: TextStyle(fontSize: 13, color: theme.secondaryText),
+      hintStyle: TextStyle(color: theme.secondaryText),
+      filled: theme.isDark,
+      fillColor: theme.isDark ? theme.secondarySurface : null,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+        borderSide: BorderSide(color: theme.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+        borderSide: BorderSide(color: theme.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
@@ -3476,13 +3523,16 @@ class _IncomeStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCompact = MediaQuery.sizeOf(context).width < 850;
+    final theme = AppColors.of(context);
     return Container(
       padding: EdgeInsets.all(isCompact ? 12 : 20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFFE5E7EB).withValues(alpha: 0.7),
+          color: theme.isDark
+              ? theme.border
+              : const Color(0xFFE5E7EB).withValues(alpha: 0.7),
         ),
         boxShadow: [
           BoxShadow(
@@ -3508,7 +3558,7 @@ class _IncomeStatCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: isCompact ? 11.5 : 13.5,
                     fontWeight: FontWeight.w500,
-                    color: Colors.grey.shade600,
+                    color: theme.secondaryText,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -3526,7 +3576,7 @@ class _IncomeStatCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: isCompact ? 20 : 28,
                 fontWeight: FontWeight.bold,
-                color: AppColors.darkText,
+                color: theme.primaryText,
                 letterSpacing: -0.5,
               ),
             ),

@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import '../../../core/localization/l10n_ext.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 
 class BetaClubPage extends StatelessWidget {
@@ -14,8 +15,9 @@ class BetaClubPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = AppColors.of(context);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: theme.isDark ? theme.background : Colors.white,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -39,10 +41,12 @@ class BetaClubPage extends StatelessWidget {
                         minHeight: compact ? 420 : 488,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: theme.isDark ? theme.cardSurface : Colors.white,
                         borderRadius: BorderRadius.circular(28),
                         border: Border.all(
-                          color: const Color(0xFFE7EFEC),
+                          color: theme.isDark
+                              ? theme.border
+                              : const Color(0xFFE7EFEC),
                         ),
                         boxShadow: [
                           BoxShadow(
@@ -59,9 +63,11 @@ class BetaClubPage extends StatelessWidget {
                         borderRadius: BorderRadius.circular(27),
                         child: Stack(
                           children: [
-                            const Positioned.fill(
+                            Positioned.fill(
                               child: ColoredBox(
-                                color: Colors.white,
+                                color: theme.isDark
+                                    ? theme.cardSurface
+                                    : Colors.white,
                               ),
                             ),
 
@@ -172,7 +178,9 @@ class BetaClubPage extends StatelessWidget {
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: -1.05,
                                       height: 1.2,
-                                      color: _darkGreen,
+                                      color: theme.isDark
+                                          ? theme.primaryText
+                                          : _darkGreen,
                                     ),
                                   ),
 
@@ -270,15 +278,29 @@ class BetaClubPage extends StatelessWidget {
                                       vertical: compact ? 14 : 17,
                                     ),
                                     decoration: BoxDecoration(
-                                      gradient:
-                                          const LinearGradient(
-                                        begin: AlignmentDirectional.centerStart,
-                                        end: AlignmentDirectional.centerEnd,
-                                        colors: [
-                                          Color(0xFFF0FFF8),
-                                          Color(0xFFDAFAE9),
-                                        ],
-                                      ),
+                                      gradient: theme.isDark
+                                          ? LinearGradient(
+                                              begin: AlignmentDirectional
+                                                  .centerStart,
+                                              end: AlignmentDirectional
+                                                  .centerEnd,
+                                              colors: [
+                                                theme.secondarySurface,
+                                                theme.primaryGreen.withValues(
+                                                  alpha: 0.16,
+                                                ),
+                                              ],
+                                            )
+                                          : const LinearGradient(
+                                              begin: AlignmentDirectional
+                                                  .centerStart,
+                                              end: AlignmentDirectional
+                                                  .centerEnd,
+                                              colors: [
+                                                Color(0xFFF0FFF8),
+                                                Color(0xFFDAFAE9),
+                                              ],
+                                            ),
                                       borderRadius:
                                           BorderRadius.circular(
                                         13,
@@ -289,9 +311,11 @@ class BetaClubPage extends StatelessWidget {
                                       mainAxisSize:
                                           MainAxisSize.min,
                                       children: [
-                                        const Icon(
+                                        Icon(
                                           Icons.auto_awesome_outlined,
-                                          color: _brandGreen,
+                                          color: theme.isDark
+                                              ? theme.primaryGreen
+                                              : _brandGreen,
                                           size: 22,
                                         ),
 
@@ -307,7 +331,9 @@ class BetaClubPage extends StatelessWidget {
                                                   AppTheme.scriptFontFallback,
                                               fontWeight:
                                                   FontWeight.w600,
-                                              color: _brandGreen,
+                                              color: theme.isDark
+                                                  ? theme.primaryGreen
+                                                  : _brandGreen,
                                               height: 1.45,
                                               fontSize:
                                                   compact ? 14 : 18,

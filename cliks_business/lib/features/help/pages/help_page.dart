@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../../../widgets/bento/bento.dart';
 import '../../billing/providers/income_api_provider.dart';
@@ -132,9 +133,12 @@ class _HelpPageState extends ConsumerState<HelpPage> {
         : const SupportTicketsState();
     final tickets = ticketsState.tickets;
 
+    final theme = AppColors.of(context);
     return Scaffold(
       primary: false,
-      backgroundColor: isMacOS ? const Color(0xFFF8F9FB) : Colors.white,
+      backgroundColor: theme.isDark
+          ? theme.background
+          : (isMacOS ? const Color(0xFFF8F9FB) : Colors.white),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isMobile = constraints.maxWidth < 900;
@@ -217,7 +221,9 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                         style: TextStyle(
                           fontSize: isMobile ? 24 : 32,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF166534),
+                          color: theme.isDark
+                              ? theme.primaryText
+                              : const Color(0xFF166534),
                           letterSpacing: -0.5,
                           height: 1.2,
                         ),
@@ -229,7 +235,7 @@ class _HelpPageState extends ConsumerState<HelpPage> {
                         'Access common guides or log direct tickets to our dedicated customer support squad.',
                         style: TextStyle(
                           fontSize: isMobile ? 13 : 13.5,
-                          color: const Color(0xFF4B5563),
+                          color: theme.secondaryText,
                           height: 1.4,
                         ),
                       ),

@@ -163,13 +163,16 @@ class _ReferralPageState extends State<ReferralPage> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 950;
+    final theme = AppColors.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: theme.isDark
+          ? theme.background
+          : const Color(0xFFF8FAFC),
       body: RefreshIndicator(
         notificationPredicate: (_) => false,
         color: const Color(0xFF00A86B),
-        backgroundColor: Colors.white,
+        backgroundColor: theme.isDark ? theme.cardSurface : Colors.white,
         onRefresh: _handleRefresh,
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(
@@ -247,6 +250,7 @@ class _ReferralPageState extends State<ReferralPage> {
   }
 
   Widget _buildMobileReferralDashboard() {
+    final theme = AppColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -259,25 +263,25 @@ class _ReferralPageState extends State<ReferralPage> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: theme.isDark ? theme.cardSurface : Colors.white,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: theme.border),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       LucideIcons.arrowLeft,
                       size: 14,
-                      color: Color(0xFF0F172A),
+                      color: theme.primaryText,
                     ),
-                    SizedBox(width: 5),
+                    const SizedBox(width: 5),
                     Text(
                       'Back',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF0F172A),
+                        color: theme.primaryText,
                       ),
                     ),
                   ],

@@ -223,6 +223,8 @@ class AppTheme {
     final darkBase = ThemeData.dark(useMaterial3: true);
     final darkTextTheme = GoogleFonts.outfitTextTheme(darkBase.textTheme).apply(
       fontFamilyFallback: scriptFontFallback,
+      bodyColor: AppColors.darkPrimaryText,
+      displayColor: AppColors.darkPrimaryText,
     );
 
     return ThemeData(
@@ -245,6 +247,19 @@ class AppTheme {
         onError: Color(0xFF2B0B0B),
       ),
       scaffoldBackgroundColor: AppColors.darkBackground,
+      primaryTextTheme: darkTextTheme,
+      listTileTheme: const ListTileThemeData(
+        textColor: AppColors.darkPrimaryText,
+        iconColor: AppColors.darkSecondaryText,
+      ),
+      chipTheme: darkBase.chipTheme.copyWith(
+        backgroundColor: AppColors.darkSecondarySurface,
+        labelStyle: GoogleFonts.outfit(
+          color: AppColors.darkPrimaryText,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Color(0xFF0C2E1A),
         foregroundColor: AppColors.darkPrimaryText,
@@ -373,6 +388,11 @@ class AppTheme {
       popupMenuTheme: PopupMenuThemeData(
         color: AppColors.darkCardSurface,
         surfaceTintColor: Colors.transparent,
+        textStyle: GoogleFonts.outfit(
+          color: AppColors.darkPrimaryText,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: const BorderSide(color: AppColors.darkBorder),
@@ -431,6 +451,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.darkSecondarySurface,
+        labelStyle: GoogleFonts.outfit(
+          color: AppColors.darkSecondaryText,
+          fontSize: 13.0,
+        ),
         hintStyle: GoogleFonts.outfit(
           color: AppColors.darkSecondaryText,
           fontSize: 13.0,

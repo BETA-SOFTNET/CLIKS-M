@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/localization/l10n_ext.dart';
 import '../../../core/network/api_client.dart';
@@ -1603,6 +1604,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
 
   void _showDesktopNotificationsDialog(BuildContext context) {
     ref.read(topNotificationsProvider.notifier).load();
+    final theme = AppColors.of(context);
     showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
@@ -1616,7 +1618,7 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
             child: Padding(
               padding: const EdgeInsets.only(top: 64, right: 24, left: 16),
               child: Material(
-                color: Colors.white,
+                color: theme.isDark ? theme.cardSurface : Colors.white,
                 elevation: 12,
                 shadowColor: Colors.black.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(16),
@@ -1643,10 +1645,11 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
     List<Map<String, dynamic>> notifications,
   ) {
     ref.read(topNotificationsProvider.notifier).load();
+    final theme = AppColors.of(context);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: theme.isDark ? theme.cardSurface : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1664,7 +1667,9 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE2E8F0),
+                    color: theme.isDark
+                        ? theme.border
+                        : const Color(0xFFE2E8F0),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -1769,18 +1774,18 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 12,
-                      color: AppColors.darkText,
+                      color: AppColors.of(context).primaryText,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
-                      color: AppColors.secondaryText,
+                      color: AppColors.of(context).secondaryText,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -1837,7 +1842,9 @@ class _TopNavBarState extends ConsumerState<TopNavBar> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          color: Colors.white,
+          color: AppColors.of(context).isDark
+              ? AppColors.of(context).cardSurface
+              : Colors.white,
           elevation: 8,
           position: PopupMenuPosition.under,
           child: Container(
@@ -2444,22 +2451,111 @@ class _NotificationsPanelContentState
     extends ConsumerState<_NotificationsPanelContent> {
   String _selectedFilter = 'All';
 
-  String _formatDateTime(String raw) {
+  String _formatDateTime(String raw, String localeCode) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return '';
     final parsed = DateTime.tryParse(trimmed)?.toLocal();
     if (parsed == null) return widget.formatDate(trimmed);
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    final month = months[parsed.month - 1];
-    final day = parsed.day;
-    final hour12 = parsed.hour % 12 == 0 ? 12 : parsed.hour % 12;
-    final minute = parsed.minute.toString().padLeft(2, '0');
-    final amPm = parsed.hour >= 12 ? 'PM' : 'AM';
-    final hourStr = hour12.toString().padLeft(2, '0');
-    return '$month $day · $hourStr:$minute $amPm';
+    try {
+      final datePart = DateFormat.MMMd(localeCode).format(parsed);
+      final timePart = DateFormat.jm(localeCode).format(parsed);
+      return '$datePart · $timePart';
+    } catch (_) {
+      const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      ];
+      final month = months[parsed.month - 1];
+      final day = parsed.day;
+      final hour12 = parsed.hour % 12 == 0 ? 12 : parsed.hour % 12;
+      final minute = parsed.minute.toString().padLeft(2, '0');
+      final amPm = parsed.hour >= 12 ? 'PM' : 'AM';
+      final hourStr = hour12.toString().padLeft(2, '0');
+      return '$month $day · $hourStr:$minute $amPm';
+    }
+  }
+
+  String _localizeNotificationMessage(String raw, String langCode) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty || langCode == 'en') return trimmed;
+
+    final supplierAccepted = RegExp(
+      r'^(.+?)\s+accepted your supplier connection request\.?$',
+      caseSensitive: false,
+    ).firstMatch(trimmed);
+    if (supplierAccepted != null) {
+      final name = supplierAccepted.group(1)!.trim();
+      const templates = <String, String>{
+        'ta': '{name} உங்கள் சப்ளையர் இணைப்பு கோரிக்கையை ஏற்றுக்கொண்டார்.',
+        'hi': '{name} ने आपका सप्लायर कनेक्शन अनुरोध स्वीकार कर लिया है।',
+        'te': '{name} మీ సరఫరాదారు కనెక్షన్ అభ్యర్థనను ఆమోదించారు.',
+        'ml': '{name} നിങ്ങളുടെ സപ്ലയർ കണക്ഷൻ അഭ്യർത്ഥന അംഗീകരിച്ചു.',
+        'kn': '{name} ನಿಮ್ಮ ಪೂರೈಕೆದಾರ ಸಂಪರ್ಕ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಿದ್ದಾರೆ.',
+        'bn': '{name} আপনার সাপ্লায়ার সংযোগ অনুরোধ গ্রহণ করেছেন।',
+        'mr': '{name} यांनी तुमची पुरवठादार कनेक्शन विनंती स्वीकारली आहे.',
+        'gu': '{name} એ તમારી સપ્લાયર કનેક્શન વિનંતી સ્વીકારી છે.',
+        'pa': '{name} ਨੇ ਤੁਹਾਡੀ ਸਪਲਾਇਰ ਕਨੈਕਸ਼ਨ ਬੇਨਤੀ ਸਵੀਕਾਰ ਕਰ ਲਈ ਹੈ।',
+        'ur': '{name} نے آپ کی سپلائر کنکشن کی درخواست قبول کر لی ہے۔',
+        'or': '{name} ଆପଣଙ୍କର ସପ୍ଲାୟର ସଂଯୋଗ ଅନୁରୋଧ ଗ୍ରହଣ କରିଛନ୍ତି।',
+      };
+      final tpl = templates[langCode];
+      if (tpl != null) return tpl.replaceAll('{name}', name);
+    }
+
+    final customerAccepted = RegExp(
+      r'^(.+?)\s+accepted your customer connection request\.?$',
+      caseSensitive: false,
+    ).firstMatch(trimmed);
+    if (customerAccepted != null) {
+      final name = customerAccepted.group(1)!.trim();
+      const templates = <String, String>{
+        'ta': '{name} உங்கள் வாடிக்கையாளர் இணைப்பு கோரிக்கையை ஏற்றுக்கொண்டார்.',
+        'hi': '{name} ने आपका ग्राहक कनेक्शन अनुरोध स्वीकार कर लिया है।',
+        'te': '{name} మీ కస్టమర్ కనెక్షన్ అభ్యర్థనను ఆమోదించారు.',
+        'ml': '{name} നിങ്ങളുടെ ഉപഭോക്തൃ കണക്ഷൻ അഭ്യർത്ഥന അംഗീകരിച്ചു.',
+        'kn': '{name} ನಿಮ್ಮ ಗ್ರಾಹಕ ಸಂಪರ್ಕ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಿದ್ದಾರೆ.',
+        'bn': '{name} আপনার গ্রাহক সংযোগ অনুরোধ গ্রহণ করেছেন।',
+        'mr': '{name} यांनी तुमची ग्राहक कनेक्शन विनंती स्वीकारली आहे.',
+        'gu': '{name} એ તમારી ગ્રાહક કનેક્શન વિનંતી સ્વીકારી છે.',
+        'pa': '{name} ਨੇ ਤੁਹਾਡੀ ਗਾਹਕ ਕਨੈਕਸ਼ਨ ਬੇਨਤੀ ਸਵੀਕਾਰ ਕਰ ਲਈ ਹੈ।',
+        'ur': '{name} نے آپ کی کسٹمر کنکشن کی درخواست قبول کر لی ہے۔',
+        'or': '{name} ଆପଣଙ୍କର ଗ୍ରାହକ ସଂଯୋଗ ଅନୁରୋଧ ଗ୍ରହଣ କରିଛନ୍ତି।',
+      };
+      final tpl = templates[langCode];
+      if (tpl != null) return tpl.replaceAll('{name}', name);
+    }
+
+    final dueOn = RegExp(
+      r'^(.+?)\s*\(([^)]+)\)\s+due on\s+(\d{4}-\d{2}-\d{2})\.?$',
+      caseSensitive: false,
+    ).firstMatch(trimmed);
+    if (dueOn != null) {
+      final name = dueOn.group(1)!.trim();
+      final amount = dueOn.group(2)!.trim();
+      final date = dueOn.group(3)!.trim();
+      const templates = <String, String>{
+        'ta': '{name} ({amount}) {date} அன்று செலுத்த வேண்டியது.',
+        'hi': '{name} ({amount}) की देय तिथि {date} है।',
+        'te': '{name} ({amount}) {date} నాడు చెల్లించాల్సి ఉంది.',
+        'ml': '{name} ({amount}) {date}-ന് അടയ്ക്കേണ്ടതാണ്.',
+        'kn': '{name} ({amount}) {date} ರಂದು ಪಾವತಿಸಬೇಕಾಗಿದೆ.',
+        'bn': '{name} ({amount}) {date} তারিখে পরিশোধযোগ্য।',
+        'mr': '{name} ({amount}) {date} रोजी देय आहे.',
+        'gu': '{name} ({amount}) {date} ના રોજ ચૂકવવાનું બાકી છે.',
+        'pa': '{name} ({amount}) {date} ਨੂੰ ਬਕਾਇਆ ਹੈ।',
+        'ur': '{name} ({amount}) {date} کو واجب الادا ہے۔',
+        'or': '{name} ({amount}) {date} ରେ ଦେୟ ଅଟେ।',
+      };
+      final tpl = templates[langCode];
+      if (tpl != null) {
+        return tpl
+            .replaceAll('{name}', name)
+            .replaceAll('{amount}', amount)
+            .replaceAll('{date}', date);
+      }
+    }
+
+    return trimmed;
   }
 
   @override
@@ -2488,6 +2584,10 @@ class _NotificationsPanelContentState
       return true;
     }).toList();
 
+    final theme = AppColors.of(context);
+    final accentBlue =
+        theme.isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB);
+
     Widget filterPill(String filterKey, String label) {
       final active = _selectedFilter == filterKey;
       return InkWell(
@@ -2496,15 +2596,26 @@ class _NotificationsPanelContentState
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
-            color: active ? const Color(0xFF14532D) : const Color(0xFFF1F5F9),
+            color: active
+                ? const Color(0xFF14532D)
+                : (theme.isDark
+                    ? theme.secondarySurface
+                    : const Color(0xFFF1F5F9)),
             borderRadius: BorderRadius.circular(20),
+            border: theme.isDark && !active
+                ? Border.all(color: theme.border)
+                : null,
           ),
           child: Text(
             label,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: active ? Colors.white : const Color(0xFF334155),
+              color: active
+                  ? Colors.white
+                  : (theme.isDark
+                      ? theme.primaryText
+                      : const Color(0xFF334155)),
             ),
           ),
         ),
@@ -2525,10 +2636,10 @@ class _NotificationsPanelContentState
                   l10n.notificationsTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
+                    color: theme.primaryText,
                   ),
                 ),
               ),
@@ -2539,15 +2650,17 @@ class _NotificationsPanelContentState
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: theme.isDark
+                        ? accentBlue.withValues(alpha: 0.16)
+                        : const Color(0xFFEFF6FF),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     l10n.topNavUnreadCount(unreadCount),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF2563EB),
+                      color: accentBlue,
                     ),
                   ),
                 ),
@@ -2567,12 +2680,16 @@ class _NotificationsPanelContentState
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: theme.isDark
+                          ? theme.secondarySurface
+                          : Colors.white,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: unreadCount > 0
-                            ? const Color(0xFFCBD5E1)
-                            : const Color(0xFFE2E8F0),
+                        color: theme.isDark
+                            ? theme.border
+                            : (unreadCount > 0
+                                ? const Color(0xFFCBD5E1)
+                                : const Color(0xFFE2E8F0)),
                       ),
                     ),
                     child: Text(
@@ -2583,8 +2700,8 @@ class _NotificationsPanelContentState
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         color: unreadCount > 0
-                            ? const Color(0xFF2563EB)
-                            : const Color(0xFF94A3B8),
+                            ? accentBlue
+                            : theme.secondaryText,
                       ),
                     ),
                   ),
@@ -2605,7 +2722,10 @@ class _NotificationsPanelContentState
             ),
           ],
           const SizedBox(height: 12),
-          const Divider(height: 1, color: Color(0xFFE5E7EB)),
+          Divider(
+            height: 1,
+            color: theme.isDark ? theme.border : const Color(0xFFE5E7EB),
+          ),
           const SizedBox(height: 10),
           if (asyncNotifs.isLoading && notifications.isEmpty)
             const Padding(
@@ -2623,17 +2743,17 @@ class _NotificationsPanelContentState
               padding: const EdgeInsets.symmetric(vertical: 32),
               child: Column(
                 children: [
-                  const Icon(
+                  Icon(
                     LucideIcons.bellOff,
                     size: 22,
-                    color: Color(0xFF94A3B8),
+                    color: theme.secondaryText,
                   ),
                   const SizedBox(height: 8),
                   Text(
                     l10n.topNavNoNotifications,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
-                      color: Color(0xFF64748B),
+                      color: theme.secondaryText,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -2655,16 +2775,22 @@ class _NotificationsPanelContentState
                       (n['message'] ?? n['body'] ?? n['description'] ?? '')
                           .toString()
                           .trim();
-                  final displayText = message.isNotEmpty
+                  final rawDisplayText = message.isNotEmpty
                       ? message
                       : (title.isNotEmpty
                           ? title
                           : l10n.topNavNotificationFallback);
+                  final localeCode =
+                      Localizations.localeOf(context).languageCode;
+                  final displayText = _localizeNotificationMessage(
+                    rawDisplayText,
+                    localeCode,
+                  );
                   final rawTime =
                       (n['created_at'] ?? n['createdAt'] ?? n['time'] ?? '')
                           .toString()
                           .trim();
-                  final timeStr = _formatDateTime(rawTime);
+                  final timeStr = _formatDateTime(rawTime, localeCode);
                   final isRead = _isNotificationRead(n);
 
                   return Container(
@@ -2673,12 +2799,16 @@ class _NotificationsPanelContentState
                       vertical: 12,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: theme.isDark
+                          ? theme.secondarySurface
+                          : Colors.white,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: isRead
-                            ? const Color(0xFFE2E8F0)
-                            : const Color(0xFF93C5FD),
+                            ? theme.border
+                            : (theme.isDark
+                                ? accentBlue
+                                : const Color(0xFF93C5FD)),
                       ),
                     ),
                     child: Column(
@@ -2688,10 +2818,10 @@ class _NotificationsPanelContentState
                           displayText,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w500,
-                            color: Color(0xFF0F172A),
+                            color: theme.primaryText,
                             height: 1.35,
                           ),
                         ),
@@ -2701,9 +2831,9 @@ class _NotificationsPanelContentState
                           children: [
                             Text(
                               timeStr,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11.5,
-                                color: Color(0xFF64748B),
+                                color: theme.secondaryText,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -2711,18 +2841,18 @@ class _NotificationsPanelContentState
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     LucideIcons.check,
                                     size: 13,
-                                    color: Color(0xFF94A3B8),
+                                    color: theme.secondaryText,
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
                                     l10n.topNavRead,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
-                                      color: Color(0xFF94A3B8),
+                                      color: theme.secondaryText,
                                     ),
                                   ),
                                 ],
@@ -2745,18 +2875,18 @@ class _NotificationsPanelContentState
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         LucideIcons.check,
                                         size: 13,
-                                        color: Color(0xFF2563EB),
+                                        color: accentBlue,
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
                                         l10n.topNavMarkAsRead,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w600,
-                                          color: Color(0xFF2563EB),
+                                          color: accentBlue,
                                         ),
                                       ),
                                     ],

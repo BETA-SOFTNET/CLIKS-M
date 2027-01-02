@@ -164,10 +164,11 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final compact = MediaQuery.sizeOf(context).width < 600;
+    final theme = AppColors.of(context);
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
       child: Dialog(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.isDark ? theme.cardSurface : Colors.white,
         surfaceTintColor: Colors.transparent,
         insetPadding: EdgeInsets.symmetric(
           horizontal: compact ? 16 : 24,
@@ -189,10 +190,12 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                         widget.existingPayment != null
                             ? l10n.plannerEditScheduledPayment
                             : l10n.plannerScheduleNewPayment,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF07543D),
+                          color: theme.isDark
+                              ? theme.primaryText
+                              : const Color(0xFF07543D),
                         ),
                       ),
                     ),
@@ -201,7 +204,9 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: theme.isDark
+                            ? theme.secondarySurface
+                            : const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(9),
                       ),
                       child: IconButton(
@@ -210,10 +215,10 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                         onPressed: _isSubmitting
                             ? null
                             : () => Navigator.of(context).pop(),
-                        icon: const Icon(
+                        icon: Icon(
                           LucideIcons.x,
                           size: 16,
-                          color: Color(0xFF64748B),
+                          color: theme.secondaryText,
                         ),
                       ),
                     ),
@@ -246,9 +251,15 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                         label: l10n.plannerIAmSending,
                         icon: LucideIcons.arrowUpRight,
                         selected: _isSending,
-                        activeColor: const Color(0xFFDC2626),
-                        activeBg: const Color(0xFFFEF2F2),
-                        activeBorder: const Color(0xFFFCA5A5),
+                        activeColor: theme.isDark
+                            ? theme.error
+                            : const Color(0xFFDC2626),
+                        activeBg: theme.isDark
+                            ? const Color(0xFFDC2626).withValues(alpha: 0.16)
+                            : const Color(0xFFFEF2F2),
+                        activeBorder: theme.isDark
+                            ? theme.error.withValues(alpha: 0.5)
+                            : const Color(0xFFFCA5A5),
                         onTap: _isSubmitting
                             ? () {}
                             : () => setState(() => _isSending = true),
@@ -260,9 +271,15 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                         label: l10n.plannerIAmReceiving,
                         icon: LucideIcons.arrowDownRight,
                         selected: !_isSending,
-                        activeColor: const Color(0xFF17633D),
-                        activeBg: const Color(0xFFE8F7EE),
-                        activeBorder: const Color(0xFF86EFAC),
+                        activeColor: theme.isDark
+                            ? theme.primaryGreen
+                            : const Color(0xFF17633D),
+                        activeBg: theme.isDark
+                            ? theme.primaryGreen.withValues(alpha: 0.16)
+                            : const Color(0xFFE8F7EE),
+                        activeBorder: theme.isDark
+                            ? theme.primaryGreen.withValues(alpha: 0.5)
+                            : const Color(0xFF86EFAC),
                         onTap: _isSubmitting
                             ? () {}
                             : () => setState(() => _isSending = false),
@@ -276,9 +293,9 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                   controller: _nameController,
                   enabled: !_isSubmitting,
                   onChanged: (_) => setState(() {}),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF1E293B),
+                    color: theme.primaryText,
                   ),
                   decoration: _inputDecoration(
                     l10n.plannerReferenceNameHint,
@@ -307,9 +324,9 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                               ),
                               LengthLimitingTextInputFormatter(15),
                             ],
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: Color(0xFF1E293B),
+                              color: theme.primaryText,
                             ),
                             decoration: _inputDecoration('0'),
                           ),
@@ -333,10 +350,12 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                                 vertical: 11,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: theme.isDark
+                                    ? theme.secondarySurface
+                                    : Colors.white,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: const Color(0xFFE5E7EB),
+                                  color: theme.border,
                                 ),
                               ),
                               child: Row(
@@ -344,17 +363,19 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                                   Expanded(
                                     child: Text(
                                       _formatDisplayDate(_selectedDate),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12.5,
-                                        color: Color(0xFF17633D),
+                                        color: theme.isDark
+                                            ? theme.primaryGreen
+                                            : const Color(0xFF17633D),
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   ),
-                                  const Icon(
+                                  Icon(
                                     LucideIcons.calendar,
                                     size: 15,
-                                    color: Color(0xFF475569),
+                                    color: theme.secondaryText,
                                   ),
                                 ],
                               ),
@@ -375,8 +396,12 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                       elevation: 0,
                       backgroundColor: const Color(0xFF17633D),
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor: const Color(0xFFCBD0DA),
-                      disabledForegroundColor: Colors.white,
+                      disabledBackgroundColor: theme.isDark
+                          ? theme.secondarySurface
+                          : const Color(0xFFCBD0DA),
+                      disabledForegroundColor: theme.isDark
+                          ? theme.secondaryText
+                          : Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -418,16 +443,19 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
     required Color activeBorder,
     required VoidCallback onTap,
   }) {
+    final theme = AppColors.of(context);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 12),
         decoration: BoxDecoration(
-          color: selected ? activeBg : Colors.white,
+          color: selected
+              ? activeBg
+              : (theme.isDark ? theme.secondarySurface : Colors.white),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: selected ? activeBorder : const Color(0xFFE2E8F0),
+            color: selected ? activeBorder : theme.border,
             width: selected ? 1.3 : 1,
           ),
         ),
@@ -437,7 +465,7 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
             Icon(
               icon,
               size: 14,
-              color: selected ? activeColor : const Color(0xFF64748B),
+              color: selected ? activeColor : theme.secondaryText,
             ),
             const SizedBox(width: 6),
             Flexible(
@@ -447,7 +475,7 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: selected ? activeColor : const Color(0xFF475569),
+                  color: selected ? activeColor : theme.primaryText,
                 ),
               ),
             ),
@@ -462,31 +490,35 @@ class _SchedulePaymentDialogState extends ConsumerState<SchedulePaymentDialog> {
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 10.5,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.3,
-          color: Color(0xFF475569),
+          color: AppColors.of(context).secondaryText,
         ),
       ),
     );
   }
 
   InputDecoration _inputDecoration(String hint) {
+    final theme = AppColors.of(context);
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)),
+      hintStyle: TextStyle(fontSize: 13, color: theme.secondaryText),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: theme.isDark ? theme.secondarySurface : Colors.white,
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+        borderSide: BorderSide(color: theme.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFF17633D), width: 1.5),
+        borderSide: BorderSide(
+          color: theme.isDark ? theme.primaryGreen : const Color(0xFF17633D),
+          width: 1.5,
+        ),
       ),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
     );

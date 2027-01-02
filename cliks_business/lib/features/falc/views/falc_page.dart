@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/localization/l10n_ext.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../navigation/shell_layout.dart';
 import '../calculators/core/falc_l10n.dart';
 import '../models/calculators.dart';
@@ -28,8 +29,9 @@ class FalcPage extends ConsumerWidget {
     final isMobile = MediaQuery.sizeOf(context).width < 700;
     final horizontalPad = isMobile ? 12.0 : 28.0;
 
+    final theme = AppColors.of(context);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: theme.isDark ? theme.background : Colors.white,
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           horizontalPad,
@@ -90,18 +92,20 @@ class FalcPage extends ConsumerWidget {
             children: [
               Text(
                 l10n.falcTitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
-                  color: darkGreen,
+                  color: AppColors.of(context).isDark
+                      ? AppColors.of(context).primaryText
+                      : darkGreen,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 l10n.falcSubtitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
-                  color: textGray,
+                  color: AppColors.of(context).secondaryText,
                 ),
               ),
             ],
@@ -121,23 +125,25 @@ class FalcPage extends ConsumerWidget {
     FalcState state,
     bool isMobile,
   ) {
+    final theme = AppColors.of(context);
     final searchField = TextField(
       onChanged: (value) {
         ref.read(falcViewModelProvider.notifier).search(value);
       },
+      style: TextStyle(color: theme.primaryText),
       decoration: InputDecoration(
         hintText: context.l10n.falcSearchHint,
         hintStyle: TextStyle(
-          color: const Color(0xFF94A3B8),
+          color: theme.secondaryText,
           fontSize: isMobile ? 13 : 14,
         ),
         prefixIcon: Icon(
           LucideIcons.search,
           size: isMobile ? 17 : 19,
-          color: const Color(0xFF94A3B8),
+          color: theme.secondaryText,
         ),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: theme.isDark ? theme.cardSurface : Colors.white,
         isDense: isMobile,
         contentPadding: EdgeInsets.symmetric(
           horizontal: isMobile ? 12 : 18,
@@ -145,14 +151,14 @@ class FalcPage extends ConsumerWidget {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(isMobile ? 11 : 14),
-          borderSide: const BorderSide(
-            color: borderColor,
+          borderSide: BorderSide(
+            color: theme.border,
           ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(isMobile ? 11 : 14),
-          borderSide: const BorderSide(
-            color: borderColor,
+          borderSide: BorderSide(
+            color: theme.border,
           ),
         ),
         focusedBorder: OutlineInputBorder(
@@ -184,17 +190,23 @@ class FalcPage extends ConsumerWidget {
             height: 40,
             decoration: BoxDecoration(
               color: state.selectedCategory != null
-                  ? const Color(0xFFE7F5EC)
-                  : Colors.white,
+                  ? (theme.isDark
+                        ? theme.primaryGreen.withValues(alpha: 0.16)
+                        : const Color(0xFFE7F5EC))
+                  : (theme.isDark ? theme.cardSurface : Colors.white),
               borderRadius: BorderRadius.circular(11),
               border: Border.all(
-                color: state.selectedCategory != null ? primary : borderColor,
+                color: state.selectedCategory != null
+                    ? (theme.isDark ? theme.primaryGreen : primary)
+                    : theme.border,
               ),
             ),
             child: Icon(
               LucideIcons.slidersHorizontal,
               size: 17,
-              color: state.selectedCategory != null ? primary : textDark,
+              color: state.selectedCategory != null
+                  ? (theme.isDark ? theme.primaryGreen : primary)
+                  : theme.primaryText,
             ),
           ),
         ),
@@ -207,9 +219,11 @@ class FalcPage extends ConsumerWidget {
     WidgetRef ref,
     FalcState state,
   ) {
+    final sheetTheme = AppColors.of(context);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor:
+          sheetTheme.isDark ? sheetTheme.cardSurface : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
@@ -224,10 +238,10 @@ class FalcPage extends ConsumerWidget {
               children: [
                 Text(
                   l10n.falcFilterByCategory,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: textDark,
+                    color: sheetTheme.primaryText,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -518,6 +532,7 @@ class _ClickableCalculatorCardState
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.sizeOf(context).width < 768;
+    final theme = AppColors.of(context);
     final radius = BorderRadius.all(
       Radius.circular(isMobile ? 12 : 18),
     );
@@ -531,16 +546,18 @@ class _ClickableCalculatorCardState
       decoration: BoxDecoration(
         // Hover background
         color: _isHovered
-            ? const Color(0xFFF4FCF7)
-            : Colors.white,
+            ? (theme.isDark
+                  ? theme.secondarySurface
+                  : const Color(0xFFF4FCF7))
+            : (theme.isDark ? theme.cardSurface : Colors.white),
 
         borderRadius: radius,
 
         // Hover border
         border: Border.all(
           color: _isHovered
-              ? FalcPage.primary
-              : FalcPage.borderColor,
+              ? (theme.isDark ? theme.primaryGreen : FalcPage.primary)
+              : theme.border,
           width: _isHovered ? 1.4 : 1,
         ),
 
@@ -600,12 +617,16 @@ class _ClickableCalculatorCardState
                         width: 34,
                         height: 34,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFDCF2E4),
+                          color: theme.isDark
+                              ? theme.primaryGreen.withValues(alpha: 0.16)
+                              : const Color(0xFFDCF2E4),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Icon(
                           widget.calculator.icon,
-                          color: FalcPage.primary,
+                          color: theme.isDark
+                              ? theme.primaryGreen
+                              : FalcPage.primary,
                           size: 17,
                         ),
                       ),
@@ -615,18 +636,18 @@ class _ClickableCalculatorCardState
                           FalcL10n.text(context.l10n, widget.calculator.title),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: FalcPage.textDark,
+                          style: TextStyle(
+                            color: theme.primaryText,
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
                       const SizedBox(width: 6),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
                         size: 18,
-                        color: Color(0xFF64748B),
+                        color: theme.secondaryText,
                       ),
                     ],
                   )
@@ -642,12 +663,16 @@ class _ClickableCalculatorCardState
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFDCF2E4),
+                              color: theme.isDark
+                                  ? theme.primaryGreen.withValues(alpha: 0.16)
+                                  : const Color(0xFFDCF2E4),
                               borderRadius: BorderRadius.circular(11),
                             ),
                             child: Icon(
                               widget.calculator.icon,
-                              color: FalcPage.primary,
+                              color: theme.isDark
+                                  ? theme.primaryGreen
+                                  : FalcPage.primary,
                               size: 21,
                             ),
                           ),
@@ -655,8 +680,10 @@ class _ClickableCalculatorCardState
                           Expanded(
                             child: Text(
                               FalcL10n.text(context.l10n, widget.calculator.title),
-                              style: const TextStyle(
-                                color: FalcPage.darkGreen,
+                              style: TextStyle(
+                                color: theme.isDark
+                                    ? theme.primaryText
+                                    : FalcPage.darkGreen,
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
                               ),

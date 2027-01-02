@@ -67,9 +67,12 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
   }
 
   Future<void> _showTransactionTypePicker() async {
+    final sheetTheme = AppColors.of(context);
     final isSupplier = await showModalBottomSheet<bool>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: sheetTheme.isDark
+          ? sheetTheme.cardSurface
+          : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -142,8 +145,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     final isMacOS = Theme.of(context).platform == TargetPlatform.macOS;
     final paddingVal = isMobile ? 16.0 : 32.0;
 
+    final theme = AppColors.of(context);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: theme.isDark ? theme.background : Colors.white,
       resizeToAvoidBottomInset: true,
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
@@ -724,6 +728,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     Color iconColor,
   ) {
     final isCompact = MediaQuery.sizeOf(context).width < 950;
+    final theme = AppColors.of(context);
     return Container(
       constraints: BoxConstraints(minHeight: isCompact ? 68 : 80),
       padding: EdgeInsets.symmetric(
@@ -731,9 +736,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
         vertical: isCompact ? 10 : 12,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x060F172A),
@@ -755,10 +760,10 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                         label,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 9.5,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF64748B),
+                          color: theme.secondaryText,
                           height: 1.2,
                         ),
                       ),
@@ -768,7 +773,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                       width: 30,
                       height: 30,
                       decoration: BoxDecoration(
-                        color: iconBackground,
+                        color: theme.isDark
+                            ? iconColor.withValues(alpha: 0.16)
+                            : iconBackground,
                         borderRadius: BorderRadius.circular(9),
                       ),
                       child: Icon(icon, size: 15, color: iconColor),
@@ -781,10 +788,10 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     value,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: theme.primaryText,
                     ),
                   ),
                 ),
@@ -801,10 +808,10 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF64748B),
+                          color: theme.secondaryText,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -813,10 +820,10 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                         alignment: Alignment.centerLeft,
                         child: Text(
                           value,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 21,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: theme.primaryText,
                           ),
                         ),
                       ),
@@ -897,7 +904,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                     style: TextStyle(
                       color: isSelected
                           ? Colors.white
-                          : const Color(0xFF475569),
+                          : AppColors.of(context).primaryText,
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),
@@ -919,6 +926,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     }
 
     Widget buildSearchField({bool fullWidth = false}) {
+      final theme = AppColors.of(context);
       return SizedBox(
         width: fullWidth ? double.infinity : (isMobile ? 160 : 220),
         height: 44,
@@ -926,18 +934,20 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
           controller: _searchController,
           autofocus: !fullWidth,
           onChanged: (value) => setState(() => _searchQuery = value),
+          style: TextStyle(color: theme.primaryText),
           decoration: InputDecoration(
             hintText: _l10n?.txnSearchRecordsHint ?? 'Search records',
+            hintStyle: TextStyle(color: theme.secondaryText),
             prefixIcon: fullWidth
-                ? const Icon(
+                ? Icon(
                     LucideIcons.search,
                     size: 17,
-                    color: Color(0xFF64748B),
+                    color: theme.secondaryText,
                   )
                 : null,
             isDense: true,
             filled: true,
-            fillColor: Colors.white,
+            fillColor: theme.isDark ? theme.cardSurface : Colors.white,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 12,
               vertical: 12,
@@ -961,11 +971,11 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                 : null,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(11),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              borderSide: BorderSide(color: theme.border),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(11),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              borderSide: BorderSide(color: theme.border),
             ),
           ),
         ),
@@ -975,6 +985,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isNarrow = constraints.maxWidth < 600;
+        final tabTheme = AppColors.of(context);
         if (isNarrow) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -982,9 +993,11 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F7F4),
+                  color: tabTheme.isDark
+                      ? tabTheme.secondarySurface
+                      : const Color(0xFFF1F7F4),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2EEE7)),
+                  border: Border.all(color: tabTheme.border),
                 ),
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -1041,9 +1054,11 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                         'Search transactions',
                     onPressed: () => setState(() => _isSearchOpen = true),
                     style: IconButton.styleFrom(
-                      foregroundColor: const Color(0xFF64748B),
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: Color(0xFFE2E8F0)),
+                      foregroundColor: AppColors.of(context).secondaryText,
+                      backgroundColor: AppColors.of(context).isDark
+                          ? AppColors.of(context).cardSurface
+                          : Colors.white,
+                      side: BorderSide(color: AppColors.of(context).border),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(11),
                       ),
@@ -1332,12 +1347,13 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
         i: FlexColumnWidth(columns[i].flex),
     };
 
+    final ledgerTheme = AppColors.of(context);
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: ledgerTheme.isDark ? ledgerTheme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: ledgerTheme.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x080F172A),
@@ -1355,10 +1371,12 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
               child: Text(
                 cardTitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF07543D),
+                  color: ledgerTheme.isDark
+                      ? ledgerTheme.primaryText
+                      : const Color(0xFF07543D),
                 ),
               ),
             ),
@@ -1376,10 +1394,12 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                     columnWidths: columnWidths,
                     children: [
                       TableRow(
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
+                        decoration: BoxDecoration(
+                          color: ledgerTheme.isDark
+                              ? ledgerTheme.secondarySurface
+                              : Colors.white,
                           border: Border(
-                            bottom: BorderSide(color: Color(0xFFF1F5F9)),
+                            bottom: BorderSide(color: ledgerTheme.border),
                           ),
                         ),
                         children: columns
@@ -1552,8 +1572,10 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     ];
 
     return TableRow(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: AppColors.of(context).border),
+        ),
       ),
       children: cells.take(columnCount).toList(),
     );
@@ -1566,6 +1588,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     Color? color,
     bool alignEnd = false,
   }) {
+    final theme = AppColors.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       child: Align(
@@ -1576,7 +1599,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
             fontSize: 13,
             fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
             color:
-                color ?? (muted ? AppColors.secondaryText : AppColors.darkText),
+                color ?? (muted ? theme.secondaryText : theme.primaryText),
           ),
         ),
       ),
@@ -1584,6 +1607,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
   }
 
   Widget _statusPillCell(String statusText, bool isReconciled) {
+    final theme = AppColors.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       child: Align(
@@ -1592,13 +1616,21 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
             color: isReconciled
-                ? const Color(0xFFD1FAE5)
-                : const Color(0xFFEFF6FF),
+                ? (theme.isDark
+                      ? theme.primaryGreen.withValues(alpha: 0.16)
+                      : const Color(0xFFD1FAE5))
+                : (theme.isDark
+                      ? const Color(0xFF3B82F6).withValues(alpha: 0.16)
+                      : const Color(0xFFEFF6FF)),
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
               color: isReconciled
-                  ? const Color(0xFFA7F3D0)
-                  : const Color(0xFFDBEAFE),
+                  ? (theme.isDark
+                        ? theme.primaryGreen.withValues(alpha: 0.35)
+                        : const Color(0xFFA7F3D0))
+                  : (theme.isDark
+                        ? const Color(0xFF3B82F6).withValues(alpha: 0.35)
+                        : const Color(0xFFDBEAFE)),
             ),
           ),
           child: Text(
@@ -1607,8 +1639,12 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
               color: isReconciled
-                  ? const Color(0xFF065F46)
-                  : const Color(0xFF2563EB),
+                  ? (theme.isDark
+                        ? theme.primaryGreen
+                        : const Color(0xFF065F46))
+                  : (theme.isDark
+                        ? const Color(0xFF60A5FA)
+                        : const Color(0xFF2563EB)),
             ),
             overflow: TextOverflow.ellipsis,
           ),
@@ -1679,14 +1715,15 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
     required String emptySubtitle,
     required VoidCallback onRetry,
   }) {
+    final theme = AppColors.of(context);
     if (state.status != PaymentsCapabilityStatus.loaded ||
         state.items.isEmpty) {
       return Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: theme.isDark ? theme.cardSurface : Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
+          border: Border.all(color: theme.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1696,10 +1733,12 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: Text(
                   cardTitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF07543D),
+                    color: theme.isDark
+                        ? theme.primaryText
+                        : const Color(0xFF07543D),
                   ),
                 ),
               ),
@@ -1753,9 +1792,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: theme.isDark ? theme.cardSurface : Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
+            border: Border.all(color: theme.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1767,7 +1806,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: iconColor.withValues(alpha: 0.12),
+                      color: iconColor.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Center(
@@ -1781,10 +1820,10 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                       children: [
                         Text(
                           tx.partyName ?? '—',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: theme.primaryText,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1792,9 +1831,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                         const SizedBox(height: 2),
                         Text(
                           '$mode • ${tx.date ?? '—'}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11.5,
-                            color: Color(0xFF64748B),
+                            color: theme.secondaryText,
                             fontWeight: FontWeight.w500,
                           ),
                           maxLines: 1,
@@ -1810,10 +1849,12 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                     children: [
                       Text(
                         paidStr,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w900,
-                          color: Color(0xFF166534),
+                          color: theme.isDark
+                              ? theme.primaryGreen
+                              : const Color(0xFF166534),
                         ),
                       ),
                       if (totalStr != null &&
@@ -1821,9 +1862,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                         const SizedBox(height: 1),
                         Text(
                           _l10n?.txnOfTotal(totalStr) ?? 'of $totalStr',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
-                            color: Color(0xFF94A3B8),
+                            color: theme.secondaryText,
                           ),
                         ),
                       ],
@@ -1832,7 +1873,7 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                 ],
               ),
               const SizedBox(height: 12),
-              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              Divider(height: 1, color: theme.border),
               const SizedBox(height: 10),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1848,13 +1889,29 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                           ),
                           decoration: BoxDecoration(
                             color: isReconciled
-                                ? const Color(0xFFD1FAE5)
-                                : const Color(0xFFEFF6FF),
+                                ? (theme.isDark
+                                      ? theme.primaryGreen.withValues(
+                                          alpha: 0.16,
+                                        )
+                                      : const Color(0xFFD1FAE5))
+                                : (theme.isDark
+                                      ? const Color(
+                                          0xFF3B82F6,
+                                        ).withValues(alpha: 0.16)
+                                      : const Color(0xFFEFF6FF)),
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(
                               color: isReconciled
-                                  ? const Color(0xFFA7F3D0)
-                                  : const Color(0xFFDBEAFE),
+                                  ? (theme.isDark
+                                        ? theme.primaryGreen.withValues(
+                                            alpha: 0.35,
+                                          )
+                                        : const Color(0xFFA7F3D0))
+                                  : (theme.isDark
+                                        ? const Color(
+                                            0xFF3B82F6,
+                                          ).withValues(alpha: 0.35)
+                                        : const Color(0xFFDBEAFE)),
                             ),
                           ),
                           child: Text(
@@ -1863,8 +1920,12 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
                               color: isReconciled
-                                  ? const Color(0xFF065F46)
-                                  : const Color(0xFF2563EB),
+                                  ? (theme.isDark
+                                        ? theme.primaryGreen
+                                        : const Color(0xFF065F46))
+                                  : (theme.isDark
+                                        ? const Color(0xFF60A5FA)
+                                        : const Color(0xFF2563EB)),
                             ),
                           ),
                         ),
@@ -1875,16 +1936,24 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
+                            color: theme.isDark
+                                ? theme.primaryGreen.withValues(alpha: 0.16)
+                                : const Color(0xFFECFDF5),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFFD1FAE5)),
+                            border: Border.all(
+                              color: theme.isDark
+                                  ? theme.primaryGreen.withValues(alpha: 0.35)
+                                  : const Color(0xFFD1FAE5),
+                            ),
                           ),
                           child: Text(
                             mode,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF047857),
+                              color: theme.isDark
+                                  ? theme.primaryGreen
+                                  : const Color(0xFF047857),
                             ),
                           ),
                         ),
@@ -1892,10 +1961,12 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                         Flexible(
                           child: Text(
                             tx.id,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primaryGreen,
+                              color: theme.isDark
+                                  ? theme.primaryGreen
+                                  : AppColors.primaryGreen,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1907,9 +1978,9 @@ class _TransactionPageState extends ConsumerState<TransactionPage> {
                   const SizedBox(width: 8),
                   Text(
                     tx.invoiceLinked ?? '—',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: Color(0xFF64748B),
+                      color: theme.secondaryText,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

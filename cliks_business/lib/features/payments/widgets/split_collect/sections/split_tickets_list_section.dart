@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../../core/localization/l10n_ext.dart';
+import '../../../../../core/theme/app_colors.dart';
 import '../../../models/split_collect_state.dart';
 import '../../../models/split_models.dart';
 import '../../../models/transaction_models.dart';
@@ -82,9 +83,12 @@ class SplitTicketsListSection extends ConsumerWidget {
     void cycleSort() => vm.cycleSortBy();
 
     void openFilterSheet() {
+      final sheetTheme = AppColors.of(context);
       showModalBottomSheet<void>(
         context: context,
-        backgroundColor: Colors.white,
+        backgroundColor: sheetTheme.isDark
+            ? sheetTheme.cardSurface
+            : Colors.white,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
@@ -195,6 +199,7 @@ class SplitTicketsListSection extends ConsumerWidget {
       );
     }
 
+    final theme = AppColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -207,13 +212,13 @@ class SplitTicketsListSection extends ConsumerWidget {
                   ? (l?.splitSearchGroupsHint(allCount) ??
                         'Search $allCount groups, tickets...')
                   : (l?.splitSearchTicketsHint ?? 'Search split tickets...'),
-              hintStyle: const TextStyle(
-                color: Color(0xFF94A3B8),
+              hintStyle: TextStyle(
+                color: theme.secondaryText,
                 fontSize: 12.5,
               ),
-              prefixIcon: const Icon(
+              prefixIcon: Icon(
                 LucideIcons.search,
-                color: Color(0xFF94A3B8),
+                color: theme.secondaryText,
                 size: 15,
               ),
               suffixIcon: isMobile
@@ -225,13 +230,15 @@ class SplitTicketsListSection extends ConsumerWidget {
                         size: 18,
                         color: (vmState.statusFilter != 'All' ||
                                 vmState.sortBy != 'Recent')
-                            ? const Color(0xFF17633D)
-                            : const Color(0xFF475569),
+                            ? (theme.isDark
+                                  ? theme.primaryGreen
+                                  : const Color(0xFF17633D))
+                            : theme.secondaryText,
                       ),
                     )
                   : null,
               filled: true,
-              fillColor: Colors.white,
+              fillColor: theme.isDark ? theme.cardSurface : Colors.white,
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
@@ -239,23 +246,25 @@ class SplitTicketsListSection extends ConsumerWidget {
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                borderSide: BorderSide(color: theme.border),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                borderSide: BorderSide(color: theme.border),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(
-                  color: Color(0xFF17633D),
+                borderSide: BorderSide(
+                  color: theme.isDark
+                      ? theme.primaryGreen
+                      : const Color(0xFF17633D),
                   width: 1.4,
                 ),
               ),
             ),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
-              color: Color(0xFF0F172A),
+              color: theme.primaryText,
             ),
           ),
         ),
@@ -278,8 +287,14 @@ class SplitTicketsListSection extends ConsumerWidget {
                       decoration: BoxDecoration(
                         color: vmState.statusFilter == filterChips[i].key
                             ? const Color(0xFF17633D)
-                            : const Color(0xFFF1F5F9),
+                            : (theme.isDark
+                                  ? theme.cardSurface
+                                  : const Color(0xFFF1F5F9)),
                         borderRadius: BorderRadius.circular(20),
+                        border: theme.isDark &&
+                                vmState.statusFilter != filterChips[i].key
+                            ? Border.all(color: theme.border)
+                            : null,
                       ),
                       child: Text(
                         filterChips[i].label,
@@ -288,7 +303,7 @@ class SplitTicketsListSection extends ConsumerWidget {
                           fontWeight: FontWeight.w700,
                           color: vmState.statusFilter == filterChips[i].key
                               ? Colors.white
-                              : const Color(0xFF334155),
+                              : theme.primaryText,
                         ),
                       ),
                     ),
@@ -298,7 +313,7 @@ class SplitTicketsListSection extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 10),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          Divider(height: 1, color: theme.border),
           const SizedBox(height: 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -306,10 +321,10 @@ class SplitTicketsListSection extends ConsumerWidget {
               Text(
                 l?.splitGroupsCount(filtered.length) ??
                     '${filtered.length} Groups',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF475569),
+                  color: theme.secondaryText,
                 ),
               ),
               InkWell(
@@ -378,10 +393,10 @@ class SplitTicketsListSection extends ConsumerWidget {
                   const SizedBox(height: 14),
                   Text(
                     l?.splitNoActiveTickets ?? 'No Active Split Tickets',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 15.5,
-                      color: Color(0xFF0F172A),
+                      color: theme.primaryText,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -436,14 +451,16 @@ class SplitTicketsListSection extends ConsumerWidget {
                       width: cardWidth,
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: theme.isDark ? theme.cardSurface : Colors.white,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: isPending
                               ? const Color(0xFFF59E0B)
                               : isPinned
-                              ? const Color(0xFF17633D)
-                              : const Color(0xFFE5ECE7),
+                              ? (theme.isDark
+                                    ? theme.primaryGreen
+                                    : const Color(0xFF17633D))
+                              : theme.border,
                           width: isPending ? 1.5 : 1,
                         ),
                       ),
@@ -825,6 +842,7 @@ class SplitTicketsListSection extends ConsumerWidget {
     SplitCollectState vmState,
     SplitCollectViewModel vm,
   ) {
+    final theme = AppColors.of(context);
     return Column(
       children: List.generate(groups.length, (index) {
         final g = groups[index];
@@ -884,10 +902,10 @@ class SplitTicketsListSection extends ConsumerWidget {
                                       g.title,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w700,
-                                        color: Color(0xFF0F172A),
+                                        color: theme.primaryText,
                                       ),
                                     ),
                                   ),
@@ -905,9 +923,9 @@ class SplitTicketsListSection extends ConsumerWidget {
                                         : '${g.participants.length} ${g.participants.length == 1 ? (l?.splitMemberSingular ?? 'member') : (l?.splitMemberPlural ?? 'members')}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11.5,
-                                      color: Color(0xFF64748B),
+                                      color: theme.secondaryText,
                                     ),
                                   ),
                                   if (isDeclined)
@@ -952,19 +970,19 @@ class SplitTicketsListSection extends ConsumerWidget {
                                 g.totalAmountPaise,
                                 withSpace: false,
                               ),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF0F172A),
+                                color: theme.primaryText,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               l?.splitTotalSpentUpper ?? 'TOTAL SPENT',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF94A3B8),
+                                color: theme.secondaryText,
                                 letterSpacing: 0.4,
                               ),
                             ),
@@ -972,12 +990,12 @@ class SplitTicketsListSection extends ConsumerWidget {
                         ),
                         PopupMenuButton<String>(
                           padding: EdgeInsets.zero,
-                          icon: const Icon(
+                          icon: Icon(
                             LucideIcons.ellipsisVertical,
                             size: 16,
-                            color: Color(0xFF64748B),
+                            color: theme.secondaryText,
                           ),
-                          color: Colors.white,
+                          color: theme.isDark ? theme.cardSurface : Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),

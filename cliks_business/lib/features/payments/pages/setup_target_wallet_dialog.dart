@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/localization/l10n_ext.dart';
+import '../../../core/theme/app_colors.dart';
 import '../models/segregation_models.dart';
 import '../models/transaction_models.dart';
 import '../providers/segregation_providers.dart';
@@ -121,22 +122,26 @@ class _SetupTargetWalletDialogState
   }
 
   InputDecoration _decoration(String hint, {Widget? prefix, Widget? suffix}) {
+    final theme = AppColors.of(context);
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)),
+      hintStyle: TextStyle(fontSize: 13, color: theme.secondaryText),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: theme.isDark ? theme.secondarySurface : Colors.white,
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       prefixIcon: prefix,
       suffixIcon: suffix,
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+        borderSide: BorderSide(color: theme.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFF17633D), width: 1.5),
+        borderSide: BorderSide(
+          color: theme.isDark ? theme.primaryGreen : const Color(0xFF17633D),
+          width: 1.5,
+        ),
       ),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
     );
@@ -146,11 +151,11 @@ class _SetupTargetWalletDialogState
     padding: const EdgeInsets.only(bottom: 6),
     child: Text(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 10.5,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.3,
-        color: Color(0xFF475569),
+        color: AppColors.of(context).secondaryText,
       ),
     ),
   );
@@ -158,10 +163,11 @@ class _SetupTargetWalletDialogState
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 600;
+    final theme = AppColors.of(context);
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
       child: Dialog(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.isDark ? theme.cardSurface : Colors.white,
         surfaceTintColor: Colors.transparent,
         insetPadding: EdgeInsets.symmetric(
           horizontal: compact ? 16 : 24,
@@ -183,10 +189,12 @@ class _SetupTargetWalletDialogState
                       Expanded(
                         child: Text(
                           _l10n?.segSetupTargetWallet ?? 'Setup Target Wallet',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF07543D),
+                            color: theme.isDark
+                                ? theme.primaryText
+                                : const Color(0xFF07543D),
                           ),
                         ),
                       ),
@@ -195,7 +203,9 @@ class _SetupTargetWalletDialogState
                         width: 32,
                         height: 32,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: theme.isDark
+                              ? theme.secondarySurface
+                              : const Color(0xFFF1F5F9),
                           borderRadius: BorderRadius.circular(9),
                         ),
                         child: IconButton(
@@ -204,10 +214,10 @@ class _SetupTargetWalletDialogState
                           onPressed: _isSubmitting
                               ? null
                               : () => Navigator.of(context).pop(),
-                          icon: const Icon(
+                          icon: Icon(
                             LucideIcons.x,
                             size: 16,
-                            color: Color(0xFF64748B),
+                            color: theme.secondaryText,
                           ),
                         ),
                       ),
@@ -249,9 +259,9 @@ class _SetupTargetWalletDialogState
                           maxLength,
                         }) => null,
                     onChanged: (_) => setState(() {}),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: Color(0xFF1E293B),
+                      color: theme.primaryText,
                     ),
                     decoration: _decoration(
                       _l10n?.segHintPurposeItem ??
@@ -274,22 +284,22 @@ class _SetupTargetWalletDialogState
                     ),
                     inputFormatters: [_WalletAmountFormatter()],
                     onChanged: (_) => setState(() {}),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF1E293B),
+                      color: theme.primaryText,
                     ),
                     decoration:
                         _decoration(
                           '0',
-                          prefix: const Padding(
-                            padding: EdgeInsets.only(left: 14, right: 8),
+                          prefix: Padding(
+                            padding: const EdgeInsets.only(left: 14, right: 8),
                             child: Text(
                               '₹',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF111827),
+                                color: theme.primaryText,
                               ),
                             ),
                           ),
@@ -313,9 +323,9 @@ class _SetupTargetWalletDialogState
                     controller: _date,
                     readOnly: true,
                     onTap: _isSubmitting ? null : _pickDate,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: Color(0xFF475569),
+                      color: theme.primaryText,
                     ),
                     decoration: _decoration(
                       'dd-mm-yyyy',
@@ -324,10 +334,10 @@ class _SetupTargetWalletDialogState
                             _l10n?.segChooseTargetDateTooltip ??
                             'Choose target date',
                         onPressed: _isSubmitting ? null : _pickDate,
-                        icon: const Icon(
+                        icon: Icon(
                           LucideIcons.calendar,
                           size: 16,
-                          color: Color(0xFF475569),
+                          color: theme.secondaryText,
                         ),
                       ),
                     ),
@@ -345,9 +355,9 @@ class _SetupTargetWalletDialogState
                     enabled: !_isSubmitting,
                     minLines: 3,
                     maxLines: 4,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: Color(0xFF1E293B),
+                      color: theme.primaryText,
                     ),
                     decoration: _decoration(
                       _l10n?.segHintBriefRationale ??
@@ -364,8 +374,12 @@ class _SetupTargetWalletDialogState
                         elevation: 0,
                         backgroundColor: const Color(0xFF17633D),
                         foregroundColor: Colors.white,
-                        disabledBackgroundColor: const Color(0xFFCBD0DA),
-                        disabledForegroundColor: Colors.white,
+                        disabledBackgroundColor: theme.isDark
+                            ? theme.secondarySurface
+                            : const Color(0xFFCBD0DA),
+                        disabledForegroundColor: theme.isDark
+                            ? theme.secondaryText
+                            : Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),

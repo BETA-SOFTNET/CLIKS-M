@@ -36,11 +36,11 @@ class FinancialToolsDashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final canvasBg = isDark ? const Color(0xFF0F172A) : AppColors.background;
-    final textPrimary = isDark ? const Color(0xFFF1F5F9) : AppColors.darkText;
-    final textSecondary = isDark
-        ? const Color(0xFF94A3B8)
+    final theme = AppColors.of(context);
+    final canvasBg = theme.isDark ? theme.background : AppColors.background;
+    final textPrimary = theme.isDark ? theme.primaryText : AppColors.darkText;
+    final textSecondary = theme.isDark
+        ? theme.secondaryText
         : AppColors.secondaryText;
 
     final isMobile = MediaQuery.of(context).size.width < 680;

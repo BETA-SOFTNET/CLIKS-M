@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/localization/l10n_ext.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_colors.dart';
 import '../models/purchase_details_models.dart';
 import '../providers/purchase_details_provider.dart';
 
@@ -111,8 +112,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
           final earnedPts = earningRate > 0 ? (parsedAmt / earningRate).floor() : 0;
           final cashbackValue = earnedPts * redemptionRate;
 
+          final dialogTheme = AppColors.of(ctx);
           return Dialog(
-            backgroundColor: Colors.white,
+            backgroundColor:
+                dialogTheme.isDark ? dialogTheme.cardSurface : Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
             ),
@@ -422,10 +425,12 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
   }
 
   void _showSelectConnectedStoreModal(List<LoyaltyMerchant> merchants) {
+    final storeTheme = AppColors.of(context);
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
+        backgroundColor:
+            storeTheme.isDark ? storeTheme.cardSurface : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
@@ -445,19 +450,19 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                           Text(
                             _l10n?.purchaseSelectStoreTitle ??
                                 'Select Connected Store',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F172A),
+                              color: storeTheme.primaryText,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             _l10n?.purchaseSelectStoreSubtitle ??
                                 'Filter invoices and loyalty points for a specific store',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
-                              color: Color(0xFF64748B),
+                              color: storeTheme.secondaryText,
                             ),
                           ),
                         ],
@@ -466,7 +471,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                     IconButton(
                       onPressed: () => Navigator.pop(ctx),
                       icon: const Icon(LucideIcons.x, size: 18),
-                      color: const Color(0xFF64748B),
+                      color: storeTheme.secondaryText,
                     ),
                   ],
                 ),
@@ -484,13 +489,21 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                     ),
                     decoration: BoxDecoration(
                       color: _selectedMerchantFilter == 'All Stores'
-                          ? const Color(0xFFF0FDF4)
-                          : Colors.white,
+                          ? (storeTheme.isDark
+                                ? storeTheme.primaryGreen.withValues(
+                                    alpha: 0.16,
+                                  )
+                                : const Color(0xFFF0FDF4))
+                          : (storeTheme.isDark
+                                ? storeTheme.secondarySurface
+                                : Colors.white),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: _selectedMerchantFilter == 'All Stores'
-                            ? const Color(0xFF166534)
-                            : const Color(0xFFE2E8F0),
+                            ? (storeTheme.isDark
+                                  ? storeTheme.primaryGreen
+                                  : const Color(0xFF166534))
+                            : storeTheme.border,
                         width: 1.4,
                       ),
                     ),
@@ -503,19 +516,21 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                               Text(
                                 _l10n?.purchaseAllStoresCombined ??
                                     'All Stores (Combined)',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF14532D),
+                                  color: storeTheme.isDark
+                                      ? storeTheme.primaryText
+                                      : const Color(0xFF14532D),
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 _l10n?.purchaseAllStoresCombinedDesc ??
                                     'Show purchase bills and points across all merchants',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
-                                  color: Color(0xFF64748B),
+                                  color: storeTheme.secondaryText,
                                 ),
                               ),
                             ],
@@ -689,8 +704,11 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
         state.merchants.isLoading ||
         state.integrations.isLoading;
 
+    final theme = AppColors.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF9),
+      backgroundColor: theme.isDark
+          ? theme.background
+          : const Color(0xFFF8FAF9),
       body: RefreshIndicator(
         notificationPredicate: (_) => false,
         onRefresh: notifier.loadAll,
@@ -755,6 +773,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
     required Future<void> Function() onSync,
     required VoidCallback onLinkStore,
   }) {
+    final theme = AppColors.of(context);
     final syncBtn = SizedBox(
       height: 44,
       width: isMobile ? null : 148,
@@ -773,9 +792,9 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
               : (_l10n?.purchaseSyncData ?? 'Sync Data'),
         ),
         style: OutlinedButton.styleFrom(
-          foregroundColor: const Color(0xFF1E293B),
-          backgroundColor: Colors.white,
-          side: const BorderSide(color: Color(0xFFD1D5DB)),
+          foregroundColor: theme.primaryText,
+          backgroundColor: theme.isDark ? theme.cardSurface : Colors.white,
+          side: BorderSide(color: theme.border),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           shape: RoundedRectangleBorder(
@@ -885,6 +904,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
     required PurchaseDetailsState state,
     required PurchaseDetailsNotifier notifier,
   }) {
+    final theme = AppColors.of(context);
     final integrationsList =
         state.integrations.data ?? const <B2cIntegration>[];
     final activeIntegrationsCount =
@@ -893,29 +913,31 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
     final integrationsCard = Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: theme.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 LucideIcons.store,
                 size: 18,
-                color: Color(0xFF14532D),
+                color: theme.isDark
+                    ? theme.primaryGreen
+                    : const Color(0xFF14532D),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   _l10n?.purchaseActiveStoreIntegrations ??
                       'Active Store Integrations',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
+                    color: theme.primaryText,
                   ),
                 ),
               ),
@@ -926,8 +948,12 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                 ),
                 decoration: BoxDecoration(
                   color: activeIntegrationsCount == 0
-                      ? const Color(0xFFF1F5F9)
-                      : const Color(0xFFDCFCE7),
+                      ? (theme.isDark
+                            ? theme.secondarySurface
+                            : const Color(0xFFF1F5F9))
+                      : (theme.isDark
+                            ? theme.primaryGreen.withValues(alpha: 0.16)
+                            : const Color(0xFFDCFCE7)),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
@@ -938,7 +964,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                       height: 6,
                       decoration: BoxDecoration(
                         color: activeIntegrationsCount == 0
-                            ? const Color(0xFF94A3B8)
+                            ? theme.secondaryText
                             : const Color(0xFF16A34A),
                         shape: BoxShape.circle,
                       ),
@@ -951,8 +977,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: activeIntegrationsCount == 0
-                            ? const Color(0xFF475569)
-                            : const Color(0xFF166534),
+                            ? theme.secondaryText
+                            : (theme.isDark
+                                  ? theme.primaryGreen
+                                  : const Color(0xFF166534)),
                       ),
                     ),
                   ],
@@ -1036,9 +1064,11 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: theme.isDark
+                      ? theme.secondarySurface
+                      : const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: theme.border),
                 ),
                 child: Row(
                   children: [
@@ -1048,19 +1078,19 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                         children: [
                           Text(
                             item.name,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
+                              color: theme.primaryText,
                             ),
                           ),
                           if (item.subtitle != null) ...[
                             const SizedBox(height: 2),
                             Text(
                               item.subtitle!,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11.5,
-                                color: Color(0xFF64748B),
+                                color: theme.secondaryText,
                               ),
                             ),
                           ],
@@ -1168,28 +1198,30 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
     final walletCard = Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: theme.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 LucideIcons.star,
                 size: 18,
-                color: Color(0xFF14532D),
+                color: theme.isDark
+                    ? theme.primaryGreen
+                    : const Color(0xFF14532D),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   _l10n?.purchaseLoyaltyPoints ?? 'Loyalty Points',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
+                    color: theme.primaryText,
                   ),
                 ),
               ),
@@ -1210,9 +1242,15 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: const Color(0xFFEBF7F0),
+                color: theme.isDark
+                    ? theme.secondarySurface
+                    : const Color(0xFFEBF7F0),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFD1FAE5)),
+                border: Border.all(
+                  color: theme.isDark
+                      ? theme.border
+                      : const Color(0xFFD1FAE5),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1226,10 +1264,12 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                             Text(
                               _l10n?.purchaseAvailableBalanceUpper ??
                                   'AVAILABLE BALANCE',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF15803D),
+                                color: theme.isDark
+                                    ? theme.primaryGreen
+                                    : const Color(0xFF15803D),
                                 letterSpacing: 0.4,
                               ),
                             ),
@@ -1246,10 +1286,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                     (availablePoints == null
                                         ? '0 pts'
                                         : '${_formatCommaInt(availablePoints)} pts'),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 28,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF0F3F2B),
+                                  color: theme.primaryText,
                                 ),
                               ),
                             ),
@@ -1261,14 +1301,18 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFDDF3E6),
+                          color: theme.isDark
+                              ? theme.primaryGreen.withValues(alpha: 0.16)
+                              : const Color(0xFFDDF3E6),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         alignment: Alignment.center,
-                        child: const Icon(
+                        child: Icon(
                           LucideIcons.wallet,
                           size: 20,
-                          color: Color(0xFF15803D),
+                          color: theme.isDark
+                              ? theme.primaryGreen
+                              : const Color(0xFF15803D),
                         ),
                       ),
                     ],
@@ -1284,10 +1328,14 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.7),
+                              color: theme.isDark
+                                  ? theme.cardSurface
+                                  : Colors.white.withValues(alpha: 0.7),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: const Color(0xFFD1FAE5),
+                                color: theme.isDark
+                                    ? theme.border
+                                    : const Color(0xFFD1FAE5),
                               ),
                             ),
                             child: Column(
@@ -1296,10 +1344,12 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                 Text(
                                   _l10n?.purchaseLifetimeEarnedUpper ??
                                       'LIFETIME EARNED',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF15803D),
+                                    color: theme.isDark
+                                        ? theme.primaryGreen
+                                        : const Color(0xFF15803D),
                                     letterSpacing: 0.3,
                                   ),
                                 ),
@@ -1309,10 +1359,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                         _formatCommaInt(earnedPoints),
                                       ) ??
                                       '${_formatCommaInt(earnedPoints)} pts',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF0F3F2B),
+                                    color: theme.primaryText,
                                   ),
                                 ),
                               ],
@@ -1327,10 +1377,14 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.7),
+                              color: theme.isDark
+                                  ? theme.cardSurface
+                                  : Colors.white.withValues(alpha: 0.7),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: const Color(0xFFD1FAE5),
+                                color: theme.isDark
+                                    ? theme.border
+                                    : const Color(0xFFD1FAE5),
                               ),
                             ),
                             child: Column(
@@ -1339,10 +1393,12 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                 Text(
                                   _l10n?.purchaseTotalRedeemedUpper ??
                                       'TOTAL REDEEMED',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFFB45309),
+                                    color: theme.isDark
+                                        ? const Color(0xFFFBBF24)
+                                        : const Color(0xFFB45309),
                                     letterSpacing: 0.3,
                                   ),
                                 ),
@@ -1352,10 +1408,10 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                                         _formatCommaInt(redeemedPoints),
                                       ) ??
                                       '${_formatCommaInt(redeemedPoints)} pts',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF78350F),
+                                    color: theme.primaryText,
                                   ),
                                 ),
                               ],
@@ -1415,12 +1471,13 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
       ),
     ];
 
+    final theme = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.border),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -1447,7 +1504,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                     Icon(
                       t.icon,
                       size: 15,
-                      color: active ? Colors.white : const Color(0xFF475569),
+                      color: active ? Colors.white : theme.secondaryText,
                     ),
                     const SizedBox(width: 7),
                     Text(
@@ -1455,7 +1512,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                        color: active ? Colors.white : const Color(0xFF334155),
+                        color: active ? Colors.white : theme.primaryText,
                       ),
                     ),
                   ],
@@ -1482,21 +1539,28 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
         ? 3
         : (screenWidth >= 720 ? 2 : 1);
 
+    final theme = AppColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Icon(LucideIcons.store, size: 18, color: Color(0xFF14532D)),
+            Icon(
+              LucideIcons.store,
+              size: 18,
+              color: theme.isDark
+                  ? theme.primaryGreen
+                  : const Color(0xFF14532D),
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 _l10n?.purchasePointsAcrossStores ??
                     'Points Earned Across Stores',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: theme.primaryText,
                 ),
               ),
             ),
@@ -1506,7 +1570,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
         Text(
           _l10n?.purchasePointsAcrossStoresDesc ??
               'View how many loyalty points you have collected in each CLIKS Business store and their redeemable value.',
-          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+          style: TextStyle(fontSize: 12.5, color: theme.secondaryText),
         ),
         const SizedBox(height: 16),
         if (state.merchants.isLoading && merchants.isEmpty)
@@ -1549,29 +1613,29 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: theme.isDark ? theme.cardSurface : Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
+              border: Border.all(color: theme.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const Align(
+                Align(
                   alignment: Alignment.centerLeft,
                   child: Icon(
                     LucideIcons.store,
                     size: 36,
-                    color: Color(0xFF94A3B8),
+                    color: theme.secondaryText,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   _l10n?.purchaseNoStoreLoyaltyPoints ??
                       'No Store Loyalty Points Found',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
+                    color: theme.primaryText,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -1758,32 +1822,35 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
     final isStatsLoading =
         state.loyaltyStats.isLoading && state.wallet.isLoading;
 
+    final theme = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: theme.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 LucideIcons.history,
                 size: 18,
-                color: Color(0xFF14532D),
+                color: theme.isDark
+                    ? theme.primaryGreen
+                    : const Color(0xFF14532D),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   _l10n?.purchaseSummaryTitle ??
                       'Loyalty Points & Purchase Summary',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
+                    color: theme.primaryText,
                   ),
                 ),
               ),
@@ -1875,9 +1942,9 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
                 child: Text(
                   _l10n?.purchasesNoRecords ??
                       'No purchases found for this account.',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
-                    color: Color(0xFF64748B),
+                    color: theme.secondaryText,
                   ),
                 ),
               ),
@@ -2019,19 +2086,25 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
   }
 
   Widget _statChip(String label, String value, Color valueColor) {
+    final theme = AppColors.of(context);
+    final resolvedValueColor = theme.isDark &&
+            (valueColor == const Color(0xFF14532D) ||
+                valueColor == const Color(0xFF16A34A))
+        ? theme.primaryGreen
+        : valueColor;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: theme.isDark ? theme.secondarySurface : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: theme.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+            style: TextStyle(fontSize: 11, color: theme.secondaryText),
           ),
           const SizedBox(height: 2),
           Text(
@@ -2039,7 +2112,7 @@ class _PurchaseDetailsPageState extends ConsumerState<PurchaseDetailsPage> {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: valueColor,
+              color: resolvedValueColor,
             ),
           ),
         ],

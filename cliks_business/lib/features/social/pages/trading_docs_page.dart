@@ -18,8 +18,11 @@ class TradingDocsPage extends StatelessWidget {
     final scrollBottomPadding =
         paddingVal + mobileFloatingNavBarClearance(context);
 
+    final theme = AppColors.of(context);
     return Scaffold(
-      backgroundColor: isMacOS ? const Color(0xFFF8F9FB) : null,
+      backgroundColor: theme.isDark
+          ? theme.background
+          : (isMacOS ? const Color(0xFFF8F9FB) : null),
       body: SingleChildScrollView(
         padding: EdgeInsetsDirectional.fromSTEB(
           paddingVal,
@@ -215,12 +218,13 @@ class TradingDocsPage extends StatelessWidget {
     final l10n = context.l10n;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     final Color iconColor = course['color'] as Color;
+    final theme = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.tableBorder),
+        border: Border.all(color: theme.border),
         boxShadow: const [],
       ),
       child: Column(
@@ -231,7 +235,7 @@ class TradingDocsPage extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.1),
+                  color: iconColor.withValues(alpha: 0.14),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(course['icon'] as IconData, color: iconColor, size: 18),
@@ -243,15 +247,17 @@ class TradingDocsPage extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.hoverBackground,
+                      color: theme.isDark
+                          ? theme.secondarySurface
+                          : AppColors.hoverBackground,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       course['badge'] as String,
                       textAlign: TextAlign.end,
                       softWrap: true,
-                      style: const TextStyle(
-                        color: AppColors.secondaryText,
+                      style: TextStyle(
+                        color: theme.secondaryText,
                         fontSize: 9,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.2,
@@ -266,8 +272,8 @@ class TradingDocsPage extends StatelessWidget {
           Text(
             course['title'] as String,
             textAlign: TextAlign.start,
-            style: const TextStyle(
-              color: AppColors.darkText,
+            style: TextStyle(
+              color: theme.primaryText,
               fontSize: 16,
               fontWeight: FontWeight.bold,
             ),
@@ -276,8 +282,8 @@ class TradingDocsPage extends StatelessWidget {
           Text(
             course['desc'] as String,
             textAlign: TextAlign.start,
-            style: const TextStyle(
-              color: AppColors.secondaryText,
+            style: TextStyle(
+              color: theme.secondaryText,
               fontSize: 12,
               height: 1.4,
             ),
@@ -320,10 +326,12 @@ class TradingDocsPage extends StatelessWidget {
   void _openCourseTrack(BuildContext context, Map<String, dynamic> course) {
     final l10n = context.l10n;
     final Color iconColor = course['color'] as Color;
+    final dialogTheme = AppColors.of(context);
     showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
+        backgroundColor:
+            dialogTheme.isDark ? dialogTheme.cardSurface : Colors.white,
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: ConstrainedBox(
@@ -367,10 +375,10 @@ class TradingDocsPage extends StatelessWidget {
                           Text(
                             course['title'] as String,
                             textAlign: TextAlign.start,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16.5,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.darkText,
+                              color: dialogTheme.primaryText,
                             ),
                           ),
                         ],

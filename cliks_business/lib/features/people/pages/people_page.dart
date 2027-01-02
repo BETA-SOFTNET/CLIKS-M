@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/localization/l10n_ext.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_ui_kit.dart';
 import '../../payments/models/transaction_models.dart';
 import '../../payments/providers/transaction_providers.dart';
@@ -279,9 +280,12 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 760;
 
+    final theme = AppColors.of(context);
     if (!accountContext.isAccountSelected) {
       return Scaffold(
-        backgroundColor: const Color(0xFFF7FAF8),
+        backgroundColor: theme.isDark
+            ? theme.background
+            : const Color(0xFFF7FAF8),
         body: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             isMobile ? 16 : 24,
@@ -305,14 +309,18 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
 
     if (_selectedContact != null) {
       return Scaffold(
-        backgroundColor: const Color(0xFFF7FAF8),
+        backgroundColor: theme.isDark
+            ? theme.background
+            : const Color(0xFFF7FAF8),
         body: _buildContactDetailView(_selectedContact!, isMobile: isMobile),
       );
     }
 
     if (_selectedGroup != null) {
       return Scaffold(
-        backgroundColor: const Color(0xFFF7FAF8),
+        backgroundColor: theme.isDark
+            ? theme.background
+            : const Color(0xFFF7FAF8),
         body: _buildGroupDetailView(_selectedGroup!, isMobile: isMobile),
       );
     }
@@ -338,7 +346,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
           );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7FAF8),
+      backgroundColor: theme.isDark
+          ? theme.background
+          : const Color(0xFFF7FAF8),
       floatingActionButton: isMobile
           ? _buildMobileSpeedDialFab(
               context,
@@ -442,13 +452,15 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       (value: 'Payable', label: l?.acctToPay ?? 'To Pay'),
       (value: 'Settled', label: l?.peopleSettled ?? 'Settled'),
     ];
+    final dialogTheme = AppColors.of(context);
     await showDialog<void>(
       context: context,
       barrierColor: const Color(0x6007543D),
       builder: (dialogContext) => BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
         child: Dialog(
-          backgroundColor: Colors.white,
+          backgroundColor:
+              dialogTheme.isDark ? dialogTheme.cardSurface : Colors.white,
           surfaceTintColor: Colors.transparent,
           insetPadding: const EdgeInsets.symmetric(
             horizontal: 24,
@@ -467,10 +479,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 children: [
                   Text(
                     _l10n?.peopleFilterContacts ?? 'Filter Contacts',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: dialogTheme.primaryText,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -481,7 +493,13 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      tileColor: selected ? _softGreenBg : null,
+                      tileColor: selected
+                          ? (dialogTheme.isDark
+                                ? dialogTheme.primaryGreen.withValues(
+                                    alpha: 0.16,
+                                  )
+                                : _softGreenBg)
+                          : null,
                       title: Text(
                         opt.label,
                         style: TextStyle(
@@ -489,8 +507,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                           fontWeight:
                               selected ? FontWeight.w700 : FontWeight.w500,
                           color: selected
-                              ? _primaryGreen
-                              : const Color(0xFF1E293B),
+                              ? (dialogTheme.isDark
+                                    ? dialogTheme.primaryGreen
+                                    : _primaryGreen)
+                              : dialogTheme.primaryText,
                         ),
                       ),
                       trailing: selected
@@ -527,8 +547,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       required String label,
       required VoidCallback onTap,
     }) {
+      final theme = AppColors.of(context);
       return Material(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         elevation: 4,
         shadowColor: Colors.black26,
         borderRadius: BorderRadius.circular(12),
@@ -542,19 +563,25 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _softGreenBorder),
+              border: Border.all(
+                color: theme.isDark ? theme.border : _softGreenBorder,
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 16, color: _primaryGreen),
+                Icon(
+                  icon,
+                  size: 16,
+                  color: theme.isDark ? theme.primaryGreen : _primaryGreen,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: _darkGreenText,
+                    color: theme.primaryText,
                   ),
                 ),
               ],
@@ -1422,12 +1449,13 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     required String bottomRightValue,
     required Color bottomRightColor,
   }) {
+    final theme = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _cardBorder),
+        border: Border.all(color: theme.border),
       ),
       child: Row(
         children: [
@@ -1435,7 +1463,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: iconBg,
+              color: theme.isDark
+                  ? iconColor.withValues(alpha: 0.16)
+                  : iconBg,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, size: 17, color: iconColor),
@@ -1452,10 +1482,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                   children: [
                     Text(
                       label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF475569),
+                        color: theme.secondaryText,
                         letterSpacing: 0.4,
                       ),
                     ),
@@ -1482,10 +1512,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 const SizedBox(height: 5),
                 Text(
                   mainValue,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
+                    color: theme.primaryText,
                   ),
                 ),
               ],
@@ -1496,10 +1526,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
             children: [
               Text(
                 '$topRightLabel: $topRightValue',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF334155),
+                  color: theme.secondaryText,
                 ),
               ),
               const SizedBox(height: 3),
@@ -1715,12 +1745,15 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       ),
     ];
 
+    final tabTheme = AppColors.of(context);
     final tabStrip = Container(
       padding: isMobile ? EdgeInsets.zero : const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: isMobile ? Colors.transparent : _tabBarBg,
+        color: isMobile
+            ? Colors.transparent
+            : (tabTheme.isDark ? tabTheme.secondarySurface : _tabBarBg),
         borderRadius: BorderRadius.circular(12),
-        border: isMobile ? null : Border.all(color: const Color(0xFFE2E8F0)),
+        border: isMobile ? null : Border.all(color: tabTheme.border),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -1739,11 +1772,15 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                     vertical: isMobile ? 7 : 9,
                   ),
                   decoration: BoxDecoration(
-                    color: selected ? _primaryGreen : Colors.white,
+                    color: selected
+                        ? _primaryGreen
+                        : (tabTheme.isDark
+                              ? tabTheme.cardSurface
+                              : Colors.white),
                     borderRadius: BorderRadius.circular(8),
                     border: selected
                         ? null
-                        : Border.all(color: const Color(0xFFE2E8F0)),
+                        : Border.all(color: tabTheme.border),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1753,7 +1790,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         size: isMobile ? 13 : 14,
                         color: selected
                             ? Colors.white
-                            : const Color(0xFF475569),
+                            : tabTheme.secondaryText,
                       ),
                       SizedBox(width: isMobile ? 5 : 7),
                       Text(
@@ -1763,7 +1800,7 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                           fontWeight: FontWeight.w600,
                           color: selected
                               ? Colors.white
-                              : const Color(0xFF334155),
+                              : tabTheme.primaryText,
                         ),
                       ),
                     ],
@@ -2172,24 +2209,25 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
           _l10n?.peopleNoMatchingContacts ?? 'No matching contacts found.',
       isEmpty: filtered.isEmpty,
       rows: filtered.map((contact) {
+        final theme = AppColors.of(context);
         final bal = contact.netBalancePaise;
         final Color balColor;
         final String balText;
         final String? balSubtitle;
         if (bal == null) {
-          balColor = const Color(0xFF64748B);
+          balColor = theme.secondaryText;
           balText = '-';
           balSubtitle = null;
         } else if (bal > 0) {
-          balColor = _primaryGreen;
+          balColor = theme.isDark ? theme.primaryGreen : _primaryGreen;
           balText = '+${MoneyAmount.formatRupees(bal, withSpace: false)}';
           balSubtitle = _l10n?.peopleReceivableUpper ?? 'RECEIVABLE';
         } else if (bal < 0) {
-          balColor = const Color(0xFFDC2626);
+          balColor = theme.isDark ? theme.error : const Color(0xFFDC2626);
           balText = MoneyAmount.formatRupees(bal, withSpace: false);
           balSubtitle = _l10n?.peoplePayableUpper ?? 'PAYABLE';
         } else {
-          balColor = _primaryGreen;
+          balColor = theme.isDark ? theme.primaryGreen : _primaryGreen;
           balText = '₹0';
           balSubtitle = _l10n?.peopleReceivableUpper ?? 'RECEIVABLE';
         }
@@ -2248,10 +2286,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                         child: Text(
                                           contact.name,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w700,
-                                            color: Color(0xFF0F172A),
+                                            color: theme.primaryText,
                                           ),
                                         ),
                                       ),
@@ -2280,10 +2318,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                 Text(
                                   contact.name,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF0F172A),
+                                    color: theme.primaryText,
                                   ),
                                 ),
                                 if (isPinned)
@@ -2311,17 +2349,21 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEEF2FF),
+                        color: theme.isDark
+                            ? const Color(0xFF6366F1).withValues(alpha: 0.2)
+                            : const Color(0xFFEEF2FF),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         (contact.classification ?? 'CONTACT').toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF3730A3),
+                          color: theme.isDark
+                              ? const Color(0xFFA5B4FC)
+                              : const Color(0xFF3730A3),
                         ),
                       ),
                     ),
@@ -2332,9 +2374,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                   child: Text(
                     contact.company ?? '-',
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
-                      color: Color(0xFF475569),
+                      color: theme.secondaryText,
                     ),
                   ),
                 ),
@@ -2347,19 +2389,19 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         Text(
                           contact.phone!,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF334155),
+                            color: theme.primaryText,
                           ),
                         ),
                       if (contact.displayEmail.isNotEmpty)
                         Text(
                           contact.displayEmail,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11.5,
-                            color: Color(0xFF64748B),
+                            color: theme.secondaryText,
                           ),
                         ),
                     ],
@@ -2382,10 +2424,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         const SizedBox(height: 2),
                         Text(
                           balSubtitle,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 9.5,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF64748B),
+                            color: theme.secondaryText,
                             letterSpacing: 0.4,
                           ),
                         ),
@@ -2413,16 +2455,16 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                         tooltip:
                             _l10n?.peopleContactActionsTooltip ??
                             'Contact actions',
-                        color: Colors.white,
+                        color: theme.isDark ? theme.cardSurface : Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Padding(
-                          padding: EdgeInsets.all(6),
+                        child: Padding(
+                          padding: const EdgeInsets.all(6),
                           child: Icon(
                             LucideIcons.ellipsisVertical,
                             size: 16,
-                            color: Color(0xFF64748B),
+                            color: theme.secondaryText,
                           ),
                         ),
                         onSelected: (action) {
@@ -2617,13 +2659,14 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
           (g.description ?? '').toLowerCase().contains(query);
     }).toList();
 
+    final theme = AppColors.of(context);
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(isMobile ? 16 : 20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.isDark ? theme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _cardBorder),
+        border: Border.all(color: theme.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2819,9 +2862,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                   width: isMobile ? double.infinity : 310,
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: theme.isDark ? theme.secondarySurface : Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: _cardBorder),
+                    border: Border.all(color: theme.border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2835,15 +2878,21 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF),
+                              color: theme.isDark
+                                  ? const Color(0xFF3B82F6).withValues(
+                                      alpha: 0.16,
+                                    )
+                                  : const Color(0xFFEFF6FF),
                               borderRadius: BorderRadius.circular(7),
                             ),
                             child: Text(
                               typeLabel,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF2563EB),
+                                color: theme.isDark
+                                    ? const Color(0xFF60A5FA)
+                                    : const Color(0xFF2563EB),
                               ),
                             ),
                           ),
@@ -2851,10 +2900,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
+                                Icon(
                                   LucideIcons.users,
                                   size: 13,
-                                  color: Color(0xFF64748B),
+                                  color: theme.secondaryText,
                                 ),
                                 const SizedBox(width: 5),
                                 Flexible(
@@ -2867,10 +2916,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                                 activeCount,
                                               ) ??
                                               '$activeCount active',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.w600,
-                                            color: Color(0xFF475569),
+                                            color: theme.secondaryText,
                                           ),
                                         ),
                                         if (pendingCount > 0)
@@ -2897,10 +2946,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                       Text(
                         group.name,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                          color: theme.primaryText,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -2911,9 +2960,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                 'Collaborative financial group'),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF64748B),
+                          color: theme.secondaryText,
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -2923,7 +2972,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                             child: Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
+                                color: theme.isDark
+                                    ? theme.cardSurface
+                                    : const Color(0xFFF8FAFC),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Column(
@@ -2932,10 +2983,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                   Text(
                                     _l10n?.peopleContributedUpper ??
                                         'CONTRIBUTED',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFF64748B),
+                                      color: theme.secondaryText,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -2944,10 +2995,12 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                       contributed,
                                       withSpace: false,
                                     ),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w800,
-                                      color: Color(0xFF17633D),
+                                      color: theme.isDark
+                                          ? theme.primaryGreen
+                                          : const Color(0xFF17633D),
                                     ),
                                   ),
                                 ],
@@ -2959,7 +3012,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                             child: Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
+                                color: theme.isDark
+                                    ? theme.cardSurface
+                                    : const Color(0xFFF8FAFC),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Column(
@@ -2967,10 +3022,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                 children: [
                                   Text(
                                     _l10n?.acctExpensesUpper ?? 'EXPENSES',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFF64748B),
+                                      color: theme.secondaryText,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -2979,10 +3034,12 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                       expensesTotal,
                                       withSpace: false,
                                     ),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w800,
-                                      color: Color(0xFFDC2626),
+                                      color: theme.isDark
+                                          ? theme.error
+                                          : const Color(0xFFDC2626),
                                     ),
                                   ),
                                 ],
@@ -3038,10 +3095,14 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                               width: 40,
                               height: 40,
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: theme.isDark
+                                    ? theme.cardSurface
+                                    : Colors.white,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: const Color(0xFFFECACA),
+                                  color: theme.isDark
+                                      ? theme.error.withValues(alpha: 0.45)
+                                      : const Color(0xFFFECACA),
                                 ),
                               ),
                               child: const Icon(
@@ -3083,13 +3144,14 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     final contactRequests = filtered.where((r) => !r.isGroupInvite).toList();
     final pendingCount = allRequests.length;
 
+    final reqTheme = AppColors.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: reqTheme.isDark ? reqTheme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _cardBorder),
+        border: Border.all(color: reqTheme.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3103,19 +3165,19 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                     Text(
                       _l10n?.peopleIncomingRequestsTitle ??
                           'Incoming Requests & Invitations',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+                        color: reqTheme.primaryText,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       _l10n?.peopleIncomingRequestsSubtitle ??
                           'Contact connections and financial group invitations sent to your @bnxmail.com address.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF64748B),
+                        color: reqTheme.secondaryText,
                       ),
                     ),
                   ],
@@ -3455,9 +3517,11 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 44),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: reqTheme.isDark
+                    ? reqTheme.secondarySurface
+                    : const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: reqTheme.border),
               ),
               child: Column(
                 children: [
@@ -3465,23 +3529,25 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE2E8F0),
+                      color: reqTheme.isDark
+                          ? reqTheme.cardSurface
+                          : const Color(0xFFE2E8F0),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       LucideIcons.userPlus,
                       size: 20,
-                      color: Color(0xFF64748B),
+                      color: reqTheme.secondaryText,
                     ),
                   ),
                   const SizedBox(height: 14),
                   Text(
                     _l10n?.peopleNoPendingRequests ??
                         'No Pending Contact Requests',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: reqTheme.primaryText,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -3491,9 +3557,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                       _l10n?.peopleNoPendingRequestsDesc ??
                           'When someone adds your @bnxmail.com address to their directory, you can accept or decline their connection request here.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF64748B),
+                        color: reqTheme.secondaryText,
                         height: 1.4,
                       ),
                     ),
@@ -4041,10 +4107,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                   rem.personName ??
                       (rem.personId != null ? 'Contact #${rem.personId}' : '-'),
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
+                    color: AppColors.of(context).primaryText,
                   ),
                 ),
               ),
@@ -4053,9 +4119,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                 child: Text(
                   rem.note ?? '-',
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF334155),
+                    color: AppColors.of(context).secondaryText,
                   ),
                 ),
               ),
@@ -4065,10 +4131,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                   alignment: Alignment.centerRight,
                   child: Text(
                     capText,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: AppColors.of(context).primaryText,
                     ),
                   ),
                 ),
@@ -4219,12 +4285,13 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     required List<Widget> rows,
     double minTableWidth = 740.0,
   }) {
+    final tableTheme = AppColors.of(context);
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: tableTheme.isDark ? tableTheme.cardSurface : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _cardBorder),
+        border: Border.all(color: tableTheme.border),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -4256,10 +4323,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                 child: Text(
                                   col.title,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF64748B),
+                                    color: tableTheme.secondaryText,
                                     letterSpacing: 0.4,
                                   ),
                                 ),
@@ -4275,7 +4342,9 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                         ) ??
                                         'Filter ${col.title}',
                                     padding: EdgeInsets.zero,
-                                    color: Colors.white,
+                                    color: tableTheme.isDark
+                                        ? tableTheme.cardSurface
+                                        : Colors.white,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
@@ -4692,33 +4761,39 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              OutlinedButton.icon(
-                onPressed: () => setState(() => _selectedGroup = null),
-                icon: const Icon(LucideIcons.arrowLeft, size: 15),
-                label: Text(_l10n?.peopleBackToGroups ?? 'Back to Groups'),
-              ),
-              const Spacer(),
-              OutlinedButton.icon(
-                onPressed: () =>
-                    _runBusyAction('del_group_${group.id}', () async {
-                      await ref
-                          .read(peopleMutationProvider)
-                          .deleteGroup(group.id);
-                      if (mounted) {
-                        setState(() => _selectedGroup = null);
-                      }
-                    },
-                    successMessage:
-                        _l10n?.peopleGroupDeleted ?? 'Group deleted.'),
-                icon: const Icon(LucideIcons.trash2, size: 14),
-                label: Text(_l10n?.peopleDeleteGroup ?? 'Delete Group'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFDC2626),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => setState(() => _selectedGroup = null),
+                  icon: const Icon(LucideIcons.arrowLeft, size: 15),
+                  label: Text(_l10n?.peopleBackToGroups ?? 'Back to Groups'),
                 ),
-              ),
-            ],
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      _runBusyAction('del_group_${group.id}', () async {
+                        await ref
+                            .read(peopleMutationProvider)
+                            .deleteGroup(group.id);
+                        if (mounted) {
+                          setState(() => _selectedGroup = null);
+                        }
+                      },
+                      successMessage:
+                          _l10n?.peopleGroupDeleted ?? 'Group deleted.'),
+                  icon: const Icon(LucideIcons.trash2, size: 14),
+                  label: Text(_l10n?.peopleDeleteGroup ?? 'Delete Group'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFDC2626),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           detailAsync.when(
